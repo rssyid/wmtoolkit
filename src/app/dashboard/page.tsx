@@ -1,0 +1,451 @@
+"use client";
+
+import React, { useState, useEffect, useMemo, Suspense } from "react";
+import Link from "next/link";
+import { useSearchParams, useRouter } from "next/navigation";
+import {
+  FolderGit2,
+  Activity,
+  AlertTriangle,
+  PlusCircle,
+  Building2,
+  ShieldCheck,
+  LayoutDashboard,
+  Calendar,
+  RefreshCw,
+} from "lucide-react";
+import { KPICard } from "@/components/dashboard/kpi-card";
+import { UnifiedGantt } from "@/components/dashboard/unified-gantt";
+import { DashboardWidgets } from "@/components/dashboard/dashboard-widgets";
+import { AuditLogViewer } from "@/components/dashboard/audit-log-viewer";
+import {
+  DashboardFilterBar,
+  DashboardFilterState,
+} from "@/components/dashboard/dashboard-filter-bar";
+import { PipelineStatusBar } from "@/components/dashboard/pipeline-status-bar";
+import { OnboardingChecklistBanner } from "@/components/onboarding/onboarding-checklist-banner";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { useAppState } from "@/context/app-state-context";
+import { useOnboarding } from "@/context/onboarding-context";
+import { formatIDR, isProjectDelayed } from "@/lib/utils";
+
+function formatCompactIDR(amount: number): string {
+  if (isNaN(amount) || amount === 0) return "Rp 0";
+  if (amount >= 1_000_000_000) {
+    return `Rp ${(amount / 1_000_000_000).toFixed(1).replace(".", ",")} M`;
+  }
+  if (amount >= 1_000_000) {
+    return `Rp ${(amount / 1_000_000).toFixed(0)} Jt`;
+  }
+  return formatIDR(amount);
+}
+
+type DashboardTab = "overview" | "gantt" | "audit-log";
+
+function resolveTabParam(param: string | null): DashboardTab {
+  if (param === "gantt") return "gantt";
+  if (param === "audit-log") return "audit-log";
+  return "overview";
+}
+
+function DashboardContent() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const tabParam = searchParams?.get("tab") ?? null;
+
+  const [activeTab, setActiveTab] = useState<DashboardTab>(() =>
+    resolveTabParam(tabParam)
+  );
+
+  const [filters, setFilters] = useState<DashboardFilterState>({
+    locationName: "all",
+    focusFilter: "all",
+  });
+
+  const {
+    isLoading,
+    loadError,
+    projects,
+    afces,
+    prs,
+    pos,
+    grs,
+    spkContracts,
+    uspks,
+    technicalEvaluations,
+    locations,
+    auditLogs,
+  } = useAppState();
+  const {
+    hydrated: onboardingHydrated,
+    dashboardWidgetHidden,
+    isAllCompleted: onboardingAllCompleted,
+  } = useOnboarding();
+
+  useEffect(() => {
+    setActiveTab(resolveTabParam(tabParam));
+  }, [tabParam]);
+
+  const handleTabChange = (val: string) => {
+    const nextTab = resolveTabParam(val);
+    setActiveTab(nextTab);
+    const params = new URLSearchParams(searchParams?.toString() || "");
+    params.set("tab", nextTab);
+    router.replace(`/dashboard?${params.toString()}`);
+  };
+
+  const activeProjects = useMemo(
+    () => projects.filter((p) => !p.deletedAt),
+    [projects]
+  );
+
+  // Filtered projects based on Location and Focus
+  const filteredProjects = useMemo(() => {
+    return activeProjects.filter((p) => {
+      if (
+        filters.locationName !== "all" &&
+        p.locationName !== filters.locationName
+      ) {
+        return false;
+      }
+      if (filters.focusFilter === "critical") {
+        return isProjectDelayed(p);
+      }
+      if (filters.focusFilter === "in_progress") {
+        return p.status === "In Progress";
+      }
+      if (filters.focusFilter === "pending_afce") {
+        return p.afceStatus === "Pending Approval";
+      }
+      return true;
+    });
+  }, [activeProjects, filters]);
+
+  const filteredProjectIds = useMemo(
+    () => new Set(filteredProjects.map((p) => p.id)),
+    [filteredProjects]
+  );
+
+  // Executive Tier-1 Metrics
+  const totalProjects = filteredProjects.length;
+  const runningProjects = filteredProjects.filter(
+    (p) => p.status === "In Progress"
+  ).length;
+  const completedProjects = filteredProjects.filter(
+    (p) => p.status === "Completed"
+  ).length;
+  const totalAfceValue = filteredProjects.reduce(
+    (sum, p) => sum + (p.afceValue || 0),
+    0
+  );
+  const avgProgress =
+    totalProjects > 0
+      ? Math.round(
+          filteredProjects.reduce((sum, p) => sum + (p.progress || 0), 0) /
+            totalProjects
+        )
+      : 0;
+
+  const delayedProjects = filteredProjects.filter((p) =>
+    isProjectDelayed(p)
+  ).length;
+
+  // Operational Pipeline Metrics (mengikuti filter aktif dan mengecualikan entitas terhapus)
+  const afceApprovedCount = afces.filter(
+    (a) =>
+      !a.deletedAt &&
+      filteredProjectIds.has(a.projectId) &&
+      a.status === "Approved"
+  ).length;
+  const prReleased = prs.filter(
+    (p) =>
+      !p.deletedAt &&
+      filteredProjectIds.has(p.projectId) &&
+      p.status === "Released"
+  ).length;
+  const activePoIds = new Set(
+    pos
+      .filter((po) => !po.deletedAt && filteredProjectIds.has(po.projectId))
+      .map((po) => po.id)
+  );
+  const poReleased = pos.filter(
+    (p) =>
+      !p.deletedAt &&
+      filteredProjectIds.has(p.projectId) &&
+      p.status === "Released"
+  ).length;
+  const materialsReceived = grs.filter((g) => activePoIds.has(g.poId)).length;
+  const activeSpks = spkContracts.filter(
+    (s) =>
+      !s.deletedAt &&
+      filteredProjectIds.has(s.projectId) &&
+      s.status === "ACTIVE"
+  ).length;
+  const uspkCount = uspks.filter(
+    (u) => !u.deletedAt && filteredProjectIds.has(u.projectId)
+  ).length;
+  const techEvalCompletedCount = technicalEvaluations.filter(
+    (t) => filteredProjectIds.has(t.projectId) && t.result === "RECOMMENDED"
+  ).length;
+
+  if (isLoading && projects.length === 0) {
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        aria-label="Memuat dashboard operasional"
+        className="space-y-4"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div className="space-y-1.5">
+            <div className="h-5 w-64 animate-pulse rounded-xs bg-surface-active" />
+            <div className="h-3.5 w-96 max-w-full animate-pulse rounded-xs bg-surface-active" />
+          </div>
+          <div className="h-8 w-36 animate-pulse rounded-md bg-surface-active" />
+        </div>
+        <div className="h-11 w-full animate-pulse rounded-lg border border-line bg-surface" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="h-24 animate-pulse rounded-lg border border-line bg-surface"
+            />
+          ))}
+        </div>
+        <p className="text-xs text-ink-muted">
+          Memuat dashboard operasional...
+        </p>
+      </div>
+    );
+  }
+
+  if (loadError && projects.length === 0) {
+    return (
+      <div
+        role="alert"
+        className="space-y-3 rounded-lg border border-status-danger-border bg-status-danger-bg p-5 text-status-danger-text"
+      >
+        <div className="flex items-start gap-3">
+          <AlertTriangle
+            className="mt-0.5 h-5 w-5 shrink-0"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <div>
+            <h1 className="text-base font-semibold">
+              Gagal Memuat Dashboard Operasional
+            </h1>
+            <p className="mt-1 text-xs">{loadError}</p>
+          </div>
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => window.location.reload()}
+          className="gap-1.5"
+        >
+          <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <span>Muat Ulang Halaman</span>
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Compact Operational Header */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div className="min-w-0">
+          <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary">
+            Dashboard Operasional &amp; Pemantauan Proyek
+          </h1>
+          <p className="mt-0.5 truncate text-xs text-ink-secondary">
+            Monitoring siklus proyek estate dari persetujuan AFCE, pengadaan barang dan jasa, progres kurva-S, hingga audit sistem.
+          </p>
+        </div>
+
+        <div className="flex shrink-0 items-center gap-2">
+          <Button asChild size="default">
+            <Link href="/workspace/new">
+              <PlusCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>Tambah Proyek Baru</span>
+            </Link>
+          </Button>
+        </div>
+      </div>
+
+      {/* Main 44px View-Switcher Tabs */}
+      <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-4">
+        <div className="overflow-hidden rounded-lg border border-line bg-surface">
+          <TabsList variant="view-switcher" className="border-b-0">
+            <TabsTrigger value="overview" className="gap-1.5">
+              <LayoutDashboard
+                className="h-3.5 w-3.5"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>Ringkasan</span>
+            </TabsTrigger>
+
+            <TabsTrigger value="gantt" className="gap-1.5">
+              <Calendar
+                className="h-3.5 w-3.5"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>Linimasa Gantt</span>
+              <span className="rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0 font-mono text-[11px] font-semibold text-ink-secondary tabular-nums">
+                {filteredProjects.length}
+              </span>
+            </TabsTrigger>
+
+            <TabsTrigger value="audit-log" className="gap-1.5">
+              <ShieldCheck
+                className="h-3.5 w-3.5"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>Audit Log</span>
+              <span className="rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0 font-mono text-[11px] font-semibold text-ink-secondary tabular-nums">
+                {auditLogs.length}
+              </span>
+            </TabsTrigger>
+          </TabsList>
+        </div>
+
+        {/* Tab 1: Ringkasan Operasional */}
+        <TabsContent value="overview" className="mt-0 space-y-4">
+          <OnboardingChecklistBanner />
+
+          {/* Empty Workspace Notification Banner */}
+          {activeProjects.length === 0 &&
+            (!onboardingHydrated || dashboardWidgetHidden || onboardingAllCompleted) && (
+              <div className="flex flex-col justify-between gap-3 rounded-lg border border-dashed border-brand-border bg-brand-subtle/40 p-4 sm:flex-row sm:items-center">
+                <div className="flex items-center gap-3">
+                  <div className="shrink-0 rounded-lg bg-brand-subtle p-2.5 text-brand-subtle-text">
+                    <FolderGit2 className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+                  </div>
+                  <div>
+                    <h2 className="text-sm font-semibold text-ink-primary">
+                      Workspace Bersih - Siap Digunakan
+                    </h2>
+                    <p className="mt-0.5 text-xs text-ink-secondary">
+                      Saat ini belum ada proyek yang dipantau. Workspace siap digunakan untuk pencatatan dan monitoring proyek baru.
+                    </p>
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
+                  <Button asChild size="sm">
+                    <Link href="/workspace/new">Buat Proyek</Link>
+                  </Button>
+                </div>
+              </div>
+            )}
+
+          {/* Quick Filter Bar */}
+          <DashboardFilterBar
+            filters={filters}
+            onFilterChange={setFilters}
+            locations={locations}
+            filteredCount={filteredProjects.length}
+            totalCount={activeProjects.length}
+          />
+
+          {/* Compact 1-Row KPI Strip */}
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <KPICard
+              title="Total Proyek Terpantau"
+              value={totalProjects}
+              icon={FolderGit2}
+              trendText={`${runningProjects} Berjalan / ${completedProjects} Selesai`}
+              trendType="neutral"
+              href="/workspace"
+              tone="brand"
+            />
+
+            <KPICard
+              title="Total Nilai Komitmen AFCE"
+              value={formatCompactIDR(totalAfceValue)}
+              icon={Building2}
+              trendText={`${afceApprovedCount} AFCE Disetujui SAP`}
+              trendType="positive"
+              href="/workspace"
+              tone="info"
+            />
+
+            <KPICard
+              title="Peringatan EWS (Kritis)"
+              value={delayedProjects}
+              icon={AlertTriangle}
+              trendText="Deviasi Jadwal > 7 Hari"
+              trendType={delayedProjects > 0 ? "negative" : "positive"}
+              href="/workspace?status=delayed"
+              tone="danger"
+            />
+
+            <KPICard
+              title="Rata-rata Progres Fisik"
+              value={`${avgProgress}%`}
+              icon={Activity}
+              trendText="Kurva-S Pelaksanaan Lapangan"
+              trendType="positive"
+              href="/workspace"
+              tone="neutral"
+            />
+          </div>
+
+          {/* Dual Pipeline Status Bar (Barang vs Jasa) */}
+          <PipelineStatusBar
+            afceApprovedCount={afceApprovedCount}
+            prReleasedCount={prReleased}
+            poReleasedCount={poReleased}
+            grReceivedCount={materialsReceived}
+            uspkCount={uspkCount}
+            techEvalCompletedCount={techEvalCompletedCount}
+            spkActiveCount={activeSpks}
+            inProgressProjectsCount={runningProjects}
+          />
+
+          {/* Action Tables & Two-Track Operational Widgets */}
+          <DashboardWidgets
+            filteredProjectIds={filteredProjectIds}
+            onViewAuditLog={() => handleTabChange("audit-log")}
+          />
+        </TabsContent>
+
+        {/* Tab 2: Linimasa Gantt */}
+        <TabsContent value="gantt" className="mt-0 space-y-4">
+          <DashboardFilterBar
+            filters={filters}
+            onFilterChange={setFilters}
+            locations={locations}
+            filteredCount={filteredProjects.length}
+            totalCount={activeProjects.length}
+          />
+          <UnifiedGantt projects={filteredProjects} />
+        </TabsContent>
+
+        {/* Tab 3: Audit Log */}
+        <TabsContent value="audit-log" className="mt-0 space-y-4">
+          <AuditLogViewer />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="p-6 text-center text-xs text-ink-muted">
+          Memuat dashboard operasional &amp; jejak audit...
+        </div>
+      }
+    >
+      <DashboardContent />
+    </Suspense>
+  );
+}

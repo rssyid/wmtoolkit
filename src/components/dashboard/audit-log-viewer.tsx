@@ -1,0 +1,544 @@
+"use client";
+
+import React, { useState, useMemo } from "react";
+import {
+  ShieldCheck,
+  Search,
+  Filter,
+  Download,
+  FileCode,
+  Globe,
+  ArrowUpDown,
+  Layers,
+  Activity,
+  CheckCircle2,
+  FileText,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { StatusPill } from "@/components/shared/status-pill";
+import { CompactTable, type CompactColumn } from "@/components/shared/compact-table";
+import { useAppState } from "@/context/app-state-context";
+import { AuditLog } from "@/types";
+import { cn, formatIDDate, formatWibTime } from "@/lib/utils";
+import { toast } from "sonner";
+import {
+  AuditLogDetailDialog,
+  getAuditActionTone,
+} from "@/components/dashboard/audit-log-detail-dialog";
+
+const PAGE_SIZE = 20;
+
+function getJakartaDateStr(input: string | Date): string {
+  const d = new Date(input);
+  if (isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(d);
+}
+
+export function AuditLogViewer() {
+  const { isLoading, loadError, auditLogs } = useAppState();
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
+  const [selectedAction, setSelectedAction] = useState<string>("ALL");
+  const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [activeLogForDiff, setActiveLogForDiff] = useState<AuditLog | null>(null);
+  const [diffDialogOpen, setDiffDialogOpen] = useState(false);
+
+  const totalLogs = auditLogs.length;
+  const todayJakarta = getJakartaDateStr(new Date());
+  const logsToday = auditLogs.filter((l) => getJakartaDateStr(l.createdAt) === todayJakarta).length;
+  const uniqueEntities = new Set(auditLogs.map((l) => `${l.entityType}:${l.entityId}`)).size;
+  const approvalAndReleaseCount = auditLogs.filter(
+    (l) => l.action === "APPROVE" || l.action === "RELEASE"
+  ).length;
+
+  const filteredLogs = useMemo(() => {
+    return auditLogs
+      .filter((log) => {
+        if (selectedCategory !== "ALL") {
+          if (selectedCategory === "BARANG") {
+            if (!["PR", "PO", "GR", "GOODS_HANDOVER", "VENDOR_EVALUATION"].includes(log.entityType)) {
+              return false;
+            }
+          } else if (selectedCategory === "JASA") {
+            if (!["USPK", "TECHNICAL_EVALUATION", "SPK"].includes(log.entityType)) {
+              return false;
+            }
+          } else if (selectedCategory === "AFCE") {
+            if (log.entityType !== "AFCE") return false;
+          } else if (selectedCategory === "PROJECT") {
+            if (log.entityType !== "PROJECT") return false;
+          } else if (selectedCategory === "FISIK") {
+            if (!["PROGRESS_LOG", "SCHEDULE_REVISION"].includes(log.entityType)) {
+              return false;
+            }
+          }
+        }
+
+        if (selectedAction !== "ALL" && log.action !== selectedAction) {
+          return false;
+        }
+
+        if (searchQuery.trim()) {
+          const q = searchQuery.toLowerCase();
+          const matchUser = log.userName.toLowerCase().includes(q);
+          const matchTitle = (log.entityTitle || "").toLowerCase().includes(q);
+          const matchNotes = (log.notes || "").toLowerCase().includes(q);
+          const matchIp = log.ipAddress.toLowerCase().includes(q);
+          const matchEntityId = log.entityId.toLowerCase().includes(q);
+          if (!matchUser && !matchTitle && !matchNotes && !matchIp && !matchEntityId) {
+            return false;
+          }
+        }
+
+        return true;
+      })
+      .sort((a, b) => {
+        const timeA = new Date(a.createdAt).getTime();
+        const timeB = new Date(b.createdAt).getTime();
+        return sortOrder === "desc" ? timeB - timeA : timeA - timeB;
+      });
+  }, [auditLogs, selectedCategory, selectedAction, searchQuery, sortOrder]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredLogs.length / PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedLogs = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filteredLogs.slice(start, start + PAGE_SIZE);
+  }, [filteredLogs, safePage]);
+
+  const hasActiveFilter =
+    selectedCategory !== "ALL" || selectedAction !== "ALL" || searchQuery.trim().length > 0;
+
+  const handleResetFilters = () => {
+    setSelectedCategory("ALL");
+    setSelectedAction("ALL");
+    setSearchQuery("");
+    setCurrentPage(1);
+  };
+
+  const handleExportCSV = () => {
+    const headers = [
+      "ID Audit",
+      "Waktu (WIB)",
+      "Pelaku",
+      "Jabatan",
+      "IP Address",
+      "Aksi",
+      "Tipe Entitas",
+      "ID Entitas",
+      "Judul / Rincian",
+      "Catatan",
+    ];
+
+    const rows = filteredLogs.map((l) => [
+      `"${l.id}"`,
+      `"${getJakartaDateStr(l.createdAt)} ${formatWibTime(l.createdAt, true)} WIB"`,
+      `"${l.userName.replace(/"/g, '""')}"`,
+      `"${(l.userJabatan || l.userRole || "").replace(/"/g, '""')}"`,
+      `"${l.ipAddress}"`,
+      `"${l.action}"`,
+      `"${l.entityType}"`,
+      `"${l.entityId}"`,
+      `"${(l.entityTitle || "").replace(/"/g, '""')}"`,
+      `"${(l.notes || "").replace(/"/g, '""')}"`,
+    ]);
+
+    const csvText = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob(["\uFEFF" + csvText], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `Audit_Log_WM_Toolkit_${getJakartaDateStr(new Date())}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    toast.success("Log audit berhasil diekspor ke format CSV", {
+      description: `${filteredLogs.length} baris jejak audit tersimpan aman.`,
+    });
+  };
+
+  const columns: CompactColumn<AuditLog>[] = [
+    {
+      key: "time",
+      header: "Waktu & IP",
+      accessor: (log) => (
+        <div className="space-y-0.5 whitespace-nowrap py-1 text-xs">
+          <p className="font-semibold text-ink-primary tabular-nums">
+            {formatIDDate(log.createdAt)}
+          </p>
+          <p className="font-mono text-[11px] text-ink-secondary tabular-nums">
+            {formatWibTime(log.createdAt, true)} WIB
+          </p>
+          <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0.5 font-mono text-[10px] text-ink-muted tabular-nums">
+            <Globe className="h-2.5 w-2.5" strokeWidth={1.75} aria-hidden="true" />
+            <span>{log.ipAddress}</span>
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: "user",
+      header: "Pengguna / Pelaku",
+      accessor: (log) => (
+        <div className="flex items-center gap-2 py-1 text-xs">
+          <Avatar className="h-7 w-7 shrink-0 border border-line text-[10px] font-semibold">
+            <AvatarFallback className="bg-brand-subtle text-brand-subtle-text">
+              {log.userName
+                .split(" ")
+                .map((n) => n[0])
+                .slice(0, 2)
+                .join("")}
+            </AvatarFallback>
+          </Avatar>
+          <div className="min-w-0">
+            <p className="max-w-[170px] truncate font-semibold text-ink-primary">
+              {log.userName}
+            </p>
+            <p className="max-w-[170px] truncate text-[11px] text-ink-secondary">
+              {log.userJabatan || log.userRole || "User"}
+            </p>
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: "action",
+      header: "Aksi & Entitas",
+      accessor: (log) => (
+        <div className="flex flex-col items-start gap-1 py-1">
+          <StatusPill
+            tone={getAuditActionTone(log.action)}
+            label={log.action}
+            size="sm"
+            showDot={false}
+          />
+          <span className="rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-secondary">
+            {log.entityType}
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: "detail",
+      header: "Rincian Dokumen & Catatan",
+      accessor: (log) => (
+        <div className="min-w-[220px] space-y-1 py-1 text-xs">
+          <p className="font-semibold text-ink-primary" title={log.entityTitle}>
+            {log.entityTitle || log.entityId}
+          </p>
+          {log.projectName && (
+            <p className="text-[11px] text-ink-secondary">
+              Proyek: <span className="font-medium text-ink-primary">{log.projectName}</span>
+            </p>
+          )}
+          {log.notes && (
+            <p className="rounded-xs border border-line-subtle bg-sidebar px-2 py-1 text-[11px] italic text-ink-secondary">
+              &ldquo;{log.notes}&rdquo;
+            </p>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "diff",
+      header: "Diff Snapshot",
+      align: "right",
+      accessor: (log) => (
+        <Button
+          size="xs"
+          variant="outline"
+          className="gap-1 whitespace-nowrap"
+          onClick={() => {
+            setActiveLogForDiff(log);
+            setDiffDialogOpen(true);
+          }}
+        >
+          <FileCode className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <span>Diff Data</span>
+        </Button>
+      ),
+    },
+  ];
+
+  return (
+    <div className="space-y-4">
+      {/* Section Header */}
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <h2 className="text-sm font-semibold text-ink-primary">
+            Pusat Rekam Jejak Audit Sistem (Immutable Audit Trail)
+          </h2>
+          <p className="mt-0.5 text-xs text-ink-secondary">
+            Pencatatan mutasi data proyek, AFCE, PR/PO/GR, dan SPK beserta snapshot perubahan sebelum dan sesudah.
+          </p>
+        </div>
+
+        <Button
+          size="sm"
+          variant="outline"
+          className="gap-1.5 self-start sm:self-auto"
+          onClick={handleExportCSV}
+          disabled={filteredLogs.length === 0}
+        >
+          <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <span>Ekspor CSV</span>
+        </Button>
+      </div>
+
+      {/* 4 Compact Summary KPI Cards */}
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Card className="border-line bg-surface">
+          <CardContent className="flex items-center justify-between gap-2 p-3.5">
+            <div>
+              <span className="text-xs font-medium text-ink-secondary">Total Jejak Audit</span>
+              <div className="mt-0.5 text-xl font-bold text-ink-primary tabular-nums">
+                {totalLogs}
+              </div>
+              <span className="text-[11px] font-medium text-brand-subtle-text">
+                Immutable Record
+              </span>
+            </div>
+            <div className="rounded-md bg-brand-subtle p-2 text-brand-subtle-text">
+              <ShieldCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-line bg-surface">
+          <CardContent className="flex items-center justify-between gap-2 p-3.5">
+            <div>
+              <span className="text-xs font-medium text-ink-secondary">Aktivitas Hari Ini</span>
+              <div className="mt-0.5 text-xl font-bold text-ink-primary tabular-nums">
+                {logsToday}
+              </div>
+              <span className="text-[11px] font-medium text-status-info-text">
+                Sesi Berjalan
+              </span>
+            </div>
+            <div className="rounded-md bg-status-info-bg p-2 text-status-info-text">
+              <Activity className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-line bg-surface">
+          <CardContent className="flex items-center justify-between gap-2 p-3.5">
+            <div>
+              <span className="text-xs font-medium text-ink-secondary">Entitas Terpantau</span>
+              <div className="mt-0.5 text-xl font-bold text-ink-primary tabular-nums">
+                {uniqueEntities}
+              </div>
+              <span className="text-[11px] font-medium text-ink-muted">
+                AFCE, PR, PO, SPK, BAST
+              </span>
+            </div>
+            <div className="rounded-md border border-line-subtle bg-sidebar p-2 text-ink-secondary">
+              <Layers className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-line bg-surface">
+          <CardContent className="flex items-center justify-between gap-2 p-3.5">
+            <div>
+              <span className="text-xs font-medium text-ink-secondary">Approval &amp; Rilis</span>
+              <div className="mt-0.5 text-xl font-bold text-ink-primary tabular-nums">
+                {approvalAndReleaseCount}
+              </div>
+              <span className="text-[11px] font-medium text-status-success-text">
+                Otoritas Bertingkat
+              </span>
+            </div>
+            <div className="rounded-md bg-status-success-bg p-2 text-status-success-text">
+              <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Main Table Card */}
+      <Card className="overflow-hidden border-line bg-surface">
+        <CardHeader className="border-b border-line-subtle bg-sidebar p-3.5 space-y-3">
+          <div className="flex flex-col justify-between gap-3 md:flex-row md:items-center">
+            <div className="flex items-center gap-2">
+              <FileText className="h-4 w-4 text-brand" strokeWidth={1.75} aria-hidden="true" />
+              <CardTitle className="text-sm font-semibold text-ink-primary">
+                Tabel Riwayat Mutasi Data Seluruh Sistem
+              </CardTitle>
+            </div>
+
+            <div className="relative w-full md:w-80">
+              <Search
+                className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <Input
+                placeholder="Cari user, entitas, ID dokumen, IP..."
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="h-8 pl-8 text-xs"
+              />
+            </div>
+          </div>
+
+          {/* Filter Chips Bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="mr-1 flex items-center gap-1 text-[11px] font-semibold text-ink-secondary">
+                <Filter className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+                <span>Kategori:</span>
+              </span>
+              {[
+                { key: "ALL", label: "Semua" },
+                { key: "PROJECT", label: "Proyek" },
+                { key: "AFCE", label: "AFCE" },
+                { key: "BARANG", label: "Jalur Barang (PR/PO/GR/BAST)" },
+                { key: "JASA", label: "Jalur Jasa (USPK/SPK)" },
+                { key: "FISIK", label: "Fisik & Addendum" },
+              ].map((cat) => (
+                <button
+                  key={cat.key}
+                  type="button"
+                  onClick={() => {
+                    setSelectedCategory(cat.key);
+                    setCurrentPage(1);
+                  }}
+                  className={cn(
+                    "rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+                    selectedCategory === cat.key
+                      ? "bg-brand font-semibold text-ink-on-accent"
+                      : "border border-line-subtle bg-surface text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+                  )}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Select
+                value={selectedAction}
+                onValueChange={(val) => {
+                  setSelectedAction(val);
+                  setCurrentPage(1);
+                }}
+              >
+                <SelectTrigger aria-label="Filter Tipe Aksi" className="h-8 w-36 text-xs">
+                  <SelectValue placeholder="Semua Aksi" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ALL">Semua Aksi</SelectItem>
+                  <SelectItem value="CREATE">CREATE</SelectItem>
+                  <SelectItem value="APPROVE">APPROVE</SelectItem>
+                  <SelectItem value="RELEASE">RELEASE</SelectItem>
+                  <SelectItem value="UPDATE">UPDATE</SelectItem>
+                  <SelectItem value="REJECT">REJECT</SelectItem>
+                  <SelectItem value="SUBMIT">SUBMIT</SelectItem>
+                  <SelectItem value="CLOSE">CLOSE</SelectItem>
+                </SelectContent>
+              </Select>
+
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1 px-2.5 text-xs"
+                onClick={() => setSortOrder(sortOrder === "desc" ? "asc" : "desc")}
+              >
+                <ArrowUpDown className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>{sortOrder === "desc" ? "Terbaru" : "Terlama"}</span>
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+
+        <CardContent className="p-0">
+          <CompactTable
+            columns={columns}
+            data={paginatedLogs}
+            keyExtractor={(log) => log.id}
+            density="comfortable"
+            isLoading={isLoading}
+            loadingMessage="Memuat riwayat audit sistem..."
+            error={loadError}
+            className="rounded-none border-0"
+            caption="Tabel riwayat mutasi data seluruh sistem"
+            emptyState={{
+              title: hasActiveFilter
+                ? "Tidak ditemukan riwayat audit yang cocok"
+                : "Belum ada catatan jejak audit",
+              description: hasActiveFilter
+                ? "Sesuaikan filter kategori, tipe aksi, atau kata kunci pencarian."
+                : "Setiap aktivitas perubahan data proyek dan pengadaan akan tercatat otomatis di sini.",
+              actionLabel: hasActiveFilter ? "Reset Filter" : undefined,
+              onAction: hasActiveFilter ? handleResetFilters : undefined,
+            }}
+          />
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-sidebar px-3.5 py-2.5 text-xs text-ink-secondary">
+            <span className="tabular-nums">
+              Menampilkan <strong className="text-ink-primary">{paginatedLogs.length}</strong> dari{" "}
+              <strong className="text-ink-primary">{filteredLogs.length}</strong> entri cocok (
+              {totalLogs} total)
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 gap-1 px-2 text-xs"
+                disabled={safePage <= 1}
+                onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              >
+                <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>Sebelumnya</span>
+              </Button>
+              <span className="font-mono text-[11px] font-medium text-ink-primary tabular-nums">
+                Hal {safePage} / {totalPages}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-7 gap-1 px-2 text-xs"
+                disabled={safePage >= totalPages}
+                onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              >
+                <span>Berikutnya</span>
+                <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <AuditLogDetailDialog
+        log={activeLogForDiff}
+        open={diffDialogOpen}
+        onOpenChange={setDiffDialogOpen}
+      />
+    </div>
+  );
+}

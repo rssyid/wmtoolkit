@@ -1,0 +1,869 @@
+"use client";
+
+import React, { useEffect, useState, useMemo } from "react";
+import { useRouter, usePathname } from "next/navigation";
+import {
+  CommandDialog,
+  CommandInput,
+  CommandList,
+  CommandEmpty,
+  CommandGroup,
+  CommandItem,
+  CommandSeparator,
+} from "@/components/ui/command";
+import { useAppState } from "@/context/app-state-context";
+import { StatusPill } from "@/components/shared/status-pill";
+import {
+  Search,
+  LayoutDashboard,
+  Briefcase,
+  FolderPlus,
+  Bell,
+  Settings,
+  Database,
+  MapPin,
+  Tags,
+  Layers,
+  FolderGit2,
+  Package,
+  Truck,
+  Users2,
+  Shield,
+  ShieldCheck,
+  FileText,
+  ShoppingCart,
+  FileCheck2,
+  FileSpreadsheet,
+  ClipboardList,
+  Calendar,
+  ArrowRight,
+  FolderOpen,
+} from "lucide-react";
+
+interface NavigationMenuItem {
+  id: string;
+  title: string;
+  subtitle: string;
+  path: string;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  category: "main" | "master" | "context";
+  keywords: string[];
+}
+
+export function GlobalSearch() {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const router = useRouter();
+  const pathname = usePathname() || "";
+
+  const {
+    isLoading,
+    loadError,
+    projects,
+    afces,
+    prs,
+    pos,
+    uspks,
+    spkContracts,
+    materials,
+    suppliers,
+    canManageSystem,
+  } = useAppState();
+
+  // Keyboard shortcut Ctrl+K / Cmd+K listener
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      if (e.key === "k" && (e.metaKey || e.ctrlKey)) {
+        e.preventDefault();
+        setOpen((prev) => !prev);
+      }
+    };
+    document.addEventListener("keydown", down);
+    return () => document.removeEventListener("keydown", down);
+  }, []);
+
+  const handleOpenChange = (isOpen: boolean) => {
+    setOpen(isOpen);
+    if (!isOpen) {
+      setSearch("");
+    }
+  };
+
+  const handleSelect = (path: string) => {
+    setOpen(false);
+    setSearch("");
+    router.push(path);
+  };
+
+  // Deteksi jika user sedang berada di halaman proyek tertentu
+  const currentProjectId = useMemo(() => {
+    const match = pathname.match(/^\/workspace\/([^/]+)/);
+    return match && match[1] !== "new" ? match[1] : null;
+  }, [pathname]);
+
+  const currentProject = useMemo(() => {
+    if (!currentProjectId) return null;
+    return projects.find((p) => p.id === currentProjectId) || null;
+  }, [currentProjectId, projects]);
+
+  // Daftar menu navigasi utama aplikasi
+  const mainNavigationItems: NavigationMenuItem[] = [
+    {
+      id: "menu-dashboard",
+      title: "Dashboard",
+      subtitle: "Ringkasan statistik eksekutif, status kebun, dan proyek berjalan",
+      path: "/dashboard",
+      icon: LayoutDashboard,
+      category: "main",
+      keywords: ["dashboard", "beranda", "statistik", "ringkasan", "kpi", "home", "utama", "monitoring"],
+    },
+    {
+      id: "menu-workspace",
+      title: "Workspace / Daftar Proyek",
+      subtitle: "Daftar seluruh proyek teknis perkebunan sawit dan portfolio",
+      path: "/workspace",
+      icon: Briefcase,
+      category: "main",
+      keywords: ["workspace", "proyek", "daftar proyek", "portfolio", "estate", "pekerjaan", "projek", "semua proyek"],
+    },
+    {
+      id: "menu-new-project",
+      title: "Buat Proyek Baru",
+      subtitle: "Registrasi proyek baru, inisialisasi WBS dan otorisasi belanja",
+      path: "/workspace/new",
+      icon: FolderPlus,
+      category: "main",
+      keywords: ["buat proyek", "tambah proyek", "proyek baru", "new project", "register", "registrasi", "tambah"],
+    },
+    {
+      id: "menu-notifications",
+      title: "Notifikasi & Pengingat",
+      subtitle: "Pemberitahuan persetujuan AFCE, progress, dan status EWS",
+      path: "/notifications",
+      icon: Bell,
+      category: "main",
+      keywords: ["notifikasi", "pemberitahuan", "alert", "peringatan", "pesan", "inbox"],
+    },
+    {
+      id: "menu-settings",
+      title: "Pengaturan Sistem",
+      subtitle: "Profil pengguna, preferensi aplikasi, backup dan pemulihan data",
+      path: "/settings",
+      icon: Settings,
+      category: "main",
+      keywords: ["pengaturan", "settings", "profil", "akun", "backup", "restore", "konfigurasi", "tema"],
+    },
+  ];
+
+  // Daftar seluruh sub-menu Master Data
+  const masterDataItems: NavigationMenuItem[] = [
+    {
+      id: "menu-master-hub",
+      title: "Master Data Hub",
+      subtitle: "Pusat navigasi master data referensi organisasi dan operasional",
+      path: "/master-data",
+      icon: Database,
+      category: "master",
+      keywords: ["master data", "referensi", "pusat data", "konfigurasi"],
+    },
+    {
+      id: "menu-master-locations",
+      title: "Master Data: Lokasi Kebun & Organisasi",
+      subtitle: "Regional, Perusahaan (PT), Estate Kebun, dan Afdeling / Blok",
+      path: "/master-data/locations",
+      icon: MapPin,
+      category: "master",
+      keywords: ["kebun", "estate", "lokasi", "regional", "wilayah", "afdeling", "blok", "perusahaan", "pt", "organisasi"],
+    },
+    {
+      id: "menu-master-categories",
+      title: "Master Data: Kategori Proyek",
+      subtitle: "Klasifikasi kategori pekerjaan (Civil, Infrastruktur, Pabrik)",
+      path: "/master-data/project-categories",
+      icon: Tags,
+      category: "master",
+      keywords: ["kategori proyek", "kategori", "civil", "infrastruktur", "klasifikasi", "tags"],
+    },
+    {
+      id: "menu-master-types",
+      title: "Master Data: Tipe Proyek",
+      subtitle: "Tipe proyek estate (Investasi Baru, Replanting, Perawatan)",
+      path: "/master-data/project-types",
+      icon: Layers,
+      category: "master",
+      keywords: ["tipe proyek", "jenis proyek", "investasi", "capex", "opex", "replanting"],
+    },
+    {
+      id: "menu-master-procurement-types",
+      title: "Master Data: Tipe Pengadaan",
+      subtitle: "Metode pengadaan (Barang SAP, Jasa Kontrak, Swakelola)",
+      path: "/master-data/procurement-types",
+      icon: FolderGit2,
+      category: "master",
+      keywords: ["tipe pengadaan", "pengadaan", "metode pengadaan", "barang", "jasa", "swakelola"],
+    },
+    {
+      id: "menu-master-materials",
+      title: "Master Data: Katalog Material SAP",
+      subtitle: "Katalog kode material SAP, kelompok barang, dan satuan unit (UoM)",
+      path: "/master-data/materials",
+      icon: Package,
+      category: "master",
+      keywords: ["katalog material", "material sap", "kode material", "satuan", "uom", "barang", "stok", "logistik"],
+    },
+    {
+      id: "menu-master-suppliers",
+      title: "Master Data: Supplier & Rekanan Vendor",
+      subtitle: "Daftar kontraktor jasa, vendor pengadaan barang, dan mitra rekanan",
+      path: "/master-data/suppliers",
+      icon: Truck,
+      category: "master",
+      keywords: ["supplier", "vendor", "rekanan", "kontraktor", "pemborong", "mitra", "penyedia"],
+    },
+    {
+      id: "menu-master-users",
+      title: "Master Data: Pengguna & Akun User",
+      subtitle: "Manajemen user internal, penetapan role, dan akses penugasan kebun",
+      path: "/master-data/users",
+      icon: Users2,
+      category: "master",
+      keywords: ["pengguna", "user", "akun", "operator", "manajer", "pegawai", "karyawan"],
+    },
+    {
+      id: "menu-master-rbac",
+      title: "Master Data: Hak Akses & RBAC",
+      subtitle: "Matriks wewenang dan izin modul per role pengguna",
+      path: "/master-data/rbac",
+      icon: Shield,
+      category: "master",
+      keywords: ["rbac", "hak akses", "role", "permission", "kewenangan", "otoritas", "izin"],
+    },
+    {
+      id: "menu-master-approval-matrix",
+      title: "Master Data: Matriks Persetujuan AFCE",
+      subtitle: "Hierarki jenjang approval otorisasi belanja berdasarkan nilai anggaran",
+      path: "/master-data/approval-matrix",
+      icon: ShieldCheck,
+      category: "master",
+      keywords: ["matriks approval", "approval afce", "persetujuan", "tier", "limit", "wewenang", "hierarki approval"],
+    },
+  ];
+
+  // Sub-menu kontekstual jika sedang berada di dalam halaman proyek tertentu
+  const contextualProjectItems: NavigationMenuItem[] = useMemo(() => {
+    if (!currentProject) return [];
+    const pid = currentProject.id;
+    return [
+      {
+        id: `context-overview-${pid}`,
+        title: `Ringkasan: ${currentProject.code}`,
+        subtitle: `Halaman ikhtisar informasi umum proyek ${currentProject.name}`,
+        path: `/workspace/${pid}`,
+        icon: FolderOpen,
+        category: "context",
+        keywords: ["ringkasan", "overview", "detail", "ikhtisar", "status proyek", currentProject.code],
+      },
+      {
+        id: `context-afce-${pid}`,
+        title: `Otorisasi AFCE: ${currentProject.code}`,
+        subtitle: "Dokumen AFCE, verifikasi SAP, dan hierarki persetujuan berjenjang",
+        path: `/workspace/${pid}/afce`,
+        icon: FileText,
+        category: "context",
+        keywords: ["afce", "otorisasi", "anggaran", "approval", "persetujuan", currentProject.code],
+      },
+      {
+        id: `context-procurement-${pid}`,
+        title: `Pengadaan Barang & Jasa: ${currentProject.code}`,
+        subtitle: "Pelacakan gabungan alur pengadaan barang (PR/PO) dan kontrak jasa",
+        path: `/workspace/${pid}/procurement`,
+        icon: ShoppingCart,
+        category: "context",
+        keywords: ["pengadaan", "procurement", "barang", "jasa", "vendor", currentProject.code],
+      },
+      {
+        id: `context-pr-${pid}`,
+        title: `Pengadaan Barang (PR): ${currentProject.code}`,
+        subtitle: "Daftar nomor PR material dan sinkronisasi status SAP",
+        path: `/workspace/${pid}/procurement?track=barang`,
+        icon: FileSpreadsheet,
+        category: "context",
+        keywords: ["pr", "purchase requisition", "permintaan barang", "sap pr", currentProject.code],
+      },
+      {
+        id: `context-po-${pid}`,
+        title: `Purchase Order (PO): ${currentProject.code}`,
+        subtitle: "Daftar PO pemesanan barang dan progres penerimaan logistik",
+        path: `/workspace/${pid}/procurement?track=barang`,
+        icon: ShoppingCart,
+        category: "context",
+        keywords: ["po", "purchase order", "pesanan barang", "surat pesanan", currentProject.code],
+      },
+      {
+        id: `context-services-${pid}`,
+        title: `Kontrak Jasa & SPK: ${currentProject.code}`,
+        subtitle: "Alur USPK, evaluasi teknis, dan kontrak kerja pemborong",
+        path: `/workspace/${pid}/procurement?track=jasa`,
+        icon: FileCheck2,
+        category: "context",
+        keywords: ["jasa", "services", "kontrak jasa", "pemborong", currentProject.code],
+      },
+      {
+        id: `context-spk-${pid}`,
+        title: `Surat Perintah Kerja (SPK): ${currentProject.code}`,
+        subtitle: "Penerbitan kontrak SPK rekanan pelaksana jasa proyek",
+        path: `/workspace/${pid}/procurement?track=jasa`,
+        icon: FileCheck2,
+        category: "context",
+        keywords: ["spk", "surat perintah kerja", "kontrak spk", currentProject.code],
+      },
+      {
+        id: `context-execution-${pid}`,
+        title: `Pelaksanaan & Kurva S: ${currentProject.code}`,
+        subtitle: "Monitoring progres fisik terintegrasi, jadwal, dan kurva S",
+        path: `/workspace/${pid}/execution?tab=progress`,
+        icon: Calendar,
+        category: "context",
+        keywords: ["pelaksanaan", "execution", "kurva s", "progres", "jadwal", currentProject.code],
+      },
+      {
+        id: `context-survey-boq-${pid}`,
+        title: `Survey Lapangan & BOQ: ${currentProject.code}`,
+        subtitle: "Bill of Quantities rincian volume dan estimasi biaya teknis",
+        path: `/workspace/${pid}/execution?tab=boq`,
+        icon: ClipboardList,
+        category: "context",
+        keywords: ["survey", "boq", "bill of quantities", "rincian biaya", "volume", currentProject.code],
+      },
+    ];
+  }, [currentProject]);
+
+  // Proyek aktif (tidak di Recycle Bin)
+  const activeProjects = useMemo(() => {
+    return projects.filter((p) => !p.deletedAt);
+  }, [projects]);
+
+  // Proyek terbaru saat search kosong
+  const recentProjects = useMemo(() => {
+    return activeProjects.slice(0, 5);
+  }, [activeProjects]);
+
+  const isSearching = search.trim().length > 0;
+
+  // Custom filter multi-term matching (tidak sensitif urutan kata)
+  const customFilter = (value: string, searchInput: string, keywords?: string[]) => {
+    const query = searchInput.trim().toLowerCase();
+    if (!query) return 1;
+
+    const target = `${value} ${keywords?.join(" ") || ""}`.toLowerCase();
+    const searchTerms = query.split(/\s+/).filter(Boolean);
+
+    const matchesAll = searchTerms.every((term) => target.includes(term));
+    return matchesAll ? 1 : 0;
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Cari menu, proyek, transaksi"
+        title="Cari menu, proyek, transaksi (Ctrl+K)"
+        className="flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-md border border-line-strong bg-surface px-0 text-xs text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:h-8 sm:w-52 sm:justify-between sm:px-2.5 md:w-64"
+      >
+        <span className="flex min-w-0 items-center gap-1.5">
+          <Search
+            className="h-3.5 w-3.5 shrink-0 text-ink-muted"
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <span className="hidden truncate sm:inline">
+            Cari menu, proyek, transaksi...
+          </span>
+        </span>
+        <kbd className="pointer-events-none hidden h-5 shrink-0 select-none items-center gap-0.5 rounded-xs border border-line bg-sidebar px-1.5 font-mono text-[10px] font-medium text-ink-muted sm:inline-flex">
+          Ctrl+K
+        </kbd>
+      </button>
+
+      <CommandDialog open={open} onOpenChange={handleOpenChange} filter={customFilter}>
+        <CommandInput
+          placeholder="Ketik nama menu, kode proyek, kebun, AFCE, PR, PO, SPK..."
+          value={search}
+          onValueChange={setSearch}
+        />
+
+        <CommandList>
+          <CommandEmpty>
+            <div className="space-y-1 py-6 text-center">
+              <p className="text-xs font-semibold text-ink-primary">
+                Tidak ditemukan hasil pencarian
+              </p>
+              <p className="text-[11px] text-ink-secondary">
+                Coba gunakan kata kunci nama kebun, kode proyek, nomor dokumen, atau nama menu.
+              </p>
+            </div>
+          </CommandEmpty>
+
+          {isLoading && projects.length === 0 && (
+            <div className="px-3 py-2 text-xs text-ink-muted">
+              Memuat data proyek dan dokumen operasional...
+            </div>
+          )}
+
+          {loadError && (
+            <div className="mx-3 my-2 rounded-md border border-status-danger-border bg-status-danger-bg px-3 py-2 text-xs text-status-danger-text">
+              Sebagian data pencarian gagal dimuat: {loadError}
+            </div>
+          )}
+
+          {/* 1. Navigasi Kontekstual Jika Berada di Dalam Halaman Proyek */}
+          {currentProject && contextualProjectItems.length > 0 && (
+            <>
+              <CommandGroup heading={`Navigasi Proyek: ${currentProject.code}`}>
+                {contextualProjectItems.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <CommandItem
+                      key={item.id}
+                      value={`${item.id} ${item.title} ${item.subtitle} ${item.keywords.join(" ")}`}
+                      keywords={item.keywords}
+                      onSelect={() => handleSelect(item.path)}
+                      className="flex items-center justify-between gap-2 py-2"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <div className="shrink-0 rounded-md bg-brand-subtle p-1.5 text-brand-subtle-text">
+                          <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        </div>
+                        <div className="flex min-w-0 flex-col">
+                          <span className="truncate text-xs font-medium text-ink-primary">
+                            {item.title}
+                          </span>
+                          <span className="truncate text-[11px] text-ink-secondary">
+                            {item.subtitle}
+                          </span>
+                        </div>
+                      </div>
+                      <ArrowRight
+                        className="h-3.5 w-3.5 shrink-0 text-ink-muted"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                    </CommandItem>
+                  );
+                })}
+              </CommandGroup>
+              <CommandSeparator />
+            </>
+          )}
+
+          {/* 2. Menu Navigasi Utama Aplikasi */}
+          <CommandGroup heading="Menu & Halaman Utama">
+            {mainNavigationItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <CommandItem
+                  key={item.id}
+                  value={`${item.id} ${item.title} ${item.subtitle} ${item.keywords.join(" ")}`}
+                  keywords={item.keywords}
+                  onSelect={() => handleSelect(item.path)}
+                  className="flex items-center justify-between gap-2 py-2"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="shrink-0 rounded-md border border-line-subtle bg-sidebar p-1.5 text-ink-secondary">
+                      <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    </div>
+                    <div className="flex min-w-0 flex-col">
+                      <span className="truncate text-xs font-medium text-ink-primary">
+                        {item.title}
+                      </span>
+                      <span className="truncate text-[11px] text-ink-secondary">
+                        {item.subtitle}
+                      </span>
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
+                    Menu
+                  </span>
+                </CommandItem>
+              );
+            })}
+          </CommandGroup>
+
+          <CommandSeparator />
+
+          {/* 3. Proyek & Workspace */}
+          <CommandGroup
+            heading={
+              isSearching
+                ? `Proyek & Workspace (${(canManageSystem ? projects : activeProjects).length} Total)`
+                : "Proyek Aktif Terbaru"
+            }
+          >
+            {(isSearching
+              ? canManageSystem
+                ? projects
+                : activeProjects
+              : recentProjects
+            ).map((p) => {
+              const isRecycleBin = Boolean(p.deletedAt);
+              return (
+                <CommandItem
+                  key={p.id}
+                  value={`project-${p.id} ${p.code} ${p.name} ${p.locationName || ""} ${p.locationNames?.join(" ") || ""} ${p.companyName || ""} ${p.regionName || ""} ${p.projectCategoryName || ""} ${p.projectType || ""} ${p.status} proyek workspace ${isRecycleBin ? "recycle bin terhapus" : ""}`}
+                  keywords={[p.code, p.name, p.locationName || "", p.status, "proyek", "workspace"]}
+                  onSelect={() => handleSelect(`/workspace/${p.id}`)}
+                  className="flex items-center justify-between gap-2 py-2"
+                >
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="shrink-0 rounded-md bg-brand-subtle p-1.5 text-brand-subtle-text">
+                      <FolderGit2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                    </div>
+                    <div className="flex min-w-0 flex-col">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-xs font-medium text-ink-primary">
+                          <span className="font-mono tabular-nums">{p.code}</span> - {p.name}
+                        </span>
+                        {isRecycleBin && (
+                          <StatusPill
+                            tone="danger"
+                            label="Recycle Bin"
+                            size="sm"
+                            showDot={false}
+                            className="shrink-0"
+                          />
+                        )}
+                      </div>
+                      <span className="truncate text-[11px] text-ink-secondary tabular-nums">
+                        {p.locationName || "Tanpa Lokasi"} /{" "}
+                        {p.companyName ? `${p.companyName} / ` : ""}Progres: {p.progress}%
+                      </span>
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <StatusPill status={p.status} size="sm" />
+                  </div>
+                </CommandItem>
+              );
+            })}
+          </CommandGroup>
+
+          <CommandSeparator />
+
+          {/* 4. Dokumen Otorisasi AFCE */}
+          <CommandGroup heading="Dokumen Otorisasi AFCE">
+            {(isSearching
+              ? afces.filter((a) => !a.deletedAt)
+              : afces.filter((a) => !a.deletedAt).slice(0, 3)
+            ).map((a) => (
+              <CommandItem
+                key={a.id}
+                value={`afce-${a.id} ${a.afceNumber} ${a.projectName} ${a.status} ${a.currentApproverRole || ""} afce otorisasi belanja`}
+                keywords={[a.afceNumber, a.projectName, a.status, "afce"]}
+                onSelect={() => handleSelect(`/workspace/${a.projectId}/afce`)}
+                className="flex items-center justify-between gap-2 py-2"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="shrink-0 rounded-md bg-status-warning-bg p-1.5 text-status-warning-text">
+                    <FileText className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  </div>
+                  <div className="flex min-w-0 flex-col">
+                    <span className="truncate text-xs font-medium text-ink-primary">
+                      <span className="font-mono tabular-nums">{a.afceNumber}</span> /{" "}
+                      {a.projectName}
+                    </span>
+                    <span className="truncate text-[11px] text-ink-secondary">
+                      Approver: {a.currentApproverRole || "Selesai"} / Status: {a.status}
+                    </span>
+                  </div>
+                </div>
+                <StatusPill status={a.status} size="sm" className="shrink-0" />
+              </CommandItem>
+            ))}
+          </CommandGroup>
+
+          <CommandSeparator />
+
+          {/* 5. Pengadaan Barang: Purchase Requisition (PR) */}
+          <CommandGroup heading="Purchase Requisition (PR)">
+            {(isSearching
+              ? prs.filter((pr) => !pr.deletedAt)
+              : prs.filter((pr) => !pr.deletedAt).slice(0, 3)
+            ).map((pr) => (
+              <CommandItem
+                key={pr.id}
+                value={`pr-${pr.id} ${pr.prNumber} ${pr.projectCode} ${pr.workItemName || ""} ${pr.sapPrNumber || ""} ${pr.status} pr purchase requisition pengadaan barang`}
+                keywords={[pr.prNumber, pr.projectCode, pr.status, "pr"]}
+                onSelect={() => handleSelect(`/workspace/${pr.projectId}/procurement?track=barang`)}
+                className="flex items-center justify-between gap-2 py-2"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="shrink-0 rounded-md bg-status-info-bg p-1.5 text-status-info-text">
+                    <FileSpreadsheet
+                      className="h-4 w-4"
+                      strokeWidth={1.75}
+                      aria-hidden="true"
+                    />
+                  </div>
+                  <div className="flex min-w-0 flex-col">
+                    <span className="truncate text-xs font-medium text-ink-primary font-mono tabular-nums">
+                      {pr.prNumber} / {pr.projectCode}
+                    </span>
+                    <span className="truncate text-[11px] text-ink-secondary">
+                      {pr.workItemName || "Pengadaan Material"} / SAP PR:{" "}
+                      <span className="font-mono tabular-nums">{pr.sapPrNumber || "-"}</span>
+                    </span>
+                  </div>
+                </div>
+                <StatusPill status={pr.status} size="sm" className="shrink-0" />
+              </CommandItem>
+            ))}
+          </CommandGroup>
+
+          <CommandSeparator />
+
+          {/* 6. Pengadaan Barang: Purchase Order (PO) */}
+          <CommandGroup heading="Purchase Order (PO)">
+            {(isSearching
+              ? pos.filter((po) => !po.deletedAt)
+              : pos.filter((po) => !po.deletedAt).slice(0, 3)
+            ).map((po) => (
+              <CommandItem
+                key={po.id}
+                value={`po-${po.id} ${po.poNumber} ${po.projectCode} ${po.supplierName || ""} ${po.relatedPrNumber || ""} ${po.status} po purchase order pesanan barang logistik`}
+                keywords={[po.poNumber, po.supplierName || "", po.projectCode, po.status, "po"]}
+                onSelect={() => handleSelect(`/workspace/${po.projectId}/procurement?track=barang`)}
+                className="flex items-center justify-between gap-2 py-2"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="shrink-0 rounded-md bg-status-info-bg p-1.5 text-status-info-text">
+                    <ShoppingCart className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  </div>
+                  <div className="flex min-w-0 flex-col">
+                    <span className="truncate text-xs font-medium text-ink-primary">
+                      <span className="font-mono tabular-nums">{po.poNumber}</span> /{" "}
+                      {po.supplierName || "Vendor"}
+                    </span>
+                    <span className="truncate text-[11px] text-ink-secondary tabular-nums">
+                      Proyek: <span className="font-mono">{po.projectCode}</span> / Penerimaan:{" "}
+                      {po.receiptProgressPercent}% / Status: {po.status}
+                    </span>
+                  </div>
+                </div>
+                <StatusPill status={po.status} size="sm" className="shrink-0" />
+              </CommandItem>
+            ))}
+          </CommandGroup>
+
+          <CommandSeparator />
+
+          {/* 7. Kontrak Jasa: Surat Perintah Kerja (SPK) & USPK */}
+          <CommandGroup heading="Kontrak Jasa & Pemborong (SPK / USPK)">
+            {(isSearching
+              ? spkContracts.filter((s) => !s.deletedAt)
+              : spkContracts.filter((s) => !s.deletedAt).slice(0, 3)
+            ).map((spk) => (
+              <CommandItem
+                key={spk.id}
+                value={`spk-${spk.id} ${spk.spkNumber} ${spk.projectCode} ${spk.vendorName || ""} ${spk.workItemName || ""} ${spk.status} spk surat perintah kerja kontrak jasa pemborong`}
+                keywords={[spk.spkNumber, spk.vendorName || "", spk.projectCode, spk.status, "spk"]}
+                onSelect={() => handleSelect(`/workspace/${spk.projectId}/procurement?track=jasa`)}
+                className="flex items-center justify-between gap-2 py-2"
+              >
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <div className="shrink-0 rounded-md bg-status-info-bg p-1.5 text-status-info-text">
+                    <FileCheck2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  </div>
+                  <div className="flex min-w-0 flex-col">
+                    <span className="truncate text-xs font-medium text-ink-primary">
+                      <span className="font-mono tabular-nums">{spk.spkNumber}</span> /{" "}
+                      {spk.vendorName || "Kontraktor"}
+                    </span>
+                    <span className="truncate text-[11px] text-ink-secondary">
+                      Proyek: <span className="font-mono tabular-nums">{spk.projectCode}</span> /{" "}
+                      {spk.workItemName || "Pekerjaan Jasa"} / Status: {spk.status}
+                    </span>
+                  </div>
+                </div>
+                <StatusPill status={spk.status} size="sm" className="shrink-0" />
+              </CommandItem>
+            ))}
+
+            {isSearching &&
+              uspks
+                .filter((u) => !u.deletedAt)
+                .map((u) => (
+                  <CommandItem
+                    key={u.id}
+                    value={`uspk-${u.id} ${u.uspkNumber} ${u.projectCode} ${u.vendorName || ""} ${u.scope || ""} ${u.status} uspk usulan surat perintah kerja`}
+                    keywords={[u.uspkNumber, u.projectCode, u.vendorName || "", u.status, "uspk"]}
+                    onSelect={() => handleSelect(`/workspace/${u.projectId}/procurement?track=jasa`)}
+                    className="flex items-center justify-between gap-2 py-2"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="shrink-0 rounded-md bg-status-info-bg p-1.5 text-status-info-text">
+                        <ClipboardList
+                          className="h-4 w-4"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <div className="flex min-w-0 flex-col">
+                        <span className="truncate text-xs font-medium text-ink-primary">
+                          <span className="font-mono tabular-nums">{u.uspkNumber}</span> /{" "}
+                          {u.vendorName || "Vendor"}
+                        </span>
+                        <span className="truncate text-[11px] text-ink-secondary">
+                          Proyek: <span className="font-mono tabular-nums">{u.projectCode}</span>{" "}
+                          / Lingkup: {u.scope || "-"} / Status: {u.status}
+                        </span>
+                      </div>
+                    </div>
+                    <StatusPill status={u.status} size="sm" className="shrink-0" />
+                  </CommandItem>
+                ))}
+          </CommandGroup>
+
+          {canManageSystem && (
+            <>
+              <CommandSeparator />
+
+              {/* 8. Seluruh Modul Master Data */}
+              <CommandGroup heading="Master Data & Konfigurasi">
+                {(isSearching ? masterDataItems : masterDataItems.slice(0, 5)).map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <CommandItem
+                      key={item.id}
+                      value={`${item.id} ${item.title} ${item.subtitle} ${item.keywords.join(" ")}`}
+                      keywords={item.keywords}
+                      onSelect={() => handleSelect(item.path)}
+                      className="flex items-center justify-between gap-2 py-2"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <div className="shrink-0 rounded-md bg-status-info-bg p-1.5 text-status-info-text">
+                          <Icon className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        </div>
+                        <div className="flex min-w-0 flex-col">
+                          <span className="truncate text-xs font-medium text-ink-primary">
+                            {item.title}
+                          </span>
+                          <span className="truncate text-[11px] text-ink-secondary">
+                            {item.subtitle}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="shrink-0 rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
+                        Master
+                      </span>
+                    </CommandItem>
+                  );
+                })}
+              </CommandGroup>
+            </>
+          )}
+
+          {/* 9. Entitas Master Data Spesifik (Material SAP & Rekanan Vendor saat mencari) */}
+          {canManageSystem && isSearching && (
+            <>
+              <CommandSeparator />
+
+              <CommandGroup heading="Katalog Material SAP">
+                {materials.map((m) => (
+                  <CommandItem
+                    key={m.id}
+                    value={`material-${m.id} ${m.sapCode} ${m.name} ${m.category || ""} ${m.unit || ""} material sap barang katalog`}
+                    keywords={[m.sapCode, m.name, m.category || "", "material", "sap"]}
+                    onSelect={() => handleSelect("/master-data/materials")}
+                    className="flex items-center justify-between gap-2 py-2"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="shrink-0 rounded-md border border-line-subtle bg-sidebar p-1.5 text-ink-secondary">
+                        <Package className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      </div>
+                      <div className="flex min-w-0 flex-col">
+                        <span className="truncate text-xs font-medium text-ink-primary">
+                          <span className="font-mono tabular-nums">{m.sapCode}</span> - {m.name}
+                        </span>
+                        <span className="truncate text-[11px] text-ink-secondary">
+                          Kategori: {m.category || "-"} / Satuan: {m.unit || "Unit"}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
+                      Katalog
+                    </span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+
+              <CommandSeparator />
+
+              <CommandGroup heading="Supplier & Rekanan Vendor">
+                {suppliers.map((s) => (
+                  <CommandItem
+                    key={s.id}
+                    value={`supplier-${s.id} ${s.code} ${s.name} ${s.category || ""} ${s.contactPerson || ""} supplier vendor rekanan kontraktor mitra`}
+                    keywords={[s.code, s.name, s.category || "", s.contactPerson || "", "supplier", "vendor"]}
+                    onSelect={() => handleSelect("/master-data/suppliers")}
+                    className="flex items-center justify-between gap-2 py-2"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="shrink-0 rounded-md border border-line-subtle bg-sidebar p-1.5 text-ink-secondary">
+                        <Truck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      </div>
+                      <div className="flex min-w-0 flex-col">
+                        <span className="truncate text-xs font-medium text-ink-primary">
+                          {s.name}{" "}
+                          <span className="font-mono tabular-nums text-ink-secondary">
+                            ({s.code})
+                          </span>
+                        </span>
+                        <span className="truncate text-[11px] text-ink-secondary">
+                          Kategori: {s.category || "-"} / Kontak: {s.contactPerson || "-"}
+                        </span>
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0.5 text-[10px] font-medium text-ink-muted">
+                      Rekanan
+                    </span>
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </>
+          )}
+        </CommandList>
+
+        {/* Footer petunjuk tombol pintasan */}
+        <div className="flex items-center justify-between border-t border-line-subtle bg-sidebar px-3.5 py-2 text-[11px] text-ink-muted">
+          <div className="flex items-center gap-3">
+            <span className="flex items-center gap-1">
+              <kbd className="rounded-xs border border-line bg-surface px-1 py-0.5 font-mono text-[10px] text-ink-secondary">
+                ↑
+              </kbd>
+              <kbd className="rounded-xs border border-line bg-surface px-1 py-0.5 font-mono text-[10px] text-ink-secondary">
+                ↓
+              </kbd>
+              <span>Navigasi</span>
+            </span>
+            <span className="flex items-center gap-1">
+              <kbd className="rounded-xs border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] text-ink-secondary">
+                Enter
+              </kbd>
+              <span>Pilih</span>
+            </span>
+            <span className="flex items-center gap-1">
+              <kbd className="rounded-xs border border-line bg-surface px-1.5 py-0.5 font-mono text-[10px] text-ink-secondary">
+                Esc
+              </kbd>
+              <span>Tutup</span>
+            </span>
+          </div>
+          <div className="text-[10px] font-medium text-ink-muted">
+            WM-Toolkit Search
+          </div>
+        </div>
+      </CommandDialog>
+    </>
+  );
+}

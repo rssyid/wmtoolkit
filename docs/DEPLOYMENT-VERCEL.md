@@ -1,0 +1,107 @@
+# Panduan Deployment WM-Toolkit ke Vercel
+
+Dokumen ini berisi panduan dan daftar periksa (*checklist*) untuk men-deploy aplikasi **WM-Toolkit** ke **Vercel** langsung dari repositori GitHub `https://github.com/rssyid/wmtoolkit`.
+
+---
+
+## 1. Prasyarat
+
+1. Kode terbaru sudah berada di branch `main` repositori GitHub `rssyid/wmtoolkit`.
+2. Akun **Vercel** yang terhubung ke akun GitHub `rssyid`.
+3. Instance database **PostgreSQL** (disarankan **Neon Serverless PostgreSQL** di region Asia Tenggara / Singapura agar dekat dengan region `sin1` di `vercel.json`).
+4. (Opsional untuk fitur unggah berkas) Kredensial **Google Drive API** (lihat [docs/GOOGLE-DRIVE-SETUP.md](GOOGLE-DRIVE-SETUP.md)).
+
+---
+
+## 2. Import Proyek di Vercel Dashboard
+
+1. Masuk ke [Vercel Dashboard](https://vercel.com/new) dan pilih **Add New... > Project**.
+2. Pilih repositori GitHub **`rssyid/wmtoolkit`**, lalu klik **Import**.
+3. Pastikan konfigurasi build berikut terdeteksi atau disetel secara manual pada bagian **Build and Deployment**:
+   - **Framework Preset:** `Next.js`
+   - **Root Directory:** `./`
+   - **Install Command:** `pnpm install` (otomatis terdeteksi dari `pnpm-lock.yaml`; script `postinstall` akan menjalankan `prisma generate`)
+   - **Build Command:** `pnpm run build` (otomatis menjalankan `prisma generate && next build`)
+   - **Node.js Version:** `20.x` atau `22.x` (sesuai `engines.node >= 20.9.0` di `package.json`)
+   - **Function Region:** `sin1` (Singapura, sudah dideklarasikan di `vercel.json`)
+4. **Jangan langsung klik Deploy** sebelum mengisi seluruh **Environment Variables** pada langkah berikutnya.
+
+---
+
+## 3. Matriks Environment Variables Vercel
+
+Tambahkan variabel berikut pada **Project Settings > Environment Variables** untuk environment **Production** dan **Preview**:
+
+### A. Variabel Wajib
+
+| Nama Variabel | Keterangan | Contoh / Catatan |
+| --- | --- | --- |
+| `DATABASE_URL` | Connection string PostgreSQL pooled (`-pooler`) untuk serverless | `postgresql://user:pass@ep-xxx-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require` |
+| `AUTH_SECRET` | Secret key NextAuth v5 (minimal 32 karakter acak) | Buat dengan `openssl rand -base64 32` |
+| `NEXTAUTH_SECRET` | Samakan nilainya dengan `AUTH_SECRET` | Buat dengan `openssl rand -base64 32` |
+| `CRON_SECRET` | Token rahasia pelindung endpoint cron `/api/cron/check-deadlines` | String acak minimal 32 karakter; dikirim otomatis oleh Vercel Cron sebagai `Bearer <CRON_SECRET>` |
+
+### B. Variabel Disarankan
+
+| Nama Variabel | Keterangan | Contoh / Catatan |
+| --- | --- | --- |
+| `DIRECT_URL` | Connection string langsung (non-pooler) untuk `prisma db push` atau migrasi | `postgresql://user:pass@ep-xxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require` |
+| `NEXTAUTH_URL` | URL domain produksi aplikasi (Set pada environment **Production** saja) | `https://wmtoolkit.vercel.app` (URL Preview `*.vercel.app` didukung otomatis oleh `trustHost: true` di `src/auth.config.ts`) |
+| `DEFAULT_USER_PASSWORD` | Password awal saat Admin membuat pengguna baru atau reset password | Ganti dengan kata sandi kuat khusus produksi |
+
+### C. Integrasi Google Drive API (Opsional - Pilih Salah Satu Mode)
+
+- **Pilihan A (OAuth 2.0 User Delegation - Akun Pribadi/Workspace):**
+  - `GOOGLE_CLIENT_ID`
+  - `GOOGLE_CLIENT_SECRET`
+  - `GOOGLE_REFRESH_TOKEN`
+  - `GOOGLE_DRIVE_FOLDER_ID`
+- **Pilihan B (Service Account - Google Workspace Organisasi):**
+  - `GOOGLE_SERVICE_ACCOUNT_EMAIL`
+  - `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` (tempel utuh termasuk `-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n`)
+  - `GOOGLE_DRIVE_FOLDER_ID`
+
+> **Catatan `pnpm` & Corepack:** `pnpm-lock.yaml` menggunakan `lockfileVersion: 9.0` yang kompatibel dengan Corepack/pnpm bawaan Vercel. Anda hanya perlu menambahkan `ENABLE_EXPERIMENTAL_COREPACK=1` jika di kemudian hari menambahkan field `"packageManager": "pnpm@12.x.x"` pada `package.json`.
+
+---
+
+## 4. Sinkronisasi Database Produksi (Sebelum Akses Pertama)
+
+Pastikan skema Prisma sudah diterapkan ke database PostgreSQL produksi sebelum pengguna login pertama kali:
+
+```powershell
+# Gunakan connection string database produksi pada shell atau .env sementara
+pnpm run db:push
+```
+
+Apabila database produksi masih kosong (belum memiliki akun Administrator dan data induk awal), jalankan seed satu kali:
+
+```powershell
+pnpm run db:seed
+```
+
+---
+
+## 5. Pengaturan Vercel Cron & Batasan Operasional
+
+1. **Vercel Cron Job (`/api/cron/check-deadlines`):**
+   - Berkas `vercel.json` menjadwalkan pemeriksaan keterlambatan proyek dan pengingat tenggat H-3/H-1 setiap hari pukul `01:00 UTC` (`08:00 WIB`) dengan ekspresi `0 1 * * *` (kompatibel paket Vercel Hobby maupun Pro).
+   - Vercel otomatis menyertakan header `Authorization: Bearer <CRON_SECRET>` apabila variabel `CRON_SECRET` sudah disetel di Environment Variables.
+2. **Batas Ukuran Upload Serverless (4,5 MB):**
+   - Endpoint `/api/upload` pada kode aplikasi memiliki batas validasi 15 MB, namun platform **Vercel Serverless Functions** memiliki batas keras ukuran payload HTTP request body sebesar **4,5 MB**.
+   - Berkas lampiran berukuran di atas **4,5 MB** yang diunggah melalui `/api/upload` akan ditolak oleh Vercel dengan status `413 FUNCTION_PAYLOAD_TOO_LARGE`. Untuk dokumen berukuran besar (> 4,5 MB), unggah berkas langsung ke Google Drive lalu tempel tautannya pada form lampiran proyek.
+
+---
+
+## 6. Checklist Smoke Test Pasca-Deploy
+
+Setelah klik **Deploy** di Vercel dan status deployment berubah menjadi **Ready**:
+
+1. **Cek Koneksi Database:** Buka `https://<domain-anda>.vercel.app/api/health` dan pastikan mengembalikan HTTP `200 OK` dengan JSON `{"status":"sehat"}`.
+2. **Cek Autentikasi & Tema:** Buka `https://<domain-anda>.vercel.app/login`, masuk menggunakan akun terdaftar, pastikan diarahkan ke `/dashboard`, lalu uji perpindahan **Light Mode** dan **Dark Mode**.
+3. **Cek Cron Endpoint:** Uji endpoint cron secara manual menggunakan curl/PowerShell dengan `CRON_SECRET`:
+   ```powershell
+   Invoke-RestMethod -Uri "https://<domain-anda>.vercel.app/api/cron/check-deadlines" -Headers @{ Authorization = "Bearer <CRON_SECRET>" }
+   ```
+   Pastikan respons mengembalikan status `200 OK`.
+4. **Cek Unggah Lampiran (Bila Google Drive Diaktifkan):** Uji unggah berkas kecil (< 4,5 MB) dari panel berkas proyek dan pastikan pratinjau/unduh berfungsi normal.
