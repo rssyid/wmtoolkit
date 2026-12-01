@@ -1,0 +1,346 @@
+import type { PrismaClient } from "@/generated/prisma/client";
+import bcrypt from "bcryptjs";
+import {
+  INITIAL_REGIONS,
+  INITIAL_COMPANIES,
+  INITIAL_LOCATIONS,
+  INITIAL_BLOCKS,
+  INITIAL_MATERIALS,
+  INITIAL_SUPPLIERS,
+  INITIAL_USERS,
+  INITIAL_APPROVAL_MATRIX,
+  INITIAL_PROJECT_CATEGORIES,
+  INITIAL_PROJECT_TYPES,
+  INITIAL_PROCUREMENT_TYPES,
+} from "@/lib/mock-data/master-data";
+import { INITIAL_NOTIFICATION_SETTINGS } from "@/lib/mock-data/notifications";
+
+export type MaintenanceTxClient = Parameters<Parameters<PrismaClient["$transaction"]>[0]>[0];
+
+/**
+ * Menyinkronkan seluruh Master Data standar, akun pengguna operasional, aturan matriks approval,
+ * dan preferensi notifikasi ke basis data PostgreSQL secara idempoten.
+ */
+export async function syncStandardMasterData(
+  client: PrismaClient,
+  fallbackUserId?: string
+): Promise<void> {
+  const defaultPwd = process.env.DEFAULT_USER_PASSWORD || "wmtoolkit2026";
+  const defaultPasswordHash = bcrypt.hashSync(defaultPwd, 10);
+
+  for (const r of INITIAL_REGIONS) {
+    const existing = await client.region.findFirst({
+      where: { OR: [{ code: r.code }, { id: r.id }] },
+    });
+    if (existing) {
+      await client.region.update({
+        where: { id: existing.id },
+        data: { name: r.name, description: r.description, status: r.status },
+      });
+    } else {
+      await client.region.create({
+        data: { id: r.id, code: r.code, name: r.name, description: r.description, status: r.status },
+      });
+    }
+  }
+
+  for (const c of INITIAL_COMPANIES) {
+    const existing = await client.company.findFirst({
+      where: { OR: [{ code: c.code }, { id: c.id }] },
+    });
+    if (existing) {
+      await client.company.update({
+        where: { id: existing.id },
+        data: { name: c.name, npwp: c.npwp, status: c.status },
+      });
+    } else {
+      await client.company.create({
+        data: { id: c.id, code: c.code, name: c.name, npwp: c.npwp, status: c.status },
+      });
+    }
+  }
+
+  for (const loc of INITIAL_LOCATIONS) {
+    const existing = await client.estateLocation.findFirst({
+      where: { OR: [{ code: loc.code }, { id: loc.id }] },
+    });
+    if (existing) {
+      await client.estateLocation.update({
+        where: { id: existing.id },
+        data: {
+          name: loc.name,
+          regionId: loc.regionId,
+          companyId: loc.companyId,
+          district: loc.district,
+          hectares: loc.hectares,
+          status: loc.status,
+        },
+      });
+    } else {
+      await client.estateLocation.create({
+        data: {
+          id: loc.id,
+          code: loc.code,
+          name: loc.name,
+          regionId: loc.regionId,
+          companyId: loc.companyId,
+          district: loc.district,
+          hectares: loc.hectares,
+          status: loc.status,
+        },
+      });
+    }
+  }
+
+  for (const b of INITIAL_BLOCKS) {
+    const existing = await client.estateBlock.findUnique({ where: { id: b.id } });
+    if (existing) {
+      await client.estateBlock.update({
+        where: { id: b.id },
+        data: {
+          estateId: b.estateId,
+          code: b.code,
+          name: b.name,
+          afdeling: b.afdeling,
+          cropType: b.cropType,
+          plantingYear: b.plantingYear,
+          hectares: b.hectares,
+          status: b.status,
+        },
+      });
+    } else {
+      await client.estateBlock.create({
+        data: {
+          id: b.id,
+          estateId: b.estateId,
+          code: b.code,
+          name: b.name,
+          afdeling: b.afdeling,
+          cropType: b.cropType,
+          plantingYear: b.plantingYear,
+          hectares: b.hectares,
+          status: b.status,
+        },
+      });
+    }
+  }
+
+  for (const m of INITIAL_MATERIALS) {
+    const existing = await client.materialCatalogItem.findFirst({
+      where: { OR: [{ sapCode: m.sapCode }, { id: m.id }] },
+    });
+    if (existing) {
+      await client.materialCatalogItem.update({
+        where: { id: existing.id },
+        data: {
+          name: m.name,
+          category: m.category,
+          unit: m.unit,
+          standardPrice: m.standardPrice,
+          status: m.status,
+        },
+      });
+    } else {
+      await client.materialCatalogItem.create({
+        data: {
+          id: m.id,
+          sapCode: m.sapCode,
+          name: m.name,
+          category: m.category,
+          unit: m.unit,
+          standardPrice: m.standardPrice,
+          status: m.status,
+        },
+      });
+    }
+  }
+
+  for (const s of INITIAL_SUPPLIERS) {
+    const existing = await client.supplier.findFirst({
+      where: { OR: [{ code: s.code }, { id: s.id }] },
+    });
+    if (existing) {
+      await client.supplier.update({
+        where: { id: existing.id },
+        data: {
+          name: s.name,
+          category: s.category,
+          contactPerson: s.contactPerson,
+          phone: s.phone,
+          npwp: s.npwp,
+          rating: s.rating,
+          status: s.status,
+        },
+      });
+    } else {
+      await client.supplier.create({
+        data: {
+          id: s.id,
+          code: s.code,
+          name: s.name,
+          category: s.category,
+          contactPerson: s.contactPerson,
+          phone: s.phone,
+          npwp: s.npwp,
+          rating: s.rating,
+          status: s.status,
+        },
+      });
+    }
+  }
+
+  const extraUsers = [
+    {
+      id: "usr-approver",
+      name: "Ir. H. Syamsul Bahri, M.M.",
+      email: "approver@perkebunan.co.id",
+      systemRole: "APPROVER" as const,
+      jabatan: "Regional Head / Direksi Evaluator",
+      estateName: "Kantor Wilayah Sumatera Utara",
+      status: "Active" as const,
+    },
+    {
+      id: "usr-viewer",
+      name: "Auditor Stakeholder Eksternal",
+      email: "viewer@perkebunan.co.id",
+      systemRole: "VIEWER" as const,
+      jabatan: "Tim Audit Kepatuhan",
+      estateName: "Holding PalmCo",
+      status: "Active" as const,
+    },
+  ];
+
+  const userActualIdMap = new Map<string, string>();
+  for (const u of [...INITIAL_USERS, ...extraUsers]) {
+    const existing = await client.user.findFirst({
+      where: { OR: [{ email: u.email }, { id: u.id }] },
+    });
+    if (existing) {
+      await client.user.update({
+        where: { id: existing.id },
+        data: {
+          name: u.name,
+          role: u.systemRole as never,
+          jabatan: u.jabatan,
+          estateName: u.estateName,
+          isActive: u.status === "Active",
+        },
+      });
+      userActualIdMap.set(u.id, existing.id);
+    } else {
+      const created = await client.user.create({
+        data: {
+          id: u.id,
+          email: u.email,
+          passwordHash: defaultPasswordHash,
+          name: u.name,
+          role: u.systemRole as never,
+          jabatan: u.jabatan,
+          estateName: u.estateName,
+          isActive: u.status === "Active",
+        },
+      });
+      userActualIdMap.set(u.id, created.id);
+    }
+  }
+
+  for (const rule of INITIAL_APPROVAL_MATRIX) {
+    await client.approvalMatrixRule.upsert({
+      where: { id: rule.id },
+      update: {
+        tierName: rule.tierName,
+        minValue: rule.minValue,
+        maxValue: rule.maxValue,
+        levels: rule.levels as never,
+        active: rule.active,
+      },
+      create: {
+        id: rule.id,
+        tierName: rule.tierName,
+        minValue: rule.minValue,
+        maxValue: rule.maxValue,
+        levels: rule.levels as never,
+        active: rule.active,
+      },
+    });
+  }
+
+  for (const cat of INITIAL_PROJECT_CATEGORIES) {
+    await client.projectCategoryItem.upsert({
+      where: { code: cat.code },
+      update: { name: cat.name, description: cat.description, status: cat.status },
+      create: { id: cat.id, code: cat.code, name: cat.name, description: cat.description, status: cat.status },
+    });
+  }
+
+  for (const pt of INITIAL_PROJECT_TYPES) {
+    await client.projectTypeItem.upsert({
+      where: { code: pt.code },
+      update: { name: pt.name, description: pt.description, status: pt.status },
+      create: { id: pt.id, code: pt.code, name: pt.name, description: pt.description, status: pt.status },
+    });
+  }
+
+  for (const proc of INITIAL_PROCUREMENT_TYPES) {
+    await client.procurementTypeItem.upsert({
+      where: { code: proc.code },
+      update: { name: proc.name, description: proc.description, status: proc.status },
+      create: { id: proc.id, code: proc.code, name: proc.name, description: proc.description, status: proc.status },
+    });
+  }
+
+  const resolvedDefaultUserId =
+    userActualIdMap.get("usr-1") ||
+    fallbackUserId ||
+    userActualIdMap.values().next().value;
+
+  if (resolvedDefaultUserId) {
+    for (const setting of INITIAL_NOTIFICATION_SETTINGS) {
+      const targetUserId =
+        (setting.userId ? userActualIdMap.get(setting.userId) : undefined) || resolvedDefaultUserId;
+      await client.notificationSetting.upsert({
+        where: {
+          userId_notificationType: {
+            userId: targetUserId,
+            notificationType: setting.notificationType,
+          },
+        },
+        update: { isEnabled: setting.isEnabled },
+        create: {
+          id: setting.id,
+          userId: targetUserId,
+          notificationType: setting.notificationType,
+          isEnabled: setting.isEnabled,
+        },
+      });
+    }
+  }
+}
+
+/**
+ * Menghapus seluruh data transaksi proyek dan notifikasi secara aman berurutan sesuai relasi FK,
+ * sambil mempertahankan Master Data, akun pengguna, dan catatan audit log.
+ */
+export async function deleteAllTransactionTablesTx(tx: MaintenanceTxClient): Promise<void> {
+  await tx.progressLog.deleteMany();
+  await tx.goodsHandover.deleteMany();
+  await tx.goodsReceipt.deleteMany();
+  await tx.poItem.deleteMany();
+  await tx.purchaseOrder.deleteMany();
+  await tx.vendorEvaluation.deleteMany();
+  await tx.purchaseRequisition.deleteMany();
+  await tx.technicalEvaluation.deleteMany();
+  await tx.serviceHandover.deleteMany();
+  await tx.spk.deleteMany();
+  await tx.uspk.deleteMany();
+  await tx.afceApprovalRecord.deleteMany();
+  await tx.afceApprovalLevel.deleteMany();
+  await tx.afce.deleteMany();
+  await tx.scheduleRevision.deleteMany();
+  await tx.boqItem.deleteMany();
+  await tx.workItem.deleteMany();
+  await tx.projectAttachment.deleteMany();
+  await tx.projectComment.deleteMany();
+  await tx.project.deleteMany();
+  await tx.notification.deleteMany();
+}

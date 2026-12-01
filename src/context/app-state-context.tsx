@@ -136,6 +136,7 @@ import {
 import {
   clearDemoDataAction,
   resetToEmptyProductionAction,
+  seedDemoProjectsAction,
 } from "@/server/actions/admin";
 import {
   markNotificationAsReadAction,
@@ -489,6 +490,7 @@ interface AppStateContextType {
 
   // Pemeliharaan & Sinkronisasi
   refreshFromDatabase: () => Promise<void>;
+  seedDemoProjects: () => Promise<boolean>;
   clearDemoData: () => Promise<boolean>;
   resetToEmptyProduction: (confirmationText?: string) => Promise<boolean>;
 }
@@ -3166,6 +3168,29 @@ export function AppStateProvider({
   // Pemeliharaan Sistem (Clear Demo Data & Reset Produksi)
   // =========================================================================
 
+  const seedDemoProjects = async (): Promise<boolean> => {
+    try {
+      const res = await seedDemoProjectsAction();
+      if (!res.success) {
+        toast.error(res.message || "Gagal memuat data proyek demo.");
+        return false;
+      }
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem("wm_toolkit_state_v1");
+        localStorage.removeItem("wm_toolkit_state");
+      } catch {
+        // Abaikan error penyimpanan
+      }
+      await refreshFromDatabase();
+      toast.success(res.message);
+      return true;
+    } catch (err) {
+      toast.error(formatErrorMessage(err, "Gagal memuat data proyek demo."));
+      return false;
+    }
+  };
+
   const clearDemoData = async (): Promise<boolean> => {
     try {
       const res = await clearDemoDataAction();
@@ -3372,6 +3397,7 @@ export function AppStateProvider({
         deleteMasterDataProcurementType,
 
         refreshFromDatabase,
+        seedDemoProjects,
         clearDemoData,
         resetToEmptyProduction,
       }}

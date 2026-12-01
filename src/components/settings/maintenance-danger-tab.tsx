@@ -9,6 +9,7 @@ import {
   Loader2,
   RotateCcw,
   ShieldAlert,
+  Layers,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -58,11 +59,13 @@ export function MaintenanceDangerTab() {
     procurementTypes,
     userProfile,
     canManageSystem,
+    seedDemoProjects,
     clearDemoData,
     resetToEmptyProduction,
   } = useAppState();
   const { resetAllUsersOnboarding } = useOnboarding();
 
+  const [isSeedDemoOpen, setIsSeedDemoOpen] = useState(false);
   const [isClearDemoOpen, setIsClearDemoOpen] = useState(false);
   const [isResetEmptyOpen, setIsResetEmptyOpen] = useState(false);
   const [isResetOnboardingAllOpen, setIsResetOnboardingAllOpen] = useState(false);
@@ -123,6 +126,18 @@ export function MaintenanceDangerTab() {
       toast.success("Cadangan data JSON berhasil diekspor dan diunduh.");
     } catch {
       toast.error("Gagal mengekspor data cadangan.");
+    }
+  };
+
+  const handleSeedDemoProjects = async () => {
+    setLoadingAction("seedDemo");
+    try {
+      const ok = await seedDemoProjects();
+      if (ok) {
+        setIsSeedDemoOpen(false);
+      }
+    } finally {
+      setLoadingAction(null);
     }
   };
 
@@ -304,6 +319,35 @@ export function MaintenanceDangerTab() {
           <div className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="md:w-2/3">
               <span className="font-medium text-ink-primary block text-xs flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
+                Muat Data Demo (8 Proyek)
+              </span>
+              <span className="text-[11px] text-ink-muted">
+                Mengisi 8 proyek contoh perkebunan (2 selesai, 2 berjalan normal, 2 waspada, 1 kritis, dan 1 tahap awal menunggu approval AFCE) beserta pengadaan, progres, revisi jadwal, diskusi, dan notifikasi untuk keperluan demo. Transaksi proyek lama akan diganti bersih tanpa menghapus Master Data dan akun pengguna.
+              </span>
+            </div>
+            <div className="md:w-1/3 flex md:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!canManageSystem || !!loadingAction}
+                onClick={() => setIsSeedDemoOpen(true)}
+                className="h-9 text-xs gap-1.5 text-brand-subtle-text border-brand-border bg-brand-subtle hover:bg-surface-hover"
+              >
+                {loadingAction === "seedDemo" ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <Layers className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                )}
+                Muat 8 Proyek Demo
+              </Button>
+            </div>
+          </div>
+
+          <div className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="md:w-2/3">
+              <span className="font-medium text-ink-primary block text-xs flex items-center gap-1.5">
                 <Trash2 className="w-3.5 h-3.5 text-status-warning-text" strokeWidth={1.75} aria-hidden="true" />
                 Kosongkan Data Transaksi Proyek
               </span>
@@ -363,6 +407,67 @@ export function MaintenanceDangerTab() {
           </div>
         </div>
       </div>
+
+      <Dialog open={isSeedDemoOpen} onOpenChange={setIsSeedDemoOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold flex items-center gap-2 text-ink-primary">
+              <Layers className="w-4 h-4 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
+              Konfirmasi Muat Data Demo (8 Proyek)
+            </DialogTitle>
+            <DialogDescription className="text-xs text-ink-secondary pt-2">
+              {projects.length > 0 ? (
+                <>
+                  Saat ini terdapat <span className="font-mono font-semibold tabular-nums text-ink-primary">{projects.length}</span> proyek aktif beserta transaksi terkait. Seluruh transaksi proyek lama akan diganti bersih dengan 8 proyek demo tanpa menghapus Master Data, akun pengguna, dan audit log historis.
+                </>
+              ) : (
+                "Sistem akan menyinkronkan Master Data standar dan mengisi 8 proyek contoh lengkap untuk keperluan presentasi demo."
+              )}
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="rounded-lg border border-line bg-sidebar p-3 space-y-1.5 text-[11px] text-ink-secondary">
+            <div className="font-semibold text-ink-primary">Komposisi Portofolio Demo:</div>
+            <ul className="space-y-1 list-disc pl-4">
+              <li>
+                <span className="font-mono tabular-nums font-semibold text-ink-primary">2</span> proyek Selesai (EWS Normal, jalur Barang dan Gabungan hingga BAST/PHO/FHO)
+              </li>
+              <li>
+                <span className="font-mono tabular-nums font-semibold text-ink-primary">2</span> proyek Berjalan Normal (jalur Gabungan dan Jasa dengan progres on-track)
+              </li>
+              <li>
+                <span className="font-mono tabular-nums font-semibold text-ink-primary">2</span> proyek Berjalan EWS Warning (revisi jadwal + tenggat H+2)
+              </li>
+              <li>
+                <span className="font-mono tabular-nums font-semibold text-ink-primary">1</span> proyek Berjalan EWS Critical (overdue dengan PR/PO terlambat)
+              </li>
+              <li>
+                <span className="font-mono tabular-nums font-semibold text-ink-primary">1</span> proyek Direncanakan (AFCE Menunggu Approval Level 2 untuk demo otorisasi)
+              </li>
+            </ul>
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0 pt-2">
+            <DialogClose asChild>
+              <Button type="button" variant="outline" size="sm" className="h-9 text-xs">
+                Batal
+              </Button>
+            </DialogClose>
+            <Button
+              type="button"
+              size="sm"
+              disabled={loadingAction === "seedDemo"}
+              onClick={handleSeedDemoProjects}
+              className="h-9 text-xs gap-1.5"
+            >
+              {loadingAction === "seedDemo" && (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+              )}
+              Ya, Muat 8 Proyek Demo
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={isClearDemoOpen} onOpenChange={setIsClearDemoOpen}>
         <DialogContent className="sm:max-w-md">

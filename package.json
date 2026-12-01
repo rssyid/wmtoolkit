@@ -14,7 +14,8 @@
     "test": "tsx --test tests/*.test.ts",
     "prisma:generate": "prisma generate",
     "db:push": "prisma db push",
-    "db:seed": "prisma db seed"
+    "db:seed": "prisma db seed",
+    "db:seed:demo": "tsx scripts/seed-demo-projects.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
