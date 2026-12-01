@@ -133,6 +133,8 @@ export interface Project {
   baselineStartDate: string;
   baselineEndDate: string;
   targetEndDate: string;
+  actualStartDate?: string;
+  actualEndDate?: string;
   durationDays: number;
   scheduleVarianceDays: number; // positive = delayed
   ewsStatus: "Normal" | "Warning" | "Critical";
@@ -404,6 +406,27 @@ export interface SPKContract {
   notes?: string;
   createdBy: string;
   deletedAt?: string | null;
+  createdAt: string;
+}
+
+export type ServiceHandoverType = "PHO" | "FHO";
+
+export interface ServiceHandover {
+  id: string;
+  handoverNumber: string;
+  spkId: string;
+  spkNumber: string;
+  projectId: string;
+  handoverType: ServiceHandoverType;
+  handoverDate: string;
+  retentionEndDate?: string;
+  receiverName: string;
+  receiverJabatan?: string;
+  giverName: string;
+  giverCompany?: string;
+  status: GoodsHandoverStatus;
+  notes?: string;
+  attachmentName?: string;
   createdAt: string;
 }
 
@@ -783,6 +806,7 @@ export type AuditEntityType =
   | "USPK"
   | "TECHNICAL_EVALUATION"
   | "SPK"
+  | "SERVICE_HANDOVER"
   | "PROGRESS_LOG"
   | "SCHEDULE_REVISION"
   | "WORK_ITEM"

@@ -5,6 +5,7 @@ import {
   isGoogleDriveConfigured,
 } from "@/server/google-drive";
 import { getCurrentUser } from "@/server/auth-guard";
+import { isRegisteredDriveFile } from "@/server/document-attachments";
 import { Readable } from "stream";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +38,17 @@ export async function GET(
     const url = new URL(req.url);
     const requestedName = url.searchParams.get("name") || url.searchParams.get("filename");
     const cleanFileId = extractGoogleDriveFileId(rawFileId) || rawFileId;
+
+    const isAllowed = await isRegisteredDriveFile(cleanFileId);
+    if (!isAllowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Berkas tidak terdaftar pada dokumen proyek WM-Toolkit.",
+        },
+        { status: 403 }
+      );
+    }
 
     const driveFile = await downloadFileFromGoogleDrive(cleanFileId);
     if (!driveFile) {

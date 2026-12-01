@@ -7,13 +7,18 @@ import { formatActionError } from "@/server/errors";
 import { toPlainObject } from "@/server/serialize";
 import {
   CreateUspkSchema,
+  UpdateUspkSchema,
   UpdateUspkStatusSchema,
   CreateTechnicalEvaluationSchema,
   CreateSpkSchema,
+  UpdateSpkSchema,
   UpdateSpkStatusSchema,
+  CreateServiceHandoverSchema,
+  UpdateServiceHandoverSchema,
 } from "@/server/schemas";
 import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
 import { syncWorkItemAndProjectProgressTx } from "@/server/work-item-progress";
+import { syncDocumentAttachmentTx } from "@/server/document-attachments";
 
 export async function createUspkAction(rawInput: unknown) {
   try {
@@ -30,16 +35,19 @@ export async function createUspkAction(rawInput: unknown) {
 
     const afce = parsed.afceId
       ? await db.afce.findFirst({
-          where: { id: parsed.afceId, projectId: parsed.projectId, deletedAt: null },
+          where: { id: parsed.afceId, projectId: parsed.projectId, deletedAt: null, status: "APPROVED" },
           select: { id: true },
         })
       : await db.afce.findFirst({
-          where: { projectId: parsed.projectId, deletedAt: null },
+          where: { projectId: parsed.projectId, deletedAt: null, status: "APPROVED" },
           select: { id: true },
         });
 
-    if (parsed.afceId && !afce) {
-      return { success: false, error: "Dokumen AFCE referensi tidak ditemukan atau tidak valid." };
+    if (!afce) {
+      return {
+        success: false,
+        error: "Usulan SPK (USPK) tidak dapat dibuat sebelum dokumen AFCE proyek berstatus Disetujui (APPROVED).",
+      };
     }
 
     if (parsed.workItemId) {
@@ -52,32 +60,50 @@ export async function createUspkAction(rawInput: unknown) {
       }
     }
 
-    const uspk = await db.uspk.create({
-      data: {
-        afceId: afce?.id,
+    const uspk = await db.$transaction(async (tx) => {
+      const created = await tx.uspk.create({
+        data: {
+          afceId: afce?.id,
+          projectId: parsed.projectId,
+          workItemId: parsed.workItemId || undefined,
+          uspkNumber: parsed.uspkNumber,
+          vendorName: parsed.vendorName,
+          vendorId: parsed.vendorId || undefined,
+          scope: parsed.scope,
+          value: parsed.value,
+          targetVolume: parsed.targetVolume,
+          unit: parsed.unit,
+          startDate: new Date(parsed.startDate),
+          endDate: new Date(parsed.endDate),
+          status: parsed.status as never,
+          submittedAt: parsed.submittedAt
+            ? new Date(parsed.submittedAt)
+            : parsed.status === "SUBMITTED"
+            ? new Date()
+            : undefined,
+          attachmentName: parsed.attachmentName,
+          createdById: user.id,
+          createdBy: parsed.createdBy || user.name,
+        },
+        include: { project: true },
+      });
+
+      await syncDocumentAttachmentTx(tx, {
         projectId: parsed.projectId,
-        workItemId: parsed.workItemId || undefined,
-        uspkNumber: parsed.uspkNumber,
-        vendorName: parsed.vendorName,
-        vendorId: parsed.vendorId || undefined,
-        scope: parsed.scope,
-        value: parsed.value,
-        targetVolume: parsed.targetVolume,
-        unit: parsed.unit,
-        startDate: new Date(parsed.startDate),
-        endDate: new Date(parsed.endDate),
-        status: parsed.status as never,
-        submittedAt: parsed.submittedAt
-          ? new Date(parsed.submittedAt)
-          : parsed.status === "SUBMITTED"
-          ? new Date()
-          : undefined,
-        attachmentName: parsed.attachmentName,
-        createdById: user.id,
-        createdBy: parsed.createdBy || user.name,
-      },
-      include: { project: true },
+        attachmentValue: parsed.attachmentName,
+        category: "Usulan SPK (USPK)",
+        docNumber: created.uspkNumber,
+        fileNameFallback: `USPK ${created.uspkNumber}`,
+        uploadedById: user.id,
+        uploadedBy: user.name,
+      });
+
+      return created;
     });
+
+    const overBudgetNote = parsed.overBudgetReason?.trim()
+      ? ` | Alasan Over-Budget AFCE: ${parsed.overBudgetReason.trim()}`
+      : "";
 
     await recordServerAuditLog({
       action: "CREATE",
@@ -86,8 +112,13 @@ export async function createUspkAction(rawInput: unknown) {
       entityTitle: `USPK ${uspk.uspkNumber}`,
       projectId: uspk.projectId,
       projectName: uspk.project.name,
-      afterData: { uspkNumber: uspk.uspkNumber, vendorName: uspk.vendorName, value: Number(uspk.value) },
-      notes: `Usulan SPK (${uspk.uspkNumber}) jasa kontraktor ${uspk.vendorName} dibuat oleh ${user.name}`,
+      afterData: {
+        uspkNumber: uspk.uspkNumber,
+        vendorName: uspk.vendorName,
+        value: Number(uspk.value),
+        overBudgetReason: parsed.overBudgetReason || undefined,
+      },
+      notes: `Usulan SPK (${uspk.uspkNumber}) jasa kontraktor ${uspk.vendorName} dibuat oleh ${user.name}${overBudgetNote}`,
     });
 
     revalidatePath(`/workspace/${uspk.projectId}/procurement`);
@@ -95,6 +126,91 @@ export async function createUspkAction(rawInput: unknown) {
   } catch (err: unknown) {
     console.error("Gagal membuat USPK:", err);
     return { success: false, error: formatActionError(err, "Gagal membuat Usulan SPK.") };
+  }
+}
+
+export async function updateUspkAction(uspkId: string, rawInput: unknown) {
+  try {
+    const user = await requireRole(["ADMIN", "PIC"]);
+    const parsed = UpdateUspkSchema.parse(rawInput);
+
+    const existing = await db.uspk.findUnique({
+      where: { id: uspkId },
+      include: { project: { select: { id: true, name: true } } },
+    });
+    if (!existing || existing.deletedAt) {
+      return { success: false, error: "Dokumen USPK tidak ditemukan atau sudah diarsipkan." };
+    }
+
+    const updated = await db.$transaction(async (tx) => {
+      const next = await tx.uspk.update({
+        where: { id: uspkId },
+        data: {
+          ...(parsed.uspkNumber !== undefined ? { uspkNumber: parsed.uspkNumber } : {}),
+          ...(parsed.vendorName !== undefined ? { vendorName: parsed.vendorName } : {}),
+          ...(parsed.vendorId !== undefined ? { vendorId: parsed.vendorId || null } : {}),
+          ...(parsed.workItemId !== undefined ? { workItemId: parsed.workItemId || null } : {}),
+          ...(parsed.scope !== undefined ? { scope: parsed.scope } : {}),
+          ...(parsed.value !== undefined ? { value: parsed.value } : {}),
+          ...(parsed.targetVolume !== undefined ? { targetVolume: parsed.targetVolume } : {}),
+          ...(parsed.unit !== undefined ? { unit: parsed.unit } : {}),
+          ...(parsed.startDate !== undefined ? { startDate: new Date(parsed.startDate) } : {}),
+          ...(parsed.endDate !== undefined ? { endDate: new Date(parsed.endDate) } : {}),
+          ...(parsed.status !== undefined
+            ? {
+                status: parsed.status as never,
+                submittedAt:
+                  parsed.status === "SUBMITTED" && !existing.submittedAt
+                    ? new Date()
+                    : existing.submittedAt,
+              }
+            : {}),
+          ...(parsed.attachmentName !== undefined
+            ? { attachmentName: parsed.attachmentName }
+            : {}),
+        },
+      });
+
+      if (parsed.attachmentName) {
+        await syncDocumentAttachmentTx(tx, {
+          projectId: existing.projectId,
+          attachmentValue: parsed.attachmentName,
+          category: "Usulan SPK (USPK)",
+          docNumber: next.uspkNumber,
+          fileNameFallback: `USPK ${next.uspkNumber}`,
+          uploadedById: user.id,
+          uploadedBy: user.name,
+        });
+      }
+
+      return next;
+    });
+
+    await recordServerAuditLog({
+      action: "UPDATE",
+      entityType: "USPK",
+      entityId: updated.id,
+      entityTitle: `USPK ${updated.uspkNumber}`,
+      projectId: updated.projectId,
+      projectName: existing.project.name,
+      beforeData: {
+        uspkNumber: existing.uspkNumber,
+        status: existing.status,
+        value: Number(existing.value),
+      },
+      afterData: {
+        uspkNumber: updated.uspkNumber,
+        status: updated.status,
+        value: Number(updated.value),
+      },
+      notes: `Usulan SPK (${updated.uspkNumber}) diperbarui oleh ${user.name}`,
+    });
+
+    revalidatePath(`/workspace/${updated.projectId}/procurement`);
+    return { success: true, uspk: toPlainObject(updated) };
+  } catch (err: unknown) {
+    console.error("Gagal memperbarui USPK:", err);
+    return { success: false, error: formatActionError(err, "Gagal memperbarui Usulan SPK.") };
   }
 }
 
@@ -144,12 +260,12 @@ export async function softDeleteUspkAction(uspkId: string) {
     const user = await requireRole(["ADMIN", "PIC"]);
     const existing = await db.uspk.findUnique({
       where: { id: uspkId },
-      include: { project: { select: { id: true, name: true } }, spk: true },
+      include: { project: { select: { id: true, name: true } }, spks: true },
     });
     if (!existing) {
       return { success: false, error: "Dokumen USPK tidak ditemukan." };
     }
-    if (existing.spk && !existing.spk.deletedAt) {
+    if (existing.spks.some((s) => !s.deletedAt)) {
       return {
         success: false,
         error: "USPK tidak dapat diarsipkan karena sudah memiliki kontrak SPK aktif.",
@@ -220,10 +336,21 @@ export async function recordTechnicalEvaluationAction(rawInput: unknown) {
 
     const uspk = await db.uspk.findUnique({
       where: { id: parsed.uspkId },
-      select: { id: true, projectId: true, uspkNumber: true },
+      select: {
+        id: true,
+        projectId: true,
+        uspkNumber: true,
+        spks: { where: { deletedAt: null }, select: { id: true, spkNumber: true } },
+      },
     });
     if (!uspk) {
       return { success: false, error: "USPK referensi tidak ditemukan." };
+    }
+    if (parsed.result === "NOT_RECOMMENDED" && uspk.spks.length > 0) {
+      return {
+        success: false,
+        error: `Evaluasi teknis tidak dapat ditolak karena USPK sudah memiliki kontrak SPK aktif (${uspk.spks[0].spkNumber}).`,
+      };
     }
 
     const evalDate = new Date(parsed.evaluationDate);
@@ -251,6 +378,16 @@ export async function recordTechnicalEvaluationAction(rawInput: unknown) {
           status: parsed.result === "RECOMMENDED" ? "APPROVED" : "REJECTED",
           decidedAt: evalDate,
         },
+      });
+
+      await syncDocumentAttachmentTx(tx, {
+        projectId: parsed.projectId || uspk.projectId,
+        attachmentValue: parsed.attachmentName,
+        category: "Evaluasi Teknis Jasa",
+        docNumber: uspk.uspkNumber,
+        fileNameFallback: `Evaluasi Teknis ${uspk.uspkNumber}`,
+        uploadedById: user.id,
+        uploadedBy: user.name,
       });
 
       return created;
@@ -281,16 +418,17 @@ export async function createSpkAction(rawInput: unknown) {
 
     const uspk = await db.uspk.findUnique({
       where: { id: parsed.uspkId },
-      include: { technicalEvaluations: true, spk: true },
+      include: { technicalEvaluations: true, spks: true },
     });
     if (!uspk || uspk.deletedAt) {
       return { success: false, error: "USPK referensi tidak ditemukan atau sudah diarsipkan." };
     }
 
-    if (uspk.spk && !uspk.spk.deletedAt) {
+    const activeSpk = uspk.spks.find((s) => !s.deletedAt);
+    if (activeSpk) {
       return {
         success: false,
-        error: `USPK ${uspk.uspkNumber} sudah memiliki kontrak SPK (${uspk.spk.spkNumber}) karena relasi 1 USPK : 1 SPK.`,
+        error: `USPK ${uspk.uspkNumber} sudah memiliki kontrak SPK (${activeSpk.spkNumber}) karena relasi 1 USPK : 1 SPK.`,
       };
     }
 
@@ -305,32 +443,50 @@ export async function createSpkAction(rawInput: unknown) {
       };
     }
 
-    const spk = await db.spk.create({
-      data: {
-        uspkId: parsed.uspkId,
+    const spk = await db.$transaction(async (tx) => {
+      const created = await tx.spk.create({
+        data: {
+          uspkId: parsed.uspkId,
+          projectId: parsed.projectId,
+          workItemId: parsed.workItemId || undefined,
+          spkNumber: parsed.spkNumber,
+          vendorName: parsed.vendorName,
+          vendorId: parsed.vendorId || undefined,
+          targetVolume: parsed.targetVolume,
+          unit: parsed.unit,
+          value: parsed.value,
+          startDate: new Date(parsed.startDate),
+          endDate: new Date(parsed.endDate),
+          status: parsed.status as never,
+          releasedAt: parsed.releasedAt
+            ? new Date(parsed.releasedAt)
+            : parsed.status === "ACTIVE"
+            ? new Date()
+            : null,
+          attachmentName: parsed.attachmentName,
+          notes: parsed.notes,
+          createdById: user.id,
+          createdBy: parsed.createdBy || user.name,
+        },
+        include: { project: true },
+      });
+
+      await syncDocumentAttachmentTx(tx, {
         projectId: parsed.projectId,
-        workItemId: parsed.workItemId || undefined,
-        spkNumber: parsed.spkNumber,
-        vendorName: parsed.vendorName,
-        vendorId: parsed.vendorId || undefined,
-        targetVolume: parsed.targetVolume,
-        unit: parsed.unit,
-        value: parsed.value,
-        startDate: new Date(parsed.startDate),
-        endDate: new Date(parsed.endDate),
-        status: parsed.status as never,
-        releasedAt: parsed.releasedAt
-          ? new Date(parsed.releasedAt)
-          : parsed.status === "ACTIVE"
-          ? new Date()
-          : null,
-        attachmentName: parsed.attachmentName,
-        notes: parsed.notes,
-        createdById: user.id,
-        createdBy: parsed.createdBy || user.name,
-      },
-      include: { project: true },
+        attachmentValue: parsed.attachmentName,
+        category: "Surat Perintah Kerja (SPK)",
+        docNumber: created.spkNumber,
+        fileNameFallback: `SPK ${created.spkNumber}`,
+        uploadedById: user.id,
+        uploadedBy: user.name,
+      });
+
+      return created;
     });
+
+    const overBudgetNote = parsed.overBudgetReason?.trim()
+      ? ` | Alasan Over-Budget AFCE: ${parsed.overBudgetReason.trim()}`
+      : "";
 
     await recordServerAuditLog({
       action: "CREATE",
@@ -339,8 +495,13 @@ export async function createSpkAction(rawInput: unknown) {
       entityTitle: `SPK ${spk.spkNumber}`,
       projectId: spk.projectId,
       projectName: spk.project.name,
-      afterData: { spkNumber: spk.spkNumber, vendorName: spk.vendorName, value: Number(spk.value) },
-      notes: `Surat Perintah Kerja (${spk.spkNumber}) diterbitkan kepada ${spk.vendorName} oleh ${user.name}`,
+      afterData: {
+        spkNumber: spk.spkNumber,
+        vendorName: spk.vendorName,
+        value: Number(spk.value),
+        overBudgetReason: parsed.overBudgetReason || undefined,
+      },
+      notes: `Surat Perintah Kerja (${spk.spkNumber}) diterbitkan kepada ${spk.vendorName} oleh ${user.name}${overBudgetNote}`,
     });
 
     revalidatePath(`/workspace/${spk.projectId}/procurement`);
@@ -350,6 +511,95 @@ export async function createSpkAction(rawInput: unknown) {
   } catch (err: unknown) {
     console.error("Gagal menerbitkan SPK:", err);
     return { success: false, error: formatActionError(err, "Gagal menerbitkan Surat Perintah Kerja.") };
+  }
+}
+
+export async function updateSpkAction(spkId: string, rawInput: unknown) {
+  try {
+    const user = await requireRole(["ADMIN", "PIC"]);
+    const parsed = UpdateSpkSchema.parse(rawInput);
+
+    const existing = await db.spk.findUnique({
+      where: { id: spkId },
+      include: { project: { select: { id: true, name: true } } },
+    });
+    if (!existing || existing.deletedAt) {
+      return { success: false, error: "Dokumen SPK tidak ditemukan atau sudah diarsipkan." };
+    }
+
+    const updated = await db.$transaction(async (tx) => {
+      const next = await tx.spk.update({
+        where: { id: spkId },
+        data: {
+          ...(parsed.spkNumber !== undefined ? { spkNumber: parsed.spkNumber } : {}),
+          ...(parsed.value !== undefined ? { value: parsed.value } : {}),
+          ...(parsed.targetVolume !== undefined ? { targetVolume: parsed.targetVolume } : {}),
+          ...(parsed.unit !== undefined ? { unit: parsed.unit } : {}),
+          ...(parsed.startDate !== undefined ? { startDate: new Date(parsed.startDate) } : {}),
+          ...(parsed.endDate !== undefined ? { endDate: new Date(parsed.endDate) } : {}),
+          ...(parsed.notes !== undefined ? { notes: parsed.notes } : {}),
+          ...(parsed.attachmentName !== undefined
+            ? { attachmentName: parsed.attachmentName }
+            : {}),
+          ...(parsed.status !== undefined
+            ? {
+                status: parsed.status as never,
+                releasedAt:
+                  parsed.status === "ACTIVE" && !existing.releasedAt
+                    ? new Date()
+                    : existing.releasedAt,
+              }
+            : {}),
+        },
+      });
+
+      if (parsed.attachmentName) {
+        await syncDocumentAttachmentTx(tx, {
+          projectId: existing.projectId,
+          attachmentValue: parsed.attachmentName,
+          category: "Surat Perintah Kerja (SPK)",
+          docNumber: next.spkNumber,
+          fileNameFallback: `SPK ${next.spkNumber}`,
+          uploadedById: user.id,
+          uploadedBy: user.name,
+        });
+      }
+
+      if (next.workItemId && parsed.status === "CLOSED") {
+        const [wi, logCount] = await Promise.all([
+          tx.workItem.findUnique({
+            where: { id: next.workItemId },
+            select: { progress: true },
+          }),
+          tx.progressLog.count({ where: { workItemId: next.workItemId } }),
+        ]);
+        if (wi && wi.progress === 0 && logCount === 0) {
+          await syncWorkItemAndProjectProgressTx(tx, next.projectId, next.workItemId, 100);
+        }
+      }
+
+      return next;
+    });
+
+    await recordServerAuditLog({
+      action: updated.status === "CLOSED" && existing.status !== "CLOSED" ? "CLOSE" : "UPDATE",
+      entityType: "SPK",
+      entityId: updated.id,
+      entityTitle: `SPK ${updated.spkNumber}`,
+      projectId: updated.projectId,
+      projectName: existing.project.name,
+      beforeData: { status: existing.status, value: Number(existing.value) },
+      afterData: { status: updated.status, value: Number(updated.value) },
+      notes: `Dokumen SPK (${updated.spkNumber}) diperbarui oleh ${user.name}`,
+    });
+
+    revalidatePath(`/workspace/${updated.projectId}/procurement`);
+    revalidatePath(`/workspace/${updated.projectId}/execution`);
+    revalidatePath("/dashboard");
+    return { success: true, spk: toPlainObject(updated) };
+  } catch (err: unknown) {
+    console.error("Gagal memperbarui SPK:", err);
+    return { success: false, error: formatActionError(err, "Gagal memperbarui Surat Perintah Kerja.") };
   }
 }
 
@@ -426,6 +676,18 @@ export async function softDeleteSpkAction(spkId: string) {
       return { success: false, error: "Dokumen SPK tidak ditemukan." };
     }
 
+    const [logCount, handoverCount] = await Promise.all([
+      db.progressLog.count({ where: { spkId } }),
+      db.serviceHandover.count({ where: { spkId } }),
+    ]);
+
+    if (logCount > 0 || handoverCount > 0) {
+      return {
+        success: false,
+        error: `SPK tidak dapat diarsipkan karena sudah terhubung dengan ${logCount} log progres dan ${handoverCount} BAST Jasa (PHO/FHO).`,
+      };
+    }
+
     await db.spk.update({
       where: { id: spkId },
       data: { deletedAt: new Date() },
@@ -480,5 +742,189 @@ export async function restoreSpkAction(spkId: string) {
   } catch (err: unknown) {
     console.error("Gagal memulihkan SPK:", err);
     return { success: false, error: formatActionError(err, "Gagal memulihkan SPK.") };
+  }
+}
+
+export async function recordServiceHandoverAction(rawInput: unknown) {
+  try {
+    const user = await requireRole(["ADMIN", "PIC"]);
+    const parsed = CreateServiceHandoverSchema.parse(rawInput);
+
+    const spk = await db.spk.findFirst({
+      where: { id: parsed.spkId, projectId: parsed.projectId, deletedAt: null },
+      include: { project: { select: { id: true, name: true } } },
+    });
+    if (!spk) {
+      return { success: false, error: "Kontrak SPK referensi tidak ditemukan atau sudah diarsipkan." };
+    }
+    if (spk.status === "DRAFT") {
+      return {
+        success: false,
+        error: "Serah terima jasa (PHO/FHO) hanya dapat dicatat untuk SPK berstatus Aktif atau Selesai.",
+      };
+    }
+
+    const handover = await db.$transaction(async (tx) => {
+      const existingSameType = await tx.serviceHandover.findFirst({
+        where: {
+          spkId: parsed.spkId,
+          handoverType: parsed.handoverType,
+        },
+        select: { id: true, handoverNumber: true },
+      });
+      if (existingSameType) {
+        throw new Error(
+          `Dokumen ${parsed.handoverType} (${existingSameType.handoverNumber}) sudah tercatat untuk SPK ini.`
+        );
+      }
+
+      const created = await tx.serviceHandover.create({
+        data: {
+          handoverNumber: parsed.handoverNumber,
+          spkId: parsed.spkId,
+          projectId: parsed.projectId,
+          handoverType: parsed.handoverType,
+          handoverDate: new Date(parsed.handoverDate),
+          retentionEndDate: parsed.retentionEndDate ? new Date(parsed.retentionEndDate) : null,
+          receiverName: parsed.receiverName,
+          receiverJabatan: parsed.receiverJabatan,
+          giverName: parsed.giverName,
+          giverCompany: parsed.giverCompany,
+          status: parsed.status as never,
+          notes: parsed.notes,
+          attachmentName: parsed.attachmentName,
+          createdById: user.id,
+        },
+      });
+
+      await syncDocumentAttachmentTx(tx, {
+        projectId: parsed.projectId,
+        attachmentValue: parsed.attachmentName,
+        category: `BAST Jasa (${parsed.handoverType})`,
+        docNumber: created.handoverNumber,
+        fileNameFallback: `${parsed.handoverType} ${created.handoverNumber}`,
+        uploadedById: user.id,
+        uploadedBy: user.name,
+      });
+
+      if (parsed.status === "COMPLETED" && parsed.handoverType === "FHO") {
+        await tx.spk.update({
+          where: { id: parsed.spkId },
+          data: { status: "CLOSED" },
+        });
+      }
+
+      return created;
+    });
+
+    await recordServerAuditLog({
+      action: "CREATE",
+      entityType: "SERVICE_HANDOVER",
+      entityId: handover.id,
+      entityTitle: `${handover.handoverType} ${handover.handoverNumber}`,
+      projectId: handover.projectId,
+      projectName: spk.project.name,
+      afterData: {
+        handoverNumber: handover.handoverNumber,
+        handoverType: handover.handoverType,
+        status: handover.status,
+      },
+      notes: `BAST Jasa ${handover.handoverType} (${handover.handoverNumber}) untuk SPK ${spk.spkNumber} dicatat oleh ${user.name}`,
+    });
+
+    revalidatePath(`/workspace/${handover.projectId}/procurement`);
+    revalidatePath(`/workspace/${handover.projectId}/execution`);
+    revalidatePath(`/workspace/${handover.projectId}`);
+    return { success: true, handover: toPlainObject(handover) };
+  } catch (err: unknown) {
+    console.error("Gagal mencatat BAST Jasa:", err);
+    return { success: false, error: formatActionError(err, "Gagal mencatat serah terima jasa (PHO/FHO).") };
+  }
+}
+
+export async function updateServiceHandoverAction(handoverId: string, rawInput: unknown) {
+  try {
+    const user = await requireRole(["ADMIN", "PIC"]);
+    const parsed = UpdateServiceHandoverSchema.parse(rawInput);
+
+    const existing = await db.serviceHandover.findUnique({
+      where: { id: handoverId },
+      include: { project: { select: { id: true, name: true } }, spk: { select: { id: true, spkNumber: true } } },
+    });
+    if (!existing) {
+      return { success: false, error: "Dokumen BAST Jasa tidak ditemukan." };
+    }
+
+    const updated = await db.$transaction(async (tx) => {
+      const next = await tx.serviceHandover.update({
+        where: { id: handoverId },
+        data: {
+          ...(parsed.handoverNumber !== undefined ? { handoverNumber: parsed.handoverNumber } : {}),
+          ...(parsed.handoverType !== undefined ? { handoverType: parsed.handoverType } : {}),
+          ...(parsed.handoverDate !== undefined
+            ? { handoverDate: new Date(parsed.handoverDate) }
+            : {}),
+          ...(parsed.retentionEndDate !== undefined
+            ? {
+                retentionEndDate: parsed.retentionEndDate
+                  ? new Date(parsed.retentionEndDate)
+                  : null,
+              }
+            : {}),
+          ...(parsed.receiverName !== undefined ? { receiverName: parsed.receiverName } : {}),
+          ...(parsed.receiverJabatan !== undefined
+            ? { receiverJabatan: parsed.receiverJabatan }
+            : {}),
+          ...(parsed.giverName !== undefined ? { giverName: parsed.giverName } : {}),
+          ...(parsed.giverCompany !== undefined ? { giverCompany: parsed.giverCompany } : {}),
+          ...(parsed.status !== undefined ? { status: parsed.status as never } : {}),
+          ...(parsed.notes !== undefined ? { notes: parsed.notes } : {}),
+          ...(parsed.attachmentName !== undefined
+            ? { attachmentName: parsed.attachmentName }
+            : {}),
+        },
+      });
+
+      if (parsed.attachmentName) {
+        await syncDocumentAttachmentTx(tx, {
+          projectId: existing.projectId,
+          attachmentValue: parsed.attachmentName,
+          category: `BAST Jasa (${next.handoverType})`,
+          docNumber: next.handoverNumber,
+          fileNameFallback: `${next.handoverType} ${next.handoverNumber}`,
+          uploadedById: user.id,
+          uploadedBy: user.name,
+        });
+      }
+
+      if (next.status === "COMPLETED" && next.handoverType === "FHO") {
+        await tx.spk.update({
+          where: { id: next.spkId },
+          data: { status: "CLOSED" },
+        });
+      }
+
+      return next;
+    });
+
+    await recordServerAuditLog({
+      action: "UPDATE",
+      entityType: "SERVICE_HANDOVER",
+      entityId: updated.id,
+      entityTitle: `${updated.handoverType} ${updated.handoverNumber}`,
+      projectId: updated.projectId,
+      projectName: existing.project.name,
+      beforeData: { status: existing.status, handoverType: existing.handoverType },
+      afterData: { status: updated.status, handoverType: updated.handoverType },
+      notes: `BAST Jasa ${updated.handoverType} (${updated.handoverNumber}) diperbarui oleh ${user.name}`,
+    });
+
+    revalidatePath(`/workspace/${updated.projectId}/procurement`);
+    revalidatePath(`/workspace/${updated.projectId}/execution`);
+    revalidatePath(`/workspace/${updated.projectId}`);
+    return { success: true, handover: toPlainObject(updated) };
+  } catch (err: unknown) {
+    console.error("Gagal memperbarui BAST Jasa:", err);
+    return { success: false, error: formatActionError(err, "Gagal memperbarui serah terima jasa (PHO/FHO).") };
   }
 }

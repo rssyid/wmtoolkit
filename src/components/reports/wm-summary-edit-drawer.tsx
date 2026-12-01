@@ -33,6 +33,14 @@ interface WmSummaryEditDrawerProps {
     projectId: string,
     updates: Partial<WorkItemInput>
   ) => Promise<boolean>;
+  onUpdatePr?: (
+    prId: string,
+    updates: { poDeadlineDate?: string | null }
+  ) => Promise<boolean>;
+  onUpdatePo?: (
+    poId: string,
+    updates: { materialDeadlineDate?: string | null }
+  ) => Promise<boolean>;
 }
 
 const AUTO_RISK_OPTION = "__auto__";
@@ -53,6 +61,8 @@ export function WmSummaryEditDrawer({
   onOpenChange,
   row,
   onSave,
+  onUpdatePr,
+  onUpdatePo,
 }: WmSummaryEditDrawerProps) {
   const [unitInput, setUnitInput] = useState("");
   const [unitLabelInput, setUnitLabelInput] = useState("");
@@ -71,8 +81,10 @@ export function WmSummaryEditDrawer({
         : ""
     );
     setUnitLabelInput(row.rawWorkItem.unitLabel || "");
-    setPoDeadlineInput(row.rawWorkItem.poDeadlineDate || "");
-    setMatDeadlineInput(row.rawWorkItem.materialDeadlineDate || "");
+    setPoDeadlineInput(row.poDeadlineDate || row.rawWorkItem.poDeadlineDate || "");
+    setMatDeadlineInput(
+      row.materialDeadlineDate || row.rawWorkItem.materialDeadlineDate || ""
+    );
     setRiskChoice(row.rawWorkItem.monthlyRiskStatus || AUTO_RISK_OPTION);
     setNotesInput(row.rawWorkItem.reportNotes || "");
     setUnitError(null);
@@ -103,9 +115,22 @@ export function WmSummaryEditDrawer({
 
     setIsSaving(true);
     try {
+      const nextPoDeadline = poDeadlineInput.trim() || null;
+      const nextMatDeadline = matDeadlineInput.trim() || null;
+
+      if (row.prId && onUpdatePr) {
+        const prOk = await onUpdatePr(row.prId, { poDeadlineDate: nextPoDeadline });
+        if (!prOk) return;
+      }
+
+      if (row.poId && onUpdatePo) {
+        const poOk = await onUpdatePo(row.poId, { materialDeadlineDate: nextMatDeadline });
+        if (!poOk) return;
+      }
+
       const payload: Partial<WorkItemInput> = {
-        poDeadlineDate: poDeadlineInput.trim() || null,
-        materialDeadlineDate: matDeadlineInput.trim() || null,
+        ...(!row.prId || !onUpdatePr ? { poDeadlineDate: nextPoDeadline } : {}),
+        ...(!row.poId || !onUpdatePo ? { materialDeadlineDate: nextMatDeadline } : {}),
         monthlyRiskStatus: parsedRisk,
         reportNotes: notesInput.trim() || null,
       };
@@ -328,7 +353,9 @@ export function WmSummaryEditDrawer({
               className="h-9 font-mono text-xs tabular-nums sm:h-8"
             />
             <p className="text-[11px] text-ink-muted tabular-nums">
-              {row.fallbackPoDeadlineDate
+              {row.prId && row.prNumber
+                ? `Tersimpan khusus ke PR ${row.prNumber}.`
+                : row.fallbackPoDeadlineDate
                 ? `Fallback otomatis (${row.poDeadlineSource === "pr" ? "dokumen PR" : "jadwal/WBS"}): ${formatShortDayMonth(row.fallbackPoDeadlineDate)}`
                 : "Belum ada fallback Deadline PO."}
             </p>
@@ -349,7 +376,9 @@ export function WmSummaryEditDrawer({
               className="h-9 font-mono text-xs tabular-nums sm:h-8"
             />
             <p className="text-[11px] text-ink-muted tabular-nums">
-              {row.fallbackMaterialDeadlineDate
+              {row.poId && row.poNumber
+                ? `Tersimpan khusus ke PO ${row.poNumber}.`
+                : row.fallbackMaterialDeadlineDate
                 ? `Fallback otomatis (${row.materialDeadlineSource === "po" ? "dokumen PO" : "WBS item"}): ${formatShortDayMonth(row.fallbackMaterialDeadlineDate)}`
                 : "Belum ada fallback Deadline Material."}
             </p>

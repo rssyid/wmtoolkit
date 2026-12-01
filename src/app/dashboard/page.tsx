@@ -76,6 +76,7 @@ function DashboardContent() {
     technicalEvaluations,
     locations,
     auditLogs,
+    canEditProjects,
   } = useAppState();
   const {
     hydrated: onboardingHydrated,
@@ -103,11 +104,14 @@ function DashboardContent() {
   // Filtered projects based on Location and Focus
   const filteredProjects = useMemo(() => {
     return activeProjects.filter((p) => {
-      if (
-        filters.locationName !== "all" &&
-        p.locationName !== filters.locationName
-      ) {
-        return false;
+      if (filters.locationName !== "all") {
+        const matchesPrimaryLoc = p.locationName === filters.locationName;
+        const matchesMultiLoc =
+          Array.isArray(p.locationNames) &&
+          p.locationNames.includes(filters.locationName);
+        if (!matchesPrimaryLoc && !matchesMultiLoc) {
+          return false;
+        }
       }
       if (filters.focusFilter === "critical") {
         return isProjectDelayed(p);
@@ -173,20 +177,26 @@ function DashboardContent() {
     (p) =>
       !p.deletedAt &&
       filteredProjectIds.has(p.projectId) &&
-      p.status === "Released"
+      (p.status === "Released" || p.status === "Closed")
   ).length;
   const materialsReceived = grs.filter((g) => activePoIds.has(g.poId)).length;
   const activeSpks = spkContracts.filter(
     (s) =>
       !s.deletedAt &&
       filteredProjectIds.has(s.projectId) &&
-      s.status === "ACTIVE"
+      (s.status === "ACTIVE" || s.status === "CLOSED")
   ).length;
-  const uspkCount = uspks.filter(
-    (u) => !u.deletedAt && filteredProjectIds.has(u.projectId)
-  ).length;
+  const activeUspkIds = new Set(
+    uspks
+      .filter((u) => !u.deletedAt && filteredProjectIds.has(u.projectId))
+      .map((u) => u.id)
+  );
+  const uspkCount = activeUspkIds.size;
   const techEvalCompletedCount = technicalEvaluations.filter(
-    (t) => filteredProjectIds.has(t.projectId) && t.result === "RECOMMENDED"
+    (t) =>
+      filteredProjectIds.has(t.projectId) &&
+      activeUspkIds.has(t.uspkId) &&
+      t.result === "RECOMMENDED"
   ).length;
 
   if (isLoading && projects.length === 0) {
@@ -336,11 +346,13 @@ function DashboardContent() {
                     </p>
                   </div>
                 </div>
-                <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
-                  <Button asChild size="sm">
-                    <Link href="/workspace/new">Buat Proyek</Link>
-                  </Button>
-                </div>
+                {canEditProjects && (
+                  <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
+                    <Button asChild size="sm">
+                      <Link href="/workspace/new">Buat Proyek</Link>
+                    </Button>
+                  </div>
+                )}
               </div>
             )}
 

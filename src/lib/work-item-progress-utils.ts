@@ -211,11 +211,32 @@ export function computeUnifiedRealizedVolume(params: {
   dailyProgress?: DailyProgressRecord[];
   weeklyProgress?: WeeklyProgressRecord[];
   spkId?: string;
+  progressMode?: "Daily" | "Weekly";
 }): number {
-  const { workItemId, projectId, dailyProgress = [], weeklyProgress = [], spkId } = params;
+  const {
+    workItemId,
+    projectId,
+    dailyProgress = [],
+    weeklyProgress = [],
+    spkId,
+    progressMode = "Daily",
+  } = params;
   const activeSpkId = spkId && spkId !== "none" ? spkId : undefined;
   const matchesSpkScope = (logSpkId?: string) =>
     !activeSpkId ? true : !logSpkId || logSpkId === activeSpkId;
+
+  if (progressMode === "Weekly") {
+    const weeklySum = weeklyProgress
+      .filter(
+        (w) =>
+          w.projectId === projectId &&
+          w.workItemId === workItemId &&
+          matchesSpkScope(w.spkId)
+      )
+      .reduce((sum, w) => sum + Number(w.actualVolume || 0), 0);
+
+    return Math.round(weeklySum * 1000) / 1000;
+  }
 
   const dailySum = dailyProgress
     .filter(
@@ -227,16 +248,40 @@ export function computeUnifiedRealizedVolume(params: {
     )
     .reduce((sum, d) => sum + Number(d.actualVolume || 0), 0);
 
-  const weeklySum = weeklyProgress
-    .filter(
-      (w) =>
-        w.projectId === projectId &&
-        w.workItemId === workItemId &&
-        matchesSpkScope(w.spkId)
-    )
-    .reduce((sum, w) => sum + Number(w.actualVolume || 0), 0);
+  return Math.round(dailySum * 1000) / 1000;
+}
 
-  return Math.round((dailySum + weeklySum) * 1000) / 1000;
+export function computeDailyVolumeInRange(params: {
+  workItemId: string;
+  projectId: string;
+  startDate: string;
+  endDate: string;
+  dailyProgress?: DailyProgressRecord[];
+  spkId?: string;
+}): number {
+  const {
+    workItemId,
+    projectId,
+    startDate,
+    endDate,
+    dailyProgress = [],
+    spkId,
+  } = params;
+  const activeSpkId = spkId && spkId !== "none" ? spkId : undefined;
+  const startMs = parseLocalDate(startDate).getTime();
+  const endMs = parseLocalDate(endDate).getTime();
+
+  const total = dailyProgress
+    .filter((d) => {
+      if (d.projectId !== projectId || d.workItemId !== workItemId) return false;
+      if (d.periodType === "WEEKLY") return false;
+      if (activeSpkId && d.spkId && d.spkId !== activeSpkId) return false;
+      const logMs = parseLocalDate(d.date).getTime();
+      return logMs >= startMs && logMs <= endMs;
+    })
+    .reduce((sum, d) => sum + Number(d.actualVolume || 0), 0);
+
+  return Math.round(total * 1000) / 1000;
 }
 
 /**
@@ -373,28 +418,34 @@ export function buildAutoSCurveData(params: {
           strictSource: true,
         });
 
-        const wiDailyUpTo = projectDaily.filter(
-          (d) => d.workItemId === wi.id && parseLocalDate(d.date).getTime() <= weekEnd.getTime()
-        );
-        const wiWeeklyUpTo = projectWeekly.filter(
-          (w) =>
-            w.workItemId === wi.id &&
-            parseLocalDate(w.endDate || w.startDate).getTime() <= weekEnd.getTime()
-        );
+        const isWeeklyMode = wi.progressMode === "Weekly";
+        const wiDailyUpTo = isWeeklyMode
+          ? []
+          : projectDaily.filter(
+              (d) =>
+                d.workItemId === wi.id &&
+                d.periodType !== "WEEKLY" &&
+                parseLocalDate(d.date).getTime() <= weekEnd.getTime()
+            );
+        const wiWeeklyUpTo = isWeeklyMode
+          ? projectWeekly.filter(
+              (w) =>
+                w.workItemId === wi.id &&
+                parseLocalDate(w.endDate || w.startDate).getTime() <= weekEnd.getTime()
+            )
+          : [];
 
-        const volSum =
-          wiDailyUpTo.reduce((s, d) => s + Number(d.actualVolume || 0), 0) +
-          wiWeeklyUpTo.reduce((s, w) => s + Number(w.actualVolume || 0), 0);
+        const volSum = isWeeklyMode
+          ? wiWeeklyUpTo.reduce((s, w) => s + Number(w.actualVolume || 0), 0)
+          : wiDailyUpTo.reduce((s, d) => s + Number(d.actualVolume || 0), 0);
 
         let wiActual = 0;
         if (targetMeta.targetVolume > 0 && volSum > 0) {
           wiActual = calculateVolumeProgressPercent(volSum, targetMeta.targetVolume, 0);
         } else {
-          const fallbackMax = Math.max(
-            0,
-            ...wiDailyUpTo.map((d) => Number(d.progressPercent || 0)),
-            ...wiWeeklyUpTo.map((w) => Number(w.actualProgress || 0))
-          );
+          const fallbackMax = isWeeklyMode
+            ? Math.max(0, ...wiWeeklyUpTo.map((w) => Number(w.actualProgress || 0)))
+            : Math.max(0, ...wiDailyUpTo.map((d) => Number(d.progressPercent || 0)));
           wiActual = Math.min(100, Math.max(0, Math.round(fallbackMax)));
         }
 

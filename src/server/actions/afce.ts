@@ -7,12 +7,14 @@ import { formatActionError } from "@/server/errors";
 import { toPlainObject } from "@/server/serialize";
 import { APPROVAL_LEVEL_LABELS, ApprovalLevel } from "@/types";
 import {
+  CreateAfceSchema,
   ProcessAfceActionSchema,
   SubmitAfceApprovalSchema,
   UpdateAfceSchema,
   SyncAfceMatrixSchema,
 } from "@/server/schemas";
 import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
+import { syncDocumentAttachmentTx } from "@/server/document-attachments";
 
 function toAfceDbStatus(
   status?: string
@@ -38,9 +40,149 @@ function toAfceDbStatus(
   }
 }
 
+export async function createAfceAction(rawInput: unknown) {
+  try {
+    const user = await requireRole(["ADMIN", "PIC"]);
+    const parsed = CreateAfceSchema.parse(rawInput);
+
+    const project = await db.project.findFirst({
+      where: { id: parsed.projectId, deletedAt: null },
+      select: { id: true, name: true },
+    });
+    if (!project) {
+      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
+    }
+
+    const activeNonRejected = await db.afce.findFirst({
+      where: {
+        projectId: parsed.projectId,
+        deletedAt: null,
+        status: { not: "REJECTED" },
+      },
+      select: { id: true, afceNumber: true, status: true },
+    });
+    if (activeNonRejected) {
+      return {
+        success: false,
+        error: `Proyek masih memiliki dokumen AFCE aktif (${activeNonRejected.afceNumber} - ${activeNonRejected.status}). Arsipkan atau selesaikan dokumen tersebut terlebih dahulu.`,
+      };
+    }
+
+    const afceStatusEnum = parsed.status === "Draft" ? "DRAFT" : "PENDING_APPROVAL";
+    const now = new Date();
+    const dbRules = await db.approvalMatrixRule.findMany({
+      where: { active: true },
+      orderBy: { minValue: "asc" },
+    });
+    const matchedTier =
+      dbRules.find((t) => parsed.value >= Number(t.minValue) && parsed.value <= Number(t.maxValue)) ||
+      dbRules[0];
+    const activeCodes: string[] =
+      matchedTier && Array.isArray(matchedTier.levels)
+        ? (matchedTier.levels as string[]).filter(Boolean)
+        : ["WM"];
+
+    const matrixLevelsData = activeCodes.map((code, idx) => {
+      const label = APPROVAL_LEVEL_LABELS[code as ApprovalLevel] || code;
+      return {
+        level: idx + 1,
+        code,
+        label,
+        isRequired: true,
+        status: afceStatusEnum === "PENDING_APPROVAL" && idx === 0 ? "Pending" : "Waiting",
+        approverJabatan: label,
+      };
+    });
+
+    const firstLabel =
+      APPROVAL_LEVEL_LABELS[activeCodes[0] as ApprovalLevel] || activeCodes[0] || "Water Management";
+
+    const newAfce = await db.$transaction(async (tx) => {
+      const created = await tx.afce.create({
+        data: {
+          projectId: parsed.projectId,
+          afceNumber: parsed.afceNumber.trim(),
+          amount: parsed.value,
+          status: afceStatusEnum,
+          sapDocNumber: parsed.sapDocNumber || undefined,
+          sapReference: parsed.sapReference || undefined,
+          sapScreenshotUrl: parsed.sapScreenshotPlaceholder || undefined,
+          currentLevel: afceStatusEnum === "PENDING_APPROVAL" ? 1 : 0,
+          requiredLevels: activeCodes.length,
+          currentApproverRole: firstLabel,
+          submittedAt: afceStatusEnum === "PENDING_APPROVAL" ? now : null,
+          createdById: user.id,
+          approvalMatrixLevels: {
+            create: matrixLevelsData,
+          },
+          approvalRecords:
+            afceStatusEnum === "PENDING_APPROVAL"
+              ? {
+                  create: [
+                    {
+                      approverName: user.name,
+                      approverRole: "PIC Proyek",
+                      approverJabatan: user.jabatan || "PIC Proyek",
+                      action: "Submit",
+                      timestamp: now,
+                      approvalDate: now,
+                      note: "Dokumen AFCE baru dibuat dan diajukan untuk otorisasi berjenjang SAP.",
+                      previousStatus: "DRAFT",
+                      newStatus: "PENDING_APPROVAL",
+                      sapDocNumber: parsed.sapDocNumber || undefined,
+                      recordedById: user.id,
+                    },
+                  ],
+                }
+              : undefined,
+        },
+        include: {
+          approvalMatrixLevels: { orderBy: { level: "asc" } },
+          approvalRecords: { orderBy: { timestamp: "asc" } },
+        },
+      });
+
+      await syncDocumentAttachmentTx(tx, {
+        projectId: parsed.projectId,
+        attachmentValue: parsed.sapScreenshotPlaceholder,
+        category: "Dokumen AFCE",
+        docNumber: parsed.afceNumber.trim(),
+        fileNameFallback: `AFCE ${parsed.afceNumber.trim()}`,
+        uploadedById: user.id,
+        uploadedBy: user.name,
+      });
+
+      return created;
+    });
+
+    await recordServerAuditLog({
+      action: "CREATE",
+      entityType: "AFCE",
+      entityId: newAfce.id,
+      entityTitle: `AFCE ${newAfce.afceNumber}`,
+      projectId: project.id,
+      projectName: project.name,
+      afterData: {
+        afceNumber: newAfce.afceNumber,
+        amount: Number(newAfce.amount),
+        status: newAfce.status,
+      },
+      notes: `Dokumen AFCE baru (${newAfce.afceNumber}) dicatat oleh ${user.name}`,
+    });
+
+    revalidatePath(`/workspace/${parsed.projectId}/afce`);
+    revalidatePath(`/workspace/${parsed.projectId}`);
+    revalidatePath("/dashboard");
+    return { success: true, afce: toPlainObject(newAfce) };
+  } catch (err: unknown) {
+    console.error("Gagal membuat dokumen AFCE:", err);
+    return { success: false, error: formatActionError(err, "Gagal membuat dokumen AFCE baru.") };
+  }
+}
+
 export async function processAfceApprovalAction(rawInput: unknown) {
   try {
-    const user = await requireRole(["ADMIN", "APPROVER"]);
+    const user = await requireRole(["ADMIN", "PIC", "APPROVER"]);
     const parsed = ProcessAfceActionSchema.parse(rawInput);
 
     const afce = await db.afce.findUnique({
@@ -59,22 +201,51 @@ export async function processAfceApprovalAction(rawInput: unknown) {
       return { success: false, error: "Dokumen AFCE berada dalam arsip terhapus." };
     }
 
+    if (afce.status !== "PENDING_APPROVAL") {
+      return {
+        success: false,
+        error: `Otorisasi hanya dapat dicatat saat AFCE berstatus Pending Approval (status saat ini: ${afce.status}).`,
+      };
+    }
+
+    const levels = afce.approvalMatrixLevels;
+    const targetIdx =
+      parsed.targetLevelIndex ??
+      Math.max(
+        0,
+        levels.findIndex((l) => l.status === "Pending") !== -1
+          ? levels.findIndex((l) => l.status === "Pending")
+          : afce.currentLevel - 1
+      );
+
+    const targetLevel = levels[targetIdx];
+    if (levels.length > 0 && !targetLevel) {
+      return { success: false, error: "Level otorisasi yang dipilih tidak valid." };
+    }
+
+    if (targetLevel) {
+      if (targetLevel.status === "Approved") {
+        return {
+          success: false,
+          error: `Level ${targetLevel.level} (${targetLevel.label}) sudah berstatus Disetujui.`,
+        };
+      }
+      const unapprovedPrior = levels
+        .slice(0, targetIdx)
+        .find((lvl) => lvl.isRequired && lvl.status !== "Approved");
+      if (unapprovedPrior) {
+        return {
+          success: false,
+          error: `Urutan otorisasi wajib berjenjang: Level ${unapprovedPrior.level} (${unapprovedPrior.label}) harus disetujui terlebih dahulu.`,
+        };
+      }
+    }
+
     const previousStatus = afce.status;
     const now = new Date();
     const actionDate = parsed.approvalDate ? new Date(parsed.approvalDate) : now;
 
     const txResult = await db.$transaction(async (tx) => {
-      const levels = afce.approvalMatrixLevels;
-      const targetIdx =
-        parsed.targetLevelIndex ??
-        Math.max(
-          0,
-          levels.findIndex((l) => l.status === "Pending") !== -1
-            ? levels.findIndex((l) => l.status === "Pending")
-            : afce.currentLevel - 1
-        );
-
-      const targetLevel = levels[targetIdx];
       let newStatus = afce.status;
       let nextLevelNum = afce.currentLevel;
       let nextApproverRole = afce.currentApproverRole;
@@ -194,6 +365,16 @@ export async function processAfceApprovalAction(rawInput: unknown) {
       await tx.project.update({
         where: { id: afce.projectId },
         data: { updatedAt: now },
+      });
+
+      await syncDocumentAttachmentTx(tx, {
+        projectId: afce.projectId,
+        attachmentValue: parsed.sapEvidenceUrl,
+        category: "Evidence Approval AFCE",
+        docNumber: parsed.sapDocNumber || afce.afceNumber,
+        fileNameFallback: `Evidence AFCE ${afce.afceNumber}`,
+        uploadedById: user.id,
+        uploadedBy: user.name,
       });
 
       return { updatedAfce, record };
@@ -340,16 +521,21 @@ export async function updateAfceAction(afceId: string, rawUpdates: unknown) {
       where: { id: afceId },
       include: { project: true, approvalMatrixLevels: { orderBy: { level: "asc" } } },
     });
-    if (!existing) {
-      return { success: false, error: "Dokumen AFCE tidak ditemukan." };
+    if (!existing || existing.deletedAt) {
+      return { success: false, error: "Dokumen AFCE tidak ditemukan atau berada dalam arsip terhapus." };
     }
 
     const nextAmount = parsed.value !== undefined ? parsed.value : Number(existing.amount);
     const amountChanged = parsed.value !== undefined && parsed.value !== Number(existing.amount);
-    const nextStatusEnum = toAfceDbStatus(parsed.status);
 
     const updated = await db.$transaction(async (tx) => {
-      let matrixSyncData: { requiredLevels?: number; currentLevel?: number; currentApproverRole?: string } = {};
+      let matrixSyncData: {
+        requiredLevels?: number;
+        currentLevel?: number;
+        currentApproverRole?: string;
+        status?: "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "NEED_REVISION";
+        approvedAt?: Date | null;
+      } = {};
 
       if (amountChanged) {
         const dbRules = await tx.approvalMatrixRule.findMany({
@@ -367,48 +553,60 @@ export async function updateAfceAction(afceId: string, rawUpdates: unknown) {
 
           await tx.afceApprovalLevel.deleteMany({ where: { afceId } });
 
-          const effectiveStatus = nextStatusEnum || existing.status;
-          await tx.afceApprovalLevel.createMany({
-            data: effectiveCodes.map((code, idx) => {
-              const label = APPROVAL_LEVEL_LABELS[code as ApprovalLevel] || code;
-              const prevMatch = existing.approvalMatrixLevels.find((l) => l.code === code);
-              let lvlStatus = prevMatch?.status || "Waiting";
-              if (effectiveStatus === "PENDING_APPROVAL" && lvlStatus === "Waiting" && idx === 0) {
-                lvlStatus = "Pending";
-              }
-              return {
-                afceId,
-                level: idx + 1,
-                code,
-                label,
-                isRequired: true,
-                status: lvlStatus,
-                approverName: prevMatch?.approverName,
-                approverJabatan: prevMatch?.approverJabatan || label,
-                decidedAt: prevMatch?.decidedAt,
-                note: prevMatch?.note,
-                sapDocNumber: prevMatch?.sapDocNumber,
-                sapEvidenceUrl: prevMatch?.sapEvidenceUrl,
-              };
-            }),
+          const mappedLevels = effectiveCodes.map((code, idx) => {
+            const label = APPROVAL_LEVEL_LABELS[code as ApprovalLevel] || code;
+            const prevMatch = existing.approvalMatrixLevels.find((l) => l.code === code);
+            const lvlStatus = prevMatch?.status === "Approved" ? "Approved" : "Waiting";
+            return {
+              afceId,
+              level: idx + 1,
+              code,
+              label,
+              isRequired: true,
+              status: lvlStatus,
+              approverName: prevMatch?.status === "Approved" ? prevMatch.approverName : undefined,
+              approverJabatan: prevMatch?.approverJabatan || label,
+              decidedAt: prevMatch?.status === "Approved" ? prevMatch.decidedAt : undefined,
+              note: prevMatch?.status === "Approved" ? prevMatch.note : undefined,
+              sapDocNumber: prevMatch?.status === "Approved" ? prevMatch.sapDocNumber : undefined,
+              sapEvidenceUrl: prevMatch?.status === "Approved" ? prevMatch.sapEvidenceUrl : undefined,
+            };
           });
 
-          const firstLabel =
-            APPROVAL_LEVEL_LABELS[effectiveCodes[0] as ApprovalLevel] || effectiveCodes[0];
-          matrixSyncData = {
-            requiredLevels: effectiveCodes.length,
-            currentLevel: Math.min(Math.max(existing.currentLevel, 1), effectiveCodes.length),
-            currentApproverRole: firstLabel,
-          };
+          const firstUnapprovedIdx = mappedLevels.findIndex((l) => l.status !== "Approved");
+          if (existing.status !== "DRAFT" && firstUnapprovedIdx !== -1) {
+            mappedLevels[firstUnapprovedIdx].status = "Pending";
+          }
+
+          await tx.afceApprovalLevel.createMany({
+            data: mappedLevels,
+          });
+
+          if (firstUnapprovedIdx === -1) {
+            matrixSyncData = {
+              requiredLevels: effectiveCodes.length,
+              currentLevel: effectiveCodes.length,
+              currentApproverRole: mappedLevels[mappedLevels.length - 1]?.label || existing.currentApproverRole || "Water Management",
+            };
+          } else {
+            const nextStatus =
+              existing.status === "APPROVED" ? "PENDING_APPROVAL" : existing.status;
+            matrixSyncData = {
+              requiredLevels: effectiveCodes.length,
+              currentLevel: existing.status === "DRAFT" ? 0 : firstUnapprovedIdx + 1,
+              currentApproverRole: mappedLevels[firstUnapprovedIdx]?.label || "Water Management",
+              status: nextStatus,
+              ...(existing.status === "APPROVED" ? { approvedAt: null } : {}),
+            };
+          }
         }
       }
 
-      return tx.afce.update({
+      const savedAfce = await tx.afce.update({
         where: { id: afceId },
         data: {
           afceNumber: parsed.afceNumber,
           amount: parsed.value !== undefined ? parsed.value : undefined,
-          status: nextStatusEnum as never,
           sapDocNumber:
             parsed.sapDocNumber !== undefined ? parsed.sapDocNumber : undefined,
           sapReference:
@@ -426,6 +624,18 @@ export async function updateAfceAction(afceId: string, rawUpdates: unknown) {
           approvalRecords: { orderBy: { timestamp: "asc" } },
         },
       });
+
+      await syncDocumentAttachmentTx(tx, {
+        projectId: existing.projectId,
+        attachmentValue: parsed.sapScreenshotUrl ?? parsed.sapScreenshotPlaceholder,
+        category: "Dokumen AFCE",
+        docNumber: savedAfce.afceNumber,
+        fileNameFallback: `AFCE ${savedAfce.afceNumber}`,
+        uploadedById: user.id,
+        uploadedBy: user.name,
+      });
+
+      return savedAfce;
     });
 
     await recordServerAuditLog({

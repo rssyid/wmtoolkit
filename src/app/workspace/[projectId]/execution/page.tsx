@@ -120,10 +120,13 @@ function UnifiedExecutionHubContent() {
     spkContracts,
     tableDensity,
     addDailyProgress,
+    updateProgressLog,
+    deleteProgressLog,
     addWorkItem,
     updateWorkItem,
     deleteWorkItem,
     addBoqItem,
+    updateBoqItem,
     deleteBoqItem,
     canEditProjects,
     userProfile,
@@ -147,6 +150,7 @@ function UnifiedExecutionHubContent() {
   const [quickActivity, setQuickActivity] = useState("");
   const [quickVolume, setQuickVolume] = useState<number | "">("");
   const [quickProgressPercent, setQuickProgressPercent] = useState<string>("");
+  const [quickManpower, setQuickManpower] = useState<number | "">("");
   const [quickWeather, setQuickWeather] = useState<"Cerah" | "Hujan" | "Berawan">("Cerah");
   const [quickNotes, setQuickNotes] = useState("");
   const [quickDate, setQuickDate] = useState(() => new Date().toISOString().split("T")[0]);
@@ -171,6 +175,7 @@ function UnifiedExecutionHubContent() {
 
   // BOQ Dialog State
   const [boqDialogOpen, setBoqDialogOpen] = useState(false);
+  const [editingBoqItem, setEditingBoqItem] = useState<BOQItem | null>(null);
   const [boqCode, setBoqCode] = useState("");
   const [boqName, setBoqName] = useState("");
   const [boqVolume, setBoqVolume] = useState<number>(1);
@@ -179,9 +184,27 @@ function UnifiedExecutionHubContent() {
   const [boqWeight, setBoqWeight] = useState<number>(5);
   const [isSavingBoq, setIsSavingBoq] = useState(false);
 
-  // Konfirmasi hapus WBS / BOQ
+  // Edit Log Progres State
+  const [editingProgressLog, setEditingProgressLog] = useState<
+    | { kind: "daily"; log: DailyProgressRecord }
+    | { kind: "weekly"; log: WeeklyProgressRecord }
+    | null
+  >(null);
+  const [editLogDate, setEditLogDate] = useState("");
+  const [editLogActivity, setEditLogActivity] = useState("");
+  const [editLogActualVolume, setEditLogActualVolume] = useState<number | "">("");
+  const [editLogManpower, setEditLogManpower] = useState<number | "">("");
+  const [editLogWeather, setEditLogWeather] = useState<"Cerah" | "Hujan" | "Berawan">("Cerah");
+  const [editLogPeriod, setEditLogPeriod] = useState("");
+  const [editLogStartDate, setEditLogStartDate] = useState("");
+  const [editLogEndDate, setEditLogEndDate] = useState("");
+  const [editLogPlannedProgress, setEditLogPlannedProgress] = useState<number>(0);
+  const [editLogNotes, setEditLogNotes] = useState("");
+  const [isSavingProgressEdit, setIsSavingProgressEdit] = useState(false);
+
+  // Konfirmasi hapus WBS / BOQ / Log Progres
   const [deleteTarget, setDeleteTarget] = useState<
-    { kind: "workItem" | "boqItem"; id: string; label: string } | null
+    { kind: "workItem" | "boqItem" | "dailyLog" | "weeklyLog"; id: string; label: string } | null
   >(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -238,12 +261,22 @@ function UnifiedExecutionHubContent() {
         dailyProgress: projectDaily,
         weeklyProgress: projectWeekly,
         spkId: quickVolumeMeta.spk?.id,
+        progressMode: selectedQuickWi?.progressMode,
       }),
-    [activeQuickWorkItemId, projectId, projectDaily, projectWeekly, quickVolumeMeta.spk?.id]
+    [
+      activeQuickWorkItemId,
+      projectId,
+      projectDaily,
+      projectWeekly,
+      quickVolumeMeta.spk?.id,
+      selectedQuickWi?.progressMode,
+    ]
   );
 
   const quickInputVolNum = typeof quickVolume === "number" ? quickVolume : 0;
-  const quickHasTargetVolume = quickVolumeMeta.targetVolume > 0;
+  const quickIsWeeklyOnly = selectedQuickWi?.progressMode === "Weekly";
+  const quickHasTargetVolume =
+    quickVolumeMeta.targetVolume > 0 && quickVolumeMeta.spk?.status === "ACTIVE";
   const quickCurrentRemaining = quickHasTargetVolume
     ? Math.max(0, quickVolumeMeta.targetVolume - quickPriorCumulative)
     : 0;
@@ -380,8 +413,12 @@ function UnifiedExecutionHubContent() {
       uspks,
       strictSource: true,
     });
-    if (resolved.targetVolume <= 0) {
-      toast.error("Item pekerjaan fisik belum memiliki target volume di USPK/SPK. Buat USPK/SPK terlebih dahulu.");
+    if (selectedWi.progressMode === "Weekly") {
+      toast.error("Item pekerjaan ini menggunakan mode Pelaporan Mingguan. Catat via Log Mingguan.");
+      return;
+    }
+    if (resolved.targetVolume <= 0 || resolved.spk?.status !== "ACTIVE") {
+      toast.error("Item pekerjaan fisik belum memiliki SPK berstatus Aktif (ACTIVE) dengan target volume.");
       return;
     }
 
@@ -398,6 +435,7 @@ function UnifiedExecutionHubContent() {
       dailyProgress: projectDaily,
       weeklyProgress: projectWeekly,
       spkId: spk?.id,
+      progressMode: selectedWi.progressMode,
     });
     const cumulativeVolume = priorCumulative + volNum;
     const targetVol = resolved.targetVolume;
@@ -430,6 +468,7 @@ function UnifiedExecutionHubContent() {
         remainingVolume,
         unit: effectiveUnit,
         progressPercent: computedPercent,
+        manpower: typeof quickManpower === "number" ? quickManpower : undefined,
         notes: quickNotes.trim(),
         createdBy: userProfile.fullName || "PIC Proyek",
       });
@@ -437,6 +476,7 @@ function UnifiedExecutionHubContent() {
         toast.success("Catatan progres harian berhasil disimpan ke database.");
         setQuickActivity("");
         setQuickVolume("");
+        setQuickManpower("");
         setQuickNotes("");
         setDailyPage(1);
       }
@@ -519,6 +559,17 @@ function UnifiedExecutionHubContent() {
     }
   };
 
+  const handleOpenEditBoq = (boq: BOQItem) => {
+    setEditingBoqItem(boq);
+    setBoqCode(boq.itemCode);
+    setBoqName(boq.name);
+    setBoqVolume(boq.volume);
+    setBoqUnit(boq.unit);
+    setBoqUnitPrice(boq.unitPrice);
+    setBoqWeight(boq.weight);
+    setBoqDialogOpen(true);
+  };
+
   const handleSaveBoq = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!boqName.trim()) {
@@ -536,21 +587,85 @@ function UnifiedExecutionHubContent() {
 
     setIsSavingBoq(true);
     try {
-      const ok = await addBoqItem(project.id, {
-        itemCode: boqCode.trim() || `BOQ-${String(boqList.length + 1).padStart(3, "0")}`,
-        name: boqName.trim(),
-        volume: boqVolume,
-        unit: boqUnit.trim() || "Unit",
-        unitPrice: boqUnitPrice,
-        totalPrice: boqVolume * boqUnitPrice,
-        weight: boqWeight,
-        status: "Draft",
-      });
+      const ok = editingBoqItem
+        ? await updateBoqItem(editingBoqItem.id, project.id, {
+            itemCode: boqCode.trim() || editingBoqItem.itemCode,
+            name: boqName.trim(),
+            volume: boqVolume,
+            unit: boqUnit.trim() || "Unit",
+            unitPrice: boqUnitPrice,
+            totalPrice: boqVolume * boqUnitPrice,
+            weight: boqWeight,
+          })
+        : await addBoqItem(project.id, {
+            itemCode: boqCode.trim() || `BOQ-${String(boqList.length + 1).padStart(3, "0")}`,
+            name: boqName.trim(),
+            volume: boqVolume,
+            unit: boqUnit.trim() || "Unit",
+            unitPrice: boqUnitPrice,
+            totalPrice: boqVolume * boqUnitPrice,
+            weight: boqWeight,
+            status: "Draft",
+          });
       if (ok) {
         setBoqDialogOpen(false);
+        setEditingBoqItem(null);
       }
     } finally {
       setIsSavingBoq(false);
+    }
+  };
+
+  const handleOpenEditDailyLog = (log: DailyProgressRecord) => {
+    setEditingProgressLog({ kind: "daily", log });
+    setEditLogDate(log.date);
+    setEditLogActivity(log.activity || "");
+    setEditLogActualVolume(log.actualVolume ?? "");
+    setEditLogManpower(log.manpower ?? "");
+    setEditLogWeather(log.weather || "Cerah");
+    setEditLogNotes(log.notes || "");
+  };
+
+  const handleOpenEditWeeklyLog = (log: WeeklyProgressRecord) => {
+    setEditingProgressLog({ kind: "weekly", log });
+    setEditLogPeriod(log.period || "");
+    setEditLogStartDate(log.startDate || "");
+    setEditLogEndDate(log.endDate || "");
+    setEditLogActualVolume(log.actualVolume ?? "");
+    setEditLogPlannedProgress(log.plannedProgress ?? 0);
+    setEditLogNotes(log.notes || "");
+  };
+
+  const handleSaveProgressEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingProgressLog) return;
+    setIsSavingProgressEdit(true);
+    try {
+      const ok =
+        editingProgressLog.kind === "daily"
+          ? await updateProgressLog(editingProgressLog.log.id, {
+              logDate: editLogDate || undefined,
+              activity: editLogActivity.trim() || undefined,
+              actualVolume:
+                typeof editLogActualVolume === "number" ? editLogActualVolume : undefined,
+              manpower: editLogManpower === "" ? null : Number(editLogManpower),
+              weather: editLogWeather,
+              notes: editLogNotes.trim(),
+            })
+          : await updateProgressLog(editingProgressLog.log.id, {
+              period: editLogPeriod.trim() || undefined,
+              startDate: editLogStartDate || undefined,
+              endDate: editLogEndDate || undefined,
+              actualVolume:
+                typeof editLogActualVolume === "number" ? editLogActualVolume : undefined,
+              plannedProgress: editLogPlannedProgress,
+              notes: editLogNotes.trim(),
+            });
+      if (ok) {
+        setEditingProgressLog(null);
+      }
+    } finally {
+      setIsSavingProgressEdit(false);
     }
   };
 
@@ -558,10 +673,14 @@ function UnifiedExecutionHubContent() {
     if (!deleteTarget) return;
     setIsDeleting(true);
     try {
-      const ok =
-        deleteTarget.kind === "workItem"
-          ? await deleteWorkItem(deleteTarget.id, project.id)
-          : await deleteBoqItem(deleteTarget.id, project.id);
+      let ok = false;
+      if (deleteTarget.kind === "workItem") {
+        ok = await deleteWorkItem(deleteTarget.id, project.id);
+      } else if (deleteTarget.kind === "boqItem") {
+        ok = await deleteBoqItem(deleteTarget.id, project.id);
+      } else {
+        ok = await deleteProgressLog(deleteTarget.id);
+      }
       if (ok) {
         setDeleteTarget(null);
       }
@@ -652,6 +771,45 @@ function UnifiedExecutionHubContent() {
           <span className="text-ink-muted text-[11px]">-</span>
         ),
     },
+    ...(canRecordProgress
+      ? [
+          {
+            key: "actions",
+            header: "Aksi",
+            align: "right" as const,
+            accessor: (log: DailyProgressRecord) => (
+              <div className="flex items-center justify-end gap-1">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`Ubah log harian ${log.workItemName}`}
+                  onClick={() => handleOpenEditDailyLog(log)}
+                  className="h-7 w-7 text-ink-muted hover:text-ink-primary"
+                >
+                  <Edit2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`Hapus log harian ${log.workItemName}`}
+                  onClick={() =>
+                    setDeleteTarget({
+                      kind: "dailyLog",
+                      id: log.id,
+                      label: `Log harian ${formatIDDate(log.date)} (${log.workItemName})`,
+                    })
+                  }
+                  className="h-7 w-7 text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg"
+                >
+                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+              </div>
+            ),
+          } satisfies CompactColumn<DailyProgressRecord>,
+        ]
+      : []),
   ];
 
   const weeklyColumns: CompactColumn<WeeklyProgressRecord>[] = [
@@ -722,6 +880,45 @@ function UnifiedExecutionHubContent() {
         </span>
       ),
     },
+    ...(canRecordProgress
+      ? [
+          {
+            key: "actions",
+            header: "Aksi",
+            align: "right" as const,
+            accessor: (wp: WeeklyProgressRecord) => (
+              <div className="flex items-center justify-end gap-1">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`Ubah laporan mingguan ${wp.period}`}
+                  onClick={() => handleOpenEditWeeklyLog(wp)}
+                  className="h-7 w-7 text-ink-muted hover:text-ink-primary"
+                >
+                  <Edit2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`Hapus laporan mingguan ${wp.period}`}
+                  onClick={() =>
+                    setDeleteTarget({
+                      kind: "weeklyLog",
+                      id: wp.id,
+                      label: `Laporan mingguan "${wp.period}"`,
+                    })
+                  }
+                  className="h-7 w-7 text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg"
+                >
+                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+              </div>
+            ),
+          } satisfies CompactColumn<WeeklyProgressRecord>,
+        ]
+      : []),
   ];
 
   const wbsColumns: CompactColumn<WorkItem>[] = [
@@ -1044,21 +1241,34 @@ function UnifiedExecutionHubContent() {
             header: "Aksi",
             align: "right" as const,
             accessor: (boq: BOQItem) => (
-              <Button
-                size="icon"
-                variant="ghost"
-                aria-label={`Hapus item BOQ ${boq.name}`}
-                onClick={() =>
-                  setDeleteTarget({
-                    kind: "boqItem",
-                    id: boq.id,
-                    label: `Item BOQ "${boq.name}"`,
-                  })
-                }
-                className="h-8 w-8 text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg"
-              >
-                <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              </Button>
+              <div className="flex items-center justify-end gap-1">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`Ubah item BOQ ${boq.name}`}
+                  onClick={() => handleOpenEditBoq(boq)}
+                  className="h-8 w-8 text-ink-muted hover:text-ink-primary"
+                >
+                  <Edit2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`Hapus item BOQ ${boq.name}`}
+                  onClick={() =>
+                    setDeleteTarget({
+                      kind: "boqItem",
+                      id: boq.id,
+                      label: `Item BOQ "${boq.name}"`,
+                    })
+                  }
+                  className="h-8 w-8 text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg"
+                >
+                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+              </div>
             ),
           },
         ]
@@ -1362,6 +1572,11 @@ function UnifiedExecutionHubContent() {
                         <p className="font-semibold">Tidak ada item pekerjaan fisik (Physical Execution).</p>
                         <p>Progres item material dihitung otomatis melalui alur PO/GR/BAST.</p>
                       </div>
+                    ) : quickIsWeeklyOnly ? (
+                      <div className="p-2.5 rounded-md border bg-status-info-bg border-status-info-border text-status-info-text text-[11px] space-y-1">
+                        <p className="font-semibold">Mode Pelaporan Mingguan</p>
+                        <p>Item WBS ini dicatat melalui Log Mingguan agar progres tidak terhitung ganda.</p>
+                      </div>
                     ) : quickHasTargetVolume ? (
                       <div className="px-2.5 py-2 rounded-md border border-brand-border bg-surface text-[11px] space-y-1">
                         <div className="flex items-center justify-between gap-2">
@@ -1424,7 +1639,7 @@ function UnifiedExecutionHubContent() {
                             onChange={(e) =>
                               setQuickVolume(e.target.value === "" ? "" : Number(e.target.value))
                             }
-                            disabled={!canRecordProgress || !quickHasTargetVolume}
+                            disabled={!canRecordProgress || !quickHasTargetVolume || quickIsWeeklyOnly}
                             className="h-9 text-xs font-mono tabular-nums"
                           />
                           {quickHasTargetVolume && (
@@ -1457,18 +1672,40 @@ function UnifiedExecutionHubContent() {
                       </div>
                     </div>
 
-                    <div>
-                      <label htmlFor="quick-notes" className="text-[11px] font-medium text-ink-primary block mb-1">
-                        Catatan Kendala / Alat
-                      </label>
-                      <Input
-                        id="quick-notes"
-                        placeholder="Opsional"
-                        value={quickNotes}
-                        onChange={(e) => setQuickNotes(e.target.value)}
-                        disabled={!canRecordProgress}
-                        className="h-9 text-xs"
-                      />
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <div>
+                        <label htmlFor="quick-manpower" className="text-[11px] font-medium text-ink-primary block mb-1">
+                          Tenaga Kerja
+                        </label>
+                        <Input
+                          id="quick-manpower"
+                          type="number"
+                          min="0"
+                          step="1"
+                          placeholder="Orang"
+                          value={quickManpower}
+                          onChange={(e) =>
+                            setQuickManpower(
+                              e.target.value === "" ? "" : Math.max(0, Math.round(Number(e.target.value)))
+                            )
+                          }
+                          disabled={!canRecordProgress || quickIsWeeklyOnly}
+                          className="h-9 text-xs font-mono tabular-nums"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label htmlFor="quick-notes" className="text-[11px] font-medium text-ink-primary block mb-1">
+                          Catatan Kendala / Alat
+                        </label>
+                        <Input
+                          id="quick-notes"
+                          placeholder="Opsional"
+                          value={quickNotes}
+                          onChange={(e) => setQuickNotes(e.target.value)}
+                          disabled={!canRecordProgress || quickIsWeeklyOnly}
+                          className="h-9 text-xs"
+                        />
+                      </div>
                     </div>
 
                     <Button
@@ -1478,7 +1715,8 @@ function UnifiedExecutionHubContent() {
                         !canRecordProgress ||
                         isQuickSubmitting ||
                         physicalWorkItems.length === 0 ||
-                        !quickHasTargetVolume
+                        !quickHasTargetVolume ||
+                        quickIsWeeklyOnly
                       }
                       className="w-full h-9 text-xs font-medium gap-1.5"
                     >
@@ -1778,6 +2016,23 @@ function UnifiedExecutionHubContent() {
                 setWbsLogWorkItemFilter("ALL");
                 setWbsLogSearch("");
               }}
+              canEdit={canRecordProgress}
+              onEditDaily={handleOpenEditDailyLog}
+              onDeleteDaily={(log) =>
+                setDeleteTarget({
+                  kind: "dailyLog",
+                  id: log.id,
+                  label: `Log harian ${formatIDDate(log.date)} (${log.workItemName})`,
+                })
+              }
+              onEditWeekly={handleOpenEditWeeklyLog}
+              onDeleteWeekly={(wp) =>
+                setDeleteTarget({
+                  kind: "weeklyLog",
+                  id: wp.id,
+                  label: `Laporan mingguan "${wp.period}"`,
+                })
+              }
             />
           </div>
         </div>
@@ -1922,6 +2177,7 @@ function UnifiedExecutionHubContent() {
                 <Button
                   size="sm"
                   onClick={() => {
+                    setEditingBoqItem(null);
                     setBoqCode(`BOQ-${String(boqList.length + 1).padStart(3, "0")}`);
                     setBoqName("");
                     setBoqVolume(1);
@@ -2134,11 +2390,19 @@ function UnifiedExecutionHubContent() {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog Tambah BOQ */}
-      <Dialog open={boqDialogOpen} onOpenChange={setBoqDialogOpen}>
+      {/* Dialog Tambah / Ubah BOQ */}
+      <Dialog
+        open={boqDialogOpen}
+        onOpenChange={(open) => {
+          setBoqDialogOpen(open);
+          if (!open) setEditingBoqItem(null);
+        }}
+      >
         <DialogContent scrollable className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="text-sm font-semibold">Tambah Item Survey & BOQ</DialogTitle>
+            <DialogTitle className="text-sm font-semibold">
+              {editingBoqItem ? "Ubah Item Survey & BOQ" : "Tambah Item Survey & BOQ"}
+            </DialogTitle>
             <DialogDescription className="text-xs text-ink-secondary">
               Tambahkan rincian item kuantitas dan harga satuan anggaran proyek.
             </DialogDescription>
@@ -2256,7 +2520,218 @@ function UnifiedExecutionHubContent() {
         </DialogContent>
       </Dialog>
 
-      {/* Dialog Konfirmasi Hapus WBS / BOQ */}
+      {/* Dialog Edit Log Progres Harian / Mingguan */}
+      <Dialog
+        open={!!editingProgressLog}
+        onOpenChange={(open) => {
+          if (!open) setEditingProgressLog(null);
+        }}
+      >
+        <DialogContent scrollable className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold">
+              {editingProgressLog?.kind === "weekly"
+                ? "Ubah Evaluasi Progres Mingguan"
+                : "Ubah Log Progres Harian"}
+            </DialogTitle>
+            <DialogDescription className="text-xs text-ink-secondary">
+              Perubahan volume atau periode akan menghitung ulang progres kumulatif WBS dan proyek secara otomatis.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSaveProgressEdit} className="flex flex-col min-h-0 flex-1">
+            <DialogBody className="space-y-3 text-xs">
+              {editingProgressLog?.kind === "daily" ? (
+                <>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="edit-daily-date" className="font-semibold block mb-1">
+                        Tanggal Kegiatan
+                      </label>
+                      <Input
+                        id="edit-daily-date"
+                        type="date"
+                        value={editLogDate}
+                        onChange={(e) => setEditLogDate(e.target.value)}
+                        className="h-9 text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-daily-weather" className="font-semibold block mb-1">
+                        Cuaca
+                      </label>
+                      <Select
+                        value={editLogWeather}
+                        onValueChange={(v: "Cerah" | "Hujan" | "Berawan") => setEditLogWeather(v)}
+                      >
+                        <SelectTrigger id="edit-daily-weather" className="h-9 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="Cerah">Cerah</SelectItem>
+                          <SelectItem value="Berawan">Berawan</SelectItem>
+                          <SelectItem value="Hujan">Hujan</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <div>
+                    <label htmlFor="edit-daily-activity" className="font-semibold block mb-1">
+                      Uraian Aktivitas
+                    </label>
+                    <Input
+                      id="edit-daily-activity"
+                      value={editLogActivity}
+                      onChange={(e) => setEditLogActivity(e.target.value)}
+                      className="h-9 text-xs"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="edit-daily-vol" className="font-semibold block mb-1">
+                        Volume ({editingProgressLog.log.unit || "Unit"})
+                      </label>
+                      <Input
+                        id="edit-daily-vol"
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={editLogActualVolume}
+                        onChange={(e) =>
+                          setEditLogActualVolume(e.target.value === "" ? "" : Number(e.target.value))
+                        }
+                        className="h-9 text-xs font-mono tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-daily-manpower" className="font-semibold block mb-1">
+                        Tenaga Kerja (Orang)
+                      </label>
+                      <Input
+                        id="edit-daily-manpower"
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={editLogManpower}
+                        onChange={(e) =>
+                          setEditLogManpower(
+                            e.target.value === "" ? "" : Math.max(0, Math.round(Number(e.target.value)))
+                          )
+                        }
+                        className="h-9 text-xs font-mono tabular-nums"
+                      />
+                    </div>
+                  </div>
+                </>
+              ) : editingProgressLog?.kind === "weekly" ? (
+                <>
+                  <div>
+                    <label htmlFor="edit-weekly-period" className="font-semibold block mb-1">
+                      Nama Periode
+                    </label>
+                    <Input
+                      id="edit-weekly-period"
+                      value={editLogPeriod}
+                      onChange={(e) => setEditLogPeriod(e.target.value)}
+                      className="h-9 text-xs"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="edit-weekly-start" className="font-semibold block mb-1">
+                        Tanggal Mulai
+                      </label>
+                      <Input
+                        id="edit-weekly-start"
+                        type="date"
+                        value={editLogStartDate}
+                        onChange={(e) => setEditLogStartDate(e.target.value)}
+                        className="h-9 text-xs font-mono"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-weekly-end" className="font-semibold block mb-1">
+                        Tanggal Selesai
+                      </label>
+                      <Input
+                        id="edit-weekly-end"
+                        type="date"
+                        value={editLogEndDate}
+                        onChange={(e) => setEditLogEndDate(e.target.value)}
+                        className="h-9 text-xs font-mono"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label htmlFor="edit-weekly-planned" className="font-semibold block mb-1">
+                        Rencana Baseline (%)
+                      </label>
+                      <Input
+                        id="edit-weekly-planned"
+                        type="number"
+                        min="0"
+                        max="100"
+                        value={editLogPlannedProgress}
+                        onChange={(e) => setEditLogPlannedProgress(Number(e.target.value))}
+                        className="h-9 text-xs font-mono tabular-nums"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="edit-weekly-vol" className="font-semibold block mb-1">
+                        Volume ({editingProgressLog.log.unit || "Unit"})
+                      </label>
+                      <Input
+                        id="edit-weekly-vol"
+                        type="number"
+                        min="0"
+                        step="any"
+                        value={editLogActualVolume}
+                        onChange={(e) =>
+                          setEditLogActualVolume(e.target.value === "" ? "" : Number(e.target.value))
+                        }
+                        className="h-9 text-xs font-mono tabular-nums"
+                      />
+                    </div>
+                  </div>
+                </>
+              ) : null}
+              <div>
+                <label htmlFor="edit-log-notes" className="font-semibold block mb-1">
+                  Catatan Evaluasi / Kendala
+                </label>
+                <Input
+                  id="edit-log-notes"
+                  value={editLogNotes}
+                  onChange={(e) => setEditLogNotes(e.target.value)}
+                  className="h-9 text-xs"
+                />
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setEditingProgressLog(null)}
+                disabled={isSavingProgressEdit}
+                className="h-9 text-xs"
+              >
+                Batal
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={isSavingProgressEdit}
+                className="h-9 text-xs"
+              >
+                {isSavingProgressEdit ? "Menyimpan..." : "Simpan Perubahan"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Konfirmasi Hapus WBS / BOQ / Log Progres */}
       <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>

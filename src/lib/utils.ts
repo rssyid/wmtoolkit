@@ -73,11 +73,35 @@ export function calculateWeeksBetween(startDate: string | Date, endDate: string 
 /**
  * Determine whether a project should trigger delayed/critical EWS attention.
  */
-export function isProjectDelayed(project: {
-  scheduleVarianceDays?: number | null;
-  ewsStatus?: string | null;
-}): boolean {
+export function isProjectDelayed(
+  project: {
+    scheduleVarianceDays?: number | null;
+    ewsStatus?: string | null;
+    targetEndDate?: string | Date | null;
+    status?: string | null;
+  },
+  now: Date = new Date()
+): boolean {
+  if (project.status === "Completed" || project.status === "Cancelled") {
+    return false;
+  }
+
+  let isOverdue = false;
+  if (project.targetEndDate) {
+    const parsedTarget = new Date(project.targetEndDate);
+    if (!Number.isNaN(parsedTarget.getTime())) {
+      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const targetMidnight = new Date(
+        parsedTarget.getFullYear(),
+        parsedTarget.getMonth(),
+        parsedTarget.getDate()
+      );
+      isOverdue = targetMidnight.getTime() < todayMidnight.getTime();
+    }
+  }
+
   return (
+    isOverdue ||
     (project.scheduleVarianceDays ?? 0) > 7 ||
     project.ewsStatus === "Warning" ||
     project.ewsStatus === "Critical"

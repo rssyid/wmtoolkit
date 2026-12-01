@@ -26,6 +26,7 @@ import { useAppState } from "@/context/app-state-context";
 import {
   calculateLinearPlannedProgress,
   calculateVolumeProgressPercent,
+  computeDailyVolumeInRange,
   computeUnifiedRealizedVolume,
   filterPhysicalWorkItems,
   resolveWorkItemVolumeTarget,
@@ -278,7 +279,10 @@ export function WeeklyProgressDialog({
 
   const effectiveTarget = weeklyVolumeMeta.targetVolume;
   const effectiveUnit = effectiveTarget > 0 ? weeklyVolumeMeta.unit : "Unit";
-  const hasValidTarget = Boolean(selectedWi && effectiveTarget > 0);
+  const hasValidTarget = Boolean(
+    selectedWi && effectiveTarget > 0 && weeklyVolumeMeta.spk?.status === "ACTIVE"
+  );
+  const isDailyMode = (selectedWi?.progressMode || "Daily") === "Daily";
 
   const priorRealizedVolume = useMemo(
     () =>
@@ -288,16 +292,42 @@ export function WeeklyProgressDialog({
         dailyProgress,
         weeklyProgress,
         spkId: weeklyVolumeMeta.spk?.id,
+        progressMode: selectedWi?.progressMode,
       }),
-    [workItemId, project.id, dailyProgress, weeklyProgress, weeklyVolumeMeta.spk?.id]
+    [
+      workItemId,
+      project.id,
+      dailyProgress,
+      weeklyProgress,
+      weeklyVolumeMeta.spk?.id,
+      selectedWi?.progressMode,
+    ]
+  );
+
+  const dailyRangeVolume = useMemo(
+    () =>
+      isDailyMode && workItemId && startDate && endDate
+        ? computeDailyVolumeInRange({
+            workItemId,
+            projectId: project.id,
+            startDate,
+            endDate,
+            dailyProgress,
+            spkId: weeklyVolumeMeta.spk?.id,
+          })
+        : 0,
+    [isDailyMode, workItemId, project.id, startDate, endDate, dailyProgress, weeklyVolumeMeta.spk?.id]
   );
 
   const priorRemainingVolume =
     effectiveTarget > 0 ? Math.max(0, effectiveTarget - priorRealizedVolume) : 0;
-  const actVolNum = typeof weeklyActualVolume === "number" ? weeklyActualVolume : 0;
-  const newCumulativeVolume = priorRealizedVolume + actVolNum;
-  const newRemainingVolume = Math.max(0, priorRemainingVolume - actVolNum);
-  const isOverTarget = hasValidTarget && actVolNum > priorRemainingVolume;
+  const manualActVolNum = typeof weeklyActualVolume === "number" ? weeklyActualVolume : 0;
+  const actVolNum = isDailyMode ? dailyRangeVolume : manualActVolNum;
+  const newCumulativeVolume = isDailyMode ? priorRealizedVolume : priorRealizedVolume + actVolNum;
+  const newRemainingVolume = isDailyMode
+    ? priorRemainingVolume
+    : Math.max(0, priorRemainingVolume - actVolNum);
+  const isOverTarget = !isDailyMode && hasValidTarget && actVolNum > priorRemainingVolume;
 
   const currentActualProgress = calculateVolumeProgressPercent(
     newCumulativeVolume,
@@ -353,7 +383,7 @@ export function WeeklyProgressDialog({
       return;
     }
     if (!hasValidTarget) {
-      toast.error("Item pekerjaan fisik belum memiliki target volume pada USPK atau SPK.");
+      toast.error("Item pekerjaan fisik belum memiliki SPK berstatus Aktif (ACTIVE) dengan target volume.");
       return;
     }
     if (!period.trim()) {
@@ -368,7 +398,7 @@ export function WeeklyProgressDialog({
       toast.error("Tanggal selesai periode tidak boleh lebih awal dari tanggal mulai");
       return;
     }
-    if (typeof weeklyActualVolume !== "number" || weeklyActualVolume <= 0) {
+    if (!isDailyMode && (typeof weeklyActualVolume !== "number" || weeklyActualVolume <= 0)) {
       toast.error("Volume realisasi mingguan harus lebih besar dari 0");
       return;
     }
@@ -595,7 +625,7 @@ export function WeeklyProgressDialog({
                   <span>
                     Sisa: <strong className="text-status-warning-text">{priorRemainingVolume} {effectiveUnit}</strong>
                   </span>
-                  {actVolNum > 0 && (
+                  {!isDailyMode && actVolNum > 0 && (
                     <span className="text-brand-subtle-text inline-flex items-center gap-0.5 font-semibold">
                       <ArrowDownRight className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
                       Sisa Baru: {newRemainingVolume} {effectiveUnit}
@@ -611,31 +641,47 @@ export function WeeklyProgressDialog({
                   </span>
                 </div>
               )}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center pt-0.5">
-                <label
-                  htmlFor="weekly-actual-volume"
-                  className="text-[11px] font-semibold text-ink-primary"
-                >
-                  Volume Realisasi Minggu Ini <span className="text-status-danger-text">*</span>
-                </label>
-                <div className="flex items-center gap-1.5">
-                  <Input
-                    id="weekly-actual-volume"
-                    type="number"
-                    min="0.1"
-                    step="any"
-                    value={weeklyActualVolume}
-                    onChange={(e) =>
-                      setWeeklyActualVolume(e.target.value === "" ? "" : Number(e.target.value))
-                    }
-                    placeholder={`Hasil minggu ini (${effectiveUnit})`}
-                    className="h-8 font-mono tabular-nums font-bold text-xs bg-surface"
-                  />
-                  <span className="h-8 px-2.5 rounded-md border border-line bg-surface text-[11px] font-mono font-semibold text-ink-secondary flex items-center shrink-0">
-                    {effectiveUnit}
-                  </span>
+              {isDailyMode ? (
+                <div className="px-2.5 py-2 rounded border border-status-info-border bg-status-info-bg text-[11px] text-status-info-text space-y-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold">
+                      Akumulasi Otomatis dari Log Harian (Periode Ini)
+                    </span>
+                    <span className="font-mono font-bold tabular-nums">
+                      {dailyRangeVolume} {effectiveUnit}
+                    </span>
+                  </div>
+                  <p className="text-[11px] opacity-90">
+                    Item WBS ini memakai mode Harian. Laporan mingguan hanya merekapitulasi log harian serta deviasi Kurva-S dan tidak menambah volume kumulatif ganda.
+                  </p>
                 </div>
-              </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center pt-0.5">
+                  <label
+                    htmlFor="weekly-actual-volume"
+                    className="text-[11px] font-semibold text-ink-primary"
+                  >
+                    Volume Realisasi Minggu Ini <span className="text-status-danger-text">*</span>
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <Input
+                      id="weekly-actual-volume"
+                      type="number"
+                      min="0.1"
+                      step="any"
+                      value={weeklyActualVolume}
+                      onChange={(e) =>
+                        setWeeklyActualVolume(e.target.value === "" ? "" : Number(e.target.value))
+                      }
+                      placeholder={`Hasil minggu ini (${effectiveUnit})`}
+                      className="h-8 font-mono tabular-nums font-bold text-xs bg-surface"
+                    />
+                    <span className="h-8 px-2.5 rounded-md border border-line bg-surface text-[11px] font-mono font-semibold text-ink-secondary flex items-center shrink-0">
+                      {effectiveUnit}
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
           ) : (
             <div className="px-3 py-2.5 rounded-md border bg-status-warning-bg border-status-warning-border text-status-warning-text text-xs space-y-1">

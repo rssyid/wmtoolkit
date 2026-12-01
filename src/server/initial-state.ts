@@ -24,6 +24,7 @@ import type {
   PurchaseOrder,
   PurchaseRequisition,
   Region,
+  ServiceHandover,
   SPKContract,
   Supplier,
   TechnicalEvaluation,
@@ -44,6 +45,7 @@ export interface InitialAppStateData {
   uspks: USPKItem[];
   technicalEvaluations: TechnicalEvaluation[];
   spkContracts: SPKContract[];
+  serviceHandovers: ServiceHandover[];
   dailyProgress: DailyProgressRecord[];
   weeklyProgress: WeeklyProgressRecord[];
   comments: ProjectComment[];
@@ -96,6 +98,7 @@ interface CorePayload {
   uspks: RawRow[];
   techEvals: RawRow[];
   spks: RawRow[];
+  serviceHandovers: RawRow[];
   users: RawRow[];
   locations: RawRow[];
   notifications: RawRow[];
@@ -224,6 +227,7 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
           'uspks', coalesce((SELECT json_agg(u ORDER BY u."uspkNumber" ASC) FROM uspk u), '[]'::json),
           'techEvals', coalesce((SELECT json_agg(te ORDER BY te."evaluationDate" DESC) FROM technical_evaluations te), '[]'::json),
           'spks', coalesce((SELECT json_agg(s ORDER BY s."spkNumber" ASC) FROM spk s), '[]'::json),
+          'serviceHandovers', coalesce((SELECT json_agg(sh ORDER BY sh."handoverDate" DESC) FROM service_handovers sh), '[]'::json),
           'users', coalesce((
             SELECT json_agg(us ORDER BY us.name ASC) FROM (
               SELECT id, name, email, role, jabatan, "estateName", bio, "timeZone", "avatarUrl", "isActive", "updatedAt"
@@ -346,6 +350,8 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
         baselineStartDate: toDateStr(p.baselineStartDate),
         baselineEndDate: toDateStr(p.baselineEndDate),
         targetEndDate: toDateStr(p.targetEndDate),
+        actualStartDate: p.actualStartDate ? toDateStr(p.actualStartDate) : undefined,
+        actualEndDate: p.actualEndDate ? toDateStr(p.actualEndDate) : undefined,
         durationDays: p.durationDays,
         scheduleVarianceDays: p.scheduleVarianceDays,
         ewsStatus: (p.ewsStatus || "Normal") as Project["ewsStatus"],
@@ -685,6 +691,28 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       spkById.set(spk.id, spk);
     }
 
+    const serviceHandovers: ServiceHandover[] = (core.serviceHandovers || []).map((sh) => {
+      const spk = spkById.get(sh.spkId);
+      return {
+        id: sh.id,
+        handoverNumber: sh.handoverNumber,
+        spkId: sh.spkId,
+        spkNumber: spk?.spkNumber || "",
+        projectId: sh.projectId,
+        handoverType: sh.handoverType,
+        handoverDate: toDateStr(sh.handoverDate),
+        retentionEndDate: sh.retentionEndDate ? toDateStr(sh.retentionEndDate) : undefined,
+        receiverName: sh.receiverName,
+        receiverJabatan: sh.receiverJabatan || undefined,
+        giverName: sh.giverName,
+        giverCompany: sh.giverCompany || undefined,
+        status: sh.status,
+        notes: sh.notes || undefined,
+        attachmentName: sh.attachmentName || undefined,
+        createdAt: toDateStr(sh.createdAt),
+      };
+    });
+
     const dailyProgress: DailyProgressRecord[] = [];
     const weeklyProgress: WeeklyProgressRecord[] = [];
     for (const log of secondary.progressLogs) {
@@ -1000,6 +1028,7 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
         uspks,
         technicalEvaluations,
         spkContracts,
+        serviceHandovers,
         dailyProgress,
         weeklyProgress,
         comments,

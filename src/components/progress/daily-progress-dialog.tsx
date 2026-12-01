@@ -119,6 +119,7 @@ export function DailyProgressDialog({
   const [activity, setActivity] = useState("");
   const [actualVolume, setActualVolume] = useState<number | "">("");
   const [unit, setUnit] = useState("M3");
+  const [manpower, setManpower] = useState<number | "">("");
   const [weather, setWeather] = useState<"Cerah" | "Hujan" | "Berawan">("Cerah");
   const [notes, setNotes] = useState("");
   const [photoName, setPhotoName] = useState("");
@@ -214,6 +215,7 @@ export function DailyProgressDialog({
       setDate(new Date().toISOString().split("T")[0]);
       setActivity("");
       setActualVolume("");
+      setManpower("");
       setNotes("");
       setPhotoName("");
       setPhotoUrl("");
@@ -223,6 +225,7 @@ export function DailyProgressDialog({
   }, [open, preselectedWorkItemId, physicalWorkItems, projectDailyLogs, applyDefaultsFromWorkItem]);
 
   const selectedWi = physicalWorkItems.find((w) => w.id === workItemId);
+  const isWeeklyOnlyMode = selectedWi?.progressMode === "Weekly";
   const activeSpk = projectSpks.find((s) => s.id === selectedSpkId);
   const lastLogForItem = useMemo(
     () => getLatestLogForWorkItem(workItemId),
@@ -277,7 +280,9 @@ export function DailyProgressDialog({
 
   const effectiveTarget = resolvedTarget.targetVolume;
   const effectiveUnit = effectiveTarget > 0 ? resolvedTarget.unit : unit;
-  const hasValidTarget = Boolean(selectedWi && effectiveTarget > 0);
+  const hasValidTarget = Boolean(
+    selectedWi && effectiveTarget > 0 && resolvedTarget.spk?.status === "ACTIVE"
+  );
 
   const priorRealizedVolume = useMemo(
     () =>
@@ -287,8 +292,16 @@ export function DailyProgressDialog({
         dailyProgress,
         weeklyProgress,
         spkId: resolvedTarget.spk?.id,
+        progressMode: selectedWi?.progressMode,
       }),
-    [workItemId, project.id, dailyProgress, weeklyProgress, resolvedTarget.spk?.id]
+    [
+      workItemId,
+      project.id,
+      dailyProgress,
+      weeklyProgress,
+      resolvedTarget.spk?.id,
+      selectedWi?.progressMode,
+    ]
   );
 
   const priorRemainingVolume =
@@ -315,8 +328,12 @@ export function DailyProgressDialog({
       toast.error("Pilih item pekerjaan fisik (Physical Execution)");
       return;
     }
+    if (isWeeklyOnlyMode) {
+      toast.error("Item WBS ini menggunakan mode Pelaporan Mingguan. Catat melalui Log Mingguan.");
+      return;
+    }
     if (!hasValidTarget) {
-      toast.error("Item pekerjaan fisik belum memiliki target volume pada USPK atau SPK.");
+      toast.error("Item pekerjaan fisik belum memiliki SPK berstatus Aktif (ACTIVE) dengan target volume.");
       return;
     }
     if (!activity.trim()) {
@@ -353,6 +370,7 @@ export function DailyProgressDialog({
         remainingVolume: newRemainingVolume,
         unit: effectiveUnit,
         progressPercent: autoCalculatedPercent,
+        manpower: typeof manpower === "number" ? manpower : undefined,
         weather,
         notes: notes.trim(),
         photoName: photoName.trim() || undefined,
@@ -478,6 +496,10 @@ export function DailyProgressDialog({
             <div className="px-3 py-2.5 rounded-md border bg-status-warning-bg border-status-warning-border text-status-warning-text text-xs">
               Proyek ini belum memiliki item pekerjaan fisik (Physical Execution). Item material dihitung otomatis dari PO/GR/BAST.
             </div>
+          ) : isWeeklyOnlyMode ? (
+            <div className="px-3 py-2.5 rounded-md border bg-status-info-bg border-status-info-border text-status-info-text text-xs">
+              Item WBS <strong>{selectedWi?.name}</strong> menggunakan mode Pelaporan Mingguan. Gunakan dialog Laporan Mingguan agar progres tidak terhitung ganda.
+            </div>
           ) : hasValidTarget ? (
             <div className="px-3 py-2 rounded-md border bg-brand-subtle border-brand-border space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
@@ -578,8 +600,8 @@ export function DailyProgressDialog({
             </div>
           </div>
 
-          {/* Baris 4: Tanggal & Cuaca (2 Kolom) */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* Baris 4: Tanggal, Cuaca & Tenaga Kerja (3 Kolom) */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">Tanggal Kegiatan</label>
               <Input
@@ -620,6 +642,24 @@ export function DailyProgressDialog({
                   </SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="daily-manpower" className="font-semibold text-ink-primary block">
+                Tenaga Kerja (Orang)
+              </label>
+              <Input
+                id="daily-manpower"
+                type="number"
+                min="0"
+                step="1"
+                value={manpower}
+                onChange={(e) =>
+                  setManpower(e.target.value === "" ? "" : Math.max(0, Math.round(Number(e.target.value))))
+                }
+                placeholder="Contoh: 12"
+                className="h-9 text-xs font-mono tabular-nums"
+              />
             </div>
           </div>
 
@@ -731,7 +771,7 @@ export function DailyProgressDialog({
           <Button
             size="sm"
             onClick={handleSubmit}
-            disabled={isSubmitting || uploadingPhoto || !hasValidTarget}
+            disabled={isSubmitting || uploadingPhoto || !hasValidTarget || isWeeklyOnlyMode}
             className="font-semibold gap-1.5"
           >
             <HardHat className="w-3.5 h-3.5" />

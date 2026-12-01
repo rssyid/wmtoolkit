@@ -13,9 +13,14 @@ import {
   WorkItemInputSchema,
   UpdateWorkItemSchema,
   BoqItemInputSchema,
+  UpdateBoqItemSchema,
+  CloseProjectSchema,
 } from "@/server/schemas";
 import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
 import { getOrCreateGoogleDriveFolder } from "@/server/google-drive";
+import { recalculateProjectProgressTx } from "@/server/work-item-progress";
+import { syncDocumentAttachmentTx } from "@/server/document-attachments";
+import { createTargetedNotificationsTx } from "@/server/notifications";
 
 function toProjectStatusEnum(
   status?: string
@@ -40,22 +45,13 @@ function toProjectStatusEnum(
 
 function toAfceStatusEnum(
   status?: string
-): "DRAFT" | "PENDING_APPROVAL" | "APPROVED" | "REJECTED" | "NEED_REVISION" {
+): "DRAFT" | "PENDING_APPROVAL" {
   switch (status) {
-    case "Pending Approval":
-    case "PENDING_APPROVAL":
-      return "PENDING_APPROVAL";
-    case "Approved":
-    case "APPROVED":
-      return "APPROVED";
-    case "Rejected":
-    case "REJECTED":
-      return "REJECTED";
-    case "Need Revision":
-    case "NEED_REVISION":
-      return "NEED_REVISION";
-    default:
+    case "Draft":
+    case "DRAFT":
       return "DRAFT";
+    default:
+      return "PENDING_APPROVAL";
   }
 }
 
@@ -200,12 +196,7 @@ export async function createProjectAction(rawInput: unknown) {
 
       const matrixLevelsData = activeCodes.map((code, idx) => {
         const label = APPROVAL_LEVEL_LABELS[code as ApprovalLevel] || code;
-        let levelStatus = "Waiting";
-        if (afceStatusEnum === "APPROVED") {
-          levelStatus = "Approved";
-        } else if (afceStatusEnum === "PENDING_APPROVAL" && idx === 0) {
-          levelStatus = "Pending";
-        }
+        const levelStatus = afceStatusEnum === "PENDING_APPROVAL" && idx === 0 ? "Pending" : "Waiting";
         return {
           level: idx + 1,
           code,
@@ -213,17 +204,10 @@ export async function createProjectAction(rawInput: unknown) {
           isRequired: true,
           status: levelStatus,
           approverJabatan: label,
-          approverName: afceStatusEnum === "APPROVED" ? user.name : undefined,
-          decidedAt: afceStatusEnum === "APPROVED" ? now : undefined,
         };
       });
 
-      const currentLevel =
-        afceStatusEnum === "APPROVED"
-          ? activeCodes.length
-          : afceStatusEnum === "PENDING_APPROVAL"
-          ? 1
-          : 0;
+      const currentLevel = afceStatusEnum === "PENDING_APPROVAL" ? 1 : 0;
       const currentApproverRole =
         APPROVAL_LEVEL_LABELS[activeCodes[0] as ApprovalLevel] ||
         activeCodes[0] ||
@@ -241,7 +225,7 @@ export async function createProjectAction(rawInput: unknown) {
           requiredLevels: activeCodes.length,
           currentApproverRole,
           submittedAt: afceStatusEnum !== "DRAFT" ? now : null,
-          approvedAt: afceStatusEnum === "APPROVED" ? now : null,
+          approvedAt: null,
           createdById: user.id,
           approvalMatrixLevels: {
             create: matrixLevelsData,
@@ -249,36 +233,21 @@ export async function createProjectAction(rawInput: unknown) {
           approvalRecords:
             afceStatusEnum !== "DRAFT"
               ? {
-                  create:
-                    afceStatusEnum === "APPROVED"
-                      ? matrixLevelsData.map((lvl) => ({
-                          approverName: user.name,
-                          approverRole: lvl.label,
-                          approverJabatan: lvl.approverJabatan,
-                          action: "Approve",
-                          timestamp: now,
-                          approvalDate: now,
-                          note: `Disetujui Level ${lvl.level}: ${lvl.label} sesuai verifikasi SAP (dicatat oleh ${user.name}).`,
-                          previousStatus: "PENDING_APPROVAL",
-                          newStatus: "APPROVED",
-                          sapDocNumber: parsed.sapDocNumber,
-                          recordedById: user.id,
-                        }))
-                      : [
-                          {
-                            approverName: user.name,
-                            approverRole: "PIC Proyek",
-                            approverJabatan: user.jabatan || "PIC Proyek",
-                            action: "Submit",
-                            timestamp: now,
-                            approvalDate: now,
-                            note: "Dokumen AFCE dibuat bersamaan dengan proyek baru dan diajukan sesuai matriks SOP.",
-                            previousStatus: "DRAFT",
-                            newStatus: "PENDING_APPROVAL",
-                            sapDocNumber: parsed.sapDocNumber,
-                            recordedById: user.id,
-                          },
-                        ],
+                  create: [
+                    {
+                      approverName: user.name,
+                      approverRole: "PIC Proyek",
+                      approverJabatan: user.jabatan || "PIC Proyek",
+                      action: "Submit",
+                      timestamp: now,
+                      approvalDate: now,
+                      note: "Dokumen AFCE dibuat bersamaan dengan proyek baru dan diajukan sesuai matriks SOP.",
+                      previousStatus: "DRAFT",
+                      newStatus: "PENDING_APPROVAL",
+                      sapDocNumber: parsed.sapDocNumber,
+                      recordedById: user.id,
+                    },
+                  ],
                 }
               : undefined,
         },
@@ -287,6 +256,20 @@ export async function createProjectAction(rawInput: unknown) {
           approvalRecords: { orderBy: { timestamp: "asc" } },
         },
       });
+
+      if (newProject.picId && newProject.picId !== user.id) {
+        await createTargetedNotificationsTx(tx, {
+          userIds: [newProject.picId],
+          type: "NEW_TASK",
+          title: `Penugasan PIC Proyek ${newProject.projectCode}`,
+          message: `Anda ditugaskan sebagai PIC Proyek "${newProject.name}" oleh ${user.name}.`,
+          priority: "info",
+          linkUrl: `/workspace/${newProject.id}`,
+          projectId: newProject.id,
+          projectCode: newProject.projectCode,
+          projectName: newProject.name,
+        });
+      }
 
       return { project: newProject, afce: newAfce };
     });
@@ -486,17 +469,19 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
 
         for (const ew of existing.workItems) {
           if (!incomingIds.has(ew.id)) {
-            const [hasPr, hasPo, hasSpk, hasLogs] = await Promise.all([
+            const [hasPr, hasPo, hasUspk, hasSpk, hasLogs] = await Promise.all([
               tx.purchaseRequisition.count({ where: { workItemId: ew.id } }),
               tx.purchaseOrder.count({ where: { workItemId: ew.id } }),
+              tx.uspk.count({ where: { workItemId: ew.id } }),
               tx.spk.count({ where: { workItemId: ew.id } }),
               tx.progressLog.count({ where: { workItemId: ew.id } }),
             ]);
-            if (hasPr === 0 && hasPo === 0 && hasSpk === 0 && hasLogs === 0) {
+            if (hasPr === 0 && hasPo === 0 && hasUspk === 0 && hasSpk === 0 && hasLogs === 0) {
               await tx.workItem.delete({ where: { id: ew.id } });
             }
           }
         }
+        await recalculateProjectProgressTx(tx, projectId);
       }
 
       if (parsed.surveyAndBoq && Array.isArray(parsed.surveyAndBoq)) {
@@ -542,6 +527,20 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
         }
       }
 
+      if (parsed.picId && parsed.picId !== existing.picId && parsed.picId !== user.id) {
+        await createTargetedNotificationsTx(tx, {
+          userIds: [parsed.picId],
+          type: "NEW_TASK",
+          title: `Penugasan PIC Proyek ${updated.projectCode}`,
+          message: `Anda ditugaskan sebagai PIC Proyek "${updated.name}" oleh ${user.name}.`,
+          priority: "info",
+          linkUrl: `/workspace/${updated.id}`,
+          projectId: updated.id,
+          projectCode: updated.projectCode,
+          projectName: updated.name,
+        });
+      }
+
       return updated;
     });
 
@@ -577,28 +576,32 @@ export async function addWorkItemAction(projectId: string, data: unknown) {
       return { success: false, error: "Proyek tidak ditemukan." };
     }
 
-    const item = await db.workItem.create({
-      data: {
-        id: parsed.id || undefined,
-        projectId,
-        name: parsed.name,
-        type: parsed.type,
-        weight: Number(parsed.weight) || 0,
-        startDate: new Date(parsed.startDate || project.baselineStartDate),
-        endDate: new Date(parsed.endDate || project.targetEndDate),
-        procurementType: parsed.procurementType || project.procurementType,
-        progressMode: parsed.progressMode,
-        progress: Number(parsed.progress) || 0,
-        status: toProjectStatusEnum(parsed.status),
-        phase: parsed.phase,
-        notes: parsed.notes ?? undefined,
-        unitCount: parsed.unitCount ?? null,
-        unitLabel: parsed.unitLabel?.trim() || null,
-        poDeadlineDate: toNullableDate(parsed.poDeadlineDate),
-        materialDeadlineDate: toNullableDate(parsed.materialDeadlineDate),
-        monthlyRiskStatus: parsed.monthlyRiskStatus ?? null,
-        reportNotes: parsed.reportNotes?.trim() || null,
-      },
+    const item = await db.$transaction(async (tx) => {
+      const created = await tx.workItem.create({
+        data: {
+          id: parsed.id || undefined,
+          projectId,
+          name: parsed.name,
+          type: parsed.type,
+          weight: Number(parsed.weight) || 0,
+          startDate: new Date(parsed.startDate || project.baselineStartDate),
+          endDate: new Date(parsed.endDate || project.targetEndDate),
+          procurementType: parsed.procurementType || project.procurementType,
+          progressMode: parsed.progressMode,
+          progress: Number(parsed.progress) || 0,
+          status: toProjectStatusEnum(parsed.status),
+          phase: parsed.phase,
+          notes: parsed.notes ?? undefined,
+          unitCount: parsed.unitCount ?? null,
+          unitLabel: parsed.unitLabel?.trim() || null,
+          poDeadlineDate: toNullableDate(parsed.poDeadlineDate),
+          materialDeadlineDate: toNullableDate(parsed.materialDeadlineDate),
+          monthlyRiskStatus: parsed.monthlyRiskStatus ?? null,
+          reportNotes: parsed.reportNotes?.trim() || null,
+        },
+      });
+      await recalculateProjectProgressTx(tx, projectId);
+      return created;
     });
 
     await recordServerAuditLog({
@@ -633,34 +636,38 @@ export async function updateWorkItemAction(workItemId: string, updates: unknown)
       return { success: false, error: "Item pekerjaan tidak ditemukan." };
     }
 
-    const item = await db.workItem.update({
-      where: { id: workItemId },
-      data: {
-        name: parsed.name,
-        type: parsed.type,
-        weight: parsed.weight !== undefined ? Number(parsed.weight) : undefined,
-        startDate: parsed.startDate ? new Date(parsed.startDate) : undefined,
-        endDate: parsed.endDate ? new Date(parsed.endDate) : undefined,
-        procurementType: parsed.procurementType,
-        progressMode: parsed.progressMode,
-        progress: parsed.progress !== undefined ? Number(parsed.progress) : undefined,
-        status: parsed.status ? toProjectStatusEnum(parsed.status) : undefined,
-        phase: parsed.phase,
-        notes: parsed.notes !== undefined ? parsed.notes : undefined,
-        unitCount: parsed.unitCount !== undefined ? parsed.unitCount : undefined,
-        unitLabel:
-          parsed.unitLabel !== undefined ? parsed.unitLabel?.trim() || null : undefined,
-        poDeadlineDate:
-          parsed.poDeadlineDate !== undefined ? toNullableDate(parsed.poDeadlineDate) : undefined,
-        materialDeadlineDate:
-          parsed.materialDeadlineDate !== undefined
-            ? toNullableDate(parsed.materialDeadlineDate)
-            : undefined,
-        monthlyRiskStatus:
-          parsed.monthlyRiskStatus !== undefined ? parsed.monthlyRiskStatus || null : undefined,
-        reportNotes:
-          parsed.reportNotes !== undefined ? parsed.reportNotes?.trim() || null : undefined,
-      },
+    const item = await db.$transaction(async (tx) => {
+      const updated = await tx.workItem.update({
+        where: { id: workItemId },
+        data: {
+          name: parsed.name,
+          type: parsed.type,
+          weight: parsed.weight !== undefined ? Number(parsed.weight) : undefined,
+          startDate: parsed.startDate ? new Date(parsed.startDate) : undefined,
+          endDate: parsed.endDate ? new Date(parsed.endDate) : undefined,
+          procurementType: parsed.procurementType,
+          progressMode: parsed.progressMode,
+          progress: parsed.progress !== undefined ? Number(parsed.progress) : undefined,
+          status: parsed.status ? toProjectStatusEnum(parsed.status) : undefined,
+          phase: parsed.phase,
+          notes: parsed.notes !== undefined ? parsed.notes : undefined,
+          unitCount: parsed.unitCount !== undefined ? parsed.unitCount : undefined,
+          unitLabel:
+            parsed.unitLabel !== undefined ? parsed.unitLabel?.trim() || null : undefined,
+          poDeadlineDate:
+            parsed.poDeadlineDate !== undefined ? toNullableDate(parsed.poDeadlineDate) : undefined,
+          materialDeadlineDate:
+            parsed.materialDeadlineDate !== undefined
+              ? toNullableDate(parsed.materialDeadlineDate)
+              : undefined,
+          monthlyRiskStatus:
+            parsed.monthlyRiskStatus !== undefined ? parsed.monthlyRiskStatus || null : undefined,
+          reportNotes:
+            parsed.reportNotes !== undefined ? parsed.reportNotes?.trim() || null : undefined,
+        },
+      });
+      await recalculateProjectProgressTx(tx, updated.projectId);
+      return updated;
     });
 
     await recordServerAuditLog({
@@ -687,13 +694,14 @@ export async function updateWorkItemAction(workItemId: string, updates: unknown)
 export async function deleteWorkItemAction(workItemId: string) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
-    const [existing, hasPr, hasPo, hasSpk, hasLogs] = await Promise.all([
+    const [existing, hasPr, hasPo, hasUspk, hasSpk, hasLogs] = await Promise.all([
       db.workItem.findUnique({
         where: { id: workItemId },
         include: { project: { select: { id: true, name: true } } },
       }),
       db.purchaseRequisition.count({ where: { workItemId } }),
       db.purchaseOrder.count({ where: { workItemId } }),
+      db.uspk.count({ where: { workItemId } }),
       db.spk.count({ where: { workItemId } }),
       db.progressLog.count({ where: { workItemId } }),
     ]);
@@ -702,15 +710,18 @@ export async function deleteWorkItemAction(workItemId: string) {
       return { success: false, error: "Item pekerjaan tidak ditemukan." };
     }
 
-    if (hasPr > 0 || hasPo > 0 || hasSpk > 0 || hasLogs > 0) {
+    if (hasPr > 0 || hasPo > 0 || hasUspk > 0 || hasSpk > 0 || hasLogs > 0) {
       return {
         success: false,
         error:
-          "Item pekerjaan tidak dapat dihapus karena masih terhubung dengan transaksi PR, PO, SPK, atau log progres.",
+          "Item pekerjaan tidak dapat dihapus karena masih terhubung dengan transaksi PR, PO, USPK, SPK, atau log progres.",
       };
     }
 
-    await db.workItem.delete({ where: { id: workItemId } });
+    await db.$transaction(async (tx) => {
+      await tx.workItem.delete({ where: { id: workItemId } });
+      await recalculateProjectProgressTx(tx, existing.projectId);
+    });
 
     await recordServerAuditLog({
       action: "DELETE",
@@ -775,6 +786,71 @@ export async function addBoqItemAction(projectId: string, data: unknown) {
   } catch (err: unknown) {
     console.error("Gagal menambah item BOQ:", err);
     return { success: false, error: formatActionError(err, "Gagal menambah item BOQ.") };
+  }
+}
+
+export async function updateBoqItemAction(boqItemId: string, rawData: unknown) {
+  try {
+    const user = await requireRole(["ADMIN", "PIC"]);
+    const parsed = UpdateBoqItemSchema.parse(rawData);
+
+    const existing = await db.boqItem.findUnique({
+      where: { id: boqItemId },
+      include: { project: { select: { id: true, name: true } } },
+    });
+    if (!existing) {
+      return { success: false, error: "Item BOQ tidak ditemukan." };
+    }
+
+    const nextVolume = parsed.volume !== undefined ? Number(parsed.volume) : Number(existing.volume);
+    const nextUnitPrice =
+      parsed.unitPrice !== undefined ? Number(parsed.unitPrice) : Number(existing.unitPrice);
+    const nextTotalPrice =
+      parsed.totalPrice !== undefined
+        ? Number(parsed.totalPrice)
+        : Math.round(nextVolume * nextUnitPrice);
+
+    const updated = await db.boqItem.update({
+      where: { id: boqItemId },
+      data: {
+        ...(parsed.itemCode !== undefined ? { itemCode: parsed.itemCode } : {}),
+        ...(parsed.name !== undefined ? { name: parsed.name } : {}),
+        ...(parsed.volume !== undefined ? { volume: nextVolume } : {}),
+        ...(parsed.unit !== undefined ? { unit: parsed.unit } : {}),
+        ...(parsed.unitPrice !== undefined ? { unitPrice: nextUnitPrice } : {}),
+        totalPrice: nextTotalPrice,
+        ...(parsed.weight !== undefined ? { weight: Number(parsed.weight) } : {}),
+        ...(parsed.status !== undefined ? { status: parsed.status } : {}),
+      },
+    });
+
+    await recordServerAuditLog({
+      action: "UPDATE",
+      entityType: "BOQ_ITEM",
+      entityId: updated.id,
+      entityTitle: `${updated.itemCode} - ${updated.name}`,
+      projectId: existing.projectId,
+      projectName: existing.project.name,
+      beforeData: {
+        itemCode: existing.itemCode,
+        name: existing.name,
+        volume: Number(existing.volume),
+        totalPrice: Number(existing.totalPrice),
+      },
+      afterData: {
+        itemCode: updated.itemCode,
+        name: updated.name,
+        volume: Number(updated.volume),
+        totalPrice: Number(updated.totalPrice),
+      },
+      notes: `Item BOQ "${updated.name}" diperbarui oleh ${user.name}`,
+    });
+
+    revalidatePath(`/workspace/${existing.projectId}`);
+    return { success: true, boqItem: toPlainObject(updated) };
+  } catch (err: unknown) {
+    console.error("Gagal memperbarui item BOQ:", err);
+    return { success: false, error: formatActionError(err, "Gagal memperbarui item BOQ.") };
   }
 }
 
@@ -1044,6 +1120,16 @@ export async function reviseScheduleAction(projectId: string, rawInput: unknown)
         },
       });
 
+      await syncDocumentAttachmentTx(tx, {
+        projectId,
+        attachmentValue: parsed.attachmentName,
+        category: "Revisi Jadwal",
+        docNumber: `REV-${parsed.revisionNumber}`,
+        fileNameFallback: `Lampiran Revisi Jadwal #${parsed.revisionNumber}`,
+        uploadedById: user.id,
+        uploadedBy: user.name,
+      });
+
       return createdRev;
     });
 
@@ -1107,5 +1193,109 @@ export async function getProjectDriveFolderAction(projectId: string): Promise<{
       success: false,
       message: formatActionError(error, "Gagal mengakses folder Google Drive."),
     };
+  }
+}
+
+export async function closeProjectAction(projectId: string, rawInput: unknown) {
+  try {
+    const user = await requireRole(["ADMIN", "PIC"]);
+    const parsed = CloseProjectSchema.parse(rawInput);
+
+    const txResult = await db.$transaction(async (tx) => {
+      const existing = await tx.project.findFirst({
+        where: { id: projectId, deletedAt: null },
+        include: {
+          workItems: true,
+          pos: {
+            where: { deletedAt: null, status: { not: "CANCELLED" } },
+            include: { goodsHandovers: true },
+          },
+          spks: {
+            where: { deletedAt: null },
+            include: { serviceHandovers: true },
+          },
+        },
+      });
+      if (!existing) {
+        return { error: "Proyek tidak ditemukan atau sudah diarsipkan." } as const;
+      }
+
+      const openPosWithoutBast = existing.pos.filter(
+        (po) => !po.goodsHandovers.some((h) => h.status === "COMPLETED")
+      );
+      const openSpks = existing.spks.filter((s) => s.status !== "CLOSED");
+      const incompleteWorkItems = existing.workItems.filter((w) => w.progress < 100);
+
+      const hasOpenItems =
+        openPosWithoutBast.length > 0 || openSpks.length > 0 || incompleteWorkItems.length > 0;
+
+      if (hasOpenItems && (!parsed.forceClose || (parsed.closingNotes || "").trim().length < 5)) {
+        const parts: string[] = [];
+        if (incompleteWorkItems.length > 0) {
+          parts.push(`${incompleteWorkItems.length} item WBS belum 100%`);
+        }
+        if (openPosWithoutBast.length > 0) {
+          parts.push(`${openPosWithoutBast.length} PO belum memiliki BAST selesai`);
+        }
+        if (openSpks.length > 0) {
+          parts.push(`${openSpks.length} SPK belum berstatus CLOSED`);
+        }
+        return {
+          error: `Penutupan proyek tertahan (${parts.join(", ")}). Lengkapi prasyarat atau konfirmasi dengan catatan penutupan.`,
+        } as const;
+      }
+
+      const closed = await tx.project.update({
+        where: { id: projectId },
+        data: {
+          status: "COMPLETED",
+          actualEndDate: new Date(parsed.actualEndDate),
+          progressPercent: 100,
+          ewsStatus: "Normal",
+        },
+      });
+
+      return {
+        existing,
+        closed,
+        hasOpenItems,
+      } as const;
+    });
+
+    if ("error" in txResult) {
+      return { success: false, error: txResult.error };
+    }
+
+    await recordServerAuditLog({
+      action: "CLOSE",
+      entityType: "PROJECT",
+      entityId: txResult.closed.id,
+      entityTitle: txResult.closed.name,
+      projectId: txResult.closed.id,
+      projectName: txResult.closed.name,
+      beforeData: {
+        status: txResult.existing.status,
+        progress: txResult.existing.progressPercent,
+      },
+      afterData: {
+        status: txResult.closed.status,
+        actualEndDate: parsed.actualEndDate,
+        progress: 100,
+        openItemsOverridden: txResult.hasOpenItems,
+        closingNotes: parsed.closingNotes || undefined,
+      },
+      notes: `Proyek ditutup resmi (Completed) oleh ${user.name}${
+        parsed.closingNotes?.trim() ? `: ${parsed.closingNotes.trim()}` : ""
+      }`,
+    });
+
+    revalidatePath("/dashboard");
+    revalidatePath("/workspace");
+    revalidatePath(`/workspace/${projectId}`);
+    revalidatePath("/reports");
+    return { success: true, project: toPlainObject(txResult.closed) };
+  } catch (err: unknown) {
+    console.error("Gagal menutup proyek:", err);
+    return { success: false, error: formatActionError(err, "Gagal menutup proyek.") };
   }
 }

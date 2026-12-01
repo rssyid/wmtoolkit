@@ -10,9 +10,13 @@ import { Progress } from "@/components/ui/progress";
 import { StatusPill } from "@/components/shared/status-pill";
 import { CurrencyText } from "@/components/shared/currency-text";
 import { EmptyState } from "@/components/shared/empty-state";
+import { AfceBudgetBar } from "@/components/shared/afce-budget-bar";
 import { SmartActionStepper } from "@/components/workspace/smart-action-stepper";
+import { ProjectClosingDialog } from "@/components/workspace/project-closing-dialog";
 
 import { AFCEActionDialog } from "@/components/afce/afce-action-dialog";
+import { AFCECreateDialog } from "@/components/afce/afce-create-dialog";
+import { AFCEEditDialog } from "@/components/afce/afce-edit-dialog";
 import { PRRecordDialog } from "@/components/procurement/pr-record-dialog";
 import { VendorEvaluationDialog } from "@/components/procurement/vendor-evaluation-dialog";
 import { POCreateDialog } from "@/components/procurement/po-create-dialog";
@@ -40,6 +44,7 @@ export default function ProjectOverviewTab() {
     spkContracts,
     dailyProgress,
     submitAfceApproval,
+    canApproveAfce,
     isViewerOnly,
   } = useAppState();
 
@@ -58,6 +63,8 @@ export default function ProjectOverviewTab() {
   const projectLogs = dailyProgress.filter((d) => d.projectId === projectId).slice(0, 5);
 
   const [afceDialogOpen, setAfceDialogOpen] = useState(false);
+  const [afceEditDialogOpen, setAfceEditDialogOpen] = useState(false);
+  const [afceCreateDialogOpen, setAfceCreateDialogOpen] = useState(false);
   const [prDialogOpen, setPrDialogOpen] = useState(false);
   const [vendorEvalDialogOpen, setVendorEvalDialogOpen] = useState(false);
   const [selectedPrForEval, setSelectedPrForEval] = useState<PurchaseRequisition | null>(null);
@@ -69,6 +76,7 @@ export default function ProjectOverviewTab() {
   const [spkDialogOpen, setSpkDialogOpen] = useState(false);
   const [selectedUspkForSpk, setSelectedUspkForSpk] = useState<USPKItem | null>(null);
   const [progressDialogOpen, setProgressDialogOpen] = useState(false);
+  const [closingDialogOpen, setClosingDialogOpen] = useState(false);
 
   if (!project) return null;
 
@@ -96,6 +104,8 @@ export default function ProjectOverviewTab() {
         spkContracts={projectSpks}
         onSubmitDraftAfce={() => void handleSubmitDraftAfce()}
         onOpenAfceAction={() => setAfceDialogOpen(true)}
+        onOpenAfceEdit={() => setAfceEditDialogOpen(true)}
+        onOpenCreateAfce={() => setAfceCreateDialogOpen(true)}
         onOpenPrDialog={() => setPrDialogOpen(true)}
         onOpenVendorEvalDialog={(pr) => {
           setSelectedPrForEval(pr);
@@ -116,7 +126,16 @@ export default function ProjectOverviewTab() {
           setSpkDialogOpen(true);
         }}
         onOpenProgressDialog={() => setProgressDialogOpen(true)}
+        onOpenCloseProject={() => setClosingDialogOpen(true)}
+        canApproveAfce={canApproveAfce}
         isViewerOnly={isViewerOnly}
+      />
+
+      <AfceBudgetBar
+        projectId={projectId}
+        afces={afces}
+        pos={pos}
+        spkContracts={spkContracts}
       />
 
       {/* 4 Kartu Metrik Ringkas */}
@@ -394,12 +413,24 @@ export default function ProjectOverviewTab() {
       </div>
 
       {afce && (
-        <AFCEActionDialog
-          open={afceDialogOpen}
-          onOpenChange={setAfceDialogOpen}
-          afce={afce}
-        />
+        <>
+          <AFCEActionDialog
+            open={afceDialogOpen}
+            onOpenChange={setAfceDialogOpen}
+            afce={afce}
+          />
+          <AFCEEditDialog
+            open={afceEditDialogOpen}
+            onOpenChange={setAfceEditDialogOpen}
+            afce={afce}
+          />
+        </>
       )}
+      <AFCECreateDialog
+        open={afceCreateDialogOpen}
+        onOpenChange={setAfceCreateDialogOpen}
+        project={project}
+      />
       <PRRecordDialog open={prDialogOpen} onOpenChange={setPrDialogOpen} project={project} />
       {selectedPrForEval && (
         <VendorEvaluationDialog
@@ -431,6 +462,11 @@ export default function ProjectOverviewTab() {
       <DailyProgressDialog
         open={progressDialogOpen}
         onOpenChange={setProgressDialogOpen}
+        project={project}
+      />
+      <ProjectClosingDialog
+        open={closingDialogOpen}
+        onOpenChange={setClosingDialogOpen}
         project={project}
       />
     </div>

@@ -22,7 +22,7 @@ Dokumen ini berisi panduan dan daftar periksa (*checklist*) untuk men-deploy apl
    - **Root Directory:** `./`
    - **Install Command:** `pnpm install` (otomatis terdeteksi dari `pnpm-lock.yaml`; script `postinstall` akan menjalankan `prisma generate`)
    - **Build Command:** `pnpm run build` (otomatis menjalankan `prisma generate && next build`)
-   - **Node.js Version:** `20.x` atau `22.x` (sesuai `engines.node >= 20.9.0` di `package.json`)
+   - **Node.js Version:** `24.x` (sesuai `engines.node: "24.x"` di `package.json`)
    - **Function Region:** `sin1` (Singapura, sudah dideklarasikan di `vercel.json`)
 4. **Jangan langsung klik Deploy** sebelum mengisi seluruh **Environment Variables** pada langkah berikutnya.
 

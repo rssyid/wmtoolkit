@@ -6,6 +6,7 @@ import { recordServerAuditLog } from "@/server/audit";
 import { formatActionError } from "@/server/errors";
 import { AddCommentSchema } from "@/server/schemas";
 import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
+import { createTargetedNotificationsTx } from "@/server/notifications";
 
 export async function addCommentAction(rawInput: unknown) {
   try {
@@ -14,7 +15,7 @@ export async function addCommentAction(rawInput: unknown) {
 
     const project = await db.project.findUnique({
       where: { id: parsed.projectId },
-      select: { id: true, name: true },
+      select: { id: true, name: true, projectCode: true },
     });
     if (!project) {
       return { success: false, error: "Proyek tidak ditemukan." };
@@ -56,6 +57,23 @@ export async function addCommentAction(rawInput: unknown) {
           });
           createdAttachments.push(createdAtt);
         }
+      }
+
+      if (parsed.mentionedUserIds && parsed.mentionedUserIds.length > 0) {
+        const recipients = parsed.mentionedUserIds.filter((id) => id !== user.id);
+        await createTargetedNotificationsTx(tx, {
+          userIds: recipients,
+          type: "NEW_TASK",
+          title: `Mention: Diskusi Proyek ${project.projectCode}`,
+          message: `${user.name} menyebut Anda: "${parsed.content.slice(0, 75)}${
+            parsed.content.length > 75 ? "..." : ""
+          }"`,
+          priority: "info",
+          linkUrl: `/workspace/${project.id}/comments`,
+          projectId: project.id,
+          projectCode: project.projectCode,
+          projectName: project.name,
+        });
       }
 
       return { comment, attachments: createdAttachments };

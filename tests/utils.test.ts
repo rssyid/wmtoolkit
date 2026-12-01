@@ -31,10 +31,19 @@ describe("utils", () => {
   });
 
   it("mendeteksi proyek terlambat / EWS Warning & Critical", () => {
-    assert.equal(isProjectDelayed({ scheduleVarianceDays: 8, ewsStatus: "Normal" }), true);
-    assert.equal(isProjectDelayed({ scheduleVarianceDays: 0, ewsStatus: "Warning" }), true);
-    assert.equal(isProjectDelayed({ scheduleVarianceDays: 0, ewsStatus: "Critical" }), true);
-    assert.equal(isProjectDelayed({ scheduleVarianceDays: 7, ewsStatus: "Normal" }), false);
+    const fixedNow = new Date(2026, 9, 15);
+    assert.equal(isProjectDelayed({ scheduleVarianceDays: 8, ewsStatus: "Normal" }, fixedNow), true);
+    assert.equal(isProjectDelayed({ scheduleVarianceDays: 0, ewsStatus: "Warning" }, fixedNow), true);
+    assert.equal(isProjectDelayed({ scheduleVarianceDays: 0, ewsStatus: "Critical" }, fixedNow), true);
+    assert.equal(
+      isProjectDelayed({ scheduleVarianceDays: 0, ewsStatus: "Normal", targetEndDate: "2026-10-10", status: "In Progress" }, fixedNow),
+      true
+    );
+    assert.equal(
+      isProjectDelayed({ scheduleVarianceDays: 0, ewsStatus: "Normal", targetEndDate: "2026-10-10", status: "Completed" }, fixedNow),
+      false
+    );
+    assert.equal(isProjectDelayed({ scheduleVarianceDays: 7, ewsStatus: "Normal", targetEndDate: "2026-10-20" }, fixedNow), false);
   });
 
   it("memetakan label dan tone semantik status tanpa salah klasifikasi", () => {

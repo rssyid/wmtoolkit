@@ -22,13 +22,26 @@ import {
   CheckCircle2,
   Building2,
   XCircle,
+  Pencil,
+  Send,
+  Trash2,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
+  DialogBody,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -39,6 +52,7 @@ import { CompactTable, type CompactColumn } from "@/components/shared/compact-ta
 import { StatusPill } from "@/components/shared/status-pill";
 import { CurrencyText } from "@/components/shared/currency-text";
 import { AttachmentPreview } from "@/components/shared/attachment-preview";
+import { AfceBudgetBar } from "@/components/shared/afce-budget-bar";
 
 import { PRRecordDialog } from "@/components/procurement/pr-record-dialog";
 import { POCreateDialog } from "@/components/procurement/po-create-dialog";
@@ -48,6 +62,7 @@ import { GRReceiptDialog } from "@/components/procurement/gr-receipt-dialog";
 import { USPKCreateDialog } from "@/components/services/uspk-create-dialog";
 import { TechnicalEvaluationDialog } from "@/components/services/technical-evaluation-dialog";
 import { SPKCreateDialog } from "@/components/services/spk-create-dialog";
+import { ServiceHandoverDialog } from "@/components/services/service-handover-dialog";
 
 import { useAppState } from "@/context/app-state-context";
 import { formatIDDate, formatIDR, calculateDaysBetween, cn } from "@/lib/utils";
@@ -56,6 +71,8 @@ import {
   GoodsReceipt,
   PurchaseRequisition,
   PurchaseOrder,
+  ServiceHandover,
+  ServiceHandoverType,
   TechnicalEvaluation,
   USPKItem,
   SPKContract,
@@ -80,6 +97,7 @@ function UnifiedProcurementHubContent() {
 
   const {
     projects,
+    afces,
     prs,
     pos,
     grs,
@@ -88,6 +106,14 @@ function UnifiedProcurementHubContent() {
     uspks,
     technicalEvaluations,
     spkContracts,
+    serviceHandovers,
+    updatePr,
+    updatePo,
+    deleteGoodsReceipt,
+    updateGoodsHandover,
+    updateUspk,
+    updateUspkStatus,
+    updateSpk,
     updateSpkStatus,
     softDeletePr,
     restorePr,
@@ -124,6 +150,63 @@ function UnifiedProcurementHubContent() {
   const [spkDialogOpen, setSpkDialogOpen] = useState(false);
   const [selectedUspkForEval, setSelectedUspkForEval] = useState<USPKItem | null>(null);
   const [selectedUspkForSpk, setSelectedUspkForSpk] = useState<USPKItem | null>(null);
+  const [serviceHandoverDialogOpen, setServiceHandoverDialogOpen] = useState(false);
+  const [selectedSpkForServiceHandover, setSelectedSpkForServiceHandover] =
+    useState<SPKContract | null>(null);
+  const [editingServiceHandover, setEditingServiceHandover] = useState<ServiceHandover | null>(
+    null
+  );
+  const [serviceHandoverDefaultType, setServiceHandoverDefaultType] =
+    useState<ServiceHandoverType>("PHO");
+
+  // Edit Modals & Delete GR
+  const [editingPr, setEditingPr] = useState<PurchaseRequisition | null>(null);
+  const [editPrNumber, setEditPrNumber] = useState("");
+  const [editSapPrNumber, setEditSapPrNumber] = useState("");
+  const [editPrDesc, setEditPrDesc] = useState("");
+  const [editPrStatus, setEditPrStatus] = useState<PurchaseRequisition["status"]>("Draft");
+  const [editPrDeadline, setEditPrDeadline] = useState("");
+  const [editPrAttachment, setEditPrAttachment] = useState("");
+
+  const [editingPo, setEditingPo] = useState<PurchaseOrder | null>(null);
+  const [editPoNumber, setEditPoNumber] = useState("");
+  const [editPoDate, setEditPoDate] = useState("");
+  const [editPoReleaseDate, setEditPoReleaseDate] = useState("");
+  const [editPoDeadline, setEditPoDeadline] = useState("");
+  const [editPoStatus, setEditPoStatus] = useState<PurchaseOrder["status"]>("Released");
+  const [editPoAttachment, setEditPoAttachment] = useState("");
+
+  const [editingGoodsHandover, setEditingGoodsHandover] = useState<GoodsHandover | null>(null);
+  const [editGhNumber, setEditGhNumber] = useState("");
+  const [editGhDate, setEditGhDate] = useState("");
+  const [editGhReceiver, setEditGhReceiver] = useState("");
+  const [editGhGiver, setEditGhGiver] = useState("");
+  const [editGhStatus, setEditGhStatus] = useState<"PENDING" | "COMPLETED">("COMPLETED");
+  const [editGhNotes, setEditGhNotes] = useState("");
+  const [editGhAttachment, setEditGhAttachment] = useState("");
+
+  const [editingUspk, setEditingUspk] = useState<USPKItem | null>(null);
+  const [editUspkNumber, setEditUspkNumber] = useState("");
+  const [editUspkScope, setEditUspkScope] = useState("");
+  const [editUspkValue, setEditUspkValue] = useState<number>(0);
+  const [editUspkVol, setEditUspkVol] = useState<number | "">("");
+  const [editUspkUnit, setEditUspkUnit] = useState("");
+  const [editUspkStart, setEditUspkStart] = useState("");
+  const [editUspkEnd, setEditUspkEnd] = useState("");
+  const [editUspkAttachment, setEditUspkAttachment] = useState("");
+
+  const [editingSpk, setEditingSpk] = useState<SPKContract | null>(null);
+  const [editSpkNumber, setEditSpkNumber] = useState("");
+  const [editSpkValue, setEditSpkValue] = useState<number>(0);
+  const [editSpkVol, setEditSpkVol] = useState<number | "">("");
+  const [editSpkUnit, setEditSpkUnit] = useState("");
+  const [editSpkStart, setEditSpkStart] = useState("");
+  const [editSpkEnd, setEditSpkEnd] = useState("");
+  const [editSpkStatus, setEditSpkStatus] = useState<SPKContract["status"]>("ACTIVE");
+  const [editSpkNotes, setEditSpkNotes] = useState("");
+  const [editSpkAttachment, setEditSpkAttachment] = useState("");
+
+  const [deleteGrTarget, setDeleteGrTarget] = useState<GoodsReceipt | null>(null);
 
   // Dialog konfirmasi status SPK & arsip
   const [spkStatusTarget, setSpkStatusTarget] = useState<{
@@ -194,6 +277,9 @@ function UnifiedProcurementHubContent() {
   const allProjectSpks = spkContracts.filter((s) => s.projectId === projectId);
   const activeSpks = allProjectSpks.filter((s) => !s.deletedAt);
   const archivedSpks = allProjectSpks.filter((s) => !!s.deletedAt);
+  const projectServiceHandovers = serviceHandovers.filter(
+    (h) => h.projectId === projectId
+  );
 
   const totalArchivedCount =
     archivedPrs.length + archivedPos.length + archivedUspks.length + archivedSpks.length;
@@ -274,6 +360,174 @@ function UnifiedProcurementHubContent() {
     }
     setSelectedUspkForSpk(uspk);
     setSpkDialogOpen(true);
+  };
+
+  const openEditPr = (pr: PurchaseRequisition) => {
+    setEditingPr(pr);
+    setEditPrNumber(pr.prNumber);
+    setEditSapPrNumber(pr.sapPrNumber || "");
+    setEditPrDesc(pr.description);
+    setEditPrStatus(pr.status);
+    setEditPrDeadline(pr.poDeadlineDate || "");
+    setEditPrAttachment(pr.attachmentName || "");
+  };
+
+  const handleSavePrEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPr) return;
+    setIsProcessingAction(true);
+    try {
+      const ok = await updatePr(editingPr.id, {
+        prNumber: editPrNumber.trim(),
+        sapPrNumber: editSapPrNumber.trim() || null,
+        description: editPrDesc.trim(),
+        status: editPrStatus,
+        poDeadlineDate: editPrDeadline.trim() || null,
+        attachmentName: editPrAttachment.trim() || null,
+      });
+      if (ok) setEditingPr(null);
+    } finally {
+      setIsProcessingAction(false);
+    }
+  };
+
+  const openEditPo = (po: PurchaseOrder) => {
+    setEditingPo(po);
+    setEditPoNumber(po.poNumber);
+    setEditPoDate(po.poDate);
+    setEditPoReleaseDate(po.releaseDate || "");
+    setEditPoDeadline(po.materialDeadlineDate || "");
+    setEditPoStatus(po.status);
+    setEditPoAttachment(po.attachmentName || "");
+  };
+
+  const handleSavePoEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingPo) return;
+    setIsProcessingAction(true);
+    try {
+      const ok = await updatePo(editingPo.id, {
+        poNumber: editPoNumber.trim(),
+        poDate: editPoDate,
+        releaseDate: editPoReleaseDate.trim() || null,
+        materialDeadlineDate: editPoDeadline.trim() || null,
+        status: editPoStatus,
+        attachmentName: editPoAttachment.trim() || null,
+      });
+      if (ok) setEditingPo(null);
+    } finally {
+      setIsProcessingAction(false);
+    }
+  };
+
+  const openEditGoodsHandover = (gh: GoodsHandover) => {
+    setEditingGoodsHandover(gh);
+    setEditGhNumber(gh.handoverNumber);
+    setEditGhDate(gh.handoverDate);
+    setEditGhReceiver(gh.receiverName);
+    setEditGhGiver(gh.giverName);
+    setEditGhStatus(gh.status);
+    setEditGhNotes(gh.notes || "");
+    setEditGhAttachment(gh.attachmentName || "");
+  };
+
+  const handleSaveGoodsHandoverEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingGoodsHandover) return;
+    setIsProcessingAction(true);
+    try {
+      const ok = await updateGoodsHandover(editingGoodsHandover.id, {
+        handoverNumber: editGhNumber.trim(),
+        handoverDate: editGhDate,
+        receiverName: editGhReceiver.trim(),
+        giverName: editGhGiver.trim(),
+        status: editGhStatus,
+        notes: editGhNotes.trim() || undefined,
+        attachmentName: editGhAttachment.trim() || undefined,
+      });
+      if (ok) setEditingGoodsHandover(null);
+    } finally {
+      setIsProcessingAction(false);
+    }
+  };
+
+  const openEditUspk = (u: USPKItem) => {
+    setEditingUspk(u);
+    setEditUspkNumber(u.uspkNumber);
+    setEditUspkScope(u.scope);
+    setEditUspkValue(u.value);
+    setEditUspkVol(u.targetVolume ?? "");
+    setEditUspkUnit(u.unit || "M3");
+    setEditUspkStart(u.startDate);
+    setEditUspkEnd(u.endDate);
+    setEditUspkAttachment(u.attachmentName || "");
+  };
+
+  const handleSaveUspkEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingUspk) return;
+    setIsProcessingAction(true);
+    try {
+      const ok = await updateUspk(editingUspk.id, {
+        uspkNumber: editUspkNumber.trim(),
+        scope: editUspkScope.trim(),
+        value: Number(editUspkValue),
+        targetVolume: typeof editUspkVol === "number" ? editUspkVol : undefined,
+        unit: editUspkUnit.trim().toUpperCase(),
+        startDate: editUspkStart,
+        endDate: editUspkEnd,
+        attachmentName: editUspkAttachment.trim() || undefined,
+      });
+      if (ok) setEditingUspk(null);
+    } finally {
+      setIsProcessingAction(false);
+    }
+  };
+
+  const openEditSpk = (s: SPKContract) => {
+    setEditingSpk(s);
+    setEditSpkNumber(s.spkNumber);
+    setEditSpkValue(s.value);
+    setEditSpkVol(s.targetVolume ?? "");
+    setEditSpkUnit(s.unit || "M3");
+    setEditSpkStart(s.startDate);
+    setEditSpkEnd(s.endDate);
+    setEditSpkStatus(s.status);
+    setEditSpkNotes(s.notes || "");
+    setEditSpkAttachment(s.attachmentName || "");
+  };
+
+  const handleSaveSpkEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingSpk) return;
+    setIsProcessingAction(true);
+    try {
+      const ok = await updateSpk(editingSpk.id, {
+        spkNumber: editSpkNumber.trim(),
+        value: Number(editSpkValue),
+        targetVolume: typeof editSpkVol === "number" ? editSpkVol : undefined,
+        unit: editSpkUnit.trim().toUpperCase(),
+        startDate: editSpkStart,
+        endDate: editSpkEnd,
+        status: editSpkStatus,
+        notes: editSpkNotes.trim() || undefined,
+        attachmentName: editSpkAttachment.trim() || undefined,
+      });
+      if (ok) setEditingSpk(null);
+    } finally {
+      setIsProcessingAction(false);
+    }
+  };
+
+  const handleConfirmDeleteGr = async () => {
+    if (!deleteGrTarget) return;
+    setIsProcessingAction(true);
+    try {
+      const ok = await deleteGoodsReceipt(deleteGrTarget.id);
+      if (ok) setDeleteGrTarget(null);
+    } finally {
+      setIsProcessingAction(false);
+    }
   };
 
   const prColumns: CompactColumn<PurchaseRequisition>[] = [
@@ -396,6 +650,17 @@ function UnifiedProcurementHubContent() {
         const recommendedEval = prEvals.find((e) => e.result === "RECOMMENDED");
         return (
           <div className="flex items-center justify-end gap-1.5">
+            {pr.status === "Draft" && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void updatePr(pr.id, { status: "Released" })}
+                className="h-8 text-xs px-2.5 gap-1"
+              >
+                <Send className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                Rilis PR
+              </Button>
+            )}
             <Button
               size="sm"
               variant="outline"
@@ -410,9 +675,11 @@ function UnifiedProcurementHubContent() {
             </Button>
             <Button
               size="sm"
-              disabled={!canCreateProcurement || !recommendedEval}
+              disabled={!canCreateProcurement || !recommendedEval || pr.status !== "Released"}
               title={
-                !recommendedEval
+                pr.status !== "Released"
+                  ? "Rilis PR terlebih dahulu sebelum menerbitkan PO"
+                  : !recommendedEval
                   ? "Lakukan Evaluasi Vendor (Direkomendasikan) sebelum menerbitkan PO"
                   : "Terbitkan PO dari PR ini"
               }
@@ -421,6 +688,15 @@ function UnifiedProcurementHubContent() {
             >
               <Plus className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} aria-hidden="true" />
               Buat PO
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label={`Ubah PR ${pr.prNumber}`}
+              onClick={() => openEditPr(pr)}
+              className="h-8 w-8 text-ink-muted hover:text-ink-primary"
+            >
+              <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
             </Button>
             <Button
               size="icon"
@@ -646,9 +922,25 @@ function UnifiedProcurementHubContent() {
         const poGrs = projectGrs.filter((g) => g.poId === po.id);
         return (
           <div className="flex items-center justify-end gap-1.5">
+            {po.status === "Draft" && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void updatePo(po.id, { status: "Released" })}
+                className="h-8 text-xs px-2.5 gap-1"
+              >
+                <Send className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Rilis PO
+              </Button>
+            )}
             <Button
               size="sm"
               variant="outline"
+              disabled={po.status !== "Released"}
+              title={
+                po.status !== "Released"
+                  ? "GR hanya tersedia untuk PO berstatus Released"
+                  : "Catat penerimaan barang (GR)"
+              }
               onClick={() => {
                 setSelectedPoForGr(po);
                 setGrDialogOpen(true);
@@ -660,6 +952,12 @@ function UnifiedProcurementHubContent() {
             <Button
               size="sm"
               variant="outline"
+              disabled={!!poHandover || po.status === "Draft" || po.status === "Cancelled"}
+              title={
+                poHandover
+                  ? `BAST ${poHandover.handoverNumber} sudah tercatat untuk PO ini`
+                  : "Catat BAST Barang"
+              }
               onClick={() => {
                 setSelectedPoForHandover(po);
                 setHandoverDialogOpen(true);
@@ -667,6 +965,15 @@ function UnifiedProcurementHubContent() {
               className="h-8 text-xs px-2.5 gap-1"
             >
               <FileCheck className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> BAST
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label={`Ubah PO ${po.poNumber}`}
+              onClick={() => openEditPo(po)}
+              className="h-8 w-8 text-ink-muted hover:text-ink-primary"
+            >
+              <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
             </Button>
             <Button
               size="icon"
@@ -799,6 +1106,37 @@ function UnifiedProcurementHubContent() {
       header: "Penerima",
       accessor: (gr) => <span className="text-xs text-ink-secondary">{gr.recordedBy}</span>,
     },
+    ...(canEditProjects
+      ? [
+          {
+            key: "actions",
+            header: "Aksi",
+            align: "right" as const,
+            accessor: (gr: GoodsReceipt) => {
+              const hasCompletedBast = projectHandovers.some(
+                (h) => h.poId === gr.poId && h.status === "COMPLETED"
+              );
+              return (
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  disabled={hasCompletedBast}
+                  aria-label={`Hapus GR ${gr.grNumber}`}
+                  title={
+                    hasCompletedBast
+                      ? "GR terkunci karena PO sudah memiliki BAST COMPLETED"
+                      : "Hapus catatan GR"
+                  }
+                  onClick={() => setDeleteGrTarget(gr)}
+                  className="h-8 w-8 text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg"
+                >
+                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+              );
+            },
+          } satisfies CompactColumn<GoodsReceipt>,
+        ]
+      : []),
   ];
 
   const handoverColumns: CompactColumn<GoodsHandover>[] = [
@@ -841,6 +1179,39 @@ function UnifiedProcurementHubContent() {
       header: "Status",
       accessor: (gh) => <StatusPill status={gh.status} size="sm" />,
     },
+    ...(canEditProjects
+      ? [
+          {
+            key: "actions",
+            header: "Aksi",
+            align: "right" as const,
+            accessor: (gh: GoodsHandover) => (
+              <div className="flex items-center justify-end gap-1">
+                {gh.status === "PENDING" && (
+                  <Button
+                    size="xs"
+                    variant="outline"
+                    onClick={() => void updateGoodsHandover(gh.id, { status: "COMPLETED" })}
+                    className="gap-1 text-status-success-text"
+                  >
+                    <CheckCircle2 className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
+                    Selesaikan BAST
+                  </Button>
+                )}
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`Ubah BAST ${gh.handoverNumber}`}
+                  onClick={() => openEditGoodsHandover(gh)}
+                  className="h-8 w-8 text-ink-muted hover:text-ink-primary"
+                >
+                  <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+              </div>
+            ),
+          } satisfies CompactColumn<GoodsHandover>,
+        ]
+      : []),
   ];
 
   const uspkColumns: CompactColumn<USPKItem>[] = [
@@ -944,6 +1315,17 @@ function UnifiedProcurementHubContent() {
           (evalRecord?.result === "RECOMMENDED" || uspk.status === "APPROVED");
         return (
           <div className="flex items-center justify-end gap-1.5">
+            {uspk.status === "DRAFT" && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => void updateUspkStatus(uspk.id, "SUBMITTED")}
+                className="h-8 text-xs px-2.5 gap-1"
+              >
+                <Send className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                Ajukan USPK
+              </Button>
+            )}
             <Button
               size="sm"
               variant="outline"
@@ -972,6 +1354,15 @@ function UnifiedProcurementHubContent() {
                 Rilis SPK
               </Button>
             )}
+            <Button
+              size="icon"
+              variant="ghost"
+              aria-label={`Ubah USPK ${uspk.uspkNumber}`}
+              onClick={() => openEditUspk(uspk)}
+              className="h-8 w-8 text-ink-muted hover:text-ink-primary"
+            >
+              <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+            </Button>
             <Button
               size="icon"
               variant="ghost"
@@ -1160,6 +1551,25 @@ function UnifiedProcurementHubContent() {
         if (!canEditProjects) return null;
         return (
           <div className="flex items-center justify-end gap-1.5">
+            {spk.status !== "DRAFT" && (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  const hasPho = projectServiceHandovers.some(
+                    (h) => h.spkId === spk.id && h.handoverType === "PHO"
+                  );
+                  setSelectedSpkForServiceHandover(spk);
+                  setEditingServiceHandover(null);
+                  setServiceHandoverDefaultType(hasPho ? "FHO" : "PHO");
+                  setServiceHandoverDialogOpen(true);
+                }}
+                className="h-8 text-xs px-2.5 gap-1"
+              >
+                <FileCheck className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                PHO/FHO
+              </Button>
+            )}
             <Button
               size="sm"
               variant="outline"
@@ -1184,6 +1594,15 @@ function UnifiedProcurementHubContent() {
             <Button
               size="icon"
               variant="ghost"
+              aria-label={`Ubah SPK ${spk.spkNumber}`}
+              onClick={() => openEditSpk(spk)}
+              className="h-8 w-8 text-ink-muted hover:text-ink-primary"
+            >
+              <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
               aria-label={`Arsipkan SPK ${spk.spkNumber}`}
               onClick={() =>
                 setArchiveTarget({
@@ -1202,6 +1621,106 @@ function UnifiedProcurementHubContent() {
     },
   ];
 
+  const serviceHandoverColumns: CompactColumn<ServiceHandover>[] = [
+    {
+      key: "handoverNumber",
+      header: "Dokumen & SPK",
+      accessor: (sh) => {
+        const spk = activeSpks.find((s) => s.id === sh.spkId);
+        return (
+          <div>
+            <div className="flex items-center gap-1.5">
+              <span className="font-mono tabular-nums font-bold text-xs text-ink-primary">
+                {sh.handoverNumber}
+              </span>
+              <StatusPill
+                status={sh.handoverType}
+                tone={sh.handoverType === "FHO" ? "success" : "info"}
+                size="sm"
+              />
+            </div>
+            <div className="font-mono tabular-nums text-[11px] text-ink-muted">
+              {spk?.spkNumber || sh.spkNumber || "-"}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      key: "handoverDate",
+      header: "Tanggal & Retensi",
+      numeric: true,
+      accessor: (sh) => (
+        <div className="font-mono tabular-nums text-xs">
+          <div className="text-ink-primary">{formatIDDate(sh.handoverDate)}</div>
+          {sh.retentionEndDate && (
+            <div className="text-[11px] text-ink-muted">
+              Retensi s/d {formatIDDate(sh.retentionEndDate)}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: "parties",
+      header: "Penyerah / Penerima",
+      accessor: (sh) => (
+        <div>
+          <div className="font-medium text-xs text-ink-primary">{sh.giverName}</div>
+          <div className="text-[11px] text-ink-muted">Ke: {sh.receiverName}</div>
+        </div>
+      ),
+    },
+    {
+      key: "status",
+      header: "Status",
+      accessor: (sh) => <StatusPill status={sh.status} size="sm" />,
+    },
+    {
+      key: "attachment",
+      header: "Berkas",
+      accessor: (sh) =>
+        sh.attachmentName ? (
+          <AttachmentPreview
+            filename={sh.attachmentName}
+            fileUrl={
+              sh.attachmentName.startsWith("/") || sh.attachmentName.startsWith("http")
+                ? sh.attachmentName
+                : undefined
+            }
+            title={`BAST Jasa ${sh.handoverType}`}
+          />
+        ) : (
+          <span className="text-[11px] text-ink-muted">-</span>
+        ),
+    },
+    ...(canEditProjects
+      ? [
+          {
+            key: "actions",
+            header: "Aksi",
+            align: "right" as const,
+            accessor: (sh: ServiceHandover) => (
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label={`Ubah BAST Jasa ${sh.handoverNumber}`}
+                onClick={() => {
+                  setSelectedSpkForServiceHandover(null);
+                  setEditingServiceHandover(sh);
+                  setServiceHandoverDefaultType(sh.handoverType);
+                  setServiceHandoverDialogOpen(true);
+                }}
+                className="h-8 w-8 text-ink-muted hover:text-ink-primary"
+              >
+                <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+              </Button>
+            ),
+          } satisfies CompactColumn<ServiceHandover>,
+        ]
+      : []),
+  ];
+
   return (
     <div className="space-y-4">
       {!isAfceApproved && (
@@ -1217,6 +1736,14 @@ function UnifiedProcurementHubContent() {
           </div>
         </div>
       )}
+
+      {/* Kontrol Anggaran AFCE (PO + SPK) */}
+      <AfceBudgetBar
+        projectId={projectId}
+        afces={afces}
+        pos={pos}
+        spkContracts={spkContracts}
+      />
 
       {/* Header & Track Switcher */}
       <div className="rounded-lg border border-line bg-surface overflow-hidden">
@@ -1826,6 +2353,53 @@ function UnifiedProcurementHubContent() {
               />
             </CardContent>
           </Card>
+
+          {/* Tabel Serah Terima Jasa (PHO / FHO) */}
+          <Card id="section-service-handover" className="border-line bg-surface overflow-hidden">
+            <CardHeader className="pb-3 border-b border-line-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <CardTitle className="text-sm font-semibold text-ink-primary">
+                  Serah Terima Jasa (PHO &amp; FHO) ({projectServiceHandovers.length})
+                </CardTitle>
+                <p className="text-xs text-ink-secondary mt-0.5">
+                  Catatan Provisional Handover (PHO / masa pemeliharaan) dan Final Handover (FHO) untuk kontrak SPK jasa.
+                </p>
+              </div>
+              {canEditProjects && activeSpks.some((s) => s.status !== "DRAFT") && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    const defaultSpk =
+                      activeSpks.find((s) => s.status === "ACTIVE") ||
+                      activeSpks.find((s) => s.status !== "DRAFT") ||
+                      null;
+                    setSelectedSpkForServiceHandover(defaultSpk);
+                    setEditingServiceHandover(null);
+                    setServiceHandoverDefaultType("PHO");
+                    setServiceHandoverDialogOpen(true);
+                  }}
+                  className="h-8 text-xs gap-1.5"
+                >
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  Catat PHO / FHO
+                </Button>
+              )}
+            </CardHeader>
+            <CardContent className="p-0">
+              <CompactTable
+                columns={serviceHandoverColumns}
+                data={projectServiceHandovers}
+                keyExtractor={(sh) => sh.id}
+                emptyState={{
+                  title: "Belum ada serah terima jasa (PHO/FHO)",
+                  description:
+                    "Catat dokumen PHO saat pekerjaan selesai fisik dan FHO setelah masa pemeliharaan berakhir.",
+                }}
+                className="border-0 rounded-none"
+              />
+            </CardContent>
+          </Card>
         </div>
       )}
 
@@ -2027,6 +2601,338 @@ function UnifiedProcurementHubContent() {
         project={project}
         preselectedUspk={selectedUspkForSpk}
       />
+      <ServiceHandoverDialog
+        open={serviceHandoverDialogOpen}
+        onOpenChange={(o) => {
+          setServiceHandoverDialogOpen(o);
+          if (!o) {
+            setEditingServiceHandover(null);
+            setSelectedSpkForServiceHandover(null);
+          }
+        }}
+        project={project}
+        spk={selectedSpkForServiceHandover}
+        existingHandover={editingServiceHandover}
+        defaultType={serviceHandoverDefaultType}
+      />
+
+      {/* Konfirmasi Hapus Goods Receipt */}
+      <Dialog open={!!deleteGrTarget} onOpenChange={(o) => !o && setDeleteGrTarget(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold">Konfirmasi Hapus GR</DialogTitle>
+            <DialogDescription className="text-xs pt-1">
+              Hapus catatan penerimaan barang <strong>{deleteGrTarget?.grNumber}</strong>? Sisa pesanan PO dan progres material akan dihitung ulang.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isProcessingAction}
+              onClick={() => setDeleteGrTarget(null)}
+              className="h-9 text-xs"
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={isProcessingAction}
+              onClick={handleConfirmDeleteGr}
+              className="h-9 text-xs"
+            >
+              Ya, Hapus GR
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Edit PR */}
+      <Dialog open={!!editingPr} onOpenChange={(o) => !o && setEditingPr(null)}>
+        <DialogContent scrollable className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold">Ubah Purchase Requisition (PR)</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSavePrEdit} className="flex flex-col min-h-0 flex-1">
+            <DialogBody className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Nomor PR</label>
+                  <Input value={editPrNumber} onChange={(e) => setEditPrNumber(e.target.value)} className="h-9 text-xs font-mono" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Nomor SAP PR</label>
+                  <Input value={editSapPrNumber} onChange={(e) => setEditSapPrNumber(e.target.value)} className="h-9 text-xs font-mono" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Status PR</label>
+                  <Select value={editPrStatus} onValueChange={(v: PurchaseRequisition["status"]) => setEditPrStatus(v)}>
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Draft">Draft</SelectItem>
+                      <SelectItem value="Released">Released</SelectItem>
+                      <SelectItem value="Closed">Closed</SelectItem>
+                      <SelectItem value="Cancelled">Cancelled</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Deadline Rilis PO</label>
+                  <Input type="date" value={editPrDeadline} onChange={(e) => setEditPrDeadline(e.target.value)} className="h-9 text-xs font-mono" />
+                </div>
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Uraian Permintaan</label>
+                <Textarea value={editPrDesc} onChange={(e) => setEditPrDesc(e.target.value)} rows={2} className="text-xs resize-none" />
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Lampiran PR</label>
+                <Input value={editPrAttachment} onChange={(e) => setEditPrAttachment(e.target.value)} className="h-9 text-xs" />
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditingPr(null)}>Batal</Button>
+              <Button type="submit" size="sm" disabled={isProcessingAction}>Simpan PR</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Edit PO */}
+      <Dialog open={!!editingPo} onOpenChange={(o) => !o && setEditingPo(null)}>
+        <DialogContent scrollable className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold">Ubah Purchase Order (PO)</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSavePoEdit} className="flex flex-col min-h-0 flex-1">
+            <DialogBody className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Nomor PO</label>
+                  <Input value={editPoNumber} onChange={(e) => setEditPoNumber(e.target.value)} className="h-9 text-xs font-mono" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Status PO</label>
+                  <Select value={editPoStatus} onValueChange={(v: PurchaseOrder["status"]) => setEditPoStatus(v)}>
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Draft">Draft</SelectItem>
+                      <SelectItem value="Released">Released</SelectItem>
+                      <SelectItem value="Closed">Closed</SelectItem>
+                      <SelectItem value="Cancelled">Cancelled</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Tanggal PO</label>
+                  <Input type="date" value={editPoDate} onChange={(e) => setEditPoDate(e.target.value)} className="h-9 text-xs font-mono" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Tanggal Rilis</label>
+                  <Input type="date" value={editPoReleaseDate} onChange={(e) => setEditPoReleaseDate(e.target.value)} className="h-9 text-xs font-mono" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Deadline Onsite</label>
+                  <Input type="date" value={editPoDeadline} onChange={(e) => setEditPoDeadline(e.target.value)} className="h-9 text-xs font-mono" />
+                </div>
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Lampiran PO</label>
+                <Input value={editPoAttachment} onChange={(e) => setEditPoAttachment(e.target.value)} className="h-9 text-xs" />
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditingPo(null)}>Batal</Button>
+              <Button type="submit" size="sm" disabled={isProcessingAction}>Simpan PO</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Edit BAST Barang */}
+      <Dialog open={!!editingGoodsHandover} onOpenChange={(o) => !o && setEditingGoodsHandover(null)}>
+        <DialogContent scrollable className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold">Ubah BAST Barang</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSaveGoodsHandoverEdit} className="flex flex-col min-h-0 flex-1">
+            <DialogBody className="space-y-3 text-xs">
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Nomor BAST</label>
+                  <Input value={editGhNumber} onChange={(e) => setEditGhNumber(e.target.value)} className="h-9 text-xs font-mono" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Tanggal BAST</label>
+                  <Input type="date" value={editGhDate} onChange={(e) => setEditGhDate(e.target.value)} className="h-9 text-xs font-mono" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Status</label>
+                  <Select value={editGhStatus} onValueChange={(v: "PENDING" | "COMPLETED") => setEditGhStatus(v)}>
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="COMPLETED">COMPLETED</SelectItem>
+                      <SelectItem value="PENDING">PENDING</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Penerima</label>
+                  <Input value={editGhReceiver} onChange={(e) => setEditGhReceiver(e.target.value)} className="h-9 text-xs" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Penyerah</label>
+                  <Input value={editGhGiver} onChange={(e) => setEditGhGiver(e.target.value)} className="h-9 text-xs" />
+                </div>
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Catatan &amp; Lampiran</label>
+                <Input value={editGhNotes} onChange={(e) => setEditGhNotes(e.target.value)} placeholder="Catatan..." className="h-9 text-xs mb-2" />
+                <Input value={editGhAttachment} onChange={(e) => setEditGhAttachment(e.target.value)} placeholder="Tautan atau nama file lampiran..." className="h-9 text-xs" />
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditingGoodsHandover(null)}>Batal</Button>
+              <Button type="submit" size="sm" disabled={isProcessingAction}>Simpan BAST</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Edit USPK */}
+      <Dialog open={!!editingUspk} onOpenChange={(o) => !o && setEditingUspk(null)}>
+        <DialogContent scrollable className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold">Ubah Usulan SPK (USPK)</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSaveUspkEdit} className="flex flex-col min-h-0 flex-1">
+            <DialogBody className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Nomor USPK</label>
+                  <Input value={editUspkNumber} onChange={(e) => setEditUspkNumber(e.target.value)} className="h-9 text-xs font-mono" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Nilai Penawaran (Rp)</label>
+                  <Input type="number" min="0" value={editUspkValue} onChange={(e) => setEditUspkValue(Number(e.target.value))} className="h-9 text-xs font-mono tabular-nums" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Target Volume</label>
+                  <Input type="number" min="0.01" step="any" value={editUspkVol} onChange={(e) => setEditUspkVol(e.target.value === "" ? "" : Number(e.target.value))} className="h-9 text-xs font-mono tabular-nums" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Satuan</label>
+                  <Input value={editUspkUnit} onChange={(e) => setEditUspkUnit(e.target.value)} className="h-9 text-xs font-mono uppercase" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Mulai</label>
+                  <Input type="date" value={editUspkStart} onChange={(e) => setEditUspkStart(e.target.value)} className="h-9 text-xs font-mono" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Selesai</label>
+                  <Input type="date" value={editUspkEnd} onChange={(e) => setEditUspkEnd(e.target.value)} className="h-9 text-xs font-mono" />
+                </div>
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Lingkup Kerja</label>
+                <Textarea value={editUspkScope} onChange={(e) => setEditUspkScope(e.target.value)} rows={2} className="text-xs resize-none" />
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Lampiran USPK</label>
+                <Input value={editUspkAttachment} onChange={(e) => setEditUspkAttachment(e.target.value)} className="h-9 text-xs" />
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditingUspk(null)}>Batal</Button>
+              <Button type="submit" size="sm" disabled={isProcessingAction}>Simpan USPK</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Edit SPK */}
+      <Dialog open={!!editingSpk} onOpenChange={(o) => !o && setEditingSpk(null)}>
+        <DialogContent scrollable className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold">Ubah Kontrak SPK</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSaveSpkEdit} className="flex flex-col min-h-0 flex-1">
+            <DialogBody className="space-y-3 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Nomor SPK</label>
+                  <Input value={editSpkNumber} onChange={(e) => setEditSpkNumber(e.target.value)} className="h-9 text-xs font-mono" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Status SPK</label>
+                  <Select value={editSpkStatus} onValueChange={(v: SPKContract["status"]) => setEditSpkStatus(v)}>
+                    <SelectTrigger className="h-9 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="DRAFT">DRAFT</SelectItem>
+                      <SelectItem value="ACTIVE">ACTIVE</SelectItem>
+                      <SelectItem value="CLOSED">CLOSED</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Nilai Kontrak (Rp)</label>
+                  <Input type="number" min="0" value={editSpkValue} onChange={(e) => setEditSpkValue(Number(e.target.value))} className="h-9 text-xs font-mono tabular-nums" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Target Volume</label>
+                  <Input type="number" min="0.01" step="any" value={editSpkVol} onChange={(e) => setEditSpkVol(e.target.value === "" ? "" : Number(e.target.value))} className="h-9 text-xs font-mono tabular-nums" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Satuan</label>
+                  <Input value={editSpkUnit} onChange={(e) => setEditSpkUnit(e.target.value)} className="h-9 text-xs font-mono uppercase" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Mulai</label>
+                  <Input type="date" value={editSpkStart} onChange={(e) => setEditSpkStart(e.target.value)} className="h-9 text-xs font-mono" />
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Selesai</label>
+                  <Input type="date" value={editSpkEnd} onChange={(e) => setEditSpkEnd(e.target.value)} className="h-9 text-xs font-mono" />
+                </div>
+              </div>
+              <div>
+                <label className="font-semibold block mb-1">Catatan &amp; Lampiran</label>
+                <Input value={editSpkNotes} onChange={(e) => setEditSpkNotes(e.target.value)} placeholder="Catatan..." className="h-9 text-xs mb-2" />
+                <Input value={editSpkAttachment} onChange={(e) => setEditSpkAttachment(e.target.value)} placeholder="Lampiran SPK..." className="h-9 text-xs" />
+              </div>
+            </DialogBody>
+            <DialogFooter>
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditingSpk(null)}>Batal</Button>
+              <Button type="submit" size="sm" disabled={isProcessingAction}>Simpan SPK</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

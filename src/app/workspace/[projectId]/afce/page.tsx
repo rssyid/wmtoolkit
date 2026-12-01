@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Archive,
   RotateCcw,
+  FilePlus2,
 } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -33,6 +34,7 @@ import { CurrencyText } from "@/components/shared/currency-text";
 import { AttachmentPreview } from "@/components/shared/attachment-preview";
 import { EmptyState } from "@/components/shared/empty-state";
 import { AFCEActionDialog } from "@/components/afce/afce-action-dialog";
+import { AFCECreateDialog } from "@/components/afce/afce-create-dialog";
 import { AFCEEditDialog } from "@/components/afce/afce-edit-dialog";
 import { AFCEStepper } from "@/components/afce/afce-stepper";
 import { useAppState } from "@/context/app-state-context";
@@ -78,6 +80,7 @@ export default function AFCEApprovalTab() {
     AFCEApprovalLevelItem | undefined
   >(undefined);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -91,9 +94,16 @@ export default function AFCEApprovalTab() {
           title="Dokumen AFCE Aktif Tidak Ditemukan"
           description={
             archivedAfces.length > 0
-              ? "Dokumen AFCE proyek ini berada dalam arsip terhapus. Anda dapat memulihkannya di bawah."
+              ? "Dokumen AFCE proyek ini berada dalam arsip terhapus. Anda dapat memulihkannya di bawah atau membuat dokumen AFCE baru."
               : "Dokumen AFCE belum tercatat untuk proyek ini."
           }
+          actionLabel={canEditProjects ? "Buat Dokumen AFCE Baru" : undefined}
+          onAction={canEditProjects ? () => setCreateDialogOpen(true) : undefined}
+        />
+        <AFCECreateDialog
+          open={createDialogOpen}
+          onOpenChange={setCreateDialogOpen}
+          project={project}
         />
         {archivedAfces.length > 0 && canEditProjects && (
           <Card className="p-4 border-status-warning-border bg-status-warning-bg space-y-2 text-xs">
@@ -323,6 +333,16 @@ export default function AFCEApprovalTab() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {afce.status === "Rejected" && canEditProjects && (
+              <Button
+                size="sm"
+                onClick={() => setCreateDialogOpen(true)}
+                className="h-9 gap-1.5 text-xs font-semibold"
+              >
+                <FilePlus2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Ajukan AFCE Baru
+              </Button>
+            )}
+
             {canEditProjects && (
               <Button
                 size="sm"
@@ -722,6 +742,12 @@ export default function AFCEApprovalTab() {
         open={editDialogOpen}
         onOpenChange={setEditDialogOpen}
         afce={afce}
+      />
+
+      <AFCECreateDialog
+        open={createDialogOpen}
+        onOpenChange={setCreateDialogOpen}
+        project={project}
       />
     </div>
   );

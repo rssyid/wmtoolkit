@@ -16,8 +16,10 @@ import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useAppState } from "@/context/app-state-context";
 import { Project, POMaterialItem } from "@/types";
 import { toast } from "sonner";
-import { ShoppingCart, Plus, Trash2, Check, AlertCircle } from "lucide-react";
+import { ShoppingCart, Plus, Trash2, Check, AlertCircle, AlertTriangle, Loader2, UploadCloud } from "lucide-react";
 import { formatIDR } from "@/lib/utils";
+import { generateNextDocNumber } from "@/lib/doc-number-utils";
+import { computeProjectBudgetSummary } from "@/components/shared/afce-budget-bar";
 
 interface POCreateDialogProps {
   open: boolean;
@@ -32,7 +34,7 @@ export function POCreateDialog({
   project,
   preselectedPrId,
 }: POCreateDialogProps) {
-  const { createPo, pos, prs, suppliers, materials, vendorEvaluations } = useAppState();
+  const { createPo, pos, prs, afces, spkContracts, suppliers, materials, vendorEvaluations } = useAppState();
 
   const recommendedPrs = useMemo(
     () =>
@@ -54,6 +56,9 @@ export function POCreateDialog({
   const [releaseDate, setReleaseDate] = useState("");
   const [materialDeadlineDate, setMaterialDeadlineDate] = useState("");
   const [attachmentName, setAttachmentName] = useState("");
+  const [uploadingAttachment, setUploadingAttachment] = useState(false);
+  const [overBudgetConfirmed, setOverBudgetConfirmed] = useState(false);
+  const [overBudgetReason, setOverBudgetReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const recommendedEvalsForPr = vendorEvaluations.filter(
@@ -63,16 +68,34 @@ export function POCreateDialog({
 
   useEffect(() => {
     if (open) {
-      const year = new Date().getFullYear();
-      const seq = String(pos.length + 1).padStart(4, "0");
       const preferredPr = recommendedPrs.find((p) => p.id === preselectedPrId);
       const activePrId = preferredPr?.id || recommendedPrs[0]?.id || "";
       setRelatedPrId(activePrId);
-      setPoNumber(`PO-${year}-${seq}`);
+      setPoNumber(generateNextDocNumber("PO", pos.map((p) => p.poNumber)));
       setPoDate(new Date().toISOString().split("T")[0]);
       setReleaseDate(new Date().toISOString().split("T")[0]);
       setMaterialDeadlineDate("");
       setAttachmentName("");
+      setOverBudgetConfirmed(false);
+      setOverBudgetReason("");
+
+      const defaultMat = materials[0];
+      const defaultPrice = defaultMat?.standardPrice || 78500;
+      setItems([
+        {
+          id: `poi-new-${Date.now()}`,
+          poId: "",
+          materialName: defaultMat?.name || "Material Konstruksi",
+          sapMaterialCode: defaultMat?.sapCode || "10023401",
+          volume: 100,
+          unit: defaultMat?.unit || "Sak",
+          unitPrice: defaultPrice,
+          totalPrice: 100 * defaultPrice,
+          receivedVolume: 0,
+          remainingVolume: 100,
+          status: "Ordered",
+        },
+      ]);
 
       const recEvals = vendorEvaluations.filter(
         (e) => e.prId === activePrId && e.result === "RECOMMENDED"
@@ -85,7 +108,33 @@ export function POCreateDialog({
         setSupplierId("");
       }
     }
-  }, [open, preselectedPrId, recommendedPrs, pos.length, vendorEvaluations, suppliers]);
+  }, [open, preselectedPrId, recommendedPrs, pos, vendorEvaluations, suppliers, materials]);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingAttachment(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("projectId", project.id);
+      const res = await fetch("/api/upload", { method: "POST", body: formData });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        toast.error(json.error || "Gagal mengunggah lampiran PO ke Google Drive.");
+        return;
+      }
+      setAttachmentName(
+        json.data.webViewLink ||
+          (json.data.fileId ? `/api/files/${json.data.fileId}/download` : json.data.fileName)
+      );
+      toast.success(`Lampiran "${json.data.fileName}" berhasil diunggah.`);
+    } catch {
+      toast.error("Gagal mengunggah lampiran PO.");
+    } finally {
+      setUploadingAttachment(false);
+    }
+  };
 
   const handlePrChange = (newPrId: string) => {
     setRelatedPrId(newPrId);
@@ -114,6 +163,41 @@ export function POCreateDialog({
   ]);
 
   const totalPoValue = items.reduce((acc, it) => acc + (it.totalPrice || 0), 0);
+
+  const budgetSummary = useMemo(
+    () =>
+      computeProjectBudgetSummary({
+        projectId: project.id,
+        afces,
+        pos,
+        spkContracts,
+      }),
+    [project.id, afces, pos, spkContracts]
+  );
+
+  const projectedTotalCommitment = budgetSummary.totalCommitted + totalPoValue;
+  const isOverAfceBudget =
+    budgetSummary.approvedAfceValue > 0 && projectedTotalCommitment > budgetSummary.approvedAfceValue;
+
+  const handleSelectCatalogMaterial = (itemId: string, materialId: string) => {
+    const mat = materials.find((m) => m.id === materialId);
+    if (!mat) return;
+    setItems((prev) =>
+      prev.map((it) => {
+        if (it.id !== itemId) return it;
+        const unitPrice = Number(mat.standardPrice || 0);
+        const vol = Number(it.volume || 0);
+        return {
+          ...it,
+          materialName: mat.name,
+          sapMaterialCode: mat.sapCode || it.sapMaterialCode,
+          unit: mat.unit || it.unit,
+          unitPrice,
+          totalPrice: vol * unitPrice,
+        };
+      })
+    );
+  };
 
   const handleAddItem = () => {
     const defaultMat = materials[items.length % materials.length] || materials[0];
@@ -185,6 +269,12 @@ export function POCreateDialog({
       toast.error("Setiap item material wajib memiliki nama, satuan, dan volume > 0");
       return;
     }
+    if (isOverAfceBudget && (!overBudgetConfirmed || overBudgetReason.trim().length < 5)) {
+      toast.error(
+        "Komitmen PO + SPK melebihi plafon AFCE. Centang konfirmasi dan isi alasan minimal 5 karakter."
+      );
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -204,6 +294,7 @@ export function POCreateDialog({
         status: "Released",
         items,
         attachmentName: attachmentName.trim() || undefined,
+        overBudgetReason: isOverAfceBudget ? overBudgetReason.trim() : undefined,
       });
 
       if (!ok) return;
@@ -353,53 +444,74 @@ export function POCreateDialog({
               </Button>
             </div>
 
-            <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
               {items.map((it, idx) => (
-                <div key={it.id} className="grid grid-cols-12 gap-2 items-center bg-surface p-2 rounded border border-line text-xs">
-                  <div className="col-span-4">
-                    <Input
-                      value={it.materialName}
-                      onChange={(e) => handleUpdateItem(it.id, "materialName", e.target.value)}
-                      placeholder="Nama material..."
-                      className="h-8 text-xs"
-                    />
-                  </div>
-                  <div className="col-span-2">
-                    <Input
-                      type="number"
-                      value={it.volume}
-                      onChange={(e) => handleUpdateItem(it.id, "volume", e.target.value)}
-                      placeholder="Volume"
-                      className="h-8 text-xs font-mono font-medium"
-                    />
-                  </div>
-                  <div className="col-span-2">
-                    <Input
-                      value={it.unit}
-                      onChange={(e) => handleUpdateItem(it.id, "unit", e.target.value)}
-                      placeholder="Satuan"
-                      className="h-8 text-xs"
-                    />
-                  </div>
-                  <div className="col-span-3">
-                    <Input
-                      type="number"
-                      value={it.unitPrice}
-                      onChange={(e) => handleUpdateItem(it.id, "unitPrice", e.target.value)}
-                      placeholder="Harga Satuan"
-                      className="h-8 text-xs font-mono"
-                    />
-                  </div>
-                  <div className="col-span-1 text-right">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      aria-label={`Hapus item material ${it.materialName || idx + 1}`}
-                      onClick={() => handleRemoveItem(it.id)}
-                      className="h-7 w-7 text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    </Button>
+                <div key={it.id} className="bg-surface p-2 rounded border border-line text-xs space-y-1.5">
+                  {materials.length > 0 && (
+                    <div className="flex items-center gap-2">
+                      <span className="text-[10px] font-medium text-ink-muted shrink-0">
+                        Katalog:
+                      </span>
+                      <SearchableSelect
+                        value=""
+                        onValueChange={(matId) => handleSelectCatalogMaterial(it.id, matId)}
+                        placeholder="Pilih dari Master Material (opsional)..."
+                        searchPlaceholder="Cari nama / kode SAP material..."
+                        triggerClassName="h-7 text-[11px]"
+                        options={materials.map((m) => ({
+                          value: m.id,
+                          label: `${m.name} (${m.unit} - ${formatIDR(m.standardPrice)})`,
+                          keywords: [m.sapCode || "", m.category || "", m.unit],
+                        }))}
+                      />
+                    </div>
+                  )}
+                  <div className="grid grid-cols-12 gap-2 items-center">
+                    <div className="col-span-4">
+                      <Input
+                        value={it.materialName}
+                        onChange={(e) => handleUpdateItem(it.id, "materialName", e.target.value)}
+                        placeholder="Nama material..."
+                        className="h-8 text-xs"
+                      />
+                    </div>
+                    <div className="col-span-2">
+                      <Input
+                        type="number"
+                        value={it.volume}
+                        onChange={(e) => handleUpdateItem(it.id, "volume", e.target.value)}
+                        placeholder="Volume"
+                        className="h-8 text-xs font-mono font-medium"
+                      />
+                    </div>
+                    <div className="col-span-2">
+                      <Input
+                        value={it.unit}
+                        onChange={(e) => handleUpdateItem(it.id, "unit", e.target.value)}
+                        placeholder="Satuan"
+                        className="h-8 text-xs"
+                      />
+                    </div>
+                    <div className="col-span-3">
+                      <Input
+                        type="number"
+                        value={it.unitPrice}
+                        onChange={(e) => handleUpdateItem(it.id, "unitPrice", e.target.value)}
+                        placeholder="Harga Satuan"
+                        className="h-8 text-xs font-mono"
+                      />
+                    </div>
+                    <div className="col-span-1 text-right">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        aria-label={`Hapus item material ${it.materialName || idx + 1}`}
+                        onClick={() => handleRemoveItem(it.id)}
+                        className="h-7 w-7 text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      </Button>
+                    </div>
                   </div>
                 </div>
               ))}
@@ -413,6 +525,70 @@ export function POCreateDialog({
               </span>
             </div>
           </div>
+
+          {isOverAfceBudget && (
+            <div className="rounded-lg border border-status-warning-border bg-status-warning-bg p-3 space-y-2 text-xs">
+              <div className="flex items-start gap-2 text-status-warning-text">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
+                <div>
+                  <p className="font-semibold">
+                    Peringatan Anggaran: Total Komitmen Melebihi Plafon AFCE
+                  </p>
+                  <p className="text-[11px] font-mono tabular-nums mt-0.5">
+                    AFCE: {formatIDR(budgetSummary.approvedAfceValue)} | Proyeksi Total:{" "}
+                    {formatIDR(projectedTotalCommitment)} (Selisih:{" "}
+                    {formatIDR(projectedTotalCommitment - budgetSummary.approvedAfceValue)})
+                  </p>
+                </div>
+              </div>
+              <label className="flex items-center gap-2 text-[11px] font-medium text-ink-primary cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={overBudgetConfirmed}
+                  onChange={(e) => setOverBudgetConfirmed(e.target.checked)}
+                  className="rounded border-line"
+                />
+                <span>Saya mengonfirmasi penerbitan PO meskipun melebihi anggaran AFCE</span>
+              </label>
+              <Input
+                value={overBudgetReason}
+                onChange={(e) => setOverBudgetReason(e.target.value)}
+                placeholder="Alasan wajib (dicatat ke Audit Log), misal: Kenaikan harga material atau addendum..."
+                className="h-8 text-xs bg-surface"
+              />
+            </div>
+          )}
+
+          {/* Lampiran PO */}
+          <div className="space-y-1">
+            <label htmlFor="po-attachment-input" className="font-semibold text-ink-primary block">
+              Lampiran Dokumen PO SAP (Opsional)
+            </label>
+            <div className="flex items-center gap-2">
+              <Input
+                id="po-attachment-input"
+                value={attachmentName}
+                onChange={(e) => setAttachmentName(e.target.value)}
+                placeholder="Tautan Google Drive atau nama berkas PDF PO"
+                className="h-9 text-xs"
+              />
+              <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1.5 text-ink-primary">
+                {uploadingAttachment ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <UploadCloud className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
+                )}
+                <span>Unggah</span>
+                <input
+                  type="file"
+                  className="hidden"
+                  accept="image/*,application/pdf"
+                  onChange={handleFileUpload}
+                  disabled={uploadingAttachment}
+                />
+              </label>
+            </div>
+          </div>
         </DialogBody>
 
         <DialogFooter>
@@ -422,7 +598,7 @@ export function POCreateDialog({
           <Button
             size="sm"
             onClick={handleSubmit}
-            disabled={isSubmitting || recommendedPrs.length === 0}
+            disabled={isSubmitting || uploadingAttachment || recommendedPrs.length === 0}
           >
             {isSubmitting ? "Menyimpan..." : "Terbitkan Purchase Order"}
           </Button>

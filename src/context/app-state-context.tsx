@@ -21,6 +21,7 @@ import {
   USPKItem,
   TechnicalEvaluation,
   SPKContract,
+  ServiceHandover,
   USPKStatus,
   SPKStatus,
   DailyProgressRecord,
@@ -75,9 +76,12 @@ import {
   updateWorkItemAction,
   deleteWorkItemAction,
   addBoqItemAction,
+  updateBoqItemAction,
   deleteBoqItemAction,
+  closeProjectAction,
 } from "@/server/actions/projects";
 import {
+  createAfceAction,
   processAfceApprovalAction,
   submitAfceApprovalAction,
   updateAfceAction,
@@ -87,29 +91,39 @@ import {
 } from "@/server/actions/afce";
 import {
   createPrAction,
+  updatePrAction,
   softDeletePrAction,
   restorePrAction,
   recordVendorEvaluationAction,
   createPoAction,
+  updatePoAction,
   softDeletePoAction,
   restorePoAction,
   recordGoodsReceiptAction,
+  deleteGoodsReceiptAction,
   recordGoodsHandoverAction,
+  updateGoodsHandoverAction,
 } from "@/server/actions/procurement";
 import {
   createUspkAction,
+  updateUspkAction,
   updateUspkStatusAction,
   softDeleteUspkAction,
   restoreUspkAction,
   recordTechnicalEvaluationAction,
   createSpkAction,
+  updateSpkAction,
   updateSpkStatusAction,
   softDeleteSpkAction,
   restoreSpkAction,
+  recordServiceHandoverAction,
+  updateServiceHandoverAction,
 } from "@/server/actions/services";
 import {
   addDailyProgressAction,
   addWeeklyProgressAction,
+  updateProgressLogAction,
+  deleteProgressLogAction,
 } from "@/server/actions/progress";
 import {
   addCommentAction,
@@ -217,6 +231,7 @@ interface AppStateContextType {
   uspks: USPKItem[];
   technicalEvaluations: TechnicalEvaluation[];
   spkContracts: SPKContract[];
+  serviceHandovers: ServiceHandover[];
   comments: ProjectComment[];
   attachments: ProjectAttachment[];
   notifications: NotificationItem[];
@@ -262,14 +277,28 @@ interface AppStateContextType {
   restoreProject: (projectId: string) => Promise<boolean>;
   hardDeleteProject: (projectId: string) => Promise<boolean>;
   emptyRecycleBin: () => Promise<boolean>;
+  closeProject: (
+    projectId: string,
+    payload: { actualEndDate: string; closingNotes?: string; forceClose?: boolean }
+  ) => Promise<boolean>;
   reviseProjectSchedule: (projectId: string, revision: Omit<ScheduleRevision, "id">) => Promise<boolean>;
   addWorkItem: (projectId: string, data: WorkItemInput) => Promise<boolean>;
   updateWorkItem: (workItemId: string, projectId: string, updates: Partial<WorkItemInput>) => Promise<boolean>;
   deleteWorkItem: (workItemId: string, projectId: string) => Promise<boolean>;
   addBoqItem: (projectId: string, data: BoqItemInput) => Promise<boolean>;
+  updateBoqItem: (boqItemId: string, projectId: string, updates: Partial<BoqItemInput>) => Promise<boolean>;
   deleteBoqItem: (boqItemId: string, projectId: string) => Promise<boolean>;
 
   // AFCE
+  createAfce: (data: {
+    projectId: string;
+    afceNumber: string;
+    value: number;
+    status?: "Draft" | "Pending Approval";
+    sapDocNumber?: string;
+    sapReference?: string;
+    sapScreenshotPlaceholder?: string;
+  }) => Promise<boolean>;
   updateAfceDocument: (afceId: string, updates: Partial<AFCEDocument>) => Promise<boolean>;
   syncAfceWithMatrix: (afceId: string) => Promise<boolean>;
   submitAfceApproval: (afceId: string, note: string, submissionDate?: string) => Promise<boolean>;
@@ -289,25 +318,76 @@ interface AppStateContextType {
 
   // Pengadaan Barang
   createPr: (prData: Omit<PurchaseRequisition, "id" | "createdAt">) => Promise<boolean>;
+  updatePr: (
+    prId: string,
+    updates: {
+      prNumber?: string;
+      sapPrNumber?: string | null;
+      workItemId?: string | null;
+      releaseDate?: string;
+      poDeadlineDate?: string | null;
+      prType?: "Material" | "Service";
+      description?: string;
+      status?: PurchaseRequisition["status"];
+      attachmentName?: string | null;
+    }
+  ) => Promise<boolean>;
   softDeletePr: (prId: string) => Promise<boolean>;
   restorePr: (prId: string) => Promise<boolean>;
   recordVendorEvaluation: (evaluationData: Omit<VendorEvaluation, "id" | "createdAt">) => Promise<boolean>;
-  createPo: (poData: Omit<PurchaseOrder, "id" | "receiptProgressPercent">) => Promise<boolean>;
+  createPo: (
+    poData: Omit<PurchaseOrder, "id" | "receiptProgressPercent"> & { overBudgetReason?: string }
+  ) => Promise<boolean>;
+  updatePo: (
+    poId: string,
+    updates: {
+      poNumber?: string;
+      poDate?: string;
+      releaseDate?: string | null;
+      materialDeadlineDate?: string | null;
+      status?: PurchaseOrder["status"];
+      attachmentName?: string | null;
+    }
+  ) => Promise<boolean>;
   softDeletePo: (poId: string) => Promise<boolean>;
   restorePo: (poId: string) => Promise<boolean>;
   recordGoodsReceipt: (grData: Omit<GoodsReceipt, "id">) => Promise<boolean>;
+  deleteGoodsReceipt: (grId: string) => Promise<boolean>;
   recordGoodsHandover: (handoverData: Omit<GoodsHandover, "id" | "createdAt">) => Promise<boolean>;
+  updateGoodsHandover: (
+    handoverId: string,
+    updates: Partial<Omit<GoodsHandover, "id" | "poId" | "projectId" | "createdAt">>
+  ) => Promise<boolean>;
 
   // Pengadaan Jasa
-  createUspk: (data: Omit<USPKItem, "id" | "createdAt">) => Promise<boolean>;
+  createUspk: (data: Omit<USPKItem, "id" | "createdAt"> & { overBudgetReason?: string }) => Promise<boolean>;
+  updateUspk: (
+    uspkId: string,
+    updates: Partial<Omit<USPKItem, "id" | "projectId" | "createdAt">>
+  ) => Promise<boolean>;
   updateUspkStatus: (id: string, status: USPKStatus, decidedAt?: string) => Promise<boolean>;
   softDeleteUspk: (uspkId: string) => Promise<boolean>;
   restoreUspk: (uspkId: string) => Promise<boolean>;
   recordTechnicalEvaluation: (data: Omit<TechnicalEvaluation, "id" | "createdAt">) => Promise<boolean>;
-  createSpkContract: (data: Omit<SPKContract, "id" | "createdAt">) => Promise<boolean>;
+  createSpkContract: (
+    data: Omit<SPKContract, "id" | "createdAt"> & { overBudgetReason?: string }
+  ) => Promise<boolean>;
+  updateSpk: (
+    spkId: string,
+    updates: Partial<Omit<SPKContract, "id" | "uspkId" | "projectId" | "createdAt">>
+  ) => Promise<boolean>;
   updateSpkStatus: (id: string, status: SPKStatus) => Promise<boolean>;
   softDeleteSpk: (spkId: string) => Promise<boolean>;
   restoreSpk: (spkId: string) => Promise<boolean>;
+  recordServiceHandover: (
+    handoverData: Omit<ServiceHandover, "id" | "createdAt" | "spkNumber">
+  ) => Promise<boolean>;
+  updateServiceHandover: (
+    handoverId: string,
+    updates: Partial<
+      Omit<ServiceHandover, "id" | "spkId" | "projectId" | "createdAt" | "spkNumber" | "retentionEndDate">
+    > & { retentionEndDate?: string | null }
+  ) => Promise<boolean>;
 
   // Progres
   getSpkProgressSummary: (spkId: string) => {
@@ -320,6 +400,25 @@ interface AppStateContextType {
   };
   addDailyProgress: (record: Omit<DailyProgressRecord, "id" | "recordedAt">) => Promise<boolean>;
   addWeeklyProgress: (record: Omit<WeeklyProgressRecord, "id" | "recordedAt">) => Promise<boolean>;
+  updateProgressLog: (
+    logId: string,
+    updates: {
+      logDate?: string;
+      activity?: string;
+      period?: string;
+      startDate?: string;
+      endDate?: string;
+      actualVolume?: number;
+      plannedProgress?: number;
+      manpower?: number | null;
+      weather?: "Cerah" | "Hujan" | "Berawan";
+      notes?: string;
+      photoName?: string | null;
+      photoUrl?: string | null;
+      reportName?: string | null;
+    }
+  ) => Promise<boolean>;
+  deleteProgressLog: (logId: string) => Promise<boolean>;
 
   // Diskusi & Lampiran
   addComment: (
@@ -451,6 +550,9 @@ export function AppStateProvider({
   const [spkContracts, setSpkContracts] = useState<SPKContract[]>(
     () => initialData.spkContracts ?? []
   );
+  const [serviceHandovers, setServiceHandovers] = useState<ServiceHandover[]>(
+    () => initialData.serviceHandovers ?? []
+  );
   const [comments, setComments] = useState<ProjectComment[]>(() => initialData.comments ?? []);
   const [attachments, setAttachments] = useState<ProjectAttachment[]>(
     () => initialData.attachments ?? []
@@ -520,6 +622,7 @@ export function AppStateProvider({
     setUspks([]);
     setTechnicalEvaluations([]);
     setSpkContracts([]);
+    setServiceHandovers([]);
     setComments([]);
     setAttachments([]);
     setNotifications([]);
@@ -552,6 +655,7 @@ export function AppStateProvider({
     if (Array.isArray(d.uspks)) setUspks(d.uspks as USPKItem[]);
     if (Array.isArray(d.technicalEvaluations)) setTechnicalEvaluations(d.technicalEvaluations as TechnicalEvaluation[]);
     if (Array.isArray(d.spkContracts)) setSpkContracts(d.spkContracts as SPKContract[]);
+    if (Array.isArray(d.serviceHandovers)) setServiceHandovers(d.serviceHandovers as ServiceHandover[]);
     if (Array.isArray(d.dailyProgress)) setDailyProgress(d.dailyProgress as DailyProgressRecord[]);
     if (Array.isArray(d.weeklyProgress)) setWeeklyProgress(d.weeklyProgress as WeeklyProgressRecord[]);
     if (Array.isArray(d.comments)) setComments(d.comments as ProjectComment[]);
@@ -713,7 +817,8 @@ export function AppStateProvider({
   const isApprover = activeRole === "APPROVER";
   const isViewer = activeRole === "VIEWER";
   const canEditProjects = activeRole === "PIC" || activeRole === "ADMIN";
-  const canApproveAfce = activeRole === "APPROVER" || activeRole === "ADMIN";
+  const canApproveAfce =
+    activeRole === "APPROVER" || activeRole === "PIC" || activeRole === "ADMIN";
   const canManageSystem = activeRole === "ADMIN";
   const isViewerOnly = activeRole === "VIEWER";
 
@@ -958,6 +1063,25 @@ export function AppStateProvider({
     }
   };
 
+  const closeProject = async (
+    projectId: string,
+    payload: { actualEndDate: string; closingNotes?: string; forceClose?: boolean }
+  ): Promise<boolean> => {
+    try {
+      const res = await closeProjectAction(projectId, payload);
+      if (!res.success) {
+        toast.error(res.error || "Gagal menutup proyek.");
+        return false;
+      }
+      await refreshFromDatabase();
+      toast.success("Proyek berhasil ditutup menjadi Completed.");
+      return true;
+    } catch (err) {
+      toast.error(formatErrorMessage(err, "Gagal menutup proyek."));
+      return false;
+    }
+  };
+
   const reviseProjectSchedule = async (
     projectId: string,
     revision: Omit<ScheduleRevision, "id">
@@ -1073,6 +1197,26 @@ export function AppStateProvider({
     }
   };
 
+  const updateBoqItem = async (
+    boqItemId: string,
+    _projectId: string,
+    updates: Partial<BoqItemInput>
+  ): Promise<boolean> => {
+    try {
+      const res = await updateBoqItemAction(boqItemId, updates);
+      if (!res.success) {
+        toast.error(res.error || "Gagal memperbarui item BOQ.");
+        return false;
+      }
+      await refreshFromDatabase();
+      toast.success("Item Survey & BOQ berhasil diperbarui.");
+      return true;
+    } catch (err) {
+      toast.error(formatErrorMessage(err, "Gagal memperbarui item BOQ."));
+      return false;
+    }
+  };
+
   const deleteBoqItem = async (boqItemId: string, _projectId: string): Promise<boolean> => {
     try {
       const res = await deleteBoqItemAction(boqItemId);
@@ -1092,6 +1236,29 @@ export function AppStateProvider({
   // =========================================================================
   // AFCE
   // =========================================================================
+
+  const createAfce = async (data: {
+    projectId: string;
+    afceNumber: string;
+    value: number;
+    status?: "Draft" | "Pending Approval";
+    sapDocNumber?: string;
+    sapReference?: string;
+    sapScreenshotPlaceholder?: string;
+  }): Promise<boolean> => {
+    try {
+      const res = await createAfceAction(data);
+      if (!res.success) {
+        toast.error(res.error || "Gagal membuat dokumen AFCE baru.");
+        return false;
+      }
+      await refreshFromDatabase();
+      return true;
+    } catch (err) {
+      toast.error(formatErrorMessage(err, "Gagal membuat dokumen AFCE baru."));
+      return false;
+    }
+  };
 
   const updateAfceDocument = async (
     afceId: string,
@@ -1642,6 +1809,35 @@ export function AppStateProvider({
     }
   };
 
+  const updatePr = async (
+    prId: string,
+    updates: {
+      prNumber?: string;
+      sapPrNumber?: string | null;
+      workItemId?: string | null;
+      releaseDate?: string;
+      poDeadlineDate?: string | null;
+      prType?: "Material" | "Service";
+      description?: string;
+      status?: PurchaseRequisition["status"];
+      attachmentName?: string | null;
+    }
+  ): Promise<boolean> => {
+    try {
+      const res = await updatePrAction(prId, updates);
+      if (!res.success) {
+        toast.error(res.error || "Gagal memperbarui Purchase Requisition.");
+        return false;
+      }
+      await refreshFromDatabase();
+      toast.success("Purchase Requisition berhasil diperbarui.");
+      return true;
+    } catch (err) {
+      toast.error(formatErrorMessage(err, "Gagal memperbarui Purchase Requisition."));
+      return false;
+    }
+  };
+
   const softDeletePr = async (prId: string): Promise<boolean> => {
     try {
       const res = await softDeletePrAction(prId);
@@ -1692,7 +1888,7 @@ export function AppStateProvider({
   };
 
   const createPo = async (
-    poData: Omit<PurchaseOrder, "id" | "receiptProgressPercent">
+    poData: Omit<PurchaseOrder, "id" | "receiptProgressPercent"> & { overBudgetReason?: string }
   ): Promise<boolean> => {
     try {
       const res = await createPoAction(poData);
@@ -1704,6 +1900,32 @@ export function AppStateProvider({
       return true;
     } catch (err) {
       toast.error(formatErrorMessage(err, "Gagal menerbitkan Purchase Order."));
+      return false;
+    }
+  };
+
+  const updatePo = async (
+    poId: string,
+    updates: {
+      poNumber?: string;
+      poDate?: string;
+      releaseDate?: string | null;
+      materialDeadlineDate?: string | null;
+      status?: PurchaseOrder["status"];
+      attachmentName?: string | null;
+    }
+  ): Promise<boolean> => {
+    try {
+      const res = await updatePoAction(poId, updates);
+      if (!res.success) {
+        toast.error(res.error || "Gagal memperbarui Purchase Order.");
+        return false;
+      }
+      await refreshFromDatabase();
+      toast.success("Purchase Order berhasil diperbarui.");
+      return true;
+    } catch (err) {
+      toast.error(formatErrorMessage(err, "Gagal memperbarui Purchase Order."));
       return false;
     }
   };
@@ -1755,6 +1977,22 @@ export function AppStateProvider({
     }
   };
 
+  const deleteGoodsReceipt = async (grId: string): Promise<boolean> => {
+    try {
+      const res = await deleteGoodsReceiptAction(grId);
+      if (!res.success) {
+        toast.error(res.error || "Gagal menghapus catatan penerimaan barang.");
+        return false;
+      }
+      await refreshFromDatabase();
+      toast.success("Catatan penerimaan barang (GR) berhasil dihapus.");
+      return true;
+    } catch (err) {
+      toast.error(formatErrorMessage(err, "Gagal menghapus catatan penerimaan barang."));
+      return false;
+    }
+  };
+
   const recordGoodsHandover = async (
     handoverData: Omit<GoodsHandover, "id" | "createdAt">
   ): Promise<boolean> => {
@@ -1772,11 +2010,32 @@ export function AppStateProvider({
     }
   };
 
+  const updateGoodsHandover = async (
+    handoverId: string,
+    updates: Partial<Omit<GoodsHandover, "id" | "poId" | "projectId" | "createdAt">>
+  ): Promise<boolean> => {
+    try {
+      const res = await updateGoodsHandoverAction(handoverId, updates);
+      if (!res.success) {
+        toast.error(res.error || "Gagal memperbarui BAST Barang.");
+        return false;
+      }
+      await refreshFromDatabase();
+      toast.success("Dokumen BAST Barang berhasil diperbarui.");
+      return true;
+    } catch (err) {
+      toast.error(formatErrorMessage(err, "Gagal memperbarui BAST Barang."));
+      return false;
+    }
+  };
+
   // =========================================================================
   // Pengadaan Jasa (USPK, Evaluasi Teknis, SPK)
   // =========================================================================
 
-  const createUspk = async (data: Omit<USPKItem, "id" | "createdAt">): Promise<boolean> => {
+  const createUspk = async (
+    data: Omit<USPKItem, "id" | "createdAt"> & { overBudgetReason?: string }
+  ): Promise<boolean> => {
     try {
       const res = await createUspkAction(data);
       if (!res.success) {
@@ -1787,6 +2046,25 @@ export function AppStateProvider({
       return true;
     } catch (err) {
       toast.error(formatErrorMessage(err, "Gagal mencatat Usulan SPK."));
+      return false;
+    }
+  };
+
+  const updateUspk = async (
+    uspkId: string,
+    updates: Partial<Omit<USPKItem, "id" | "projectId" | "createdAt">>
+  ): Promise<boolean> => {
+    try {
+      const res = await updateUspkAction(uspkId, updates);
+      if (!res.success) {
+        toast.error(res.error || "Gagal memperbarui Usulan SPK.");
+        return false;
+      }
+      await refreshFromDatabase();
+      toast.success("Dokumen USPK berhasil diperbarui.");
+      return true;
+    } catch (err) {
+      toast.error(formatErrorMessage(err, "Gagal memperbarui Usulan SPK."));
       return false;
     }
   };
@@ -1879,7 +2157,7 @@ export function AppStateProvider({
   };
 
   const createSpkContract = async (
-    data: Omit<SPKContract, "id" | "createdAt">
+    data: Omit<SPKContract, "id" | "createdAt"> & { overBudgetReason?: string }
   ): Promise<boolean> => {
     try {
       const res = await createSpkAction(data);
@@ -1891,6 +2169,25 @@ export function AppStateProvider({
       return true;
     } catch (err) {
       toast.error(formatErrorMessage(err, "Gagal menerbitkan kontrak SPK."));
+      return false;
+    }
+  };
+
+  const updateSpk = async (
+    spkId: string,
+    updates: Partial<Omit<SPKContract, "id" | "uspkId" | "projectId" | "createdAt">>
+  ): Promise<boolean> => {
+    try {
+      const res = await updateSpkAction(spkId, updates);
+      if (!res.success) {
+        toast.error(res.error || "Gagal memperbarui kontrak SPK.");
+        return false;
+      }
+      await refreshFromDatabase();
+      toast.success("Dokumen SPK berhasil diperbarui.");
+      return true;
+    } catch (err) {
+      toast.error(formatErrorMessage(err, "Gagal memperbarui kontrak SPK."));
       return false;
     }
   };
@@ -1943,6 +2240,44 @@ export function AppStateProvider({
       return true;
     } catch (err) {
       toast.error(formatErrorMessage(err, "Gagal memulihkan SPK."));
+      return false;
+    }
+  };
+
+  const recordServiceHandover = async (
+    handoverData: Omit<ServiceHandover, "id" | "createdAt" | "spkNumber">
+  ): Promise<boolean> => {
+    try {
+      const res = await recordServiceHandoverAction(handoverData);
+      if (!res.success) {
+        toast.error(res.error || "Gagal mencatat serah terima jasa (PHO/FHO).");
+        return false;
+      }
+      await refreshFromDatabase();
+      return true;
+    } catch (err) {
+      toast.error(formatErrorMessage(err, "Gagal mencatat serah terima jasa (PHO/FHO)."));
+      return false;
+    }
+  };
+
+  const updateServiceHandover = async (
+    handoverId: string,
+    updates: Partial<
+      Omit<ServiceHandover, "id" | "spkId" | "projectId" | "createdAt" | "spkNumber" | "retentionEndDate">
+    > & { retentionEndDate?: string | null }
+  ): Promise<boolean> => {
+    try {
+      const res = await updateServiceHandoverAction(handoverId, updates);
+      if (!res.success) {
+        toast.error(res.error || "Gagal memperbarui serah terima jasa (PHO/FHO).");
+        return false;
+      }
+      await refreshFromDatabase();
+      toast.success("Dokumen BAST Jasa (PHO/FHO) berhasil diperbarui.");
+      return true;
+    } catch (err) {
+      toast.error(formatErrorMessage(err, "Gagal memperbarui serah terima jasa (PHO/FHO)."));
       return false;
     }
   };
@@ -2004,6 +2339,55 @@ export function AppStateProvider({
     }
   };
 
+  const updateProgressLog = async (
+    logId: string,
+    updates: {
+      logDate?: string;
+      activity?: string;
+      period?: string;
+      startDate?: string;
+      endDate?: string;
+      actualVolume?: number;
+      plannedProgress?: number;
+      manpower?: number | null;
+      weather?: "Cerah" | "Hujan" | "Berawan";
+      notes?: string;
+      photoName?: string | null;
+      photoUrl?: string | null;
+      reportName?: string | null;
+    }
+  ): Promise<boolean> => {
+    try {
+      const res = await updateProgressLogAction(logId, updates);
+      if (!res.success) {
+        toast.error(res.error || "Gagal memperbarui log progres.");
+        return false;
+      }
+      await refreshFromDatabase();
+      toast.success("Log progres berhasil diperbarui.");
+      return true;
+    } catch (err) {
+      toast.error(formatErrorMessage(err, "Gagal memperbarui log progres."));
+      return false;
+    }
+  };
+
+  const deleteProgressLog = async (logId: string): Promise<boolean> => {
+    try {
+      const res = await deleteProgressLogAction(logId);
+      if (!res.success) {
+        toast.error(res.error || "Gagal menghapus log progres.");
+        return false;
+      }
+      await refreshFromDatabase();
+      toast.success("Log progres berhasil dihapus.");
+      return true;
+    } catch (err) {
+      toast.error(formatErrorMessage(err, "Gagal menghapus log progres."));
+      return false;
+    }
+  };
+
   // =========================================================================
   // Diskusi & Lampiran
   // =========================================================================
@@ -2039,28 +2423,6 @@ export function AppStateProvider({
       }
 
       if (mentionedUserIds.length > 0) {
-        const proj = projects.find((p) => p.id === projectId);
-        if (isAdmin) {
-          for (const uId of mentionedUserIds) {
-            const targetUser = users.find((u) => u.id === uId);
-            if (targetUser) {
-              await createNotificationAction({
-                userId: targetUser.id,
-                type: "NEW_TASK",
-                title: `Mention: Diskusi Proyek ${proj ? proj.code : ""}`,
-                message: `${userProfile.fullName} menyebut Anda: "${content.slice(0, 75)}${
-                  content.length > 75 ? "..." : ""
-                }"`,
-                linkUrl: `/workspace/${projectId}/comments`,
-                projectId,
-                projectCode: proj?.code,
-                projectName: proj?.name,
-                priority: "info",
-              });
-            }
-          }
-        }
-
         const mentionedNames = users
           .filter((u) => mentionedUserIds.includes(u.id))
           .map((u) => u.name)
@@ -2867,6 +3229,7 @@ export function AppStateProvider({
         uspks,
         technicalEvaluations,
         spkContracts,
+        serviceHandovers,
         comments,
         attachments,
         notifications,
@@ -2909,13 +3272,16 @@ export function AppStateProvider({
         restoreProject,
         hardDeleteProject,
         emptyRecycleBin,
+        closeProject,
         reviseProjectSchedule,
         addWorkItem,
         updateWorkItem,
         deleteWorkItem,
         addBoqItem,
+        updateBoqItem,
         deleteBoqItem,
 
+        createAfce,
         updateAfceDocument,
         syncAfceWithMatrix,
         submitAfceApproval,
@@ -2924,28 +3290,38 @@ export function AppStateProvider({
         restoreAfce,
 
         createPr,
+        updatePr,
         softDeletePr,
         restorePr,
         recordVendorEvaluation,
         createPo,
+        updatePo,
         softDeletePo,
         restorePo,
         recordGoodsReceipt,
+        deleteGoodsReceipt,
         recordGoodsHandover,
+        updateGoodsHandover,
 
         createUspk,
+        updateUspk,
         updateUspkStatus,
         softDeleteUspk,
         restoreUspk,
         recordTechnicalEvaluation,
         createSpkContract,
+        updateSpk,
         updateSpkStatus,
         softDeleteSpk,
         restoreSpk,
+        recordServiceHandover,
+        updateServiceHandover,
 
         getSpkProgressSummary,
         addDailyProgress,
         addWeeklyProgress,
+        updateProgressLog,
+        deleteProgressLog,
 
         addComment,
         deleteComment,

@@ -10,7 +10,9 @@ import {
   CloudRain,
   CloudSun,
   ExternalLink,
+  Pencil,
   Sun,
+  Trash2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -37,6 +39,11 @@ interface ProgressLogTablesProps {
   hasActiveFilters?: boolean;
   onResetFilters?: () => void;
   pageSize?: number;
+  canEdit?: boolean;
+  onEditDaily?: (log: DailyProgressRecord) => void;
+  onDeleteDaily?: (log: DailyProgressRecord) => void;
+  onEditWeekly?: (log: WeeklyProgressRecord) => void;
+  onDeleteWeekly?: (log: WeeklyProgressRecord) => void;
 }
 
 type DailySortField = "date" | "project" | "workItem" | "progressPercent";
@@ -81,6 +88,11 @@ export function ProgressLogTables({
   hasActiveFilters = false,
   onResetFilters,
   pageSize = 10,
+  canEdit = false,
+  onEditDaily,
+  onDeleteDaily,
+  onEditWeekly,
+  onDeleteWeekly,
 }: ProgressLogTablesProps) {
   const [dailySortField, setDailySortField] = useState<DailySortField>("date");
   const [dailySortDir, setDailySortDir] = useState<"asc" | "desc">("desc");
@@ -324,23 +336,51 @@ export function ProgressLogTables({
           <span className="text-[11px] text-ink-muted">-</span>
         ),
     },
-    ...(showProjectColumn
+    ...(showProjectColumn || (canEdit && (onEditDaily || onDeleteDaily))
       ? [
           {
             key: "actions",
             header: "Aksi",
             align: "right" as const,
             accessor: (log: DailyProgressRecord) => (
-              <Button asChild size="xs" variant="outline" className="gap-1">
-                <Link href={`/workspace/${log.projectId}/execution?tab=progress`}>
-                  <span>Buka</span>
-                  <ExternalLink
-                    className="h-3 w-3 text-ink-muted"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                </Link>
-              </Button>
+              <div className="flex items-center justify-end gap-1">
+                {showProjectColumn && (
+                  <Button asChild size="xs" variant="outline" className="gap-1">
+                    <Link href={`/workspace/${log.projectId}/execution?tab=progress`}>
+                      <span>Buka</span>
+                      <ExternalLink
+                        className="h-3 w-3 text-ink-muted"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </Button>
+                )}
+                {canEdit && onEditDaily && (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={`Ubah log harian ${log.workItemName}`}
+                    onClick={() => onEditDaily(log)}
+                    className="h-7 w-7 text-ink-muted hover:text-ink-primary"
+                  >
+                    <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  </Button>
+                )}
+                {canEdit && onDeleteDaily && (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={`Hapus log harian ${log.workItemName}`}
+                    onClick={() => onDeleteDaily(log)}
+                    className="h-7 w-7 text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  </Button>
+                )}
+              </div>
             ),
           } satisfies CompactColumn<DailyProgressRecord>,
         ]
@@ -523,23 +563,51 @@ export function ProgressLogTables({
           <span className="text-[11px] text-ink-muted">-</span>
         ),
     },
-    ...(showProjectColumn
+    ...(showProjectColumn || (canEdit && (onEditWeekly || onDeleteWeekly))
       ? [
           {
             key: "actions",
             header: "Aksi",
             align: "right" as const,
             accessor: (wp: WeeklyProgressRecord) => (
-              <Button asChild size="xs" variant="outline" className="gap-1">
-                <Link href={`/workspace/${wp.projectId}/execution?tab=progress`}>
-                  <span>Buka</span>
-                  <ExternalLink
-                    className="h-3 w-3 text-ink-muted"
-                    strokeWidth={1.75}
-                    aria-hidden="true"
-                  />
-                </Link>
-              </Button>
+              <div className="flex items-center justify-end gap-1">
+                {showProjectColumn && (
+                  <Button asChild size="xs" variant="outline" className="gap-1">
+                    <Link href={`/workspace/${wp.projectId}/execution?tab=progress`}>
+                      <span>Buka</span>
+                      <ExternalLink
+                        className="h-3 w-3 text-ink-muted"
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                    </Link>
+                  </Button>
+                )}
+                {canEdit && onEditWeekly && (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={`Ubah laporan mingguan ${wp.period}`}
+                    onClick={() => onEditWeekly(wp)}
+                    className="h-7 w-7 text-ink-muted hover:text-ink-primary"
+                  >
+                    <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  </Button>
+                )}
+                {canEdit && onDeleteWeekly && (
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="ghost"
+                    aria-label={`Hapus laporan mingguan ${wp.period}`}
+                    onClick={() => onDeleteWeekly(wp)}
+                    className="h-7 w-7 text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  </Button>
+                )}
+              </div>
             ),
           } satisfies CompactColumn<WeeklyProgressRecord>,
         ]

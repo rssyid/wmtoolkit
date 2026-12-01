@@ -4,6 +4,7 @@ import {
   buildAutoSCurveData,
   calculateLinearPlannedProgress,
   calculateVolumeProgressPercent,
+  computeDailyVolumeInRange,
   computeUnifiedRealizedVolume,
   filterPhysicalWorkItems,
   filterWorkItemsForPr,
@@ -325,29 +326,71 @@ describe("work-item-progress-utils", () => {
       },
     ];
 
-    const unifiedTotal = computeUnifiedRealizedVolume({
+    const unifiedDailyMode = computeUnifiedRealizedVolume({
       workItemId: "wi-phys",
       projectId: "prj-1",
       dailyProgress: dailyLogs,
       weeklyProgress: weeklyLogs,
+      progressMode: "Daily",
     });
-    assert.equal(unifiedTotal, 50);
+    assert.equal(unifiedDailyMode, 20);
+
+    const unifiedWeeklyMode = computeUnifiedRealizedVolume({
+      workItemId: "wi-phys",
+      projectId: "prj-1",
+      dailyProgress: dailyLogs,
+      weeklyProgress: weeklyLogs,
+      progressMode: "Weekly",
+    });
+    assert.equal(unifiedWeeklyMode, 30);
+
+    assert.equal(
+      computeDailyVolumeInRange({
+        workItemId: "wi-phys",
+        projectId: "prj-1",
+        startDate: "2026-10-01",
+        endDate: "2026-10-07",
+        dailyProgress: dailyLogs,
+      }),
+      20
+    );
+    assert.equal(
+      computeDailyVolumeInRange({
+        workItemId: "wi-phys",
+        projectId: "prj-1",
+        startDate: "2026-10-08",
+        endDate: "2026-10-14",
+        dailyProgress: dailyLogs,
+      }),
+      0
+    );
 
     assert.equal(calculateLinearPlannedProgress("2026-10-01", "2026-10-11", "2026-10-06"), 50);
 
-    const curve = buildAutoSCurveData({
+    const curveDaily = buildAutoSCurveData({
       project,
-      workItems: [project.workItems[0]],
+      workItems: [{ ...project.workItems[0], progressMode: "Daily" }],
       dailyProgress: dailyLogs,
       weeklyProgress: weeklyLogs,
       uspks,
       today: new Date(2026, 9, 15),
     });
-    assert.equal(curve.length, 4);
-    assert.equal(curve[0].week, "M1");
-    assert.equal(curve[0].actual, 20);
-    assert.equal(curve[1].actual, 50);
-    assert.equal(curve[3].actual, null);
+    assert.equal(curveDaily.length, 4);
+    assert.equal(curveDaily[0].week, "M1");
+    assert.equal(curveDaily[0].actual, 20);
+    assert.equal(curveDaily[1].actual, 20);
+    assert.equal(curveDaily[3].actual, null);
+
+    const curveWeekly = buildAutoSCurveData({
+      project,
+      workItems: [{ ...project.workItems[0], progressMode: "Weekly" }],
+      dailyProgress: dailyLogs,
+      weeklyProgress: weeklyLogs,
+      uspks,
+      today: new Date(2026, 9, 15),
+    });
+    assert.equal(curveWeekly[0].actual, 0);
+    assert.equal(curveWeekly[1].actual, 30);
   });
 
   it("menghitung persentase progres berdasarkan volume kumulatif / target", () => {

@@ -25,8 +25,10 @@ import { useAppState } from "@/context/app-state-context";
 import { filterWorkItemsForUspk } from "@/lib/work-item-progress-utils";
 import { Project, USPKStatus } from "@/types";
 import { toast } from "sonner";
-import { FileSpreadsheet, Plus, UploadCloud, Briefcase, Calendar, Loader2 } from "lucide-react";
+import { FileSpreadsheet, Plus, UploadCloud, Briefcase, Calendar, Loader2, AlertTriangle } from "lucide-react";
 import { formatIDR } from "@/lib/utils";
+import { generateNextDocNumber } from "@/lib/doc-number-utils";
+import { computeProjectBudgetSummary } from "@/components/shared/afce-budget-bar";
 
 const SWAKELOLA_VENDOR_VALUE = "__SWAKELOLA__";
 
@@ -41,7 +43,7 @@ export function USPKCreateDialog({
   onOpenChange,
   project,
 }: USPKCreateDialogProps) {
-  const { createUspk, uspks, afces, suppliers, userProfile } = useAppState();
+  const { createUspk, uspks, afces, pos, spkContracts, suppliers, userProfile } = useAppState();
 
   const eligibleWorkItems = useMemo(
     () => filterWorkItemsForUspk(project.workItems),
@@ -66,19 +68,19 @@ export function USPKCreateDialog({
   const [status, setStatus] = useState<USPKStatus>("SUBMITTED");
   const [attachmentName, setAttachmentName] = useState("");
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
+  const [overBudgetConfirmed, setOverBudgetConfirmed] = useState(false);
+  const [overBudgetReason, setOverBudgetReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (open) {
       const today = new Date().toISOString().split("T")[0];
       const plus30 = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
-      const year = new Date().getFullYear();
-      const seq = String(uspks.length + 1).padStart(4, "0");
       const defaultWi = eligibleWorkItems[0];
       const preferSwakelola =
         (defaultWi?.procurementType || project.procurementType) === "Swakelola";
 
-      setUspkNumber(`USPK-${year}-${seq}`);
+      setUspkNumber(generateNextDocNumber("USPK", uspks.map((u) => u.uspkNumber)));
       setUspkDate(today);
       setVendorId(
         preferSwakelola
@@ -89,11 +91,27 @@ export function USPKCreateDialog({
       setCustomVendorName("");
       setScope("");
       setAttachmentName("");
+      setOverBudgetConfirmed(false);
+      setOverBudgetReason("");
       setStartDate(today);
       setEndDate(plus30);
       setStatus("SUBMITTED");
     }
-  }, [open, uspks.length, suppliers, eligibleWorkItems, project.procurementType]);
+  }, [open, uspks, suppliers, eligibleWorkItems, project.procurementType]);
+
+  const budgetSummary = useMemo(
+    () =>
+      computeProjectBudgetSummary({
+        projectId: project.id,
+        afces,
+        pos,
+        spkContracts,
+      }),
+    [project.id, afces, pos, spkContracts]
+  );
+  const projectedTotalCommitment = budgetSummary.totalCommitted + (Number(value) || 0);
+  const isOverAfceBudget =
+    budgetSummary.approvedAfceValue > 0 && projectedTotalCommitment > budgetSummary.approvedAfceValue;
 
   const isSwakelola = vendorId === SWAKELOLA_VENDOR_VALUE;
   const selectedSupplier = isSwakelola ? undefined : suppliers.find((s) => s.id === vendorId);
@@ -171,6 +189,12 @@ export function USPKCreateDialog({
       toast.error("Tanggal target selesai tidak boleh lebih awal dari tanggal mulai");
       return;
     }
+    if (isOverAfceBudget && (!overBudgetConfirmed || overBudgetReason.trim().length < 5)) {
+      toast.error(
+        "Nilai estimasi USPK melebihi sisa plafon AFCE. Centang konfirmasi dan isi alasan minimal 5 karakter."
+      );
+      return;
+    }
 
     const projectAfce = afces.find((a) => a.projectId === project.id && !a.deletedAt);
 
@@ -195,6 +219,7 @@ export function USPKCreateDialog({
         submittedAt: status === "SUBMITTED" ? uspkDate : undefined,
         createdBy: userProfile?.fullName || "",
         attachmentName: attachmentName.trim() || undefined,
+        overBudgetReason: isOverAfceBudget ? overBudgetReason.trim() : undefined,
       });
 
       if (!ok) return;
@@ -490,6 +515,39 @@ export function USPKCreateDialog({
               </div>
             </div>
           </div>
+
+          {isOverAfceBudget && (
+            <div className="rounded-lg border border-status-warning-border bg-status-warning-bg p-3 space-y-2 text-xs">
+              <div className="flex items-start gap-2 text-status-warning-text">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
+                <div>
+                  <p className="font-semibold">
+                    Peringatan Anggaran: Proyeksi Komitmen Melebihi Plafon AFCE
+                  </p>
+                  <p className="text-[11px] font-mono tabular-nums mt-0.5">
+                    AFCE: {formatIDR(budgetSummary.approvedAfceValue)} | Proyeksi Total:{" "}
+                    {formatIDR(projectedTotalCommitment)} (Selisih:{" "}
+                    {formatIDR(projectedTotalCommitment - budgetSummary.approvedAfceValue)})
+                  </p>
+                </div>
+              </div>
+              <label className="flex items-center gap-2 text-[11px] font-medium text-ink-primary cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={overBudgetConfirmed}
+                  onChange={(e) => setOverBudgetConfirmed(e.target.checked)}
+                  className="rounded border-line"
+                />
+                <span>Konfirmasi pembuatan USPK melebihi sisa anggaran AFCE</span>
+              </label>
+              <Input
+                value={overBudgetReason}
+                onChange={(e) => setOverBudgetReason(e.target.value)}
+                placeholder="Alasan over-budget wajib diisi (dicatat ke Audit Log)..."
+                className="h-8 text-xs bg-surface"
+              />
+            </div>
+          )}
         </DialogBody>
 
         <DialogFooter>

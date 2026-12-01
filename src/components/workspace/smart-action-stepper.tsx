@@ -45,6 +45,9 @@ interface SmartActionStepperProps {
   spkContracts: SPKContract[];
   onSubmitDraftAfce?: () => void;
   onOpenAfceAction?: () => void;
+  onOpenAfceEdit?: () => void;
+  onOpenCreateAfce?: () => void;
+  onOpenCloseProject?: () => void;
   onOpenPrDialog?: () => void;
   onOpenVendorEvalDialog?: (pr: PurchaseRequisition) => void;
   onOpenPoDialog?: (preselectedPrId?: string) => void;
@@ -52,6 +55,7 @@ interface SmartActionStepperProps {
   onOpenTechEvalDialog?: (uspk: USPKItem) => void;
   onOpenSpkDialog?: (uspkId?: string) => void;
   onOpenProgressDialog?: () => void;
+  canApproveAfce?: boolean;
   isViewerOnly?: boolean;
 }
 
@@ -66,6 +70,9 @@ export function SmartActionStepper({
   spkContracts,
   onSubmitDraftAfce,
   onOpenAfceAction,
+  onOpenAfceEdit,
+  onOpenCreateAfce,
+  onOpenCloseProject,
   onOpenPrDialog,
   onOpenVendorEvalDialog,
   onOpenPoDialog,
@@ -73,6 +80,7 @@ export function SmartActionStepper({
   onOpenTechEvalDialog,
   onOpenSpkDialog,
   onOpenProgressDialog,
+  canApproveAfce = true,
   isViewerOnly = false,
 }: SmartActionStepperProps) {
   // 1. Analyze Lifecycle Stages
@@ -80,7 +88,7 @@ export function SmartActionStepper({
   const hasPrOrUspk = prs.length > 0 || uspks.length > 0;
   const hasPoOrSpk = pos.length > 0 || spkContracts.length > 0;
   const isPhysicalProgressStarted = project.progress > 0;
-  const isCompleted = project.status === "Completed" || project.progress >= 100;
+  const isCompleted = project.status === "Completed";
 
   // Lifecycle steps
   const steps = [
@@ -181,8 +189,10 @@ export function SmartActionStepper({
       title: `Menunggu Persetujuan Otorisator: ${afce?.currentApproverRole || "Reviewer SAP"}`,
       description:
         "Catat realisasi persetujuan dan nomor otorisasi SAP setelah dokumen ditandatangani oleh pejabat terkait.",
-      primaryActionLabel: `Input Otorisasi SAP (${afce?.currentApproverRole || "Reviewer"})`,
-      onPrimaryAction: onOpenAfceAction,
+      primaryActionLabel: canApproveAfce
+        ? `Input Otorisasi SAP (${afce?.currentApproverRole || "Reviewer"})`
+        : undefined,
+      onPrimaryAction: canApproveAfce ? onOpenAfceAction : undefined,
       icon: <ShieldCheck className="w-5 h-5 text-status-warning-text" strokeWidth={1.75} aria-hidden="true" />,
     };
   } else if (project.afceStatus === "Need Revision") {
@@ -191,9 +201,23 @@ export function SmartActionStepper({
       badgeVariant: "destructive",
       title: "Dokumen AFCE Memerlukan Perbaikan",
       description:
-        "Otorisator meminta revisi atau klarifikasi data teknis/anggaran sebelum AFCE dapat disetujui.",
-      primaryActionLabel: "Periksa & Update Dokumen AFCE",
-      onPrimaryAction: onOpenAfceAction,
+        "Otorisator meminta revisi atau klarifikasi data teknis/anggaran sebelum AFCE dapat diajukan ulang dan disetujui.",
+      primaryActionLabel: "Perbaiki Data AFCE",
+      onPrimaryAction: onOpenAfceEdit || onOpenAfceAction,
+      icon: <AlertCircle className="w-5 h-5 text-status-danger-text" strokeWidth={1.75} aria-hidden="true" />,
+    };
+  } else if (project.afceStatus === "Rejected" || !afce) {
+    recommendation = {
+      badge: project.afceStatus === "Rejected" ? "AFCE Ditolak" : "Belum Ada AFCE Aktif",
+      badgeVariant: "destructive",
+      title:
+        project.afceStatus === "Rejected"
+          ? "Dokumen AFCE Sebelumnya Ditolak"
+          : "Dokumen AFCE Aktif Belum Tersedia",
+      description:
+        "Pengadaan Barang/Jasa dan pencatatan progres fisik terkunci. Buat pengajuan dokumen AFCE baru atau revisi anggaran terlebih dahulu.",
+      primaryActionLabel: onOpenCreateAfce ? "Buat Dokumen AFCE Baru" : undefined,
+      onPrimaryAction: onOpenCreateAfce,
       icon: <AlertCircle className="w-5 h-5 text-status-danger-text" strokeWidth={1.75} aria-hidden="true" />,
     };
   } else if (isAfceApproved && prs.length === 0 && uspks.length === 0) {
@@ -282,6 +306,17 @@ export function SmartActionStepper({
           if (onOpenSpkDialog) onOpenSpkDialog(recommendedTechEvalWithoutSpk.uspkId);
         },
         icon: <FileCheck2 className="w-5 h-5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />,
+      };
+    } else if (project.progress >= 100 && project.status !== "Completed") {
+      recommendation = {
+        badge: "Siap Penutupan Proyek",
+        badgeVariant: "default",
+        title: "Capaian Pekerjaan Fisik Telah 100%",
+        description:
+          "Verifikasi kelengkapan BAST Barang, penutupan kontrak SPK/PHO-FHO, dan tanggal selesai aktual sebelum menutup proyek menjadi Completed.",
+        primaryActionLabel: onOpenCloseProject ? "Verifikasi & Tutup Proyek" : undefined,
+        onPrimaryAction: onOpenCloseProject,
+        icon: <PackageCheck className="w-5 h-5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />,
       };
     } else if (!isCompleted) {
       recommendation = {

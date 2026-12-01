@@ -25,6 +25,7 @@ import { Project, PurchaseOrder, GoodsHandoverStatus } from "@/types";
 import { toast } from "sonner";
 import { FileCheck, UploadCloud, CheckCircle2, Check, Clock } from "lucide-react";
 import { formatIDR } from "@/lib/utils";
+import { generateNextDocNumber } from "@/lib/doc-number-utils";
 
 interface GoodsHandoverDialogProps {
   open: boolean;
@@ -63,9 +64,9 @@ export function GoodsHandoverDialog({
 
   useEffect(() => {
     if (open) {
-      const year = new Date().getFullYear();
-      const seq = String(goodsHandovers.length + 1).padStart(4, "0");
-      setHandoverNumber(`BAST-${year}-${seq}`);
+      setHandoverNumber(
+        generateNextDocNumber("BAST", goodsHandovers.map((h) => h.handoverNumber))
+      );
       setHandoverDate(new Date().toISOString().split("T")[0]);
       setReceiverName(userProfile?.fullName || "");
       setReceiverJabatan(userProfile?.role || "");
@@ -76,7 +77,7 @@ export function GoodsHandoverDialog({
       setNotes("");
       setAttachmentName("");
     }
-  }, [open, goodsHandovers.length, userProfile?.fullName, userProfile?.role, po, suppliers]);
+  }, [open, goodsHandovers, userProfile?.fullName, userProfile?.role, po, suppliers]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

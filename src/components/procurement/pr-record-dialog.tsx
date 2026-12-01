@@ -19,6 +19,7 @@ import { filterWorkItemsForPr } from "@/lib/work-item-progress-utils";
 import { Project, PRType } from "@/types";
 import { toast } from "sonner";
 import { FilePlus2, UploadCloud, Loader2 } from "lucide-react";
+import { generateNextDocNumber } from "@/lib/doc-number-utils";
 
 interface PRRecordDialogProps {
   open: boolean;
@@ -47,9 +48,7 @@ export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogPr
 
   useEffect(() => {
     if (open) {
-      const year = new Date().getFullYear();
-      const seq = String(prs.length + 1).padStart(4, "0");
-      setPrNumber(`PR-${year}-${seq}`);
+      setPrNumber(generateNextDocNumber("PR", prs.map((p) => p.prNumber)));
       setSapPrNumber(`10045${String(9700 + prs.length)}`);
       setReleaseDate(new Date().toISOString().split("T")[0]);
       setPoDeadlineDate("");
@@ -58,7 +57,7 @@ export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogPr
       setDescription("");
       setAttachmentName("");
     }
-  }, [open, prs.length, eligibleWorkItems]);
+  }, [open, prs, eligibleWorkItems]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];

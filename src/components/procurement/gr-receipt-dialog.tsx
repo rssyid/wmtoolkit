@@ -18,6 +18,7 @@ import { useAppState } from "@/context/app-state-context";
 import { PurchaseOrder } from "@/types";
 import { toast } from "sonner";
 import { PackageCheck, UploadCloud, AlertCircle, Loader2 } from "lucide-react";
+import { generateNextDocNumber } from "@/lib/doc-number-utils";
 
 interface GRReceiptDialogProps {
   open: boolean;
@@ -47,16 +48,14 @@ export function GRReceiptDialog({
 
   useEffect(() => {
     if (open) {
-      const year = new Date().getFullYear();
-      const seq = String(grs.length + 1).padStart(4, "0");
-      setGrNumber(`GR-${year}-${seq}`);
+      setGrNumber(generateNextDocNumber("GR", grs.map((g) => g.grNumber)));
       setReceiptDate(new Date().toISOString().split("T")[0]);
       setSelectedItemId(preselectedItemId || po.items[0]?.id || "");
       setReceivedVolume(0);
       setNotes("");
       setAttachmentName("");
     }
-  }, [open, grs.length, po.items, preselectedItemId]);
+  }, [open, grs, po.items, preselectedItemId]);
 
   const selectedItem = po.items.find((it) => it.id === selectedItemId);
 

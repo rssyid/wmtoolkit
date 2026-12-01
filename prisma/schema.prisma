@@ -65,6 +65,11 @@ enum GoodsHandoverStatus {
   COMPLETED
 }
 
+enum ServiceHandoverType {
+  PHO
+  FHO
+}
+
 enum AuditLogAction {
   CREATE
   UPDATE
@@ -87,6 +92,7 @@ enum AuditEntityType {
   USPK
   TECHNICAL_EVALUATION
   SPK
+  SERVICE_HANDOVER
   PROGRESS_LOG
   SCHEDULE_REVISION
   WORK_ITEM
@@ -127,6 +133,7 @@ model User {
   createdUspks         Uspk[]                 @relation("UspkCreator")
   technicalEvaluations TechnicalEvaluation[]  @relation("TechEvaluator")
   createdSpks          Spk[]                  @relation("SpkCreator")
+  serviceHandovers     ServiceHandover[]      @relation("ServiceHandoverCreator")
   progressLogs         ProgressLog[]          @relation("ProgressRecorder")
   comments             ProjectComment[]       @relation("CommentUser")
   attachments          ProjectAttachment[]    @relation("AttachmentUploader")
@@ -191,6 +198,7 @@ model Project {
   pos                  PurchaseOrder[]
   uspks                Uspk[]
   spks                 Spk[]
+  serviceHandovers     ServiceHandover[]
   progressLogs         ProgressLog[]
   comments             ProjectComment[]
   attachments          ProjectAttachment[]
@@ -549,7 +557,7 @@ model Uspk {
   deletedAt            DateTime?
 
   technicalEvaluations TechnicalEvaluation[]
-  spk                  Spk?
+  spks                 Spk[]
 
   @@index([projectId, deletedAt])
   @@index([afceId])
@@ -582,7 +590,7 @@ model TechnicalEvaluation {
 // 17. SPK
 model Spk {
   id                   String                 @id @default(uuid())
-  uspkId               String                 @unique
+  uspkId               String
   uspk                 Uspk                   @relation(fields: [uspkId], references: [id], onDelete: Cascade)
   projectId            String
   project              Project                @relation(fields: [projectId], references: [id], onDelete: Cascade)
@@ -608,9 +616,39 @@ model Spk {
   deletedAt            DateTime?
 
   progressLogs         ProgressLog[]
+  serviceHandovers     ServiceHandover[]
 
   @@index([projectId, deletedAt])
+  @@index([uspkId])
   @@map("spk")
+}
+
+// 17B. Service Handovers (BAST Pekerjaan Jasa PHO/FHO)
+model ServiceHandover {
+  id                   String                 @id @default(uuid())
+  handoverNumber       String                 @unique
+  spkId                String
+  spk                  Spk                    @relation(fields: [spkId], references: [id], onDelete: Cascade)
+  projectId            String
+  project              Project                @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  handoverType         ServiceHandoverType    @default(PHO)
+  handoverDate         DateTime
+  retentionEndDate     DateTime?
+  receiverName         String
+  receiverJabatan      String?
+  giverName            String
+  giverCompany         String?
+  status               GoodsHandoverStatus    @default(PENDING)
+  notes                String?                @db.Text
+  attachmentName       String?
+  createdById          String?
+  createdBy            User?                  @relation("ServiceHandoverCreator", fields: [createdById], references: [id])
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime               @updatedAt
+
+  @@index([spkId])
+  @@index([projectId])
+  @@map("service_handovers")
 }
 
 // 18. Progress Logs

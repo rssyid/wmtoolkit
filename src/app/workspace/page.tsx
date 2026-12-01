@@ -67,7 +67,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { UnifiedGantt } from "@/components/dashboard/unified-gantt";
 import { WorkspaceProgressTab } from "@/components/workspace/workspace-progress-tab";
 import { useAppState } from "@/context/app-state-context";
-import { formatIDDate, formatIDR, cn } from "@/lib/utils";
+import { formatIDDate, formatIDR, isProjectDelayed, cn } from "@/lib/utils";
 import { Project, WorkItem, AFCEDocument, ProjectStatus, AppUser } from "@/types";
 
 type PortfolioViewMode = "list" | "board" | "timeline";
@@ -375,6 +375,8 @@ function WorkspaceContent() {
     refreshFromDatabase,
     projects,
     afces,
+    prs,
+    pos,
     dailyProgress,
     weeklyProgress,
     regions,
@@ -526,6 +528,21 @@ function WorkspaceContent() {
 
   const activeProjects = useMemo(() => projects.filter((p) => !p.deletedAt), [projects]);
   const deletedProjects = useMemo(() => projects.filter((p) => !!p.deletedAt), [projects]);
+
+  const projectsWithPendingReleasedPr = useMemo(() => {
+    const activePoPrIds = new Set(
+      pos
+        .filter((po) => !po.deletedAt && po.status !== "Cancelled" && po.relatedPrId)
+        .map((po) => po.relatedPrId)
+    );
+    const projectIds = new Set<string>();
+    for (const pr of prs) {
+      if (!pr.deletedAt && pr.status === "Released" && !activePoPrIds.has(pr.id)) {
+        projectIds.add(pr.projectId);
+      }
+    }
+    return projectIds;
+  }, [prs, pos]);
   const activeProgressCount = useMemo(() => {
     const activeIds = new Set(activeProjects.map((p) => p.id));
     return (
@@ -628,14 +645,20 @@ function WorkspaceContent() {
 
       if (statusFilter !== "ALL") {
         if (statusFilter === "DELAYED") {
-          if (p.scheduleVarianceDays <= 7 && p.ewsStatus === "Normal") return false;
+          if (!isProjectDelayed(p)) return false;
         } else if (p.status !== statusFilter) {
           return false;
         }
       }
 
       if (workTypeFilter !== "ALL" && p.projectType !== workTypeFilter) return false;
-      if (procurementFilter !== "ALL" && p.procurementType !== procurementFilter) return false;
+      if (procurementFilter !== "ALL") {
+        if (procurementFilter === "released_pr") {
+          if (!projectsWithPendingReleasedPr.has(p.id)) return false;
+        } else if (p.procurementType !== procurementFilter) {
+          return false;
+        }
+      }
       if (afceStatusFilter !== "ALL" && p.afceStatus !== afceStatusFilter) return false;
       if (regionFilter !== "ALL" && p.regionId !== regionFilter) return false;
       if (companyFilter !== "ALL" && p.companyId !== companyFilter) return false;
@@ -694,6 +717,7 @@ function WorkspaceContent() {
     statusFilter,
     workTypeFilter,
     procurementFilter,
+    projectsWithPendingReleasedPr,
     afceStatusFilter,
     regionFilter,
     companyFilter,
@@ -1266,6 +1290,7 @@ function WorkspaceContent() {
                             { value: "Tender", label: "Tender" },
                             { value: "Swakelola", label: "Swakelola" },
                             { value: "Purchase", label: "Purchase Langsung" },
+                            { value: "released_pr", label: "Memiliki PR Dirilis (Menunggu PO)" },
                           ]}
                         />
                       </div>
@@ -1474,7 +1499,12 @@ function WorkspaceContent() {
 
                 {procurementFilter !== "ALL" && (
                   <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar px-2 py-0.5 text-[11px]">
-                    <span>Pengadaan: {procurementFilter}</span>
+                    <span>
+                      Pengadaan:{" "}
+                      {procurementFilter === "released_pr"
+                        ? "PR Dirilis (Menunggu PO)"
+                        : procurementFilter}
+                    </span>
                     <button
                       type="button"
                       aria-label="Hapus filter pengadaan"

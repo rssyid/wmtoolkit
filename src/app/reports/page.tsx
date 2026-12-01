@@ -74,6 +74,8 @@ function ReportsPageContent() {
     activeRole,
     canEditProjects,
     updateWorkItem,
+    updatePr,
+    updatePo,
   } = useAppState();
 
   const [activeTab, setActiveTab] = useState<ReportsTab>(initialTab);
@@ -470,9 +472,11 @@ function ReportsPageContent() {
               Laporan portofolio akan otomatis terisi setelah minimal satu proyek teknis dicatat di Workspace.
             </p>
           </div>
-          <Button asChild size="sm">
-            <Link href="/workspace/new">Buat Proyek Pertama</Link>
-          </Button>
+          {canEditProjects && (
+            <Button asChild size="sm">
+              <Link href="/workspace/new">Buat Proyek Pertama</Link>
+            </Button>
+          )}
         </section>
       ) : (
         <Tabs
@@ -559,6 +563,8 @@ function ReportsPageContent() {
         }}
         row={editingRow}
         onSave={updateWorkItem}
+        onUpdatePr={updatePr}
+        onUpdatePo={updatePo}
       />
     </div>
   );

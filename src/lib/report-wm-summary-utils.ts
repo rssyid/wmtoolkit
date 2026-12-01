@@ -681,11 +681,12 @@ export function buildWmSummaryReport(
           : null;
         const effectiveFallbackPoDeadline =
           prPoDeadlineDate || fallbackPoDeadlineDate;
-        const poDeadlineDate = manualItemPoDeadline || effectiveFallbackPoDeadline;
-        const poDeadlineSource: WmDeadlineSource = manualItemPoDeadline
-          ? "manual"
-          : prPoDeadlineDate
+        const poDeadlineDate =
+          prPoDeadlineDate || manualItemPoDeadline || fallbackPoDeadlineDate;
+        const poDeadlineSource: WmDeadlineSource = prPoDeadlineDate
           ? "pr"
+          : manualItemPoDeadline
+          ? "manual"
           : projectPoDeadline
           ? "project"
           : wbsTenderEndDate
@@ -696,11 +697,11 @@ export function buildWmSummaryReport(
         const fallbackMaterialDeadlineDate =
           poMatDeadlineDate || wiEndDate || projectMatDeadline || null;
         const materialDeadlineDate =
-          manualItemMatDeadline || fallbackMaterialDeadlineDate;
-        const materialDeadlineSource: WmDeadlineSource = manualItemMatDeadline
-          ? "manual"
-          : poMatDeadlineDate
+          poMatDeadlineDate || manualItemMatDeadline || fallbackMaterialDeadlineDate;
+        const materialDeadlineSource: WmDeadlineSource = poMatDeadlineDate
           ? "po"
+          : manualItemMatDeadline
+          ? "manual"
           : wiEndDate
           ? "work_item"
           : projectMatDeadline
@@ -791,11 +792,12 @@ export function buildWmSummaryReport(
         const prPoDeadlineDate = normalizeDateKey(pr.poDeadlineDate) || null;
         const effectiveFallbackPoDeadline =
           prPoDeadlineDate || fallbackPoDeadlineDate;
-        const poDeadlineDate = manualItemPoDeadline || effectiveFallbackPoDeadline;
-        const poDeadlineSource: WmDeadlineSource = manualItemPoDeadline
-          ? "manual"
-          : prPoDeadlineDate
+        const poDeadlineDate =
+          prPoDeadlineDate || manualItemPoDeadline || fallbackPoDeadlineDate;
+        const poDeadlineSource: WmDeadlineSource = prPoDeadlineDate
           ? "pr"
+          : manualItemPoDeadline
+          ? "manual"
           : projectPoDeadline
           ? "project"
           : wbsTenderEndDate

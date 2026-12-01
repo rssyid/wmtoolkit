@@ -59,6 +59,8 @@ export const BoqItemInputSchema = z.object({
   status: z.enum(["Draft", "Approved", "In Progress", "Completed"]).default("Draft"),
 });
 
+export const UpdateBoqItemSchema = BoqItemInputSchema.partial();
+
 export const ScheduleMatrixCellSchema = z.object({
   type: z.enum(["plan", "revised", "extended-revised", "this-week-revised", "empty"]),
   symbol: z.enum(["#", "DONE", "\u2713"]).nullable().optional(),
@@ -126,7 +128,7 @@ export const CreateProjectSchema = z.object({
   afceId: z.string().optional(),
   afceNumber: z.string().optional(),
   afceValue: z.number().optional(),
-  afceStatus: z.string().optional(),
+  afceStatus: z.enum(["Draft", "Pending Approval"]).optional(),
   sapDocNumber: z.string().optional(),
   baselineStartDate: z.string(),
   baselineEndDate: z.string(),
@@ -146,6 +148,22 @@ export const CreateProjectSchema = z.object({
 });
 
 export const UpdateProjectSchema = CreateProjectSchema.partial();
+
+export const CloseProjectSchema = z.object({
+  actualEndDate: z.string().min(1, "Tanggal selesai aktual wajib diisi"),
+  closingNotes: z.string().max(2000).optional(),
+  forceClose: z.boolean().optional().default(false),
+});
+
+export const CreateAfceSchema = z.object({
+  projectId: z.string().min(1),
+  afceNumber: z.string().min(3, "Nomor AFCE minimal 3 karakter"),
+  value: z.number().positive("Nilai anggaran AFCE harus lebih dari 0"),
+  status: z.enum(["Draft", "Pending Approval"]).default("Pending Approval"),
+  sapDocNumber: z.string().optional().nullable(),
+  sapReference: z.string().optional().nullable(),
+  sapScreenshotPlaceholder: z.string().optional().nullable(),
+});
 
 export const ProcessAfceActionSchema = z.object({
   afceId: z.string().min(1),
@@ -169,7 +187,6 @@ export const SubmitAfceApprovalSchema = z.object({
 export const UpdateAfceSchema = z.object({
   afceNumber: z.string().min(3, "Nomor AFCE minimal 3 karakter").optional(),
   value: z.number().positive("Nilai anggaran AFCE harus lebih dari 0").optional(),
-  status: z.enum(["Draft", "Pending Approval", "Approved", "Rejected", "Need Revision"]).optional(),
   sapDocNumber: z.string().optional().nullable(),
   sapReference: z.string().optional().nullable(),
   sapScreenshotUrl: z.string().optional().nullable(),
@@ -208,6 +225,18 @@ export const CreatePrSchema = z.object({
   status: z.enum(["Draft", "Released", "Closed", "Cancelled"]).default("Draft"),
   sapPrNumber: z.string().optional(),
   attachmentName: z.string().optional(),
+});
+
+export const UpdatePrSchema = z.object({
+  prNumber: z.string().min(3, "Nomor PR wajib diisi").optional(),
+  sapPrNumber: z.string().optional().nullable(),
+  workItemId: z.string().optional().nullable(),
+  releaseDate: z.string().optional(),
+  poDeadlineDate: z.string().nullable().optional(),
+  prType: z.enum(["Material", "Service"]).optional(),
+  description: z.string().min(3, "Uraian PR minimal 3 karakter").optional(),
+  status: z.enum(["Draft", "Released", "Closed", "Cancelled"]).optional(),
+  attachmentName: z.string().optional().nullable(),
 });
 
 export const CreateVendorEvaluationSchema = z.object({
@@ -252,6 +281,16 @@ export const CreatePoSchema = z.object({
   status: z.enum(["Draft", "Released", "Closed", "Cancelled"]).default("Draft"),
   items: z.array(PoItemInputSchema).min(1, "PO minimal memiliki 1 item material"),
   attachmentName: z.string().optional(),
+  overBudgetReason: z.string().max(1000).optional(),
+});
+
+export const UpdatePoSchema = z.object({
+  poNumber: z.string().min(3, "Nomor PO wajib diisi").optional(),
+  poDate: z.string().optional(),
+  releaseDate: z.string().nullable().optional(),
+  materialDeadlineDate: z.string().nullable().optional(),
+  status: z.enum(["Draft", "Released", "Closed", "Cancelled"]).optional(),
+  attachmentName: z.string().nullable().optional(),
 });
 
 export const CreateGoodsReceiptSchema = z.object({
@@ -283,6 +322,18 @@ export const CreateGoodsHandoverSchema = z.object({
   attachmentName: z.string().optional(),
 });
 
+export const UpdateGoodsHandoverSchema = z.object({
+  handoverNumber: z.string().min(3).optional(),
+  handoverDate: z.string().optional(),
+  receiverName: z.string().min(2).optional(),
+  receiverJabatan: z.string().optional().nullable(),
+  giverName: z.string().min(2).optional(),
+  giverCompany: z.string().optional().nullable(),
+  notes: z.string().optional().nullable(),
+  status: z.enum(["PENDING", "COMPLETED"]).optional(),
+  attachmentName: z.string().optional().nullable(),
+});
+
 export const CreateUspkSchema = z.object({
   afceId: z.string().optional(),
   projectId: z.string().min(1),
@@ -300,6 +351,22 @@ export const CreateUspkSchema = z.object({
   submittedAt: z.string().optional(),
   attachmentName: z.string().optional(),
   createdBy: z.string().optional(),
+  overBudgetReason: z.string().max(1000).optional(),
+});
+
+export const UpdateUspkSchema = z.object({
+  uspkNumber: z.string().min(3).optional(),
+  vendorName: z.string().min(2).optional(),
+  vendorId: z.string().optional().nullable(),
+  workItemId: z.string().optional().nullable(),
+  scope: z.string().min(5).optional(),
+  value: z.number().nonnegative().optional(),
+  targetVolume: z.number().positive().optional(),
+  unit: z.string().optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+  status: z.enum(["DRAFT", "SUBMITTED", "APPROVED", "REJECTED"]).optional(),
+  attachmentName: z.string().optional().nullable(),
 });
 
 export const UpdateUspkStatusSchema = z.object({
@@ -339,11 +406,54 @@ export const CreateSpkSchema = z.object({
   attachmentName: z.string().optional(),
   notes: z.string().optional(),
   createdBy: z.string().optional(),
+  overBudgetReason: z.string().max(1000).optional(),
+});
+
+export const UpdateSpkSchema = z.object({
+  spkNumber: z.string().min(3).optional(),
+  value: z.number().nonnegative().optional(),
+  targetVolume: z.number().positive().optional(),
+  unit: z.string().optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+  status: z.enum(["DRAFT", "ACTIVE", "CLOSED"]).optional(),
+  notes: z.string().optional().nullable(),
+  attachmentName: z.string().optional().nullable(),
 });
 
 export const UpdateSpkStatusSchema = z.object({
   spkId: z.string().min(1),
   status: z.enum(["DRAFT", "ACTIVE", "CLOSED"]),
+});
+
+export const CreateServiceHandoverSchema = z.object({
+  handoverNumber: z.string().min(3, "Nomor BAST Jasa wajib diisi"),
+  spkId: z.string().min(1, "Kontrak SPK wajib dipilih"),
+  projectId: z.string().min(1),
+  handoverType: z.enum(["PHO", "FHO"]).default("PHO"),
+  handoverDate: z.string().min(1, "Tanggal serah terima wajib diisi"),
+  retentionEndDate: z.string().nullable().optional(),
+  receiverName: z.string().min(2, "Nama penerima wajib diisi"),
+  receiverJabatan: z.string().optional(),
+  giverName: z.string().min(2, "Nama penyerah wajib diisi"),
+  giverCompany: z.string().optional(),
+  status: z.enum(["PENDING", "COMPLETED"]).default("COMPLETED"),
+  notes: z.string().optional(),
+  attachmentName: z.string().optional(),
+});
+
+export const UpdateServiceHandoverSchema = z.object({
+  handoverNumber: z.string().min(3).optional(),
+  handoverType: z.enum(["PHO", "FHO"]).optional(),
+  handoverDate: z.string().optional(),
+  retentionEndDate: z.string().nullable().optional(),
+  receiverName: z.string().min(2).optional(),
+  receiverJabatan: z.string().optional().nullable(),
+  giverName: z.string().min(2).optional(),
+  giverCompany: z.string().optional().nullable(),
+  status: z.enum(["PENDING", "COMPLETED"]).optional(),
+  notes: z.string().optional().nullable(),
+  attachmentName: z.string().optional().nullable(),
 });
 
 export const CreateDailyProgressSchema = z.object({
@@ -375,7 +485,7 @@ export const CreateWeeklyProgressSchema = z.object({
   endDate: z.string().min(1),
   targetVolume: z.number().positive().optional(),
   plannedVolume: z.number().positive().optional(),
-  actualVolume: z.number().positive("Volume realisasi mingguan harus lebih besar dari 0"),
+  actualVolume: z.number().nonnegative("Volume realisasi mingguan tidak boleh negatif"),
   remainingVolume: z.number().nonnegative().optional(),
   cumulativeVolume: z.number().nonnegative().optional(),
   unit: z.string().optional(),
@@ -385,6 +495,23 @@ export const CreateWeeklyProgressSchema = z.object({
   achievement: z.number().nonnegative(),
   notes: z.string().default(""),
   reportName: z.string().optional(),
+  photoUrl: z.string().optional(),
+});
+
+export const UpdateProgressLogSchema = z.object({
+  logDate: z.string().optional(),
+  activity: z.string().min(3).optional(),
+  period: z.string().min(2).optional(),
+  startDate: z.string().optional(),
+  endDate: z.string().optional(),
+  actualVolume: z.number().nonnegative().optional(),
+  plannedProgress: z.number().min(0).max(100).optional(),
+  manpower: z.number().int().nonnegative().optional().nullable(),
+  weather: z.enum(["Cerah", "Hujan", "Berawan"]).optional(),
+  notes: z.string().optional(),
+  photoName: z.string().optional().nullable(),
+  photoUrl: z.string().optional().nullable(),
+  reportName: z.string().optional().nullable(),
 });
 
 export const AddAttachmentSchema = z.object({

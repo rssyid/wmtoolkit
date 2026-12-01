@@ -23,8 +23,10 @@ import {
 import { useAppState } from "@/context/app-state-context";
 import { Project, USPKItem, SPKStatus } from "@/types";
 import { toast } from "sonner";
-import { FileCheck2, Calendar, UploadCloud, AlertCircle, Loader2 } from "lucide-react";
+import { FileCheck2, Calendar, UploadCloud, AlertCircle, AlertTriangle, Loader2 } from "lucide-react";
 import { formatIDR } from "@/lib/utils";
+import { generateNextDocNumber } from "@/lib/doc-number-utils";
+import { computeProjectBudgetSummary } from "@/components/shared/afce-budget-bar";
 
 interface SPKCreateDialogProps {
   open: boolean;
@@ -39,7 +41,7 @@ export function SPKCreateDialog({
   project,
   preselectedUspk,
 }: SPKCreateDialogProps) {
-  const { createSpkContract, spkContracts, uspks, technicalEvaluations, userProfile } =
+  const { createSpkContract, spkContracts, uspks, afces, pos, technicalEvaluations, userProfile } =
     useAppState();
 
   const activeSpkUspkIds = useMemo(
@@ -91,6 +93,8 @@ export function SPKCreateDialog({
   const [notes, setNotes] = useState("");
   const [attachmentName, setAttachmentName] = useState("");
   const [uploadingAttachment, setUploadingAttachment] = useState(false);
+  const [overBudgetConfirmed, setOverBudgetConfirmed] = useState(false);
+  const [overBudgetReason, setOverBudgetReason] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const activeUspk =
@@ -103,9 +107,9 @@ export function SPKCreateDialog({
 
   useEffect(() => {
     if (open) {
-      const year = new Date().getFullYear();
-      const seq = String(spkContracts.length + 1).padStart(4, "0");
-      setSpkNumber(`SPK-${year}-${seq}`);
+      setSpkNumber(generateNextDocNumber("SPK", spkContracts.map((s) => s.spkNumber)));
+      setOverBudgetConfirmed(false);
+      setOverBudgetReason("");
 
       const preselectedEligible =
         preselectedUspk &&
@@ -135,7 +139,7 @@ export function SPKCreateDialog({
       setNotes("");
       setAttachmentName("");
     }
-  }, [open, preselectedUspk, spkContracts.length, eligibleUspks, activeSpkUspkIds, recommendedUspkIds]);
+  }, [open, preselectedUspk, spkContracts, eligibleUspks, activeSpkUspkIds, recommendedUspkIds]);
 
   const handleUspkChange = (uspkId: string) => {
     setSelectedUspkId(uspkId);
@@ -181,6 +185,20 @@ export function SPKCreateDialog({
     }
   };
 
+  const budgetSummary = useMemo(
+    () =>
+      computeProjectBudgetSummary({
+        projectId: project.id,
+        afces,
+        pos,
+        spkContracts,
+      }),
+    [project.id, afces, pos, spkContracts]
+  );
+  const projectedTotalCommitment = budgetSummary.totalCommitted + (Number(value) || 0);
+  const isOverAfceBudget =
+    budgetSummary.approvedAfceValue > 0 && projectedTotalCommitment > budgetSummary.approvedAfceValue;
+
   const handleSubmit = async () => {
     if (!activeUspk) {
       toast.error("Pilih USPK yang sudah lolos evaluasi teknis (RECOMMENDED) dan belum memiliki SPK");
@@ -206,6 +224,12 @@ export function SPKCreateDialog({
       toast.error(`USPK ${activeUspk.uspkNumber} sudah memiliki kontrak SPK aktif (aturan 1:1).`);
       return;
     }
+    if (isOverAfceBudget && (!overBudgetConfirmed || overBudgetReason.trim().length < 5)) {
+      toast.error(
+        "Komitmen SPK + PO melebihi plafon AFCE. Centang konfirmasi dan isi alasan minimal 5 karakter."
+      );
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -229,6 +253,7 @@ export function SPKCreateDialog({
         notes: notes.trim(),
         attachmentName: attachmentName.trim() || undefined,
         createdBy: userProfile?.fullName || "",
+        overBudgetReason: isOverAfceBudget ? overBudgetReason.trim() : undefined,
       });
 
       if (!ok) return;
@@ -467,6 +492,39 @@ export function SPKCreateDialog({
               </label>
             </div>
           </div>
+
+          {isOverAfceBudget && (
+            <div className="rounded-lg border border-status-warning-border bg-status-warning-bg p-3 space-y-2 text-xs">
+              <div className="flex items-start gap-2 text-status-warning-text">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
+                <div>
+                  <p className="font-semibold">
+                    Peringatan Anggaran: Total Komitmen Melebihi Plafon AFCE
+                  </p>
+                  <p className="text-[11px] font-mono tabular-nums mt-0.5">
+                    AFCE: {formatIDR(budgetSummary.approvedAfceValue)} | Proyeksi Total:{" "}
+                    {formatIDR(projectedTotalCommitment)} (Selisih:{" "}
+                    {formatIDR(projectedTotalCommitment - budgetSummary.approvedAfceValue)})
+                  </p>
+                </div>
+              </div>
+              <label className="flex items-center gap-2 text-[11px] font-medium text-ink-primary cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={overBudgetConfirmed}
+                  onChange={(e) => setOverBudgetConfirmed(e.target.checked)}
+                  className="rounded border-line"
+                />
+                <span>Konfirmasi penerbitan SPK meskipun melebihi anggaran AFCE</span>
+              </label>
+              <Input
+                value={overBudgetReason}
+                onChange={(e) => setOverBudgetReason(e.target.value)}
+                placeholder="Alasan over-budget wajib diisi (dicatat ke Audit Log)..."
+                className="h-8 text-xs bg-surface"
+              />
+            </div>
+          )}
         </DialogBody>
 
         <DialogFooter>
