@@ -32,6 +32,7 @@ export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogPr
   const [prNumber, setPrNumber] = useState("");
   const [sapPrNumber, setSapPrNumber] = useState("");
   const [releaseDate, setReleaseDate] = useState("");
+  const [poDeadlineDate, setPoDeadlineDate] = useState("");
   const [workItemId, setWorkItemId] = useState("");
   const [prType, setPrType] = useState<PRType>("Material");
   const [description, setDescription] = useState("");
@@ -51,6 +52,7 @@ export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogPr
       setPrNumber(`PR-${year}-${seq}`);
       setSapPrNumber(`10045${String(9700 + prs.length)}`);
       setReleaseDate(new Date().toISOString().split("T")[0]);
+      setPoDeadlineDate("");
       setWorkItemId(eligibleWorkItems[0]?.id || "");
       setPrType("Material");
       setDescription("");
@@ -120,6 +122,7 @@ export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogPr
         workItemId,
         workItemName: selectedWi.name,
         releaseDate,
+        poDeadlineDate: poDeadlineDate.trim() || null,
         prType,
         description: description.trim() || `Pengadaan untuk ${selectedWi.name}`,
         status: "Released",
@@ -176,16 +179,30 @@ export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogPr
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor="pr-release-date" className="font-semibold text-ink-primary block">
                 Tanggal Approval &amp; Rilis PR <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id="pr-release-date"
                 type="date"
                 value={releaseDate}
                 onChange={(e) => setReleaseDate(e.target.value)}
-                className="h-9 text-xs font-mono"
+                className="h-9 text-xs font-mono tabular-nums"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label htmlFor="pr-po-deadline" className="font-semibold text-ink-primary block">
+                Deadline PO (Opsional)
+              </label>
+              <Input
+                id="pr-po-deadline"
+                type="date"
+                value={poDeadlineDate}
+                onChange={(e) => setPoDeadlineDate(e.target.value)}
+                className="h-9 text-xs font-mono tabular-nums"
               />
             </div>
 

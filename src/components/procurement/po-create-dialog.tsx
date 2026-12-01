@@ -52,6 +52,7 @@ export function POCreateDialog({
   const [supplierId, setSupplierId] = useState(suppliers[0]?.id || "");
   const [poDate, setPoDate] = useState("");
   const [releaseDate, setReleaseDate] = useState("");
+  const [materialDeadlineDate, setMaterialDeadlineDate] = useState("");
   const [attachmentName, setAttachmentName] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -70,6 +71,7 @@ export function POCreateDialog({
       setPoNumber(`PO-${year}-${seq}`);
       setPoDate(new Date().toISOString().split("T")[0]);
       setReleaseDate(new Date().toISOString().split("T")[0]);
+      setMaterialDeadlineDate("");
       setAttachmentName("");
 
       const recEvals = vendorEvaluations.filter(
@@ -197,6 +199,7 @@ export function POCreateDialog({
         supplierName: selectedSupplier.name,
         poDate,
         releaseDate,
+        materialDeadlineDate: materialDeadlineDate.trim() || null,
         poValue: totalPoValue,
         status: "Released",
         items,
@@ -298,26 +301,43 @@ export function POCreateDialog({
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="font-semibold text-ink-primary block mb-1">
+              <label htmlFor="po-date-input" className="font-semibold text-ink-primary block mb-1">
                 Tanggal Terbit Kontrak PO <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id="po-date-input"
                 type="date"
                 value={poDate}
                 onChange={(e) => setPoDate(e.target.value)}
+                className="font-mono tabular-nums"
               />
             </div>
 
             <div>
-              <label className="font-semibold text-ink-primary block mb-1">
+              <label htmlFor="po-release-date" className="font-semibold text-ink-primary block mb-1">
                 Tanggal Approval &amp; Rilis PO <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id="po-release-date"
                 type="date"
                 value={releaseDate}
                 onChange={(e) => setReleaseDate(e.target.value)}
+                className="font-mono tabular-nums"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="po-material-deadline" className="font-semibold text-ink-primary block mb-1">
+                Deadline Material Onsite (Opsional)
+              </label>
+              <Input
+                id="po-material-deadline"
+                type="date"
+                value={materialDeadlineDate}
+                onChange={(e) => setMaterialDeadlineDate(e.target.value)}
+                className="font-mono tabular-nums"
               />
             </div>
           </div>

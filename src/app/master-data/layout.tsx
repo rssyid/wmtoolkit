@@ -3,7 +3,7 @@ import { Metadata } from "next";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Master Data - WM-Toolkit",
+  title: "Master Data",
   description: "Pengelolaan master data operasional proyek teknis perkebunan kelapa sawit.",
 };
 

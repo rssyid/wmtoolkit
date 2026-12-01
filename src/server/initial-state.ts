@@ -513,6 +513,7 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
         workItemId: pr.workItemId || "",
         workItemName: workItem?.name || "",
         releaseDate: pr.releaseDate ? toDateStr(pr.releaseDate) : "",
+        poDeadlineDate: pr.poDeadlineDate ? toDateStr(pr.poDeadlineDate) : null,
         prType: pr.prType || "Material",
         description: pr.description,
         status: (PR_PO_STATUS_MAP[pr.status] || "Draft") as PurchaseRequisition["status"],
@@ -545,6 +546,9 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
         supplierName: po.supplierName,
         poDate: toDateStr(po.poDate),
         releaseDate: po.releaseDate ? toDateStr(po.releaseDate) : "",
+        materialDeadlineDate: po.materialDeadlineDate
+          ? toDateStr(po.materialDeadlineDate)
+          : null,
         poValue: Number(po.poValue),
         status: (PR_PO_STATUS_MAP[po.status] || "Draft") as PurchaseOrder["status"],
         receiptProgressPercent: po.receiptProgressPercent,

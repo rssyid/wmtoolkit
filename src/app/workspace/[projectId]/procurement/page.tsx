@@ -331,9 +331,16 @@ function UnifiedProcurementHubContent() {
       header: "Tgl Rilis",
       numeric: true,
       accessor: (pr) => (
-        <span className="text-xs font-mono tabular-nums text-ink-secondary">
-          {formatIDDate(pr.releaseDate)}
-        </span>
+        <div className="space-y-0.5 tabular-nums">
+          <span className="text-xs font-mono text-ink-secondary block">
+            {formatIDDate(pr.releaseDate)}
+          </span>
+          {pr.poDeadlineDate && (
+            <span className="text-[11px] text-ink-muted block">
+              Deadline PO: {formatIDDate(pr.poDeadlineDate)}
+            </span>
+          )}
+        </div>
       ),
     },
     {
@@ -564,9 +571,16 @@ function UnifiedProcurementHubContent() {
       header: "Tanggal",
       numeric: true,
       accessor: (po) => (
-        <span className="font-mono tabular-nums text-xs text-ink-secondary">
-          {formatIDDate(po.releaseDate || po.poDate)}
-        </span>
+        <div className="space-y-0.5 tabular-nums">
+          <span className="font-mono text-xs text-ink-secondary block">
+            {formatIDDate(po.releaseDate || po.poDate)}
+          </span>
+          {po.materialDeadlineDate && (
+            <span className="text-[11px] text-ink-muted block">
+              Deadline Material: {formatIDDate(po.materialDeadlineDate)}
+            </span>
+          )}
+        </div>
       ),
     },
     {

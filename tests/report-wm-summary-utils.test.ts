@@ -612,4 +612,82 @@ describe("report-wm-summary-utils", () => {
       "112,5 m3, 1 Tongkang, 100 Sak"
     );
   });
+
+  it("memprioritaskan releaseDate PR serta menarik Deadline PO dari PR dan Deadline Material dari PO", () => {
+    const wi = makeWorkItem({
+      id: "wi-int",
+      projectId: "prj-int",
+      name: "Pembelian Pipa HDPE",
+      endDate: "2026-12-20",
+    });
+    const project = makeProject({
+      id: "prj-int",
+      workItems: [wi],
+    });
+    const prs: PurchaseRequisition[] = [
+      {
+        id: "pr-int",
+        prNumber: "PR-INT-1",
+        projectId: "prj-int",
+        projectCode: "PRJ-001",
+        workItemId: "wi-int",
+        workItemName: wi.name,
+        releaseDate: "2026-08-23",
+        poDeadlineDate: "2026-09-05",
+        prType: "Material",
+        description: "PR Pipa",
+        status: "Released",
+        linkedPoCount: 1,
+        sapPrNumber: "1001",
+        createdAt: "2026-11-24",
+      },
+    ];
+    const pos: PurchaseOrder[] = [
+      {
+        id: "po-int",
+        poNumber: "PO-INT-1",
+        relatedPrId: "pr-int",
+        relatedPrNumber: "PR-INT-1",
+        projectId: "prj-int",
+        projectCode: "PRJ-001",
+        workItemId: "wi-int",
+        supplierId: "sup-1",
+        supplierName: "PT Pipa",
+        poDate: "2026-08-28",
+        releaseDate: "2026-08-30",
+        materialDeadlineDate: "2026-10-15",
+        poValue: 25_000_000,
+        status: "Released",
+        receiptProgressPercent: 0,
+        items: [
+          {
+            id: "it-int",
+            poId: "po-int",
+            materialName: "Pipa HDPE",
+            sapMaterialCode: "M-HDPE",
+            volume: 20,
+            unit: "Btg",
+            unitPrice: 1_250_000,
+            totalPrice: 25_000_000,
+            receivedVolume: 0,
+            remainingVolume: 20,
+            status: "Ordered",
+          },
+        ],
+      },
+    ];
+
+    const report = buildWmSummaryReport(
+      emptyInput({ projects: [project], prs, pos }),
+      DEFAULT_PORTFOLIO_FILTER,
+      "2026-11-30"
+    );
+
+    const row = report.groups[0].rows[0];
+    assert.equal(row.prCreateDate, "2026-08-23");
+    assert.equal(row.poDeadlineDate, "2026-09-05");
+    assert.equal(row.poDeadlineSource, "pr");
+    assert.equal(row.materialDeadlineDate, "2026-10-15");
+    assert.equal(row.materialDeadlineSource, "po");
+  });
 });

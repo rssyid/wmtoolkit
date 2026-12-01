@@ -26,7 +26,10 @@ const ibmPlexMono = IBM_Plex_Mono({
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "WM-Toolkit - Estate Civil & Tech Project Monitoring",
+  title: {
+    default: "WM Toolkit",
+    template: "WM Toolkit - %s",
+  },
   description: "Internal operations tool for estate technical project monitoring, AFCE, PR, PO, goods receipt, and Gantt tracking.",
 };
 

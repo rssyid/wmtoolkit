@@ -371,6 +371,7 @@ model PurchaseRequisition {
   description          String                 @db.Text
   status               PrStatus               @default(DRAFT)
   releaseDate          DateTime?
+  poDeadlineDate       DateTime?
   attachmentName       String?
   createdById          String?
   createdBy            User?                  @relation("PrCreator", fields: [createdById], references: [id])
@@ -426,6 +427,7 @@ model PurchaseOrder {
   supplierName         String
   poDate               DateTime
   releaseDate          DateTime?
+  materialDeadlineDate DateTime?
   poValue              Decimal                @db.Decimal(15, 2)
   status               PoStatus               @default(DRAFT)
   receiptProgressPercent Float                @default(0)

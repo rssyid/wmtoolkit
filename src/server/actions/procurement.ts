@@ -44,6 +44,12 @@ function toPoStatusEnum(status?: string): "DRAFT" | "RELEASED" | "CLOSED" | "CAN
   }
 }
 
+function toNullableDate(val?: string | null): Date | null {
+  if (!val || !val.trim()) return null;
+  const parsedDate = new Date(val);
+  return Number.isNaN(parsedDate.getTime()) ? null : parsedDate;
+}
+
 export async function createPrAction(rawInput: unknown) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
@@ -64,6 +70,7 @@ export async function createPrAction(rawInput: unknown) {
         description: parsed.description,
         status: toPrStatusEnum(parsed.status),
         releaseDate: new Date(parsed.releaseDate),
+        poDeadlineDate: toNullableDate(parsed.poDeadlineDate),
         attachmentName: parsed.attachmentName,
         createdById: user.id,
       },
@@ -82,6 +89,7 @@ export async function createPrAction(rawInput: unknown) {
     });
 
     revalidatePath(`/workspace/${pr.projectId}/procurement`);
+    revalidatePath("/reports");
     return { success: true, pr: toPlainObject(pr) };
   } catch (err: unknown) {
     console.error("Gagal mencatat PR:", err);
@@ -246,6 +254,7 @@ export async function createPoAction(rawInput: unknown) {
           supplierName: parsed.supplierName,
           poDate: new Date(parsed.poDate),
           releaseDate: parsed.releaseDate ? new Date(parsed.releaseDate) : null,
+          materialDeadlineDate: toNullableDate(parsed.materialDeadlineDate),
           poValue: parsed.poValue,
           status: toPoStatusEnum(parsed.status),
           attachmentName: parsed.attachmentName,
@@ -290,6 +299,7 @@ export async function createPoAction(rawInput: unknown) {
 
     revalidatePath(`/workspace/${po.projectId}/procurement`);
     revalidatePath(`/workspace/${po.projectId}/execution`);
+    revalidatePath("/reports");
     return { success: true, po: toPlainObject(po) };
   } catch (err: unknown) {
     console.error("Gagal menerbitkan PO:", err);

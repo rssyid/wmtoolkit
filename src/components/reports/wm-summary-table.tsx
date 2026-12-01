@@ -320,6 +320,8 @@ export function WmSummaryTable({
                             title={
                               row.poDeadlineSource === "manual"
                                 ? "Diisi manual pada item pembelian"
+                                : row.poDeadlineSource === "pr"
+                                ? "Otomatis dari Deadline PO pada dokumen PR"
                                 : row.poDeadlineSource !== "none"
                                 ? "Otomatis dari jadwal proyek / WBS"
                                 : undefined
@@ -333,6 +335,8 @@ export function WmSummaryTable({
                             title={
                               row.materialDeadlineSource === "manual"
                                 ? "Diisi manual pada item pembelian"
+                                : row.materialDeadlineSource === "po"
+                                ? "Otomatis dari Deadline Material pada dokumen PO"
                                 : row.materialDeadlineSource === "work_item"
                                 ? "Otomatis dari tanggal selesai item WBS"
                                 : undefined

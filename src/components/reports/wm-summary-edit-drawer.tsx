@@ -260,7 +260,7 @@ export function WmSummaryEditDrawer({
             />
             <p className="text-[11px] text-ink-muted tabular-nums">
               {row.fallbackPoDeadlineDate
-                ? `Fallback otomatis: ${formatShortDayMonth(row.fallbackPoDeadlineDate)}`
+                ? `Fallback otomatis (${row.poDeadlineSource === "pr" ? "dokumen PR" : "jadwal/WBS"}): ${formatShortDayMonth(row.fallbackPoDeadlineDate)}`
                 : "Belum ada fallback Deadline PO."}
             </p>
           </div>
@@ -281,7 +281,7 @@ export function WmSummaryEditDrawer({
             />
             <p className="text-[11px] text-ink-muted tabular-nums">
               {row.fallbackMaterialDeadlineDate
-                ? `Fallback WBS item: ${formatShortDayMonth(row.fallbackMaterialDeadlineDate)}`
+                ? `Fallback otomatis (${row.materialDeadlineSource === "po" ? "dokumen PO" : "WBS item"}): ${formatShortDayMonth(row.fallbackMaterialDeadlineDate)}`
                 : "Belum ada fallback Deadline Material."}
             </p>
           </div>

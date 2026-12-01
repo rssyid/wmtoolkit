@@ -17,6 +17,8 @@ import {
 
 export type WmDeadlineSource =
   | "manual"
+  | "pr"
+  | "po"
   | "work_item"
   | "project"
   | "wbs"
@@ -438,7 +440,7 @@ export function buildWmSummaryReport(
         (pr) => pr.workItemId === wi.id || (purchaseItems.length === 1 && !pr.workItemId)
       );
       const prCreateDate = pickEarliestDate(
-        linkedPrs.map((pr) => pr.createdAt || pr.releaseDate)
+        linkedPrs.map((pr) => pr.releaseDate || pr.createdAt)
       );
       const prNumbersSummary = linkedPrs
         .map((pr) => pr.prNumber)
@@ -515,10 +517,17 @@ export function buildWmSummaryReport(
         unitSource = autoQuantitySource;
       }
 
+      const prPoDeadlineDate = pickLatestDate(
+        linkedPrs.map((pr) => pr.poDeadlineDate)
+      );
+      const effectiveFallbackPoDeadline =
+        prPoDeadlineDate || fallbackPoDeadlineDate;
       const manualItemPoDeadline = normalizeDateKey(wi.poDeadlineDate) || null;
-      const poDeadlineDate = manualItemPoDeadline || fallbackPoDeadlineDate;
+      const poDeadlineDate = manualItemPoDeadline || effectiveFallbackPoDeadline;
       const poDeadlineSource: WmDeadlineSource = manualItemPoDeadline
         ? "manual"
+        : prPoDeadlineDate
+        ? "pr"
         : projectPoDeadline
         ? "project"
         : wbsTenderEndDate
@@ -526,11 +535,17 @@ export function buildWmSummaryReport(
         : "none";
 
       const wiEndDate = normalizeDateKey(wi.endDate) || null;
-      const fallbackMaterialDeadlineDate = wiEndDate || projectMatDeadline || null;
+      const poMatDeadlineDate = pickLatestDate(
+        linkedPos.map((po) => po.materialDeadlineDate)
+      );
+      const fallbackMaterialDeadlineDate =
+        poMatDeadlineDate || wiEndDate || projectMatDeadline || null;
       const manualItemMatDeadline = normalizeDateKey(wi.materialDeadlineDate) || null;
       const materialDeadlineDate = manualItemMatDeadline || fallbackMaterialDeadlineDate;
       const materialDeadlineSource: WmDeadlineSource = manualItemMatDeadline
         ? "manual"
+        : poMatDeadlineDate
+        ? "po"
         : wiEndDate
         ? "work_item"
         : projectMatDeadline
@@ -641,7 +656,7 @@ export function buildWmSummaryReport(
         materialOnsitePercent,
         poDeadlineDate,
         poDeadlineSource,
-        fallbackPoDeadlineDate,
+        fallbackPoDeadlineDate: effectiveFallbackPoDeadline,
         materialDeadlineDate,
         materialDeadlineSource,
         fallbackMaterialDeadlineDate,

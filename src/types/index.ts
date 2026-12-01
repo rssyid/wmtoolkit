@@ -228,6 +228,7 @@ export interface PurchaseRequisition {
   workItemId: string;
   workItemName: string;
   releaseDate: string;
+  poDeadlineDate?: string | null;
   prType: PRType;
   description: string;
   status: PRStatus;
@@ -267,6 +268,7 @@ export interface PurchaseOrder {
   supplierName: string;
   poDate: string;
   releaseDate: string;
+  materialDeadlineDate?: string | null;
   poValue: number;
   status: POStatus;
   items: POMaterialItem[];

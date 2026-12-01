@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AppSidebar } from "./app-sidebar";
 import { AppTopbar } from "./app-topbar";
 import { OnboardingProvider } from "@/context/onboarding-context";
 import { OnboardingWelcomeDialog } from "@/components/onboarding/onboarding-welcome-dialog";
+import { useAppState } from "@/context/app-state-context";
+import { resolvePageTitle } from "@/lib/page-title-utils";
 import {
   Sheet,
   SheetContent,
@@ -17,6 +19,24 @@ export function AppLayoutShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname() || "";
+  const { projects } = useAppState();
+
+  useEffect(() => {
+    const targetTitle = resolvePageTitle(pathname, projects);
+    const syncTitle = () => {
+      if (document.title !== targetTitle) {
+        document.title = targetTitle;
+      }
+    };
+    syncTitle();
+    const observer = new MutationObserver(syncTitle);
+    observer.observe(document.head, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    return () => observer.disconnect();
+  }, [pathname, projects]);
 
   // Render full-screen canvas without dashboard shell on login route
   if (pathname === "/login") {

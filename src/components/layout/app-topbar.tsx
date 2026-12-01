@@ -37,6 +37,10 @@ import { GlobalSearch } from "./global-search";
 import { useAppState } from "@/context/app-state-context";
 import { toast } from "sonner";
 import { cn, type StatusTone } from "@/lib/utils";
+import {
+  MASTER_DATA_LABELS,
+  PROJECT_SUBROUTE_LABELS,
+} from "@/lib/page-title-utils";
 import { signOut, useSession } from "next-auth/react";
 
 interface AppTopbarProps {
@@ -52,37 +56,6 @@ interface BreadcrumbSegment {
   href?: string;
   isMono?: boolean;
 }
-
-const PROJECT_SUBROUTE_LABELS: Record<string, string> = {
-  afce: "Otorisasi AFCE",
-  procurement: "Pengadaan Barang & Jasa",
-  pr: "Purchase Requisition",
-  po: "Purchase Order",
-  services: "Kontrak Jasa",
-  uspk: "USPK",
-  "technical-evaluation": "Evaluasi Teknis",
-  spk: "Kontrak SPK",
-  execution: "Pelaksanaan & Kurva-S",
-  "survey-boq": "Survey & BOQ",
-  "work-items": "Item Pekerjaan",
-  schedule: "Jadwal & Revisi",
-  progress: "Progres Fisik",
-  comments: "Komentar",
-  documents: "Dokumen",
-  history: "Riwayat Audit",
-};
-
-const MASTER_DATA_LABELS: Record<string, string> = {
-  locations: "Organisasi & Kebun",
-  "project-categories": "Kategori Proyek",
-  "project-types": "Tipe Proyek",
-  "procurement-types": "Tipe Pengadaan",
-  materials: "Katalog Material",
-  suppliers: "Supplier Rekanan",
-  users: "User & Role",
-  rbac: "Hak Akses & RBAC",
-  "approval-matrix": "Matriks Approval",
-};
 
 function getRoleTone(role: string): StatusTone {
   switch (role) {
