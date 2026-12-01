@@ -2,17 +2,24 @@
 
 import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
+  BarChart3,
+  Camera,
+  Copy,
   Download,
   FileSpreadsheet,
   FolderGit2,
+  PackageCheck,
   Printer,
   RefreshCw,
   RotateCcw,
+  TableProperties,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useAppState } from "@/context/app-state-context";
 import { formatIDDate, formatWibTime } from "@/lib/utils";
@@ -26,29 +33,57 @@ import {
   type PortfolioReportFilter,
 } from "@/lib/report-portfolio-utils";
 import {
+  buildWmSummaryReport,
+  type WmSummaryRow,
+} from "@/lib/report-wm-summary-utils";
+import {
   exportPortfolioToCsv,
   exportPortfolioToExcel,
+  exportWmSummaryToExcel,
 } from "@/lib/report-export-utils";
+import {
+  copyWmSummaryPngToClipboard,
+  downloadWmSummaryPng,
+} from "@/lib/report-image-capture";
 import { PortfolioFilterBar } from "@/components/reports/portfolio-filter-bar";
 import { PortfolioExecutiveSummary } from "@/components/reports/portfolio-executive-summary";
 import { PortfolioCharts } from "@/components/reports/portfolio-charts";
 import { PortfolioDetailTable } from "@/components/reports/portfolio-detail-table";
+import { WmSummaryTable } from "@/components/reports/wm-summary-table";
+import { WmSummaryEditDrawer } from "@/components/reports/wm-summary-edit-drawer";
+
+type ReportsTab = "portfolio" | "wm-summary";
 
 function ReportsPageContent() {
+  const searchParams = useSearchParams();
+  const initialTab: ReportsTab =
+    searchParams.get("tab") === "wm-summary" ? "wm-summary" : "portfolio";
+
   const {
     isLoading,
     loadError,
     projects,
+    afces,
+    prs,
     pos,
+    grs,
     spkContracts,
+    dailyProgress,
+    weeklyProgress,
     userProfile,
     activeRole,
+    canEditProjects,
+    updateWorkItem,
   } = useAppState();
 
+  const [activeTab, setActiveTab] = useState<ReportsTab>(initialTab);
   const [filters, setFilters] = useState<PortfolioReportFilter>(
     DEFAULT_PORTFOLIO_FILTER
   );
   const [isExportingExcel, setIsExportingExcel] = useState(false);
+  const [isDownloadingPng, setIsDownloadingPng] = useState(false);
+  const [isCopyingPng, setIsCopyingPng] = useState(false);
+  const [editingWorkItemId, setEditingWorkItemId] = useState<string | null>(null);
 
   const activeProjectsCount = useMemo(
     () => projects.filter((p) => !p.deletedAt).length,
@@ -75,6 +110,43 @@ function ReportsPageContent() {
     [reportRows]
   );
 
+  const wmSummaryReport = useMemo(
+    () =>
+      buildWmSummaryReport(
+        {
+          projects,
+          afces,
+          prs,
+          pos,
+          grs,
+          spkContracts,
+          dailyProgress,
+          weeklyProgress,
+        },
+        filters
+      ),
+    [
+      projects,
+      afces,
+      prs,
+      pos,
+      grs,
+      spkContracts,
+      dailyProgress,
+      weeklyProgress,
+      filters,
+    ]
+  );
+
+  const editingRow: WmSummaryRow | null = useMemo(() => {
+    if (!editingWorkItemId) return null;
+    for (const group of wmSummaryReport.groups) {
+      const found = group.rows.find((r) => r.workItemId === editingWorkItemId);
+      if (found) return found;
+    }
+    return null;
+  }, [editingWorkItemId, wmSummaryReport.groups]);
+
   const activeFilterLabels = useMemo(
     () => describeActiveFilters(filters),
     [filters]
@@ -84,6 +156,29 @@ function ReportsPageContent() {
   const generatedByName = userProfile?.fullName || "Pengguna WM-Toolkit";
 
   const handleExportExcel = () => {
+    if (activeTab === "wm-summary") {
+      if (wmSummaryReport.totalItems === 0) {
+        toast.error("Tidak ada item pembelian untuk diekspor ke Excel.");
+        return;
+      }
+      try {
+        setIsExportingExcel(true);
+        const fileName = exportWmSummaryToExcel(wmSummaryReport, {
+          generatedBy: generatedByName,
+          generatedRole: activeRole,
+          generatedAt: new Date(),
+          filterLabels: activeFilterLabels,
+        });
+        toast.success(`Berhasil mengunduh ${fileName}`);
+      } catch (err) {
+        console.error("Gagal ekspor Excel Summary WM:", err);
+        toast.error("Gagal membuat file Excel Summary WM. Silakan coba lagi.");
+      } finally {
+        setIsExportingExcel(false);
+      }
+      return;
+    }
+
     if (reportRows.length === 0) {
       toast.error("Tidak ada data proyek untuk diekspor ke Excel.");
       return;
@@ -124,9 +219,60 @@ function ReportsPageContent() {
     }
   };
 
+  const handleDownloadWmPng = async () => {
+    if (wmSummaryReport.totalItems === 0) {
+      toast.error("Tidak ada item pembelian untuk diambil gambarnya.");
+      return;
+    }
+    try {
+      setIsDownloadingPng(true);
+      const fileName = await downloadWmSummaryPng(wmSummaryReport, {
+        generatedAt: new Date(),
+        filterLabels: activeFilterLabels,
+      });
+      toast.success(`Berhasil mengunduh gambar ${fileName}`);
+    } catch (err) {
+      console.error("Gagal mengunduh PNG Summary WM:", err);
+      toast.error("Gagal membuat gambar PNG tabel laporan.");
+    } finally {
+      setIsDownloadingPng(false);
+    }
+  };
+
+  const handleCopyWmPng = async () => {
+    if (wmSummaryReport.totalItems === 0) {
+      toast.error("Tidak ada item pembelian untuk disalin.");
+      return;
+    }
+    try {
+      setIsCopyingPng(true);
+      const result = await copyWmSummaryPngToClipboard(wmSummaryReport, {
+        generatedAt: new Date(),
+        filterLabels: activeFilterLabels,
+      });
+      if (result.copied) {
+        toast.success("Gambar tabel Summary Project WM disalin ke clipboard.");
+      } else {
+        toast.error(
+          result.fallbackReason ||
+            "Gagal menyalin gambar ke clipboard. Gunakan tombol Unduh PNG."
+        );
+      }
+    } catch (err) {
+      console.error("Gagal menyalin PNG:", err);
+      toast.error("Gagal menyalin gambar ke clipboard. Gunakan tombol Unduh PNG.");
+    } finally {
+      setIsCopyingPng(false);
+    }
+  };
+
   const handlePrintPdf = () => {
-    if (reportRows.length === 0) {
-      toast.error("Tidak ada data proyek untuk dicetak.");
+    const count =
+      activeTab === "wm-summary"
+        ? wmSummaryReport.totalItems
+        : reportRows.length;
+    if (count === 0) {
+      toast.error("Tidak ada data untuk dicetak.");
       return;
     }
     window.print();
@@ -193,6 +339,11 @@ function ReportsPageContent() {
     );
   }
 
+  const hasVisibleRows =
+    activeTab === "wm-summary"
+      ? wmSummaryReport.totalItems > 0
+      : reportRows.length > 0;
+
   return (
     <div className="space-y-4">
       {/* Header Formal Khusus Cetak / PDF */}
@@ -203,7 +354,9 @@ function ReportsPageContent() {
               WM-Toolkit: Estate Technical &amp; Civil Monitoring
             </p>
             <h2 className="mt-0.5 text-xl font-bold text-ink-primary">
-              Laporan Rekap Portofolio &amp; Status Proyek
+              {activeTab === "wm-summary"
+                ? wmSummaryReport.reportTitle
+                : "Laporan Rekap Portofolio & Status Proyek"}
             </h2>
           </div>
           <div className="text-right text-[11px] text-ink-secondary tabular-nums">
@@ -230,7 +383,7 @@ function ReportsPageContent() {
             Laporan Portofolio &amp; Status Proyek
           </h1>
           <p className="mt-0.5 text-xs text-ink-secondary">
-            Rekap progres fisik, peringatan jadwal (EWS), dan serapan komitmen AFCE terhadap PO Barang serta SPK Jasa.
+            Rekap progres fisik, monitoring milestone AFCE hingga Material Onsite, serta serapan komitmen PO dan SPK.
           </p>
         </div>
 
@@ -239,7 +392,7 @@ function ReportsPageContent() {
             type="button"
             size="sm"
             onClick={handleExportExcel}
-            disabled={reportRows.length === 0}
+            disabled={!hasVisibleRows}
             isLoading={isExportingExcel}
             className="h-9 gap-1.5 sm:h-8"
           >
@@ -247,24 +400,54 @@ function ReportsPageContent() {
             <span>{isExportingExcel ? "Menyiapkan..." : "Ekspor Excel (.xlsx)"}</span>
           </Button>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleExportCsv}
-            disabled={reportRows.length === 0}
-            className="h-9 gap-1.5 sm:h-8"
-          >
-            <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Ekspor CSV</span>
-          </Button>
+          {activeTab === "portfolio" ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleExportCsv}
+              disabled={!hasVisibleRows}
+              className="h-9 gap-1.5 sm:h-8"
+            >
+              <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <span>Ekspor CSV</span>
+            </Button>
+          ) : (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleDownloadWmPng}
+                disabled={!hasVisibleRows}
+                isLoading={isDownloadingPng}
+                className="h-9 gap-1.5 sm:h-8"
+              >
+                <Camera className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>{isDownloadingPng ? "Merender..." : "Unduh PNG"}</span>
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleCopyWmPng}
+                disabled={!hasVisibleRows}
+                isLoading={isCopyingPng}
+                className="h-9 gap-1.5 sm:h-8"
+              >
+                <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>{isCopyingPng ? "Menyalin..." : "Salin Gambar"}</span>
+              </Button>
+            </>
+          )}
 
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={handlePrintPdf}
-            disabled={reportRows.length === 0}
+            disabled={!hasVisibleRows}
             className="h-9 gap-1.5 sm:h-8"
           >
             <Printer className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -292,8 +475,29 @@ function ReportsPageContent() {
           </Button>
         </section>
       ) : (
-        <>
-          {/* Panel Filter Multi-Dimensi */}
+        <Tabs
+          value={activeTab}
+          onValueChange={(val) => setActiveTab(val as ReportsTab)}
+          className="space-y-4"
+        >
+          {/* View Switcher 44px */}
+          <div className="overflow-hidden rounded-lg border border-line bg-surface print:hidden">
+            <TabsList variant="view-switcher" className="border-b-0">
+              <TabsTrigger value="portfolio" className="gap-1.5">
+                <BarChart3 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>Portofolio &amp; Anggaran</span>
+              </TabsTrigger>
+              <TabsTrigger value="wm-summary" className="gap-1.5">
+                <TableProperties className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>Summary Project WM</span>
+                <span className="rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0 font-mono text-[11px] font-semibold text-ink-secondary tabular-nums">
+                  {wmSummaryReport.totalItems}
+                </span>
+              </TabsTrigger>
+            </TabsList>
+          </div>
+
+          {/* Panel Filter Multi-Dimensi Bersama */}
           <PortfolioFilterBar
             filters={filters}
             options={filterOptions}
@@ -313,25 +517,49 @@ function ReportsPageContent() {
             />
           ) : (
             <>
-              {/* Ringkasan Eksekutif */}
-              <PortfolioExecutiveSummary
-                summary={summary}
-                isDelayedFilterActive={filters.ewsStatus === "delayed"}
-                onToggleDelayedFilter={handleToggleDelayedFilter}
-              />
+              <TabsContent value="portfolio" className="mt-0 space-y-4">
+                <PortfolioExecutiveSummary
+                  summary={summary}
+                  isDelayedFilterActive={filters.ewsStatus === "delayed"}
+                  onToggleDelayedFilter={handleToggleDelayedFilter}
+                />
 
-              {/* Visualisasi Analitik */}
-              <PortfolioCharts
-                locationBreakdown={locationBreakdown}
-                summary={summary}
-              />
+                <PortfolioCharts
+                  locationBreakdown={locationBreakdown}
+                  summary={summary}
+                />
 
-              {/* Tabel Detail Portofolio */}
-              <PortfolioDetailTable rows={reportRows} summary={summary} />
+                <PortfolioDetailTable rows={reportRows} summary={summary} />
+              </TabsContent>
+
+              <TabsContent value="wm-summary" className="mt-0 space-y-4">
+                {wmSummaryReport.totalItems === 0 ? (
+                  <EmptyState
+                    title="Belum Ada Item Pembelian pada Proyek Terfilter"
+                    description="Proyek yang dipilih belum memiliki item pembelian material (WBS tipe Material / Supporting Materials) atau transaksi PR/PO barang."
+                    icon={<PackageCheck className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />}
+                  />
+                ) : (
+                  <WmSummaryTable
+                    report={wmSummaryReport}
+                    canEdit={canEditProjects}
+                    onEditRow={(row) => setEditingWorkItemId(row.workItemId)}
+                  />
+                )}
+              </TabsContent>
             </>
           )}
-        </>
+        </Tabs>
       )}
+
+      <WmSummaryEditDrawer
+        open={Boolean(editingWorkItemId && editingRow)}
+        onOpenChange={(open) => {
+          if (!open) setEditingWorkItemId(null);
+        }}
+        row={editingRow}
+        onSave={updateWorkItem}
+      />
     </div>
   );
 }

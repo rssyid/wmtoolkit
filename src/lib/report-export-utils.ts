@@ -8,7 +8,18 @@ import type {
   PortfolioProjectRow,
   PortfolioSummary,
 } from "@/lib/report-portfolio-utils";
-import { buildXlsxBlob, triggerBlobDownload } from "@/lib/xlsx-writer";
+import {
+  buildXlsxBlob,
+  triggerBlobDownload,
+  XLSX_STYLES,
+  type XlsxCellValue,
+  type XlsxMergeRange,
+} from "@/lib/xlsx-writer";
+import {
+  formatShortDayMonth,
+  type WmSummaryReport,
+} from "@/lib/report-wm-summary-utils";
+import type { MonthlyRiskStatus } from "@/types";
 
 export interface ReportExportMeta {
   generatedBy: string;
@@ -274,6 +285,199 @@ export function exportPortfolioToCsv(
   const csvContent = `\uFEFF${lines.join("\r\n")}`;
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
   const fileName = `Laporan-Portofolio-WM-Toolkit-${formatDateStamp(generatedAt)}.csv`;
+  triggerBlobDownload(blob, fileName);
+  return fileName;
+}
+
+function resolveRiskXlsxStyle(status: MonthlyRiskStatus): number {
+  switch (status) {
+    case "Done":
+      return XLSX_STYLES.STATUS_DONE;
+    case "On Track":
+      return XLSX_STYLES.STATUS_ON_TRACK;
+    case "Delay":
+      return XLSX_STYLES.STATUS_DELAY;
+    case "Postpone":
+      return XLSX_STYLES.STATUS_POSTPONE;
+    default:
+      return XLSX_STYLES.WARN_YELLOW;
+  }
+}
+
+export function exportWmSummaryToExcel(
+  report: WmSummaryReport,
+  meta: ReportExportMeta
+): string {
+  const printedDate = `${formatIDDate(meta.generatedAt, true)} ${formatWibTime(meta.generatedAt)} WIB`;
+  const filterText =
+    meta.filterLabels.length > 0 ? meta.filterLabels.join(" | ") : "Semua Data Aktif";
+
+  const rows: XlsxCellValue[][] = [];
+  const cellStyles: Record<string, number> = {};
+  const merges: XlsxMergeRange[] = [];
+  const rowHeights: Record<number, number> = {};
+
+  // Baris 0: Judul Laporan
+  rows.push([
+    `${report.reportTitle} (Last update ${report.lastUpdateLabel})`,
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+  ]);
+  merges.push({ startRow: 0, startCol: 0, endRow: 0, endCol: 11 });
+  cellStyles["0:0"] = XLSX_STYLES.TITLE;
+  rowHeights[0] = 26;
+
+  // Baris 1: Header 12 Kolom
+  const headers = [
+    "No",
+    "Proyek / Item Pembelian",
+    "Qty / Satuan",
+    "AFCE/AR (Tgl Full Rilis)",
+    "PR (Tgl Create)",
+    "PO/SPK (Tgl)",
+    "Material Onsite (%)",
+    "Deadline PO",
+    "Deadline Material",
+    "Target Selesai",
+    "Status Risiko (Bulan ini)",
+    "Keterangan",
+  ];
+  rows.push(headers);
+  for (let c = 0; c < 12; c++) {
+    cellStyles[`1:${c}`] = XLSX_STYLES.CORP_HEADER;
+  }
+  rowHeights[1] = 32;
+
+  // Baris Grup & Data Proyek
+  for (const group of report.groups) {
+    const groupRowIdx = rows.length;
+    rows.push([
+      group.categoryName.toUpperCase(),
+      "",
+      group.subtotalUnitsDisplay !== "-" ? group.subtotalUnitsDisplay : "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+    ]);
+    merges.push({ startRow: groupRowIdx, startCol: 0, endRow: groupRowIdx, endCol: 1 });
+    merges.push({ startRow: groupRowIdx, startCol: 3, endRow: groupRowIdx, endCol: 11 });
+    for (let c = 0; c < 12; c++) {
+      cellStyles[`${groupRowIdx}:${c}`] = XLSX_STYLES.GROUP_ROW;
+    }
+    const groupUnitLines = Math.max(1, Math.ceil(group.subtotalUnitsDisplay.length / 16));
+    rowHeights[groupRowIdx] = Math.max(22, groupUnitLines * 15 + 6);
+
+    for (const row of group.rows) {
+      const rIdx = rows.length;
+      const onsiteDisplay =
+        row.materialOnsitePercent !== null ? `${row.materialOnsitePercent}%` : "-";
+      const remarksDisplay = row.remarks || "-";
+      const itemTitleDisplay = `${row.itemName}\n(${row.projectCode} - ${row.projectName})`;
+      rows.push([
+        row.rowNumber,
+        itemTitleDisplay,
+        row.unitDisplay,
+        formatShortDayMonth(row.afceReleaseDate),
+        formatShortDayMonth(row.prCreateDate),
+        formatShortDayMonth(row.poSpkDate),
+        onsiteDisplay,
+        formatShortDayMonth(row.poDeadlineDate),
+        formatShortDayMonth(row.materialDeadlineDate),
+        formatShortDayMonth(row.targetEndDate),
+        row.riskStatus,
+        remarksDisplay,
+      ]);
+
+      for (let c = 0; c < 12; c++) {
+        cellStyles[`${rIdx}:${c}`] =
+          c === 1 || c === 11 ? XLSX_STYLES.CELL_LEFT : XLSX_STYLES.CELL_CENTER;
+      }
+
+      if (row.materialOnsitePercent !== null && row.materialOnsitePercent < 100) {
+        cellStyles[`${rIdx}:6`] = XLSX_STYLES.WARN_YELLOW;
+      }
+      cellStyles[`${rIdx}:10`] = resolveRiskXlsxStyle(row.riskStatus);
+
+      const nameLines = Math.max(2, Math.ceil(itemTitleDisplay.length / 30));
+      const unitLines = Math.max(1, Math.ceil(row.unitDisplay.length / 16));
+      const remarkLines = Math.max(1, Math.ceil(remarksDisplay.length / 44));
+      rowHeights[rIdx] = Math.max(
+        28,
+        Math.max(nameLines, unitLines, remarkLines) * 15 + 8
+      );
+    }
+  }
+
+  // Baris TOTAL
+  const totalRowIdx = rows.length;
+  rows.push([
+    "TOTAL",
+    "",
+    report.grandTotalUnitsDisplay,
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+  ]);
+  merges.push({ startRow: totalRowIdx, startCol: 0, endRow: totalRowIdx, endCol: 1 });
+  merges.push({ startRow: totalRowIdx, startCol: 3, endRow: totalRowIdx, endCol: 11 });
+  for (let c = 0; c < 12; c++) {
+    cellStyles[`${totalRowIdx}:${c}`] =
+      c <= 1 || c === 11 ? XLSX_STYLES.TOTAL_LEFT : XLSX_STYLES.TOTAL_CENTER;
+  }
+  const totalUnitLines = Math.max(1, Math.ceil(report.grandTotalUnitsDisplay.length / 16));
+  rowHeights[totalRowIdx] = Math.max(24, totalUnitLines * 15 + 8);
+
+  const infoSheetRows: XlsxCellValue[][] = [
+    ["WM-TOOLKIT - INFO EKSPOR SUMMARY PROJECT WM"],
+    ["Judul Laporan", report.reportTitle],
+    ["Pembaruan Data Terakhir", report.lastUpdateLabel],
+    ["Jumlah Item Pembelian", report.totalItems],
+    ["Jumlah Proyek Induk", report.totalProjects],
+    ["Total Qty / Satuan", report.grandTotalUnitsDisplay],
+    ["Dicetak pada", printedDate],
+    ["Dicetak oleh", `${meta.generatedBy} (${meta.generatedRole})`],
+    ["Filter Aktif", filterText],
+  ];
+
+  const blob = buildXlsxBlob([
+    {
+      name: "Summary Project WM",
+      rows,
+      colWidths: [6, 34, 20, 16, 15, 15, 16, 13, 15, 14, 17, 48],
+      cellStyles,
+      merges,
+      rowHeights,
+    },
+    {
+      name: "Info Laporan",
+      rows: infoSheetRows,
+      colWidths: [28, 52],
+      boldRows: [0],
+    },
+  ]);
+
+  const fileName = `Summary-Project-WM-${formatDateStamp(meta.generatedAt)}.xlsx`;
   triggerBlobDownload(blob, fileName);
   return fileName;
 }

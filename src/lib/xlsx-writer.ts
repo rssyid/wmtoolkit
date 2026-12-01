@@ -1,15 +1,42 @@
 /**
  * Generator workbook Excel (.xlsx / OOXML ECMA-376) ringan tanpa dependensi eksternal.
- * Mendukung multi-sheet, tipe sel teks & angka, lebar kolom, dan gaya header tebal.
+ * Mendukung multi-sheet, tipe sel teks & angka, lebar kolom, gaya sel korporat, merge cell, dan tinggi baris.
  */
 
 export type XlsxCellValue = string | number | null | undefined;
+
+export interface XlsxMergeRange {
+  startRow: number; // 0-based
+  startCol: number; // 0-based
+  endRow: number; // 0-based
+  endCol: number; // 0-based
+}
+
+export const XLSX_STYLES = {
+  DEFAULT: 0,
+  BOLD: 1,
+  TITLE: 2,
+  CORP_HEADER: 3,
+  GROUP_ROW: 4,
+  CELL_LEFT: 5,
+  CELL_CENTER: 6,
+  WARN_YELLOW: 7,
+  STATUS_DONE: 8,
+  STATUS_ON_TRACK: 9,
+  STATUS_DELAY: 10,
+  STATUS_POSTPONE: 11,
+  TOTAL_LEFT: 12,
+  TOTAL_CENTER: 13,
+} as const;
 
 export interface XlsxSheetInput {
   name: string;
   rows: XlsxCellValue[][];
   colWidths?: number[];
   boldRows?: number[]; // indeks baris berbasis 0 yang diberi gaya header tebal
+  cellStyles?: Record<string, number>; // key: `${rowIdx}:${colIdx}` -> style index
+  merges?: XlsxMergeRange[];
+  rowHeights?: Record<number, number>; // key: 0-based rowIdx -> height in pt
 }
 
 function escapeXml(value: string): string {
@@ -52,11 +79,26 @@ function buildWorksheetXml(sheet: XlsxSheetInput): string {
     .map((row, rowIdx) => {
       const rNum = rowIdx + 1;
       const isBold = boldSet.has(rowIdx);
-      const styleAttr = isBold ? ` s="1"` : "";
+      const customHeight = sheet.rowHeights?.[rowIdx];
+      const rowHeightAttr =
+        typeof customHeight === "number" && customHeight > 0
+          ? ` ht="${customHeight}" customHeight="1"`
+          : "";
+
       const cellsXml = row
         .map((cell, colIdx) => {
-          if (cell === null || cell === undefined || cell === "") return "";
+          const customStyle = sheet.cellStyles?.[`${rowIdx}:${colIdx}`];
+          const styleIdx =
+            customStyle !== undefined ? customStyle : isBold ? 1 : undefined;
+          const styleAttr = styleIdx !== undefined ? ` s="${styleIdx}"` : "";
           const ref = `${colIndexToLetter(colIdx)}${rNum}`;
+
+          if (cell === null || cell === undefined || cell === "") {
+            if (customStyle !== undefined) {
+              return `<c r="${ref}"${styleAttr}/>`;
+            }
+            return "";
+          }
           if (typeof cell === "number" && Number.isFinite(cell)) {
             return `<c r="${ref}" t="n"${styleAttr}><v>${cell}</v></c>`;
           }
@@ -66,15 +108,28 @@ function buildWorksheetXml(sheet: XlsxSheetInput): string {
         .filter(Boolean)
         .join("");
 
-      return `<row r="${rNum}">${cellsXml}</row>`;
+      return `<row r="${rNum}"${rowHeightAttr}>${cellsXml}</row>`;
     })
     .join("");
+
+  const mergesXml =
+    sheet.merges && sheet.merges.length > 0
+      ? `<mergeCells count="${sheet.merges.length}">${sheet.merges
+          .map(
+            (m) =>
+              `<mergeCell ref="${colIndexToLetter(m.startCol)}${m.startRow + 1}:${colIndexToLetter(
+                m.endCol
+              )}${m.endRow + 1}"/>`
+          )
+          .join("")}</mergeCells>`
+      : "";
 
   return (
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
     `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
     colsXml +
     `<sheetData>${rowsXml}</sheetData>` +
+    mergesXml +
     `</worksheet>`
   );
 }
@@ -195,7 +250,7 @@ export function buildXlsxBlob(sheets: XlsxSheetInput[]): Blob {
   const contentTypesXml =
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
     `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
-    `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
+    `<Default Extension="rels" ContentType="application/vnd.openxmlformats-officedocument.relationships+xml"/>` +
     `<Default Extension="xml" ContentType="application/xml"/>` +
     `<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>` +
     `<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` +
@@ -241,19 +296,53 @@ export function buildXlsxBlob(sheets: XlsxSheetInput[]): Blob {
   const stylesXml =
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
     `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
-    `<fonts count="2">` +
+    `<fonts count="12">` +
     `<font><sz val="11"/><name val="Calibri"/></font>` +
     `<font><b/><sz val="11"/><name val="Calibri"/></font>` +
+    `<font><b/><sz val="13"/><color rgb="FF111827"/><name val="Calibri"/></font>` +
+    `<font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>` +
+    `<font><b/><sz val="10"/><color rgb="FF1E3A5F"/><name val="Calibri"/></font>` +
+    `<font><sz val="10"/><color rgb="FF111827"/><name val="Calibri"/></font>` +
+    `<font><b/><sz val="10"/><color rgb="FF92400E"/><name val="Calibri"/></font>` +
+    `<font><b/><sz val="10"/><color rgb="FF166534"/><name val="Calibri"/></font>` +
+    `<font><b/><sz val="10"/><color rgb="FF1D4ED8"/><name val="Calibri"/></font>` +
+    `<font><b/><sz val="10"/><color rgb="FFB91C1C"/><name val="Calibri"/></font>` +
+    `<font><b/><sz val="10"/><color rgb="FF374151"/><name val="Calibri"/></font>` +
+    `<font><b/><sz val="10"/><color rgb="FF111827"/><name val="Calibri"/></font>` +
     `</fonts>` +
-    `<fills count="2">` +
+    `<fills count="9">` +
     `<fill><patternFill patternType="none"/></fill>` +
     `<fill><patternFill patternType="gray125"/></fill>` +
+    `<fill><patternFill patternType="solid"><fgColor rgb="FFB91C1C"/></patternFill></fill>` +
+    `<fill><patternFill patternType="solid"><fgColor rgb="FFDCEBF7"/></patternFill></fill>` +
+    `<fill><patternFill patternType="solid"><fgColor rgb="FFFEF3C7"/></patternFill></fill>` +
+    `<fill><patternFill patternType="solid"><fgColor rgb="FFDCFCE7"/></patternFill></fill>` +
+    `<fill><patternFill patternType="solid"><fgColor rgb="FFDBEAFE"/></patternFill></fill>` +
+    `<fill><patternFill patternType="solid"><fgColor rgb="FFFEE2E2"/></patternFill></fill>` +
+    `<fill><patternFill patternType="solid"><fgColor rgb="FFE5E7EB"/></patternFill></fill>` +
     `</fills>` +
-    `<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>` +
+    `<borders count="4">` +
+    `<border><left/><right/><top/><bottom/><diagonal/></border>` +
+    `<border><left style="thin"><color rgb="FF9CA3AF"/></left><right style="thin"><color rgb="FF9CA3AF"/></right><top style="thin"><color rgb="FF9CA3AF"/></top><bottom style="thin"><color rgb="FF9CA3AF"/></bottom><diagonal/></border>` +
+    `<border><left style="thin"><color rgb="FF7F1D1D"/></left><right style="thin"><color rgb="FF7F1D1D"/></right><top style="thin"><color rgb="FF7F1D1D"/></top><bottom style="thin"><color rgb="FF7F1D1D"/></bottom><diagonal/></border>` +
+    `<border><left style="thin"><color rgb="FF6B7280"/></left><right style="thin"><color rgb="FF6B7280"/></right><top style="medium"><color rgb="FF374151"/></top><bottom style="thin"><color rgb="FF6B7280"/></bottom><diagonal/></border>` +
+    `</borders>` +
     `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>` +
-    `<cellXfs count="2">` +
+    `<cellXfs count="14">` +
     `<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>` +
     `<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>` +
+    `<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>` +
+    `<xf numFmtId="0" fontId="3" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>` +
+    `<xf numFmtId="0" fontId="4" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>` +
+    `<xf numFmtId="0" fontId="5" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>` +
+    `<xf numFmtId="0" fontId="5" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>` +
+    `<xf numFmtId="0" fontId="6" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
+    `<xf numFmtId="0" fontId="7" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
+    `<xf numFmtId="0" fontId="8" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
+    `<xf numFmtId="0" fontId="9" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
+    `<xf numFmtId="0" fontId="10" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
+    `<xf numFmtId="0" fontId="11" fillId="8" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>` +
+    `<xf numFmtId="0" fontId="11" fillId="8" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
     `</cellXfs>` +
     `</styleSheet>`;
 

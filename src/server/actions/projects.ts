@@ -59,6 +59,12 @@ function toAfceStatusEnum(
   }
 }
 
+function toNullableDate(val?: string | null): Date | null {
+  if (!val || !val.trim()) return null;
+  const parsedDate = new Date(val);
+  return Number.isNaN(parsedDate.getTime()) ? null : parsedDate;
+}
+
 export async function createProjectAction(rawInput: unknown) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
@@ -137,6 +143,11 @@ export async function createProjectAction(rawInput: unknown) {
           progressPercent: parsed.progress,
           ewsStatus: parsed.ewsStatus,
           scheduleMatrix: parsed.scheduleMatrix as never,
+          unitCount: parsed.unitCount ?? null,
+          poDeadlineDate: toNullableDate(parsed.poDeadlineDate),
+          materialDeadlineDate: toNullableDate(parsed.materialDeadlineDate),
+          monthlyRiskStatus: parsed.monthlyRiskStatus ?? null,
+          reportNotes: parsed.reportNotes?.trim() || null,
           createdById: user.id,
           workItems:
             parsed.workItems && parsed.workItems.length > 0
@@ -154,6 +165,12 @@ export async function createProjectAction(rawInput: unknown) {
                     status: toProjectStatusEnum(w.status),
                     phase: w.phase || "Physical Execution",
                     notes: w.notes ?? undefined,
+                    unitCount: w.unitCount ?? null,
+                    unitLabel: w.unitLabel?.trim() || null,
+                    poDeadlineDate: toNullableDate(w.poDeadlineDate),
+                    materialDeadlineDate: toNullableDate(w.materialDeadlineDate),
+                    monthlyRiskStatus: w.monthlyRiskStatus ?? null,
+                    reportNotes: w.reportNotes?.trim() || null,
                   })),
                 }
               : undefined,
@@ -381,6 +398,21 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
           progressPercent: parsed.progress,
           ewsStatus: parsed.ewsStatus,
           scheduleMatrix: parsed.scheduleMatrix as never,
+          unitCount: parsed.unitCount !== undefined ? parsed.unitCount : undefined,
+          poDeadlineDate:
+            parsed.poDeadlineDate !== undefined ? toNullableDate(parsed.poDeadlineDate) : undefined,
+          materialDeadlineDate:
+            parsed.materialDeadlineDate !== undefined
+              ? toNullableDate(parsed.materialDeadlineDate)
+              : undefined,
+          monthlyRiskStatus:
+            parsed.monthlyRiskStatus !== undefined
+              ? parsed.monthlyRiskStatus || null
+              : undefined,
+          reportNotes:
+            parsed.reportNotes !== undefined
+              ? parsed.reportNotes?.trim() || null
+              : undefined,
         },
         include: {
           pic: { select: { id: true, name: true } },
@@ -408,6 +440,21 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
                 status: wi.status ? toProjectStatusEnum(wi.status) : undefined,
                 phase: wi.phase || undefined,
                 notes: wi.notes !== undefined ? wi.notes : undefined,
+                unitCount: wi.unitCount !== undefined ? wi.unitCount : undefined,
+                unitLabel:
+                  wi.unitLabel !== undefined ? wi.unitLabel?.trim() || null : undefined,
+                poDeadlineDate:
+                  wi.poDeadlineDate !== undefined ? toNullableDate(wi.poDeadlineDate) : undefined,
+                materialDeadlineDate:
+                  wi.materialDeadlineDate !== undefined
+                    ? toNullableDate(wi.materialDeadlineDate)
+                    : undefined,
+                monthlyRiskStatus:
+                  wi.monthlyRiskStatus !== undefined
+                    ? wi.monthlyRiskStatus || null
+                    : undefined,
+                reportNotes:
+                  wi.reportNotes !== undefined ? wi.reportNotes?.trim() || null : undefined,
               },
             });
           } else {
@@ -426,6 +473,12 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
                 status: toProjectStatusEnum(wi.status),
                 phase: wi.phase || "Physical Execution",
                 notes: wi.notes ?? undefined,
+                unitCount: wi.unitCount ?? null,
+                unitLabel: wi.unitLabel?.trim() || null,
+                poDeadlineDate: toNullableDate(wi.poDeadlineDate),
+                materialDeadlineDate: toNullableDate(wi.materialDeadlineDate),
+                monthlyRiskStatus: wi.monthlyRiskStatus ?? null,
+                reportNotes: wi.reportNotes?.trim() || null,
               },
             });
           }
@@ -539,6 +592,12 @@ export async function addWorkItemAction(projectId: string, data: unknown) {
         status: toProjectStatusEnum(parsed.status),
         phase: parsed.phase,
         notes: parsed.notes ?? undefined,
+        unitCount: parsed.unitCount ?? null,
+        unitLabel: parsed.unitLabel?.trim() || null,
+        poDeadlineDate: toNullableDate(parsed.poDeadlineDate),
+        materialDeadlineDate: toNullableDate(parsed.materialDeadlineDate),
+        monthlyRiskStatus: parsed.monthlyRiskStatus ?? null,
+        reportNotes: parsed.reportNotes?.trim() || null,
       },
     });
 
@@ -588,6 +647,19 @@ export async function updateWorkItemAction(workItemId: string, updates: unknown)
         status: parsed.status ? toProjectStatusEnum(parsed.status) : undefined,
         phase: parsed.phase,
         notes: parsed.notes !== undefined ? parsed.notes : undefined,
+        unitCount: parsed.unitCount !== undefined ? parsed.unitCount : undefined,
+        unitLabel:
+          parsed.unitLabel !== undefined ? parsed.unitLabel?.trim() || null : undefined,
+        poDeadlineDate:
+          parsed.poDeadlineDate !== undefined ? toNullableDate(parsed.poDeadlineDate) : undefined,
+        materialDeadlineDate:
+          parsed.materialDeadlineDate !== undefined
+            ? toNullableDate(parsed.materialDeadlineDate)
+            : undefined,
+        monthlyRiskStatus:
+          parsed.monthlyRiskStatus !== undefined ? parsed.monthlyRiskStatus || null : undefined,
+        reportNotes:
+          parsed.reportNotes !== undefined ? parsed.reportNotes?.trim() || null : undefined,
       },
     });
 
@@ -604,6 +676,7 @@ export async function updateWorkItemAction(workItemId: string, updates: unknown)
     });
 
     revalidatePath(`/workspace/${item.projectId}`);
+    revalidatePath("/reports");
     return { success: true, workItem: toPlainObject(item) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui item pekerjaan:", err);

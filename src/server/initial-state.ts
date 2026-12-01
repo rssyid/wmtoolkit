@@ -350,6 +350,11 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
         ewsStatus: (p.ewsStatus || "Normal") as Project["ewsStatus"],
         lastUpdated: toDateStr(p.updatedAt),
         scheduleMatrix: p.scheduleMatrix || undefined,
+        unitCount: typeof p.unitCount === "number" ? p.unitCount : null,
+        poDeadlineDate: p.poDeadlineDate ? toDateStr(p.poDeadlineDate) : null,
+        materialDeadlineDate: p.materialDeadlineDate ? toDateStr(p.materialDeadlineDate) : null,
+        monthlyRiskStatus: (p.monthlyRiskStatus || null) as Project["monthlyRiskStatus"],
+        reportNotes: p.reportNotes ?? null,
         deletedAt: p.deletedAt ? toIsoUtc(p.deletedAt) : null,
         workItems: pWorkItems.map((wi) => ({
           id: wi.id,
@@ -365,6 +370,14 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
           status: (STATUS_MAP[wi.status] || "Planned") as Project["status"],
           phase: wi.phase,
           notes: wi.notes || undefined,
+          unitCount: typeof wi.unitCount === "number" ? wi.unitCount : null,
+          unitLabel: wi.unitLabel ?? null,
+          poDeadlineDate: wi.poDeadlineDate ? toDateStr(wi.poDeadlineDate) : null,
+          materialDeadlineDate: wi.materialDeadlineDate
+            ? toDateStr(wi.materialDeadlineDate)
+            : null,
+          monthlyRiskStatus: (wi.monthlyRiskStatus || null) as Project["monthlyRiskStatus"],
+          reportNotes: wi.reportNotes ?? null,
         })),
         surveyAndBoq: pBoqItems.map((b) => ({
           id: b.id,

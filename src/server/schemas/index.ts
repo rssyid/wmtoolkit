@@ -37,6 +37,12 @@ export const WorkItemInputSchema = z.object({
   status: z.enum(["Planned", "In Progress", "On Hold", "Completed", "Cancelled"]).default("Planned"),
   phase: z.enum(["Tender", "Physical Execution", "Supporting Materials"]).default("Physical Execution"),
   notes: z.string().optional().nullable(),
+  unitCount: z.number().nonnegative("Jumlah tidak boleh negatif").nullable().optional(),
+  unitLabel: z.string().max(30, "Satuan maksimal 30 karakter").nullable().optional(),
+  poDeadlineDate: z.string().nullable().optional(),
+  materialDeadlineDate: z.string().nullable().optional(),
+  monthlyRiskStatus: z.enum(["Done", "On Track", "WIP", "Delay", "Postpone"]).nullable().optional(),
+  reportNotes: z.string().max(2000, "Keterangan maksimal 2000 karakter").nullable().optional(),
 });
 
 export const UpdateWorkItemSchema = WorkItemInputSchema.partial();
@@ -132,6 +138,11 @@ export const CreateProjectSchema = z.object({
   surveyAndBoq: z.array(BoqItemInputSchema).optional(),
   revisions: z.array(ScheduleRevisionSchema).optional(),
   scheduleMatrix: z.array(ScheduleMatrixGroupSchema).optional(),
+  unitCount: z.number().int().nonnegative("Jumlah unit tidak boleh negatif").nullable().optional(),
+  poDeadlineDate: z.string().nullable().optional(),
+  materialDeadlineDate: z.string().nullable().optional(),
+  monthlyRiskStatus: z.enum(["Done", "On Track", "WIP", "Delay", "Postpone"]).nullable().optional(),
+  reportNotes: z.string().max(2000, "Keterangan maksimal 2000 karakter").nullable().optional(),
 });
 
 export const UpdateProjectSchema = CreateProjectSchema.partial();

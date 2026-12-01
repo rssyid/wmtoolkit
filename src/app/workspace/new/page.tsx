@@ -159,6 +159,9 @@ export default function AddProjectWizard() {
   const [startDate, setStartDate] = useState(todayStr);
   const [endDate, setEndDate] = useState(defaultEndStr);
   const [scheduleNotes, setScheduleNotes] = useState("");
+  const [unitCountInput, setUnitCountInput] = useState("");
+  const [poDeadlineDate, setPoDeadlineDate] = useState("");
+  const [materialDeadlineDate, setMaterialDeadlineDate] = useState("");
 
   // Sinkronkan nilai awal setelah Master Data dimuat dari PostgreSQL
   useEffect(() => {
@@ -780,6 +783,13 @@ export default function AddProjectWizard() {
 
     setIsSubmitting(true);
     try {
+      const parsedUnitCount =
+        unitCountInput.trim() !== "" &&
+        Number.isInteger(Number(unitCountInput.trim())) &&
+        Number(unitCountInput.trim()) >= 0
+          ? Number(unitCountInput.trim())
+          : null;
+
       const newProjectId = await addProject({
         code: code.trim(),
         name: name.trim(),
@@ -813,6 +823,9 @@ export default function AddProjectWizard() {
         durationDays: calculatedDuration,
         scheduleVarianceDays: 0,
         ewsStatus: "Normal",
+        unitCount: parsedUnitCount,
+        poDeadlineDate: poDeadlineDate.trim() || null,
+        materialDeadlineDate: materialDeadlineDate.trim() || null,
         workItems: workItems.map((w) => ({
           ...w,
           startDate: w.startDate || startDate,
@@ -1732,6 +1745,48 @@ export default function AddProjectWizard() {
                   rows={3}
                   className="text-xs"
                 />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-line-subtle pt-4">
+                <div>
+                  <label htmlFor="new-unit-count" className="text-xs font-semibold text-ink-primary mb-1 block">
+                    Jumlah Unit (Opsional)
+                  </label>
+                  <Input
+                    id="new-unit-count"
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={unitCountInput}
+                    onChange={(e) => setUnitCountInput(e.target.value)}
+                    placeholder="Contoh: 17"
+                    className="text-xs font-mono tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="new-po-deadline" className="text-xs font-semibold text-ink-primary mb-1 block">
+                    Deadline PO (Opsional)
+                  </label>
+                  <Input
+                    id="new-po-deadline"
+                    type="date"
+                    value={poDeadlineDate}
+                    onChange={(e) => setPoDeadlineDate(e.target.value)}
+                    className="text-xs font-mono tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="new-mat-deadline" className="text-xs font-semibold text-ink-primary mb-1 block">
+                    Deadline Material (Opsional)
+                  </label>
+                  <Input
+                    id="new-mat-deadline"
+                    type="date"
+                    value={materialDeadlineDate}
+                    onChange={(e) => setMaterialDeadlineDate(e.target.value)}
+                    className="text-xs font-mono tabular-nums"
+                  />
+                </div>
               </div>
             </CardContent>
           </>

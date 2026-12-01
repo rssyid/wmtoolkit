@@ -46,7 +46,7 @@ import { PRRecordDialog } from "@/components/procurement/pr-record-dialog";
 import { POCreateDialog } from "@/components/procurement/po-create-dialog";
 import { DailyProgressDialog } from "@/components/progress/daily-progress-dialog";
 import { CollaborationDrawer } from "@/components/workspace/collaboration-drawer";
-import { ProjectStatus } from "@/types";
+import { ProjectStatus, MonthlyRiskStatus } from "@/types";
 import { toast } from "sonner";
 
 export default function ProjectDetailLayout({
@@ -103,6 +103,11 @@ export default function ProjectDetailLayout({
   const [editBaselineStart, setEditBaselineStart] = useState("");
   const [editBaselineEnd, setEditBaselineEnd] = useState("");
   const [editTargetEnd, setEditTargetEnd] = useState("");
+  const [editUnitCount, setEditUnitCount] = useState("");
+  const [editPoDeadline, setEditPoDeadline] = useState("");
+  const [editMaterialDeadline, setEditMaterialDeadline] = useState("");
+  const [editMonthlyRisk, setEditMonthlyRisk] = useState("__auto__");
+  const [editReportNotes, setEditReportNotes] = useState("");
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
   const projectCommentsCount = comments.filter((c) => c.projectId === projectId).length;
@@ -161,6 +166,15 @@ export default function ProjectDetailLayout({
     setEditBaselineStart(project.baselineStartDate);
     setEditBaselineEnd(project.baselineEndDate);
     setEditTargetEnd(project.targetEndDate);
+    setEditUnitCount(
+      project.unitCount !== null && project.unitCount !== undefined
+        ? String(project.unitCount)
+        : ""
+    );
+    setEditPoDeadline(project.poDeadlineDate || "");
+    setEditMaterialDeadline(project.materialDeadlineDate || "");
+    setEditMonthlyRisk(project.monthlyRiskStatus || "__auto__");
+    setEditReportNotes(project.reportNotes || "");
     setEditDialogOpen(true);
   };
 
@@ -189,6 +203,16 @@ export default function ProjectDetailLayout({
       return;
     }
 
+    let parsedUnitCount: number | null = null;
+    if (editUnitCount.trim() !== "") {
+      const numeric = Number(editUnitCount.trim());
+      if (!Number.isInteger(numeric) || numeric < 0) {
+        toast.error("Jumlah unit harus berupa bilangan bulat 0 atau lebih.");
+        return;
+      }
+      parsedUnitCount = numeric;
+    }
+
     const selectedLocs = locations.filter((l) => editLocationIds.includes(l.id));
     const locationNamesList = selectedLocs.map((l) => l.name);
     const primaryLoc = selectedLocs[0];
@@ -209,6 +233,14 @@ export default function ProjectDetailLayout({
         baselineEndDate: editBaselineEnd,
         targetEndDate: editTargetEnd,
         durationDays: durationDays > 0 ? durationDays : project.durationDays,
+        unitCount: parsedUnitCount,
+        poDeadlineDate: editPoDeadline.trim() || null,
+        materialDeadlineDate: editMaterialDeadline.trim() || null,
+        monthlyRiskStatus:
+          editMonthlyRisk === "__auto__"
+            ? null
+            : (editMonthlyRisk as MonthlyRiskStatus),
+        reportNotes: editReportNotes.trim() || null,
       });
       if (ok) {
         toast.success("Informasi proyek berhasil diperbarui.");
@@ -710,6 +742,83 @@ export default function ProjectDetailLayout({
                   value={editTargetEnd}
                   onChange={(e) => setEditTargetEnd(e.target.value)}
                   className="h-9 text-xs font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="border-t border-line-subtle pt-3 space-y-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-secondary">
+                Ringkasan Laporan Summary Project WM (Opsional)
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                  <label htmlFor="edit-unit-count" className="font-semibold block mb-1">
+                    Jumlah Unit
+                  </label>
+                  <Input
+                    id="edit-unit-count"
+                    type="number"
+                    min={0}
+                    step={1}
+                    value={editUnitCount}
+                    onChange={(e) => setEditUnitCount(e.target.value)}
+                    placeholder="Contoh: 17"
+                    className="h-9 text-xs font-mono tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="edit-po-deadline" className="font-semibold block mb-1">
+                    Deadline PO
+                  </label>
+                  <Input
+                    id="edit-po-deadline"
+                    type="date"
+                    value={editPoDeadline}
+                    onChange={(e) => setEditPoDeadline(e.target.value)}
+                    className="h-9 text-xs font-mono tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="edit-mat-deadline" className="font-semibold block mb-1">
+                    Deadline Material
+                  </label>
+                  <Input
+                    id="edit-mat-deadline"
+                    type="date"
+                    value={editMaterialDeadline}
+                    onChange={(e) => setEditMaterialDeadline(e.target.value)}
+                    className="h-9 text-xs font-mono tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="edit-monthly-risk" className="font-semibold block mb-1">
+                    Status Risiko Bulanan
+                  </label>
+                  <Select value={editMonthlyRisk} onValueChange={setEditMonthlyRisk}>
+                    <SelectTrigger id="edit-monthly-risk" className="h-9 text-xs">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="__auto__">Otomatis</SelectItem>
+                      <SelectItem value="Done">Done</SelectItem>
+                      <SelectItem value="On Track">On Track</SelectItem>
+                      <SelectItem value="WIP">WIP</SelectItem>
+                      <SelectItem value="Delay">Delay</SelectItem>
+                      <SelectItem value="Postpone">Postpone</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <div>
+                <label htmlFor="edit-report-notes" className="font-semibold block mb-1">
+                  Keterangan Laporan
+                </label>
+                <Input
+                  id="edit-report-notes"
+                  value={editReportNotes}
+                  onChange={(e) => setEditReportNotes(e.target.value)}
+                  placeholder="Kosongkan untuk menarik catatan penerimaan/progres terbaru secara otomatis"
+                  className="h-9 text-xs"
                 />
               </div>
             </div>

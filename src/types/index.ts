@@ -48,6 +48,12 @@ export interface WorkItem {
   status: ProjectStatus;
   notes?: string;
   phase: "Tender" | "Physical Execution" | "Supporting Materials";
+  unitCount?: number | null;
+  unitLabel?: string | null;
+  poDeadlineDate?: string | null;
+  materialDeadlineDate?: string | null;
+  monthlyRiskStatus?: MonthlyRiskStatus | null;
+  reportNotes?: string | null;
 }
 
 export interface ScheduleRevision {
@@ -92,6 +98,8 @@ export interface ScheduleGanttGroup {
   tasks: ScheduleGanttTask[];
 }
 
+export type MonthlyRiskStatus = "Done" | "On Track" | "WIP" | "Delay" | "Postpone";
+
 export interface Project {
   id: string;
   code: string;
@@ -133,6 +141,11 @@ export interface Project {
   revisions: ScheduleRevision[];
   surveyAndBoq: BOQItem[];
   scheduleMatrix?: ScheduleGanttGroup[];
+  unitCount?: number | null;
+  poDeadlineDate?: string | null;
+  materialDeadlineDate?: string | null;
+  monthlyRiskStatus?: MonthlyRiskStatus | null;
+  reportNotes?: string | null;
   deletedAt?: string | null;
 }
 

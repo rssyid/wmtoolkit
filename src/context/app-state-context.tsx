@@ -181,6 +181,12 @@ export interface WorkItemInput {
   status?: WorkItem["status"];
   phase: "Tender" | "Physical Execution" | "Supporting Materials";
   notes?: string | null;
+  unitCount?: number | null;
+  unitLabel?: string | null;
+  poDeadlineDate?: string | null;
+  materialDeadlineDate?: string | null;
+  monthlyRiskStatus?: Project["monthlyRiskStatus"];
+  reportNotes?: string | null;
 }
 
 export interface BoqItemInput {

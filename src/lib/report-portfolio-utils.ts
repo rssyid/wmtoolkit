@@ -120,6 +120,70 @@ export function extractPortfolioFilterOptions(
   };
 }
 
+export function matchesPortfolioFilter(
+  p: Project,
+  filters: PortfolioReportFilter,
+  query = filters.search.trim().toLowerCase(),
+  fromTime = filters.dateFrom ? new Date(filters.dateFrom).getTime() : null,
+  toTime = filters.dateTo ? new Date(`${filters.dateTo}T23:59:59`).getTime() : null
+): boolean {
+  if (p.deletedAt) return false;
+
+  if (filters.regionName !== "all" && (p.regionName || "") !== filters.regionName) {
+    return false;
+  }
+  if (filters.companyName !== "all" && (p.companyName || "") !== filters.companyName) {
+    return false;
+  }
+  if (filters.locationName !== "all" && (p.locationName || "") !== filters.locationName) {
+    return false;
+  }
+  if (
+    filters.categoryName !== "all" &&
+    (p.projectCategoryName || "") !== filters.categoryName
+  ) {
+    return false;
+  }
+  if (filters.picName !== "all" && (p.picName || "") !== filters.picName) {
+    return false;
+  }
+  if (filters.status !== "all" && p.status !== filters.status) {
+    return false;
+  }
+
+  const delayed = isProjectDelayed(p);
+  if (filters.ewsStatus === "delayed") {
+    if (!delayed) return false;
+  } else if (filters.ewsStatus !== "all" && p.ewsStatus !== filters.ewsStatus) {
+    return false;
+  }
+
+  if (fromTime !== null || toTime !== null) {
+    const targetTime = p.targetEndDate ? new Date(p.targetEndDate).getTime() : NaN;
+    if (Number.isNaN(targetTime)) return false;
+    if (fromTime !== null && targetTime < fromTime) return false;
+    if (toTime !== null && targetTime > toTime) return false;
+  }
+
+  if (query) {
+    const haystack = [
+      p.code,
+      p.name,
+      p.afceNumber,
+      p.locationName,
+      p.regionName,
+      p.companyName,
+      p.picName,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    if (!haystack.includes(query)) return false;
+  }
+
+  return true;
+}
+
 export function buildPortfolioReportRows(
   projects: Project[],
   pos: PurchaseOrder[],
@@ -151,59 +215,8 @@ export function buildPortfolioReportRows(
   const rows: PortfolioProjectRow[] = [];
 
   for (const p of projects) {
-    if (p.deletedAt) continue;
-
-    if (filters.regionName !== "all" && (p.regionName || "") !== filters.regionName) {
-      continue;
-    }
-    if (filters.companyName !== "all" && (p.companyName || "") !== filters.companyName) {
-      continue;
-    }
-    if (filters.locationName !== "all" && (p.locationName || "") !== filters.locationName) {
-      continue;
-    }
-    if (
-      filters.categoryName !== "all" &&
-      (p.projectCategoryName || "") !== filters.categoryName
-    ) {
-      continue;
-    }
-    if (filters.picName !== "all" && (p.picName || "") !== filters.picName) {
-      continue;
-    }
-    if (filters.status !== "all" && p.status !== filters.status) {
-      continue;
-    }
-
+    if (!matchesPortfolioFilter(p, filters, query, fromTime, toTime)) continue;
     const delayed = isProjectDelayed(p);
-    if (filters.ewsStatus === "delayed") {
-      if (!delayed) continue;
-    } else if (filters.ewsStatus !== "all" && p.ewsStatus !== filters.ewsStatus) {
-      continue;
-    }
-
-    if (fromTime !== null || toTime !== null) {
-      const targetTime = p.targetEndDate ? new Date(p.targetEndDate).getTime() : NaN;
-      if (Number.isNaN(targetTime)) continue;
-      if (fromTime !== null && targetTime < fromTime) continue;
-      if (toTime !== null && targetTime > toTime) continue;
-    }
-
-    if (query) {
-      const haystack = [
-        p.code,
-        p.name,
-        p.afceNumber,
-        p.locationName,
-        p.regionName,
-        p.companyName,
-        p.picName,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase();
-      if (!haystack.includes(query)) continue;
-    }
 
     const poAgg = poByProject.get(p.id) || { total: 0, count: 0 };
     const spkAgg = spkByProject.get(p.id) || { total: 0, count: 0 };

@@ -333,4 +333,57 @@
     break-inside: avoid;
     page-break-inside: avoid;
   }
+
+  .print-wm-table th,
+  .print-wm-table td {
+    border: 1px solid #9ca3af;
+  }
+
+  .print-wm-header th {
+    background-color: #b91c1c !important;
+    color: #ffffff !important;
+    border-color: #7f1d1d !important;
+  }
+
+  .print-wm-group td {
+    background-color: #dcebf7 !important;
+    color: #1e3a5f !important;
+    font-weight: 700;
+  }
+
+  .print-wm-total td {
+    background-color: #e5e7eb !important;
+    color: #111827 !important;
+    font-weight: 700;
+  }
+
+  .print-wm-warning {
+    background-color: #fef3c7 !important;
+    color: #92400e !important;
+    font-weight: 700;
+  }
+
+  .print-wm-done {
+    background-color: #dcfce7 !important;
+    color: #166534 !important;
+    font-weight: 700;
+  }
+
+  .print-wm-info {
+    background-color: #dbeafe !important;
+    color: #1d4ed8 !important;
+    font-weight: 700;
+  }
+
+  .print-wm-danger {
+    background-color: #fee2e2 !important;
+    color: #b91c1c !important;
+    font-weight: 700;
+  }
+
+  .print-wm-postpone {
+    background-color: #e5e7eb !important;
+    color: #374151 !important;
+    font-weight: 700;
+  }
 }
