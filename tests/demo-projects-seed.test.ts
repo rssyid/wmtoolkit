@@ -1,7 +1,16 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { buildDemoSeedPayload } from "@/server/demo-projects-seed";
-import { INITIAL_APPROVAL_MATRIX } from "@/lib/mock-data/master-data";
+import {
+  INITIAL_APPROVAL_MATRIX,
+  INITIAL_BLOCKS,
+  INITIAL_COMPANIES,
+  INITIAL_LOCATIONS,
+  INITIAL_PROJECT_CATEGORIES,
+  INITIAL_REGIONS,
+  INITIAL_SUPPLIERS,
+  INITIAL_USERS,
+} from "@/lib/mock-data/master-data";
 
 describe("demo-projects-seed", () => {
   const fixedNow = new Date(2026, 11, 1, 10, 30, 0); // 1 Des 2026
@@ -137,7 +146,70 @@ describe("demo-projects-seed", () => {
     assert.equal(payload.spks.filter((s) => s.projectId === p8.id).length, 0);
   });
 
-  it("bebas em-dash, en-dash, dan emoji Unicode di seluruh teks payload", () => {
+  it("seluruh referensi Master Data, relasi wilayah/kebun/blok, dan 8 PIC unik sesuai data default aktual", () => {
+    const userEmails = new Set(INITIAL_USERS.map((u) => u.email));
+    const regionByCode = new Map(INITIAL_REGIONS.map((r) => [r.code, r]));
+    const companyByCode = new Map(INITIAL_COMPANIES.map((c) => [c.code, c]));
+    const locationByCode = new Map(INITIAL_LOCATIONS.map((l) => [l.code, l]));
+    const blockByCode = new Map(INITIAL_BLOCKS.map((b) => [b.code, b]));
+    const categoryCodes = new Set(INITIAL_PROJECT_CATEGORIES.map((c) => c.code));
+    const supplierCodes = new Set(INITIAL_SUPPLIERS.map((s) => s.code));
+
+    assert.equal(new Set(payload.projects.map((p) => p.picEmail)).size, 8);
+
+    for (const p of payload.projects) {
+      assert.ok(userEmails.has(p.picEmail), `picEmail tidak terdaftar: ${p.picEmail}`);
+      assert.ok(categoryCodes.has(p.categoryCode), `categoryCode tidak valid: ${p.categoryCode}`);
+
+      const region = regionByCode.get(p.regionCode);
+      const company = companyByCode.get(p.companyCode);
+      const location = locationByCode.get(p.locationCode);
+      assert.ok(region, `regionCode tidak valid: ${p.regionCode}`);
+      assert.ok(company, `companyCode tidak valid: ${p.companyCode}`);
+      assert.ok(location, `locationCode tidak valid: ${p.locationCode}`);
+      assert.equal(location.regionId, region.id, `Region tidak cocok pada ${p.projectCode}`);
+      assert.equal(location.companyId, company.id, `Company tidak cocok pada ${p.projectCode}`);
+
+      for (const bCode of p.blockCodes) {
+        const block = blockByCode.get(bCode);
+        assert.ok(block, `blockCode tidak valid: ${bCode}`);
+        assert.equal(block.estateId, location.id, `Blok ${bCode} tidak milik ${location.name}`);
+      }
+    }
+
+    const emailChecks = [
+      ...payload.afces.map((a) => a.createdByEmail),
+      ...payload.afceRecords.map((r) => r.recordedByEmail),
+      ...payload.prs.map((pr) => pr.createdByEmail),
+      ...payload.vendorEvaluations.map((ev) => ev.evaluatorEmail),
+      ...payload.pos.map((po) => po.createdByEmail),
+      ...payload.grs.map((gr) => gr.recordedByEmail),
+      ...payload.goodsHandovers.map((gh) => gh.createdByEmail),
+      ...payload.uspks.map((u) => u.createdByEmail),
+      ...payload.technicalEvaluations.map((te) => te.evaluatorEmail),
+      ...payload.spks.map((s) => s.createdByEmail),
+      ...payload.serviceHandovers.map((sh) => sh.createdByEmail),
+      ...payload.progressLogs.map((l) => l.createdByEmail),
+      ...payload.comments.map((c) => c.userEmail),
+      ...payload.notifications.map((n) => n.userEmail),
+    ];
+    for (const email of emailChecks) {
+      assert.ok(userEmails.has(email), `Email tidak terdaftar di INITIAL_USERS: ${email}`);
+    }
+
+    const supplierChecks = [
+      ...payload.vendorEvaluations.map((ev) => ev.supplierCode),
+      ...payload.pos.map((po) => po.supplierCode),
+      ...payload.goodsHandovers.map((gh) => gh.supplierCode),
+      ...payload.uspks.map((u) => u.supplierCode),
+      ...payload.spks.map((s) => s.supplierCode),
+    ];
+    for (const code of supplierChecks) {
+      assert.ok(supplierCodes.has(code), `Supplier tidak terdaftar: ${code}`);
+    }
+  });
+
+  it("bebas em-dash, en-dash, emoji Unicode, dan teks dummy lama", () => {
     const serialized = JSON.stringify(payload);
     assert.equal(/[\u2013\u2014]/.test(serialized), false, "Ditemukan em-dash atau en-dash");
     assert.equal(
@@ -145,5 +217,30 @@ describe("demo-projects-seed", () => {
       false,
       "Ditemukan emoji Unicode"
     );
+
+    const legacyTokens = [
+      "Budi Santoso",
+      "Ahmad Dahlan",
+      "Siti Rahmawati",
+      "Raden Haryo",
+      "Dedi Setiawan",
+      "Kebun Sei Silau",
+      "Kebun Lubuk Dalam",
+      "Kebun Pabatu",
+      "Kebun Tanah Putih",
+      "Kebun Parindu",
+      "Kebun Marihat",
+      "Kebun Kampar Makmur",
+      "Kebun Ngabang",
+      "PTPN4",
+      "perkebunan.co.id",
+    ];
+    for (const token of legacyTokens) {
+      assert.equal(
+        serialized.includes(token),
+        false,
+        `Masih ditemukan teks dummy lama: ${token}`
+      );
+    }
   });
 });

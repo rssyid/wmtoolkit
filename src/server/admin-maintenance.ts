@@ -35,7 +35,7 @@ export async function syncStandardMasterData(
     if (existing) {
       await client.region.update({
         where: { id: existing.id },
-        data: { name: r.name, description: r.description, status: r.status },
+        data: { code: r.code, name: r.name, description: r.description, status: r.status },
       });
     } else {
       await client.region.create({
@@ -51,11 +51,11 @@ export async function syncStandardMasterData(
     if (existing) {
       await client.company.update({
         where: { id: existing.id },
-        data: { name: c.name, npwp: c.npwp, status: c.status },
+        data: { code: c.code, name: c.name, npwp: c.npwp ?? null, status: c.status },
       });
     } else {
       await client.company.create({
-        data: { id: c.id, code: c.code, name: c.name, npwp: c.npwp, status: c.status },
+        data: { id: c.id, code: c.code, name: c.name, npwp: c.npwp ?? null, status: c.status },
       });
     }
   }
@@ -68,6 +68,7 @@ export async function syncStandardMasterData(
       await client.estateLocation.update({
         where: { id: existing.id },
         data: {
+          code: loc.code,
           name: loc.name,
           regionId: loc.regionId,
           companyId: loc.companyId,
@@ -189,29 +190,8 @@ export async function syncStandardMasterData(
     }
   }
 
-  const extraUsers = [
-    {
-      id: "usr-approver",
-      name: "Ir. H. Syamsul Bahri, M.M.",
-      email: "approver@perkebunan.co.id",
-      systemRole: "APPROVER" as const,
-      jabatan: "Regional Head / Direksi Evaluator",
-      estateName: "Kantor Wilayah Sumatera Utara",
-      status: "Active" as const,
-    },
-    {
-      id: "usr-viewer",
-      name: "Auditor Stakeholder Eksternal",
-      email: "viewer@perkebunan.co.id",
-      systemRole: "VIEWER" as const,
-      jabatan: "Tim Audit Kepatuhan",
-      estateName: "Holding PalmCo",
-      status: "Active" as const,
-    },
-  ];
-
   const userActualIdMap = new Map<string, string>();
-  for (const u of [...INITIAL_USERS, ...extraUsers]) {
+  for (const u of INITIAL_USERS) {
     const existing = await client.user.findFirst({
       where: { OR: [{ email: u.email }, { id: u.id }] },
     });
@@ -219,6 +199,7 @@ export async function syncStandardMasterData(
       await client.user.update({
         where: { id: existing.id },
         data: {
+          email: u.email,
           name: u.name,
           role: u.systemRole as never,
           jabatan: u.jabatan,

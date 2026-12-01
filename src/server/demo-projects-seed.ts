@@ -414,11 +414,11 @@ function addDays(base: Date, offsetDays: number): Date {
 }
 
 const APPROVER_PROFILES: Record<string, { name: string; jabatan: string; role: string }> = {
-  WM: { name: "Budi Santoso, S.T.", jabatan: "Water Management", role: "PIC" },
-  EM: { name: "Ir. Ahmad Dahlan", jabatan: "Estate Manager", role: "PIC" },
-  GEM: { name: "Ir. H. Syamsul Bahri, M.M.", jabatan: "General Estate Manager", role: "APPROVER" },
-  RH: { name: "Dr. Raden Haryo, M.M.", jabatan: "Regional Head", role: "APPROVER" },
-  PH: { name: "Dr. Raden Haryo, M.M.", jabatan: "Plantation Head", role: "APPROVER" },
+  WM: { name: "Rasyid Ahyar Dalimunthe", jabatan: "Water Management", role: "ADMIN" },
+  EM: { name: "Afri Fajar", jabatan: "Estate Manager", role: "ADMIN" },
+  GEM: { name: "Edward Risamasu", jabatan: "General Estate Manager", role: "PIC" },
+  RH: { name: "Eko Hariyono", jabatan: "Regional Head", role: "PIC" },
+  PH: { name: "Juniar Susilo", jabatan: "Plantation Head", role: "PIC" },
 };
 
 function getTierLevelsForAmount(amount: number): ApprovalLevel[] {
@@ -452,16 +452,16 @@ function buildApprovedAfceDetails(params: {
     matrixLevelId: null,
     approverName: params.submitterName,
     approverRole: "PIC",
-    approverJabatan: "Manager Estate",
-    action: "Submit",
-    timestamp: params.submittedAt,
-    approvalDate: params.submittedAt,
-    note: "Pengajuan dokumen AFCE beserta rincian BOQ sesuai paket pekerjaan kebun.",
-    previousStatus: "DRAFT",
-    newStatus: "PENDING_APPROVAL",
-    sapDocNumber: params.sapDocNumber,
-    recordedByEmail: params.submitterEmail,
-  });
+      approverJabatan: "WM-HO",
+      action: "Submit",
+      timestamp: params.submittedAt,
+      approvalDate: params.submittedAt,
+      note: "Pengajuan dokumen AFCE beserta rincian BOQ sesuai paket pekerjaan kebun.",
+      previousStatus: "DRAFT",
+      newStatus: "PENDING_APPROVAL",
+      sapDocNumber: params.sapDocNumber,
+      recordedByEmail: params.submitterEmail,
+    });
 
   let lastDecidedAt = params.submittedAt;
   codes.forEach((code, idx) => {
@@ -504,7 +504,7 @@ function buildApprovedAfceDetails(params: {
       previousStatus: "PENDING_APPROVAL",
       newStatus: isFinal ? "APPROVED" : "PENDING_APPROVAL",
       sapDocNumber: params.sapDocNumber,
-      recordedByEmail: "raden.haryo@perkebunan.co.id",
+      recordedByEmail: "rasyid.dalimunthe@kpnplantation.com",
     });
   });
 
@@ -588,25 +588,25 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
   };
 
   // =========================================================================
-  // PROYEK 1: COMPLETED | EWS Normal | Combined | Kebun Sei Silau (Sumut)
+  // PROYEK 1: COMPLETED | EWS Normal | Combined | Kebun Eboni (THIP Region 1)
   // =========================================================================
   const p1Id = randomUUID();
   const p1Code = `PRJ-${year}-001`;
-  const p1Name = "Pembangunan Pintu Air Baja & Tanggul Utama Blok C-12";
+  const p1Name = "Pembangunan Pintu Air Baja & Tanggul Utama Blok C-12 Kebun Eboni";
   projects.push({
     id: p1Id,
     projectCode: p1Code,
     name: p1Name,
     description:
-      "Pengadaan pintu air baja 1.5m x 1.5m beserta konstruksi pondasi beton dan perkuatan tanggul pengendali banjir pasang di Blok C-12 Afdeling III Kebun Sei Silau.",
-    picEmail: "budi.santoso@perkebunan.co.id",
+      "Pengadaan pintu air baja 1.5m x 1.5m beserta konstruksi pondasi beton dan perkuatan tanggul pengendali banjir pasang di Blok C-12 Afdeling III Kebun Eboni.",
+    picEmail: "rasyid.dalimunthe@kpnplantation.com",
     status: "COMPLETED",
     projectType: "Combined",
     procurementType: "Tender",
-    regionCode: "REG-01",
-    companyCode: "PTPN4",
-    locationCode: "KBN-SIL",
-    locationCodes: ["KBN-SIL"],
+    regionCode: "THIP-1",
+    companyCode: "THIP",
+    locationCode: "EBO",
+    locationCodes: ["EBO"],
     blockCode: "BLK-SIL-C12",
     blockCodes: ["BLK-SIL-C12"],
     categoryCode: "CAT-BA",
@@ -683,8 +683,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     amount: 685_000_000,
     sapDocNumber: `SAP-AFCE-${year}001`,
     submittedAt: addDays(today, -102),
-    submitterName: "Budi Santoso, S.T.",
-    submitterEmail: "budi.santoso@perkebunan.co.id",
+    submitterName: "Rasyid Ahyar Dalimunthe",
+    submitterEmail: "rasyid.dalimunthe@kpnplantation.com",
   });
 
   const p1WiMat = randomUUID();
@@ -703,7 +703,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       progress: 100,
       status: "COMPLETED",
       phase: "Supporting Materials",
-      notes: "Material pintu air dan gearbox diterima lengkap 100% di gudang Kebun Sei Silau.",
+      notes: "Material pintu air dan gearbox diterima lengkap 100% di gudang Kebun Eboni.",
       unitCount: 2,
       unitLabel: "Unit",
       poDeadlineDate: addDays(today, -75),
@@ -747,16 +747,16 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     status: "CLOSED",
     releaseDate: addDays(today, -88),
     poDeadlineDate: addDays(today, -75),
-    createdByEmail: "siti.rahmawati@perkebunan.co.id",
+    createdByEmail: "adi.nugroho@kpnplantation.com",
   });
   vendorEvaluations.push({
     id: randomUUID(),
     prId: p1PrId,
     projectId: p1Id,
     supplierCode: "VND-0028",
-    evaluatorEmail: "siti.rahmawati@perkebunan.co.id",
-    evaluatorName: "Siti Rahmawati, S.E.",
-    evaluatorJabatan: "Procurement Officer",
+    evaluatorEmail: "adi.nugroho@kpnplantation.com",
+    evaluatorName: "Adi Nugroho",
+    evaluatorJabatan: "WM-HO",
     evaluationDate: addDays(today, -84),
     result: "RECOMMENDED",
     score: 92,
@@ -779,7 +779,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     poValue: 85_400_000,
     status: "CLOSED",
     receiptProgressPercent: 100,
-    createdByEmail: "siti.rahmawati@perkebunan.co.id",
+    createdByEmail: "adi.nugroho@kpnplantation.com",
   });
   poItems.push(
     {
@@ -819,9 +819,9 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       receiptDate: addDays(today, -55),
       receivedVolume: 2,
       unit: "Unit",
-      notes: "Pintu air tiba lengkap dengan seal karet dan coating epoxy di Gudang Sei Silau.",
-      recordedByEmail: "budi.santoso@perkebunan.co.id",
-      recordedByName: "Budi Santoso, S.T.",
+      notes: "Pintu air tiba lengkap dengan seal karet dan coating epoxy di Gudang Eboni.",
+      recordedByEmail: "rasyid.dalimunthe@kpnplantation.com",
+      recordedByName: "Rasyid Ahyar Dalimunthe",
     },
     {
       id: randomUUID(),
@@ -833,8 +833,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       receivedVolume: 2,
       unit: "Unit",
       notes: "Gearbox dan as ulir diperiksa kelengkapan baut angkur, kondisi baik.",
-      recordedByEmail: "budi.santoso@perkebunan.co.id",
-      recordedByName: "Budi Santoso, S.T.",
+      recordedByEmail: "rasyid.dalimunthe@kpnplantation.com",
+      recordedByName: "Rasyid Ahyar Dalimunthe",
     }
   );
   goodsHandovers.push({
@@ -844,14 +844,14 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     projectId: p1Id,
     supplierCode: "VND-0028",
     handoverDate: addDays(today, -53),
-    receiverName: "Budi Santoso, S.T.",
-    receiverJabatan: "Manager Estate",
+    receiverName: "Rasyid Ahyar Dalimunthe",
+    receiverJabatan: "WM-HO",
     giverName: "Faisal Tanjung",
     giverCompany: "PT Nusantara Steel & Pipe",
     notes: "Serah terima penuh 2 unit pintu air dan 2 unit gearbox dalam kondisi siap pasang.",
     status: "COMPLETED",
     attachmentName: `BAST_${year}_001_PintuAir.pdf`,
-    createdByEmail: "budi.santoso@perkebunan.co.id",
+    createdByEmail: "rasyid.dalimunthe@kpnplantation.com",
   });
 
   const p1UspkId = randomUUID();
@@ -872,16 +872,16 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     status: "APPROVED",
     submittedAt: addDays(today, -74),
     decidedAt: addDays(today, -68),
-    createdByEmail: "budi.santoso@perkebunan.co.id",
-    createdBy: "Budi Santoso, S.T.",
+    createdByEmail: "rasyid.dalimunthe@kpnplantation.com",
+    createdBy: "Rasyid Ahyar Dalimunthe",
   });
   technicalEvaluations.push({
     id: randomUUID(),
     uspkId: p1UspkId,
     projectId: p1Id,
-    evaluatorEmail: "dedi.setiawan@perkebunan.co.id",
-    evaluatorName: "Dedi Setiawan, S.T.",
-    evaluatorJabatan: "Estate Engineer",
+    evaluatorEmail: "austin.ullyta@kpnplantation.com",
+    evaluatorName: "Austin Ullyta",
+    evaluatorJabatan: "WM-HO",
     evaluationDate: addDays(today, -70),
     result: "RECOMMENDED",
     score: 90,
@@ -903,8 +903,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     status: "CLOSED",
     releasedAt: addDays(today, -67),
     notes: "Pelaksanaan tuntas sesuai gambar rencana dan spesifikasi teknis.",
-    createdByEmail: "siti.rahmawati@perkebunan.co.id",
-    createdBy: "Siti Rahmawati, S.E.",
+    createdByEmail: "adi.nugroho@kpnplantation.com",
+    createdBy: "Adi Nugroho",
   });
   serviceHandovers.push(
     {
@@ -915,14 +915,14 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       handoverType: "PHO",
       handoverDate: addDays(today, -15),
       retentionEndDate: addDays(today, -12),
-      receiverName: "Budi Santoso, S.T.",
-      receiverJabatan: "Manager Estate",
+      receiverName: "Rasyid Ahyar Dalimunthe",
+      receiverJabatan: "WM-HO",
       giverName: "Ir. Hendra Wijaya",
       giverCompany: "PT Wira Rekayasa Konstruksi",
       status: "COMPLETED",
       notes: "Serah terima pertama (PHO) setelah uji operasi pintu air saat pasang naik.",
-      attachmentName: `PHO_${year}_001_SeiSilau.pdf`,
-      createdByEmail: "budi.santoso@perkebunan.co.id",
+      attachmentName: `PHO_${year}_001_Eboni.pdf`,
+      createdByEmail: "rasyid.dalimunthe@kpnplantation.com",
     },
     {
       id: randomUUID(),
@@ -932,14 +932,14 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       handoverType: "FHO",
       handoverDate: addDays(today, -12),
       retentionEndDate: null,
-      receiverName: "Ir. Ahmad Dahlan",
-      receiverJabatan: "Manager Area",
+      receiverName: "Edward Risamasu",
+      receiverJabatan: "WM-HO",
       giverName: "Ir. Hendra Wijaya",
       giverCompany: "PT Wira Rekayasa Konstruksi",
       status: "COMPLETED",
       notes: "Serah terima akhir (FHO) tanpa temuan cacat mutu.",
-      attachmentName: `FHO_${year}_001_SeiSilau.pdf`,
-      createdByEmail: "budi.santoso@perkebunan.co.id",
+      attachmentName: `FHO_${year}_001_Eboni.pdf`,
+      createdByEmail: "rasyid.dalimunthe@kpnplantation.com",
     }
   );
   progressLogs.push(
@@ -968,7 +968,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 14,
       weather: "Cerah",
       notes: "Pemasangan unit pertama berjalan lancar pada kondisi muka air surut.",
-      createdByEmail: "dedi.setiawan@perkebunan.co.id",
+      createdByEmail: "austin.ullyta@kpnplantation.com",
     },
     {
       id: randomUUID(),
@@ -995,7 +995,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 16,
       weather: "Cerah",
       notes: "Seluruh item pekerjaan fisik mencapai 100% dan siap PHO.",
-      createdByEmail: "dedi.setiawan@perkebunan.co.id",
+      createdByEmail: "austin.ullyta@kpnplantation.com",
     },
     {
       id: randomUUID(),
@@ -1022,7 +1022,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 14,
       weather: "Cerah",
       notes: "Progres lebih cepat 5% dari kurva-S rencana.",
-      createdByEmail: "budi.santoso@perkebunan.co.id",
+      createdByEmail: "rasyid.dalimunthe@kpnplantation.com",
     },
     {
       id: randomUUID(),
@@ -1049,50 +1049,50 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 16,
       weather: "Cerah",
       notes: "Pekerjaan selesai 100% dan berita acara FHO telah ditandatangani.",
-      createdByEmail: "budi.santoso@perkebunan.co.id",
+      createdByEmail: "rasyid.dalimunthe@kpnplantation.com",
     }
   );
   comments.push(
     {
       id: randomUUID(),
       projectId: p1Id,
-      userEmail: "budi.santoso@perkebunan.co.id",
-      userName: "Budi Santoso, S.T.",
-      userRole: "Manager Estate",
+      userEmail: "rasyid.dalimunthe@kpnplantation.com",
+      userName: "Rasyid Ahyar Dalimunthe",
+      userRole: "ADMIN",
       content: "Uji coba buka-tutup kedua daun pintu air saat air pasang sore ini berlangsung rapat tanpa rembesan.",
       createdAt: addDays(today, -15),
     },
     {
       id: randomUUID(),
       projectId: p1Id,
-      userEmail: "ahmad.dahlan@perkebunan.co.id",
-      userName: "Ir. Ahmad Dahlan",
-      userRole: "Manager Area",
+      userEmail: "edward.risamasu@kpnplantation.com",
+      userName: "Edward Risamasu",
+      userRole: "PIC",
       content: "Dokumen FHO sudah ditandatangani dan diarsipkan. Proyek dinyatakan selesai 100%.",
       createdAt: addDays(today, -12),
     }
   );
 
   // =========================================================================
-  // PROYEK 2: COMPLETED | EWS Normal | Material Purchase | Kebun Lubuk Dalam (Riau)
+  // PROYEK 2: COMPLETED | EWS Normal | Material Purchase | Kebun Sengkawang (THIP Region 1)
   // =========================================================================
   const p2Id = randomUUID();
   const p2Code = `PRJ-${year}-002`;
-  const p2Name = "Pengadaan Pipa Corrugated HDPE & Box Culvert Drainase Afdeling I";
+  const p2Name = "Pengadaan Pipa Corrugated HDPE & Box Culvert Drainase Kebun Sengkawang";
   projects.push({
     id: p2Id,
     projectCode: p2Code,
     name: p2Name,
     description:
-      "Pengadaan material precast box culvert 2.0m x 2.0m dan pipa corrugated HDPE diameter 600mm untuk penggantian gorong-gorong rusak di Afdeling I Kebun Lubuk Dalam.",
-    picEmail: "siti.rahmawati@perkebunan.co.id",
+      "Pengadaan material precast box culvert 2.0m x 2.0m dan pipa corrugated HDPE diameter 600mm untuk penggantian gorong-gorong rusak di Afdeling I Kebun Sengkawang.",
+    picEmail: "adi.nugroho@kpnplantation.com",
     status: "COMPLETED",
     projectType: "Material Purchase",
     procurementType: "Purchase",
-    regionCode: "REG-02",
-    companyCode: "PTPN4",
-    locationCode: "KBN-LBD",
-    locationCodes: ["KBN-LBD"],
+    regionCode: "THIP-1",
+    companyCode: "THIP",
+    locationCode: "SEG",
+    locationCodes: ["SEG"],
     blockCode: "BLK-LBD-01",
     blockCodes: ["BLK-LBD-01"],
     categoryCode: "CAT-JMB",
@@ -1145,8 +1145,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     amount: 329_000_000,
     sapDocNumber: `SAP-AFCE-${year}002`,
     submittedAt: addDays(today, -75),
-    submitterName: "Siti Rahmawati, S.E.",
-    submitterEmail: "siti.rahmawati@perkebunan.co.id",
+    submitterName: "Adi Nugroho",
+    submitterEmail: "adi.nugroho@kpnplantation.com",
   });
 
   const p2Wi1 = randomUUID();
@@ -1209,7 +1209,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     status: "CLOSED",
     releaseDate: addDays(today, -66),
     poDeadlineDate: addDays(today, -50),
-    createdByEmail: "siti.rahmawati@perkebunan.co.id",
+    createdByEmail: "adi.nugroho@kpnplantation.com",
   });
   vendorEvaluations.push(
     {
@@ -1217,9 +1217,9 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       prId: p2PrId,
       projectId: p2Id,
       supplierCode: "VND-0015",
-      evaluatorEmail: "siti.rahmawati@perkebunan.co.id",
-      evaluatorName: "Siti Rahmawati, S.E.",
-      evaluatorJabatan: "Procurement Officer",
+      evaluatorEmail: "adi.nugroho@kpnplantation.com",
+      evaluatorName: "Adi Nugroho",
+      evaluatorJabatan: "WM-HO",
       evaluationDate: addDays(today, -61),
       result: "RECOMMENDED",
       score: 91,
@@ -1230,9 +1230,9 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       prId: p2PrId,
       projectId: p2Id,
       supplierCode: "VND-0028",
-      evaluatorEmail: "siti.rahmawati@perkebunan.co.id",
-      evaluatorName: "Siti Rahmawati, S.E.",
-      evaluatorJabatan: "Procurement Officer",
+      evaluatorEmail: "adi.nugroho@kpnplantation.com",
+      evaluatorName: "Adi Nugroho",
+      evaluatorJabatan: "WM-HO",
       evaluationDate: addDays(today, -60),
       result: "NOT_RECOMMENDED",
       score: 64,
@@ -1258,7 +1258,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       poValue: 175_000_000,
       status: "CLOSED",
       receiptProgressPercent: 100,
-      createdByEmail: "siti.rahmawati@perkebunan.co.id",
+      createdByEmail: "adi.nugroho@kpnplantation.com",
     },
     {
       id: p2Po2Id,
@@ -1273,7 +1273,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       poValue: 154_000_000,
       status: "CLOSED",
       receiptProgressPercent: 100,
-      createdByEmail: "siti.rahmawati@perkebunan.co.id",
+      createdByEmail: "adi.nugroho@kpnplantation.com",
     }
   );
   poItems.push(
@@ -1315,8 +1315,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       receivedVolume: 20,
       unit: "Unit (1.2m)",
       notes: "20 unit box culvert dibongkar di stockyard Afdeling I tanpa retak struktur.",
-      recordedByEmail: "siti.rahmawati@perkebunan.co.id",
-      recordedByName: "Siti Rahmawati, S.E.",
+      recordedByEmail: "adi.nugroho@kpnplantation.com",
+      recordedByName: "Adi Nugroho",
     },
     {
       id: randomUUID(),
@@ -1328,8 +1328,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       receivedVolume: 40,
       unit: "Batang (6m)",
       notes: "40 batang pipa HDPE tiba lengkap bersama ring seal penyambung.",
-      recordedByEmail: "siti.rahmawati@perkebunan.co.id",
-      recordedByName: "Siti Rahmawati, S.E.",
+      recordedByEmail: "adi.nugroho@kpnplantation.com",
+      recordedByName: "Adi Nugroho",
     }
   );
   goodsHandovers.push(
@@ -1340,14 +1340,14 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       projectId: p2Id,
       supplierCode: "VND-0015",
       handoverDate: addDays(today, -15),
-      receiverName: "Budi Santoso, S.T.",
-      receiverJabatan: "Manager Estate",
+      receiverName: "Rasyid Ahyar Dalimunthe",
+      receiverJabatan: "WM-HO",
       giverName: "Bambang Soepomo",
       giverCompany: "CV Sumatera Precast & Beton",
       notes: "Serah terima penuh 20 unit box culvert precast.",
       status: "COMPLETED",
       attachmentName: `BAST_${year}_002_BoxCulvert.pdf`,
-      createdByEmail: "siti.rahmawati@perkebunan.co.id",
+      createdByEmail: "adi.nugroho@kpnplantation.com",
     },
     {
       id: randomUUID(),
@@ -1356,46 +1356,46 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       projectId: p2Id,
       supplierCode: "VND-0028",
       handoverDate: addDays(today, -8),
-      receiverName: "Budi Santoso, S.T.",
-      receiverJabatan: "Manager Estate",
+      receiverName: "Rasyid Ahyar Dalimunthe",
+      receiverJabatan: "WM-HO",
       giverName: "Faisal Tanjung",
       giverCompany: "PT Nusantara Steel & Pipe",
       notes: "Serah terima penuh 40 batang pipa HDPE.",
       status: "COMPLETED",
       attachmentName: `BAST_${year}_003_PipaHDPE.pdf`,
-      createdByEmail: "siti.rahmawati@perkebunan.co.id",
+      createdByEmail: "adi.nugroho@kpnplantation.com",
     }
   );
   comments.push({
     id: randomUUID(),
     projectId: p2Id,
-    userEmail: "siti.rahmawati@perkebunan.co.id",
-    userName: "Siti Rahmawati, S.E.",
-    userRole: "Procurement Officer",
-    content: "Kedua PO dari PR-002 telah selesai 100% dan BAST Barang sudah diserahkan ke administrasi kebun.",
+    userEmail: "adi.nugroho@kpnplantation.com",
+    userName: "Adi Nugroho",
+    userRole: "PIC",
+    content: "Kedua PO dari PR-002 telah selesai 100% dan BAST Barang sudah diserahkan ke administrasi Kebun Sengkawang.",
     createdAt: addDays(today, -8),
   });
 
   // =========================================================================
-  // PROYEK 3: IN_PROGRESS | EWS Normal | Combined | Kebun Pabatu (Sumut)
+  // PROYEK 3: IN_PROGRESS | EWS Normal | Combined | Kebun Mahoni (THIP Region 1)
   // =========================================================================
   const p3Id = randomUUID();
   const p3Code = `PRJ-${year}-003`;
-  const p3Name = "Perkerasan Jalan Utama Panen (Main Road) & Geotextile Afdeling IV";
+  const p3Name = "Perkerasan Jalan Utama Panen (Main Road) & Geotextile Kebun Mahoni";
   projects.push({
     id: p3Id,
     projectCode: p3Code,
     name: p3Name,
     description:
-      "Peningkatan badan jalan utama angkutan TBS menggunakan geotextile non-woven dan batu sirtu base course sepanjang 3.500 meter di Blok D-08 dan D-11 Kebun Pabatu.",
-    picEmail: "ahmad.dahlan@perkebunan.co.id",
+      "Peningkatan badan jalan utama angkutan TBS menggunakan geotextile non-woven dan batu sirtu base course sepanjang 3.500 meter di Blok D-08 dan D-11 Kebun Mahoni.",
+    picEmail: "edward.risamasu@kpnplantation.com",
     status: "IN_PROGRESS",
     projectType: "Combined",
     procurementType: "Tender",
-    regionCode: "REG-01",
-    companyCode: "PTPN4",
-    locationCode: "KBN-PAB",
-    locationCodes: ["KBN-PAB"],
+    regionCode: "THIP-1",
+    companyCode: "THIP",
+    locationCode: "MHO",
+    locationCodes: ["MHO"],
     blockCode: "BLK-PAB-D08",
     blockCodes: ["BLK-PAB-D08", "BLK-PAB-D11"],
     categoryCode: "CAT-JLN",
@@ -1460,8 +1460,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     amount: 742_000_000,
     sapDocNumber: `SAP-AFCE-${year}003`,
     submittedAt: addDays(today, -52),
-    submitterName: "Ir. Ahmad Dahlan",
-    submitterEmail: "ahmad.dahlan@perkebunan.co.id",
+    submitterName: "Edward Risamasu",
+    submitterEmail: "edward.risamasu@kpnplantation.com",
   });
 
   const p3WiMat = randomUUID();
@@ -1524,20 +1524,20 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     status: "RELEASED",
     releaseDate: addDays(today, -38),
     poDeadlineDate: addDays(today, -28),
-    createdByEmail: "siti.rahmawati@perkebunan.co.id",
+    createdByEmail: "adi.nugroho@kpnplantation.com",
   });
   vendorEvaluations.push({
     id: randomUUID(),
     prId: p3PrId,
     projectId: p3Id,
     supplierCode: "VND-0033",
-    evaluatorEmail: "siti.rahmawati@perkebunan.co.id",
-    evaluatorName: "Siti Rahmawati, S.E.",
-    evaluatorJabatan: "Procurement Officer",
+    evaluatorEmail: "adi.nugroho@kpnplantation.com",
+    evaluatorName: "Adi Nugroho",
+    evaluatorJabatan: "WM-HO",
     evaluationDate: addDays(today, -34),
     result: "RECOMMENDED",
     score: 89,
-    notes: "Lokasi quarry dekat kebun Pabatu dengan kapasitas dump truck 15 unit per hari.",
+    notes: "Lokasi quarry dekat Kebun Mahoni dengan kapasitas dump truck 15 unit per hari.",
   });
 
   const p3PoId = randomUUID();
@@ -1556,7 +1556,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     poValue: 357_000_000,
     status: "RELEASED",
     receiptProgressPercent: 80,
-    createdByEmail: "siti.rahmawati@perkebunan.co.id",
+    createdByEmail: "adi.nugroho@kpnplantation.com",
   });
   poItems.push(
     {
@@ -1597,8 +1597,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       receivedVolume: 1120,
       unit: "M3",
       notes: "Pengiriman tahap 1-4 diterima di stockyard Afdeling IV Blok D-08.",
-      recordedByEmail: "ahmad.dahlan@perkebunan.co.id",
-      recordedByName: "Ir. Ahmad Dahlan",
+      recordedByEmail: "edward.risamasu@kpnplantation.com",
+      recordedByName: "Edward Risamasu",
     },
     {
       id: randomUUID(),
@@ -1610,8 +1610,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       receivedVolume: 16,
       unit: "Roll (100m)",
       notes: "16 roll geotextile siap gelar di lapangan.",
-      recordedByEmail: "ahmad.dahlan@perkebunan.co.id",
-      recordedByName: "Ir. Ahmad Dahlan",
+      recordedByEmail: "edward.risamasu@kpnplantation.com",
+      recordedByName: "Edward Risamasu",
     }
   );
 
@@ -1633,21 +1633,21 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     status: "APPROVED",
     submittedAt: addDays(today, -33),
     decidedAt: addDays(today, -28),
-    createdByEmail: "ahmad.dahlan@perkebunan.co.id",
-    createdBy: "Ir. Ahmad Dahlan",
+    createdByEmail: "edward.risamasu@kpnplantation.com",
+    createdBy: "Edward Risamasu",
   });
   technicalEvaluations.push({
     id: randomUUID(),
     uspkId: p3UspkId,
     projectId: p3Id,
-    evaluatorEmail: "dedi.setiawan@perkebunan.co.id",
-    evaluatorName: "Dedi Setiawan, S.T.",
-    evaluatorJabatan: "Estate Engineer",
+    evaluatorEmail: "austin.ullyta@kpnplantation.com",
+    evaluatorName: "Austin Ullyta",
+    evaluatorJabatan: "WM-HO",
     evaluationDate: addDays(today, -30),
     result: "RECOMMENDED",
     score: 88,
     rekomendasi: "Lolos kualifikasi alat berat motor grader dan vibro roller 10 ton.",
-    notes: "Ketersediaan unit alat berat berada di wilayah Serdang Bedagai sehingga mobilisasi cepat.",
+    notes: "Ketersediaan unit alat berat berada di dekat wilayah kerja sehingga mobilisasi cepat.",
   });
   spks.push({
     id: p3SpkId,
@@ -1664,8 +1664,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     status: "ACTIVE",
     releasedAt: addDays(today, -27),
     notes: "Target minimal 600 meter pemadatan per minggu selama cuaca cerah.",
-    createdByEmail: "siti.rahmawati@perkebunan.co.id",
-    createdBy: "Siti Rahmawati, S.E.",
+    createdByEmail: "adi.nugroho@kpnplantation.com",
+    createdBy: "Adi Nugroho",
   });
   progressLogs.push(
     {
@@ -1693,7 +1693,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 12,
       weather: "Cerah",
       notes: "Pemadatan mencapai elevasi rencana 20 cm padat.",
-      createdByEmail: "ahmad.dahlan@perkebunan.co.id",
+      createdByEmail: "edward.risamasu@kpnplantation.com",
     },
     {
       id: randomUUID(),
@@ -1720,7 +1720,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 12,
       weather: "Cerah",
       notes: "Akses pengangkutan TBS afdeling sudah dapat melewati segmen yang selesai.",
-      createdByEmail: "ahmad.dahlan@perkebunan.co.id",
+      createdByEmail: "edward.risamasu@kpnplantation.com",
     },
     {
       id: randomUUID(),
@@ -1747,7 +1747,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 12,
       weather: "Cerah",
       notes: "Progres fisik melebihi kurva-S sebesar +2%.",
-      createdByEmail: "ahmad.dahlan@perkebunan.co.id",
+      createdByEmail: "edward.risamasu@kpnplantation.com",
     },
     {
       id: randomUUID(),
@@ -1774,50 +1774,50 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 12,
       weather: "Cerah",
       notes: "Kualitas permukaan jalan terjaga dan truk panen sudah melintas aman.",
-      createdByEmail: "ahmad.dahlan@perkebunan.co.id",
+      createdByEmail: "edward.risamasu@kpnplantation.com",
     }
   );
   comments.push(
     {
       id: randomUUID(),
       projectId: p3Id,
-      userEmail: "ahmad.dahlan@perkebunan.co.id",
-      userName: "Ir. Ahmad Dahlan",
-      userRole: "Manager Area",
+      userEmail: "edward.risamasu@kpnplantation.com",
+      userName: "Edward Risamasu",
+      userRole: "PIC",
       content: "Segmen STA 0+000 hingga STA 2+100 sudah dipadatkan penuh. Sisa 280 M3 sirtu dikirim bertahap minggu depan.",
       createdAt: addDays(today, -2),
     },
     {
       id: randomUUID(),
       projectId: p3Id,
-      userEmail: "siti.rahmawati@perkebunan.co.id",
-      userName: "Siti Rahmawati, S.E.",
-      userRole: "Procurement Officer",
+      userEmail: "adi.nugroho@kpnplantation.com",
+      userName: "Adi Nugroho",
+      userRole: "PIC",
       content: "Konfirmasi dari CV Graha Quarry Asahan, 4 roll geotextile dan sisa sirtu akan masuk sesuai target material H+12.",
       createdAt: addDays(today, -1),
     }
   );
 
   // =========================================================================
-  // PROYEK 4: IN_PROGRESS | EWS Normal | Physical Work | Kebun Tanah Putih (Riau)
+  // PROYEK 4: IN_PROGRESS | EWS Normal | Physical Work | Kebun Meranti (THIP Region 1)
   // =========================================================================
   const p4Id = randomUUID();
   const p4Code = `PRJ-${year}-004`;
-  const p4Name = "Normalisasi & Desilting Parit Primer Drainase Blok R-02";
+  const p4Name = "Normalisasi & Desilting Parit Primer Drainase Blok R-02 Kebun Meranti";
   projects.push({
     id: p4Id,
     projectCode: p4Code,
     name: p4Name,
     description:
-      "Pengerukan sedimen lumpur parit primer sepanjang 4.500 meter dan perapian tanggul samping oleh tim swakelola untuk mencegah genangan di Blok R-02 Kebun Tanah Putih.",
-    picEmail: "dedi.setiawan@perkebunan.co.id",
+      "Pengerukan sedimen lumpur parit primer sepanjang 4.500 meter dan perapian tanggul samping oleh tim swakelola untuk mencegah genangan di Blok R-02 Kebun Meranti.",
+    picEmail: "austin.ullyta@kpnplantation.com",
     status: "IN_PROGRESS",
     projectType: "Physical Work",
     procurementType: "Tender",
-    regionCode: "REG-02",
-    companyCode: "PTPN4",
-    locationCode: "KBN-TPH",
-    locationCodes: ["KBN-TPH"],
+    regionCode: "THIP-1",
+    companyCode: "THIP",
+    locationCode: "MER",
+    locationCodes: ["MER"],
     blockCode: "BLK-TPH-R02",
     blockCodes: ["BLK-TPH-R02"],
     categoryCode: "CAT-DSL",
@@ -1870,8 +1870,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     amount: 265_000_000,
     sapDocNumber: `SAP-AFCE-${year}004`,
     submittedAt: addDays(today, -37),
-    submitterName: "Dedi Setiawan, S.T.",
-    submitterEmail: "dedi.setiawan@perkebunan.co.id",
+    submitterName: "Austin Ullyta",
+    submitterEmail: "austin.ullyta@kpnplantation.com",
   });
 
   const p4Wi1 = randomUUID();
@@ -1939,16 +1939,16 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     status: "APPROVED",
     submittedAt: addDays(today, -34),
     decidedAt: addDays(today, -30),
-    createdByEmail: "dedi.setiawan@perkebunan.co.id",
-    createdBy: "Dedi Setiawan, S.T.",
+    createdByEmail: "austin.ullyta@kpnplantation.com",
+    createdBy: "Austin Ullyta",
   });
   technicalEvaluations.push({
     id: randomUUID(),
     uspkId: p4UspkId,
     projectId: p4Id,
-    evaluatorEmail: "budi.santoso@perkebunan.co.id",
-    evaluatorName: "Budi Santoso, S.T.",
-    evaluatorJabatan: "Manager Estate",
+    evaluatorEmail: "rasyid.dalimunthe@kpnplantation.com",
+    evaluatorName: "Rasyid Ahyar Dalimunthe",
+    evaluatorJabatan: "WM-HO",
     evaluationDate: addDays(today, -31),
     result: "RECOMMENDED",
     score: 87,
@@ -1970,8 +1970,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     status: "ACTIVE",
     releasedAt: addDays(today, -29),
     notes: "Laporan harian dilengkapi foto patok elevasi setiap 100 meter.",
-    createdByEmail: "siti.rahmawati@perkebunan.co.id",
-    createdBy: "Siti Rahmawati, S.E.",
+    createdByEmail: "adi.nugroho@kpnplantation.com",
+    createdBy: "Adi Nugroho",
   });
   progressLogs.push(
     {
@@ -1999,7 +1999,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 6,
       weather: "Berawan",
       notes: "Aliran air menuju outlet sungai mulai lancar dan muka air turun 25 cm.",
-      createdByEmail: "dedi.setiawan@perkebunan.co.id",
+      createdByEmail: "austin.ullyta@kpnplantation.com",
     },
     {
       id: randomUUID(),
@@ -2026,7 +2026,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 6,
       weather: "Cerah",
       notes: "Material hasil kerukan dirapikan di tanggul sisi kanan.",
-      createdByEmail: "dedi.setiawan@perkebunan.co.id",
+      createdByEmail: "austin.ullyta@kpnplantation.com",
     },
     {
       id: randomUUID(),
@@ -2053,7 +2053,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 6,
       weather: "Cerah",
       notes: "Ketinggian muka air blok R-02 terjaga di kisaran 50 cm di bawah permukaan tanah.",
-      createdByEmail: "dedi.setiawan@perkebunan.co.id",
+      createdByEmail: "austin.ullyta@kpnplantation.com",
     },
     {
       id: randomUUID(),
@@ -2080,41 +2080,41 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 10,
       weather: "Cerah",
       notes: "Regu swakelola menjaga jarak aman 200m di belakang excavator.",
-      createdByEmail: "dedi.setiawan@perkebunan.co.id",
+      createdByEmail: "austin.ullyta@kpnplantation.com",
     }
   );
   comments.push({
     id: randomUUID(),
     projectId: p4Id,
-    userEmail: "dedi.setiawan@perkebunan.co.id",
-    userName: "Dedi Setiawan, S.T.",
-    userRole: "Estate Engineer",
+    userEmail: "austin.ullyta@kpnplantation.com",
+    userName: "Austin Ullyta",
+    userRole: "PIC",
     content: "Tinggi muka air parit primer turun stabil 25 cm setelah segmen 2.700m dinormalisasi. Progres sesuai target.",
     createdAt: addDays(today, -2),
   });
 
   // =========================================================================
-  // PROYEK 5: IN_PROGRESS | EWS Warning (Deviasi +10 hr & PO H+2) | Kebun Parindu (Kalbar)
+  // PROYEK 5: IN_PROGRESS | EWS Warning (Deviasi +10 hr & PO H+2) | Kebun Jati (THIP Region 2)
   // =========================================================================
   const p5Id = randomUUID();
   const p5Code = `PRJ-${year}-005`;
-  const p5Name = "Rehabilitasi Tanggul Sungai & Bronjong Pengaman Banjir Blok A-01";
+  const p5Name = "Rehabilitasi Tanggul Sungai & Bronjong Pengaman Banjir Kebun Jati";
   projects.push({
     id: p5Id,
     projectCode: p5Code,
     name: p5Name,
     description:
-      "Perbaikan tanggul sungai yang tergerus banjir musiman serta pemasangan bronjong batu belah di Blok Sentral C-01 Kebun Parindu.",
-    picEmail: "budi.santoso@perkebunan.co.id",
+      "Perbaikan tanggul sungai yang tergerus banjir musiman serta pemasangan bronjong batu belah di Blok Hessa H-01 Kebun Jati.",
+    picEmail: "eko.hariyono@kpnplantation.com",
     status: "IN_PROGRESS",
     projectType: "Combined",
     procurementType: "Tender",
-    regionCode: "REG-03",
-    companyCode: "PTPN4",
-    locationCode: "KBN-PRD",
-    locationCodes: ["KBN-PRD"],
-    blockCode: "BLK-PRD-C01",
-    blockCodes: ["BLK-PRD-C01"],
+    regionCode: "THIP-2",
+    companyCode: "THIP",
+    locationCode: "JAT",
+    locationCodes: ["JAT"],
+    blockCode: "BLK-HES-H01",
+    blockCodes: ["BLK-HES-H01"],
     categoryCode: "CAT-TGL",
     baselineStartDate: addDays(today, -60),
     baselineEndDate: addDays(today, 8),
@@ -2142,8 +2142,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     reason: "Hujan lebat berkepanjangan dan luapan sungai menghambat pemancangan bronjong di bantaran sungai.",
     revisedAt: addDays(today, -5),
     approvalDate: addDays(today, -4),
-    approvedBy: "Ir. Ahmad Dahlan",
-    revisedBy: "Budi Santoso, S.T.",
+    approvedBy: "Rasyid Ahyar Dalimunthe",
+    revisedBy: "Eko Hariyono",
     approvalStatus: "Approved",
     attachmentName: `Adendum_Jadwal_01_${p5Code}.pdf`,
   });
@@ -2193,8 +2193,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     amount: 590_000_000,
     sapDocNumber: `SAP-AFCE-${year}005`,
     submittedAt: addDays(today, -66),
-    submitterName: "Budi Santoso, S.T.",
-    submitterEmail: "budi.santoso@perkebunan.co.id",
+    submitterName: "Eko Hariyono",
+    submitterEmail: "eko.hariyono@kpnplantation.com",
   });
 
   const p5WiMat = randomUUID();
@@ -2257,16 +2257,16 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     status: "RELEASED",
     releaseDate: addDays(today, -48),
     poDeadlineDate: addDays(today, -36),
-    createdByEmail: "siti.rahmawati@perkebunan.co.id",
+    createdByEmail: "adi.nugroho@kpnplantation.com",
   });
   vendorEvaluations.push({
     id: randomUUID(),
     prId: p5PrId,
     projectId: p5Id,
     supplierCode: "VND-0033",
-    evaluatorEmail: "siti.rahmawati@perkebunan.co.id",
-    evaluatorName: "Siti Rahmawati, S.E.",
-    evaluatorJabatan: "Procurement Officer",
+    evaluatorEmail: "adi.nugroho@kpnplantation.com",
+    evaluatorName: "Adi Nugroho",
+    evaluatorJabatan: "WM-HO",
     evaluationDate: addDays(today, -44),
     result: "RECOMMENDED",
     score: 86,
@@ -2289,7 +2289,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     poValue: 202_400_000,
     status: "RELEASED",
     receiptProgressPercent: 60,
-    createdByEmail: "siti.rahmawati@perkebunan.co.id",
+    createdByEmail: "adi.nugroho@kpnplantation.com",
   });
   poItems.push(
     {
@@ -2330,8 +2330,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       receivedVolume: 360,
       unit: "M3",
       notes: "Pengiriman bertahap sempat terhambat akses jalan kebun basah akibat hujan.",
-      recordedByEmail: "budi.santoso@perkebunan.co.id",
-      recordedByName: "Budi Santoso, S.T.",
+      recordedByEmail: "eko.hariyono@kpnplantation.com",
+      recordedByName: "Eko Hariyono",
     },
     {
       id: randomUUID(),
@@ -2343,8 +2343,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       receivedVolume: 240,
       unit: "Sak",
       notes: "Disimpan di gudang tertutup kebun dengan alas palet.",
-      recordedByEmail: "budi.santoso@perkebunan.co.id",
-      recordedByName: "Budi Santoso, S.T.",
+      recordedByEmail: "eko.hariyono@kpnplantation.com",
+      recordedByName: "Eko Hariyono",
     }
   );
 
@@ -2366,16 +2366,16 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     status: "APPROVED",
     submittedAt: addDays(today, -47),
     decidedAt: addDays(today, -42),
-    createdByEmail: "budi.santoso@perkebunan.co.id",
-    createdBy: "Budi Santoso, S.T.",
+    createdByEmail: "eko.hariyono@kpnplantation.com",
+    createdBy: "Eko Hariyono",
   });
   technicalEvaluations.push({
     id: randomUUID(),
     uspkId: p5UspkId,
     projectId: p5Id,
-    evaluatorEmail: "dedi.setiawan@perkebunan.co.id",
-    evaluatorName: "Dedi Setiawan, S.T.",
-    evaluatorJabatan: "Estate Engineer",
+    evaluatorEmail: "austin.ullyta@kpnplantation.com",
+    evaluatorName: "Austin Ullyta",
+    evaluatorJabatan: "WM-HO",
     evaluationDate: addDays(today, -44),
     result: "RECOMMENDED",
     score: 85,
@@ -2397,8 +2397,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     status: "ACTIVE",
     releasedAt: addDays(today, -41),
     notes: "Kontraktor menambah jam kerja lembur di akhir pekan untuk mengejar deviasi.",
-    createdByEmail: "siti.rahmawati@perkebunan.co.id",
-    createdBy: "Siti Rahmawati, S.E.",
+    createdByEmail: "adi.nugroho@kpnplantation.com",
+    createdBy: "Adi Nugroho",
   });
   progressLogs.push(
     {
@@ -2426,7 +2426,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 15,
       weather: "Hujan Ringan",
       notes: "Pengangkutan batu terhenti 2 jam saat hujan siang.",
-      createdByEmail: "budi.santoso@perkebunan.co.id",
+      createdByEmail: "eko.hariyono@kpnplantation.com",
     },
     {
       id: randomUUID(),
@@ -2453,7 +2453,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 18,
       weather: "Cerah",
       notes: "Penambahan tenaga anyam mulai memangkas keterlambatan.",
-      createdByEmail: "budi.santoso@perkebunan.co.id",
+      createdByEmail: "eko.hariyono@kpnplantation.com",
     },
     {
       id: randomUUID(),
@@ -2480,7 +2480,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 15,
       weather: "Hujan",
       notes: "Terdapat deviasi -10% akibat banjir kiriman.",
-      createdByEmail: "budi.santoso@perkebunan.co.id",
+      createdByEmail: "eko.hariyono@kpnplantation.com",
     },
     {
       id: randomUUID(),
@@ -2507,22 +2507,22 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 18,
       weather: "Berawan",
       notes: "Deviasi menyusut ke -8%, terus memantau pengiriman sisa batu belah sebelum H+2.",
-      createdByEmail: "budi.santoso@perkebunan.co.id",
+      createdByEmail: "eko.hariyono@kpnplantation.com",
     }
   );
   comments.push({
     id: randomUUID(),
     projectId: p5Id,
-    userEmail: "budi.santoso@perkebunan.co.id",
-    userName: "Budi Santoso, S.T.",
-    userRole: "Manager Estate",
+    userEmail: "eko.hariyono@kpnplantation.com",
+    userName: "Eko Hariyono",
+    userRole: "PIC",
     content: "Adendum waktu 2 minggu sudah disetujui. Tim pengadaan mohon kawal pengiriman sisa batu belah pada PO-005 sebelum tenggat H+2.",
     createdAt: addDays(today, -1),
   });
   notifications.push(
     {
       id: randomUUID(),
-      userEmail: "budi.santoso@perkebunan.co.id",
+      userEmail: "eko.hariyono@kpnplantation.com",
       type: "LATE_PROJECT",
       title: `Peringatan Keterlambatan: ${p5Name}`,
       message: `Proyek ${p5Code} mengalami deviasi keterlambatan +10 hari dari baseline awal. Kawal percepatan pemasangan bronjong.`,
@@ -2536,7 +2536,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     },
     {
       id: randomUUID(),
-      userEmail: "admin@perkebunan.co.id",
+      userEmail: "rasyid.dalimunthe@kpnplantation.com",
       type: "DEADLINE_REMINDER",
       title: `Deadline Material PO-${year}-005`,
       message: `Pengiriman sisa material PO-${year}-005 pada proyek ${p5Code} mendekati target tiba 2 hari lagi.`,
@@ -2551,25 +2551,25 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
   );
 
   // =========================================================================
-  // PROYEK 6: IN_PROGRESS | EWS Warning (Target H+2) | Kebun Marihat (Sumut)
+  // PROYEK 6: IN_PROGRESS | EWS Warning (Target H+2) | Kebun Cendana (THIP Region 1)
   // =========================================================================
   const p6Id = randomUUID();
   const p6Code = `PRJ-${year}-006`;
-  const p6Name = "Pembangunan Jembatan Plat Beton Crossing Afdeling II";
+  const p6Name = "Pembangunan Jembatan Plat Beton Crossing Afdeling I Kebun Cendana";
   projects.push({
     id: p6Id,
     projectCode: p6Code,
     name: p6Name,
     description:
-      "Pembangunan jembatan plat beton bertulang bentang 6 meter lengkap dengan oprit dan pengaman tepi untuk akses panen Blok M-01 Kebun Marihat.",
-    picEmail: "ahmad.dahlan@perkebunan.co.id",
+      "Pembangunan jembatan plat beton bertulang bentang 6 meter lengkap dengan oprit dan pengaman tepi untuk akses panen Blok M-01 Kebun Cendana.",
+    picEmail: "yusuf.fadhlurahman@kpnplantation.com",
     status: "IN_PROGRESS",
     projectType: "Combined",
     procurementType: "Tender",
-    regionCode: "REG-01",
-    companyCode: "PT-ASL",
-    locationCode: "KBN-MAR",
-    locationCodes: ["KBN-MAR"],
+    regionCode: "THIP-1",
+    companyCode: "THIP",
+    locationCode: "CEN",
+    locationCodes: ["CEN"],
     blockCode: "BLK-MAR-M01",
     blockCodes: ["BLK-MAR-M01"],
     categoryCode: "CAT-JMB",
@@ -2599,8 +2599,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     reason: "Penambahan waktu curing beton plat jembatan selama 7 hari sebelum uji beban truk TBS.",
     revisedAt: addDays(today, -8),
     approvalDate: addDays(today, -7),
-    approvedBy: "Dr. Raden Haryo, M.M.",
-    revisedBy: "Ir. Ahmad Dahlan",
+    approvedBy: "Rasyid Ahyar Dalimunthe",
+    revisedBy: "Yusuf Fadhlurahman",
     approvalStatus: "Approved",
     attachmentName: `Adendum_Curing_${p6Code}.pdf`,
   });
@@ -2662,8 +2662,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     amount: 388_000_000,
     sapDocNumber: `SAP-AFCE-${year}006`,
     submittedAt: addDays(today, -62),
-    submitterName: "Ir. Ahmad Dahlan",
-    submitterEmail: "ahmad.dahlan@perkebunan.co.id",
+    submitterName: "Yusuf Fadhlurahman",
+    submitterEmail: "yusuf.fadhlurahman@kpnplantation.com",
   });
 
   const p6WiMat = randomUUID();
@@ -2726,16 +2726,16 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     status: "CLOSED",
     releaseDate: addDays(today, -49),
     poDeadlineDate: addDays(today, -40),
-    createdByEmail: "siti.rahmawati@perkebunan.co.id",
+    createdByEmail: "adi.nugroho@kpnplantation.com",
   });
   vendorEvaluations.push({
     id: randomUUID(),
     prId: p6PrId,
     projectId: p6Id,
     supplierCode: "VND-0028",
-    evaluatorEmail: "siti.rahmawati@perkebunan.co.id",
-    evaluatorName: "Siti Rahmawati, S.E.",
-    evaluatorJabatan: "Procurement Officer",
+    evaluatorEmail: "adi.nugroho@kpnplantation.com",
+    evaluatorName: "Adi Nugroho",
+    evaluatorJabatan: "WM-HO",
     evaluationDate: addDays(today, -45),
     result: "RECOMMENDED",
     score: 89,
@@ -2759,7 +2759,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     poValue: 158_100_000,
     status: "CLOSED",
     receiptProgressPercent: 100,
-    createdByEmail: "siti.rahmawati@perkebunan.co.id",
+    createdByEmail: "adi.nugroho@kpnplantation.com",
   });
   poItems.push(
     {
@@ -2811,9 +2811,9 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     receiptDate: addDays(today, -22),
     receivedVolume: 400,
     unit: "Batang",
-    notes: "Seluruh material besi beton, semen, dan pasir tiba 100% di lokasi proyek Marihat.",
-    recordedByEmail: "ahmad.dahlan@perkebunan.co.id",
-    recordedByName: "Ir. Ahmad Dahlan",
+    notes: "Seluruh material besi beton, semen, dan pasir tiba 100% di lokasi proyek Kebun Cendana.",
+    recordedByEmail: "yusuf.fadhlurahman@kpnplantation.com",
+    recordedByName: "Yusuf Fadhlurahman",
   });
   goodsHandovers.push({
     id: randomUUID(),
@@ -2822,14 +2822,14 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     projectId: p6Id,
     supplierCode: "VND-0028",
     handoverDate: addDays(today, -21),
-    receiverName: "Ir. Ahmad Dahlan",
-    receiverJabatan: "Manager Area",
+    receiverName: "Yusuf Fadhlurahman",
+    receiverJabatan: "WM-HO",
     giverName: "Faisal Tanjung",
     giverCompany: "PT Nusantara Steel & Pipe",
     notes: "Serah terima penuh material struktur jembatan plat beton.",
     status: "COMPLETED",
     attachmentName: `BAST_${year}_004_MaterialJembatan.pdf`,
-    createdByEmail: "ahmad.dahlan@perkebunan.co.id",
+    createdByEmail: "yusuf.fadhlurahman@kpnplantation.com",
   });
 
   const p6UspkId = randomUUID();
@@ -2850,16 +2850,16 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     status: "APPROVED",
     submittedAt: addDays(today, -45),
     decidedAt: addDays(today, -40),
-    createdByEmail: "ahmad.dahlan@perkebunan.co.id",
-    createdBy: "Ir. Ahmad Dahlan",
+    createdByEmail: "yusuf.fadhlurahman@kpnplantation.com",
+    createdBy: "Yusuf Fadhlurahman",
   });
   technicalEvaluations.push({
     id: randomUUID(),
     uspkId: p6UspkId,
     projectId: p6Id,
-    evaluatorEmail: "dedi.setiawan@perkebunan.co.id",
-    evaluatorName: "Dedi Setiawan, S.T.",
-    evaluatorJabatan: "Estate Engineer",
+    evaluatorEmail: "austin.ullyta@kpnplantation.com",
+    evaluatorName: "Austin Ullyta",
+    evaluatorJabatan: "WM-HO",
     evaluationDate: addDays(today, -42),
     result: "RECOMMENDED",
     score: 88,
@@ -2881,8 +2881,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     status: "ACTIVE",
     releasedAt: addDays(today, -39),
     notes: "Dalam tahap finishing oprit menuju serah terima pertama (PHO).",
-    createdByEmail: "siti.rahmawati@perkebunan.co.id",
-    createdBy: "Siti Rahmawati, S.E.",
+    createdByEmail: "adi.nugroho@kpnplantation.com",
+    createdBy: "Adi Nugroho",
   });
   serviceHandovers.push({
     id: randomUUID(),
@@ -2892,14 +2892,14 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     handoverType: "PHO",
     handoverDate: addDays(today, 2),
     retentionEndDate: addDays(today, 92),
-    receiverName: "Ir. Ahmad Dahlan",
-    receiverJabatan: "Manager Area",
+    receiverName: "Yusuf Fadhlurahman",
+    receiverJabatan: "WM-HO",
     giverName: "Bambang Soepomo",
     giverCompany: "CV Sumatera Precast & Beton",
     status: "PENDING",
     notes: "Jadwal pemeriksaan bersama (PHO) pada H+2 setelah masa curing plat beton selesai.",
     attachmentName: null,
-    createdByEmail: "ahmad.dahlan@perkebunan.co.id",
+    createdByEmail: "yusuf.fadhlurahman@kpnplantation.com",
   });
   progressLogs.push(
     {
@@ -2927,7 +2927,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 16,
       weather: "Cerah",
       notes: "Slump test beton tercatat 10 cm sesuai spesifikasi.",
-      createdByEmail: "ahmad.dahlan@perkebunan.co.id",
+      createdByEmail: "yusuf.fadhlurahman@kpnplantation.com",
     },
     {
       id: randomUUID(),
@@ -2954,7 +2954,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 14,
       weather: "Cerah",
       notes: "Tinggal penyelesaian pemadatan oprit sisi timur sebelum inspeksi PHO H+2.",
-      createdByEmail: "ahmad.dahlan@perkebunan.co.id",
+      createdByEmail: "yusuf.fadhlurahman@kpnplantation.com",
     },
     {
       id: randomUUID(),
@@ -2981,21 +2981,21 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 14,
       weather: "Cerah",
       notes: "Fokus penyelesaian oprit sisi timur dalam 2 hari ke depan.",
-      createdByEmail: "ahmad.dahlan@perkebunan.co.id",
+      createdByEmail: "yusuf.fadhlurahman@kpnplantation.com",
     }
   );
   comments.push({
     id: randomUUID(),
     projectId: p6Id,
-    userEmail: "ahmad.dahlan@perkebunan.co.id",
-    userName: "Ir. Ahmad Dahlan",
-    userRole: "Manager Area",
+    userEmail: "yusuf.fadhlurahman@kpnplantation.com",
+    userName: "Yusuf Fadhlurahman",
+    userRole: "PIC",
     content: "Hasil uji kuat tekan beton umur 7 hari memenuhi syarat. Tim inspeksi PHO dijadwalkan turun ke lokasi pada H+2.",
     createdAt: addDays(today, -1),
   });
   notifications.push({
     id: randomUUID(),
-    userEmail: "ahmad.dahlan@perkebunan.co.id",
+    userEmail: "yusuf.fadhlurahman@kpnplantation.com",
     type: "DEADLINE_REMINDER",
     title: `Pengingat Tenggat: ${p6Name}`,
     message: `Tenggat waktu proyek ${p6Code} tersisa 2 hari lagi. Pastikan pemadatan oprit dan dokumen PHO siap.`,
@@ -3009,25 +3009,25 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
   });
 
   // =========================================================================
-  // PROYEK 7: IN_PROGRESS | EWS Critical (Overdue H-6 & Var +19 hr) | Kebun Kampar Makmur (Riau)
+  // PROYEK 7: IN_PROGRESS | EWS Critical (Overdue H-6 & Var +19 hr) | Kebun Nyato (THIP Region 1)
   // =========================================================================
   const p7Id = randomUUID();
   const p7Code = `PRJ-${year}-007`;
-  const p7Name = "Konstruksi Bendung Intake & Saluran Sekunder Blok Kampar K-01";
+  const p7Name = "Konstruksi Bendung Intake & Saluran Sekunder Blok K-01 Kebun Nyato";
   projects.push({
     id: p7Id,
     projectCode: p7Code,
     name: p7Name,
     description:
-      "Pembangunan bendung intake tata air dan saluran sekunder beton sepanjang 1.000 meter di Blok Kampar K-01 Kebun Kampar Makmur.",
-    picEmail: "dedi.setiawan@perkebunan.co.id",
+      "Pembangunan bendung intake tata air dan saluran sekunder beton sepanjang 1.000 meter di Blok Kampar K-01 Kebun Nyato.",
+    picEmail: "juniar.susilo@kpnplantation.com",
     status: "IN_PROGRESS",
     projectType: "Combined",
     procurementType: "Tender",
-    regionCode: "REG-02",
-    companyCode: "PT-BRP",
-    locationCode: "KBN-KMR",
-    locationCodes: ["KBN-KMR"],
+    regionCode: "THIP-1",
+    companyCode: "THIP",
+    locationCode: "NYA",
+    locationCodes: ["NYA"],
     blockCode: "BLK-KMR-K01",
     blockCodes: ["BLK-KMR-K01"],
     categoryCode: "CAT-BA",
@@ -3058,7 +3058,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     revisedAt: addDays(today, -3),
     approvalDate: null,
     approvedBy: null,
-    revisedBy: "Dedi Setiawan, S.T.",
+    revisedBy: "Juniar Susilo",
     approvalStatus: "Pending Approval",
     attachmentName: `Usulan_Adendum_01_${p7Code}.pdf`,
   });
@@ -3120,8 +3120,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     amount: 615_000_000,
     sapDocNumber: `SAP-AFCE-${year}007`,
     submittedAt: addDays(today, -92),
-    submitterName: "Dedi Setiawan, S.T.",
-    submitterEmail: "dedi.setiawan@perkebunan.co.id",
+    submitterName: "Juniar Susilo",
+    submitterEmail: "juniar.susilo@kpnplantation.com",
   });
 
   const p7WiMat = randomUUID();
@@ -3186,7 +3186,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       status: "RELEASED",
       releaseDate: addDays(today, -70),
       poDeadlineDate: addDays(today, -55),
-      createdByEmail: "siti.rahmawati@perkebunan.co.id",
+      createdByEmail: "adi.nugroho@kpnplantation.com",
     },
     {
       id: p7Pr2Id,
@@ -3200,7 +3200,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       status: "RELEASED",
       releaseDate: addDays(today, -18),
       poDeadlineDate: addDays(today, -5),
-      createdByEmail: "siti.rahmawati@perkebunan.co.id",
+      createdByEmail: "adi.nugroho@kpnplantation.com",
     }
   );
   vendorEvaluations.push({
@@ -3208,9 +3208,9 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     prId: p7Pr1Id,
     projectId: p7Id,
     supplierCode: "VND-0028",
-    evaluatorEmail: "siti.rahmawati@perkebunan.co.id",
-    evaluatorName: "Siti Rahmawati, S.E.",
-    evaluatorJabatan: "Procurement Officer",
+    evaluatorEmail: "adi.nugroho@kpnplantation.com",
+    evaluatorName: "Adi Nugroho",
+    evaluatorJabatan: "WM-HO",
     evaluationDate: addDays(today, -64),
     result: "RECOMMENDED",
     score: 84,
@@ -3233,7 +3233,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     poValue: 135_500_000,
     status: "RELEASED",
     receiptProgressPercent: 40,
-    createdByEmail: "siti.rahmawati@perkebunan.co.id",
+    createdByEmail: "adi.nugroho@kpnplantation.com",
   });
   poItems.push(
     {
@@ -3274,8 +3274,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       receivedVolume: 1,
       unit: "Unit",
       notes: "Baru 1 unit pintu air diterima; unit kedua tertunda di bengkel fabrikasi.",
-      recordedByEmail: "dedi.setiawan@perkebunan.co.id",
-      recordedByName: "Dedi Setiawan, S.T.",
+      recordedByEmail: "juniar.susilo@kpnplantation.com",
+      recordedByName: "Juniar Susilo",
     },
     {
       id: randomUUID(),
@@ -3286,9 +3286,9 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       receiptDate: addDays(today, -18),
       receivedVolume: 328,
       unit: "Sak",
-      notes: "Pengiriman termin awal semen ke gudang Kampar Makmur.",
-      recordedByEmail: "dedi.setiawan@perkebunan.co.id",
-      recordedByName: "Dedi Setiawan, S.T.",
+      notes: "Pengiriman termin awal semen ke gudang Kebun Nyato.",
+      recordedByEmail: "juniar.susilo@kpnplantation.com",
+      recordedByName: "Juniar Susilo",
     }
   );
 
@@ -3310,16 +3310,16 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     status: "APPROVED",
     submittedAt: addDays(today, -72),
     decidedAt: addDays(today, -68),
-    createdByEmail: "dedi.setiawan@perkebunan.co.id",
-    createdBy: "Dedi Setiawan, S.T.",
+    createdByEmail: "juniar.susilo@kpnplantation.com",
+    createdBy: "Juniar Susilo",
   });
   technicalEvaluations.push({
     id: randomUUID(),
     uspkId: p7UspkId,
     projectId: p7Id,
-    evaluatorEmail: "budi.santoso@perkebunan.co.id",
-    evaluatorName: "Budi Santoso, S.T.",
-    evaluatorJabatan: "Manager Estate",
+    evaluatorEmail: "rasyid.dalimunthe@kpnplantation.com",
+    evaluatorName: "Rasyid Ahyar Dalimunthe",
+    evaluatorJabatan: "WM-HO",
     evaluationDate: addDays(today, -69),
     result: "RECOMMENDED",
     score: 83,
@@ -3341,8 +3341,8 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     status: "ACTIVE",
     releasedAt: addDays(today, -66),
     notes: "Pekerjaan melewati kontrak awal; adendum waktu diajukan dan menunggu persetujuan.",
-    createdByEmail: "siti.rahmawati@perkebunan.co.id",
-    createdBy: "Siti Rahmawati, S.E.",
+    createdByEmail: "adi.nugroho@kpnplantation.com",
+    createdBy: "Adi Nugroho",
   });
   progressLogs.push(
     {
@@ -3370,7 +3370,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 12,
       weather: "Hujan",
       notes: "Stok semen di lokasi tinggal 20 sak sehingga pekerjaan dinding tertahan.",
-      createdByEmail: "dedi.setiawan@perkebunan.co.id",
+      createdByEmail: "juniar.susilo@kpnplantation.com",
     },
     {
       id: randomUUID(),
@@ -3397,7 +3397,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 14,
       weather: "Berawan",
       notes: "Menunggu konfirmasi pengiriman sisa PO-007 dan terbitnya PO untuk PR-007.",
-      createdByEmail: "dedi.setiawan@perkebunan.co.id",
+      createdByEmail: "juniar.susilo@kpnplantation.com",
     },
     {
       id: randomUUID(),
@@ -3424,25 +3424,25 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       manpower: 14,
       weather: "Hujan",
       notes: "Status EWS Critical: deviasi progres -22% dan target selesai telah terlewati.",
-      createdByEmail: "dedi.setiawan@perkebunan.co.id",
+      createdByEmail: "juniar.susilo@kpnplantation.com",
     }
   );
   comments.push(
     {
       id: randomUUID(),
       projectId: p7Id,
-      userEmail: "dedi.setiawan@perkebunan.co.id",
-      userName: "Dedi Setiawan, S.T.",
-      userRole: "Estate Engineer",
+      userEmail: "juniar.susilo@kpnplantation.com",
+      userName: "Juniar Susilo",
+      userRole: "PIC",
       content: "Pekerjaan konstruksi terhambat karena sisa semen pada PO-007 belum masuk dan PR-007 batu belah belum terbit PO. Usulan perpanjangan waktu 3 minggu sudah diunggah.",
       createdAt: addDays(today, -3),
     },
     {
       id: randomUUID(),
       projectId: p7Id,
-      userEmail: "raden.haryo@perkebunan.co.id",
-      userName: "Dr. Raden Haryo, M.M.",
-      userRole: "Regional Head / Approver AFCE",
+      userEmail: "rasyid.dalimunthe@kpnplantation.com",
+      userName: "Rasyid Ahyar Dalimunthe",
+      userRole: "ADMIN",
       content: "Segera lakukan rapat eskalasi bersama Procurement HO dan kontraktor besok pagi untuk menetapkan komitmen jadwal percepatan.",
       createdAt: addDays(today, -1),
     }
@@ -3450,7 +3450,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
   notifications.push(
     {
       id: randomUUID(),
-      userEmail: "dedi.setiawan@perkebunan.co.id",
+      userEmail: "juniar.susilo@kpnplantation.com",
       type: "LATE_PROJECT",
       title: `Peringatan Kritis Keterlambatan: ${p7Name}`,
       message: `Proyek ${p7Code} telah melewati target selesai dan mengalami deviasi +19 hari. Lakukan koordinasi percepatan segera.`,
@@ -3464,7 +3464,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     },
     {
       id: randomUUID(),
-      userEmail: "admin@perkebunan.co.id",
+      userEmail: "afri.fajar@kpnplantation.com",
       type: "LATE_PROJECT",
       title: `Deadline Material PO-${year}-007 Terlewati`,
       message: `Pengiriman material PO-${year}-007 pada proyek ${p7Code} telah melewati target tiba sejak 10 hari lalu (baru 40%).`,
@@ -3479,27 +3479,27 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
   );
 
   // =========================================================================
-  // PROYEK 8: PLANNED | EWS Normal | AFCE PENDING_APPROVAL Level 2 | Kebun Ngabang (Kalbar)
+  // PROYEK 8: PLANNED | EWS Normal | AFCE PENDING_APPROVAL Level 2 | Kebun Pulai (THIP Region 2)
   // =========================================================================
   const p8Id = randomUUID();
   const p8Code = `PRJ-${year}-008`;
-  const p8Name = "Peningkatan Jalan Koleksi & Pembuatan Gorong-gorong Afdeling II";
+  const p8Name = "Peningkatan Jalan Koleksi & Pembuatan Gorong-gorong Kebun Pulai";
   projects.push({
     id: p8Id,
     projectCode: p8Code,
     name: p8Name,
     description:
-      "Peningkatan akses jalan koleksi sepanjang 1.000 meter dan pemasangan 10 titik gorong-gorong HDPE di Blok B-02 Kebun Ngabang.",
-    picEmail: "siti.rahmawati@perkebunan.co.id",
+      "Peningkatan akses jalan koleksi sepanjang 1.000 meter dan pemasangan 10 titik gorong-gorong HDPE di Blok Dermaga D-01 Kebun Pulai.",
+    picEmail: "afri.fajar@kpnplantation.com",
     status: "PLANNED",
     projectType: "Combined",
     procurementType: "Tender",
-    regionCode: "REG-03",
-    companyCode: "PTPN4",
-    locationCode: "KBN-NGB",
-    locationCodes: ["KBN-NGB"],
-    blockCode: "BLK-NGB-B02",
-    blockCodes: ["BLK-NGB-B02"],
+    regionCode: "THIP-2",
+    companyCode: "THIP",
+    locationCode: "PUL",
+    locationCodes: ["PUL"],
+    blockCode: "BLK-MLU-D01",
+    blockCodes: ["BLK-MLU-D01"],
     categoryCode: "CAT-JLN",
     baselineStartDate: addDays(today, 7),
     baselineEndDate: addDays(today, 67),
@@ -3572,7 +3572,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
     currentApproverRole: APPROVAL_LEVEL_LABELS[p8Codes[1] || "EM"] || "Estate Manager",
     submittedAt: addDays(today, -3),
     approvedAt: null,
-    createdByEmail: "siti.rahmawati@perkebunan.co.id",
+    createdByEmail: "afri.fajar@kpnplantation.com",
   });
 
   const p8Level1Id = randomUUID();
@@ -3587,7 +3587,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       label: APPROVAL_LEVEL_LABELS[p8Codes[0] || "WM"] || "Water Management",
       isRequired: true,
       status: "Approved",
-      approverName: "Budi Santoso, S.T.",
+      approverName: "Rasyid Ahyar Dalimunthe",
       approverJabatan: "Water Management",
       decidedAt: addDays(today, -2),
       note: "Verifikasi teknis kebutuhan drainase dan elevasi gorong-gorong telah sesuai.",
@@ -3627,24 +3627,24 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       id: randomUUID(),
       afceId: p8AfceId,
       matrixLevelId: null,
-      approverName: "Siti Rahmawati, S.E.",
-      approverRole: "PIC",
-      approverJabatan: "Procurement Officer",
+      approverName: "Afri Fajar",
+      approverRole: "ADMIN",
+      approverJabatan: "WM-HO",
       action: "Submit",
       timestamp: addDays(today, -3),
       approvalDate: addDays(today, -3),
-      note: "Pengajuan awal dokumen AFCE peningkatan jalan koleksi Blok B-02.",
+      note: "Pengajuan awal dokumen AFCE peningkatan jalan koleksi Blok Dermaga D-01.",
       previousStatus: "DRAFT",
       newStatus: "PENDING_APPROVAL",
       sapDocNumber: p8SapDoc,
-      recordedByEmail: "siti.rahmawati@perkebunan.co.id",
+      recordedByEmail: "afri.fajar@kpnplantation.com",
     },
     {
       id: randomUUID(),
       afceId: p8AfceId,
       matrixLevelId: p8Level1Id,
-      approverName: "Budi Santoso, S.T.",
-      approverRole: "PIC",
+      approverName: "Rasyid Ahyar Dalimunthe",
+      approverRole: "ADMIN",
       approverJabatan: "Water Management",
       action: "Approve",
       timestamp: addDays(today, -2),
@@ -3653,7 +3653,7 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
       previousStatus: "PENDING_APPROVAL",
       newStatus: "PENDING_APPROVAL",
       sapDocNumber: p8SapDoc,
-      recordedByEmail: "budi.santoso@perkebunan.co.id",
+      recordedByEmail: "rasyid.dalimunthe@kpnplantation.com",
     }
   );
 
@@ -3704,15 +3704,15 @@ export function buildDemoSeedPayload(baseDate: Date = new Date()): DemoSeedPaylo
   comments.push({
     id: randomUUID(),
     projectId: p8Id,
-    userEmail: "siti.rahmawati@perkebunan.co.id",
-    userName: "Siti Rahmawati, S.E.",
-    userRole: "Procurement Officer",
+    userEmail: "afri.fajar@kpnplantation.com",
+    userName: "Afri Fajar",
+    userRole: "ADMIN",
     content: "Persetujuan SAP Level 1 (Water Management) sudah tercatat. Menunggu pencatatan approval Level 2 (Estate Manager) agar pengadaan dapat dibuka.",
     createdAt: addDays(today, -1),
   });
   notifications.push({
     id: randomUUID(),
-    userEmail: "siti.rahmawati@perkebunan.co.id",
+    userEmail: "afri.fajar@kpnplantation.com",
     type: "PENDING_APPROVAL",
     title: `Approval AFCE Menunggu: AFCE-${year}-008`,
     message: `Dokumen AFCE-${year}-008 untuk proyek ${p8Name} memerlukan pencatatan persetujuan Level 2 (Estate Manager).`,
