@@ -206,29 +206,17 @@ export function OnboardingChecklistBanner() {
                   type="button"
                   aria-pressed={step.isCompleted}
                   aria-label={
-                    step.isAutoCompleted
-                      ? `${step.title} sudah tercatat otomatis di sistem`
-                      : step.isCompleted
+                    step.isCompleted
                       ? `Batalkan tanda selesai untuk ${step.title}`
                       : `Tandai selesai untuk ${step.title}`
                   }
-                  onClick={() => {
-                    if (!step.isAutoCompleted) {
-                      toggleManualStep(step.id);
-                    }
-                  }}
-                  disabled={step.isAutoCompleted}
-                  title={
-                    step.isAutoCompleted
-                      ? "Sudah terdeteksi otomatis dari data proyek di sistem"
-                      : "Klik untuk menandai selesai atau belum"
-                  }
+                  onClick={() => toggleManualStep(step.id)}
+                  title="Klik untuk menandai selesai atau belum"
                   className={cn(
-                    "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-xs border text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+                    "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-xs border text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
                     step.isCompleted
                       ? "border-brand bg-brand text-ink-on-accent"
-                      : "border-line-strong bg-surface hover:border-brand",
-                    step.isAutoCompleted && "cursor-default opacity-95"
+                      : "border-line-strong bg-surface hover:border-brand"
                   )}
                 >
                   {step.isCompleted ? (
@@ -264,11 +252,6 @@ export function OnboardingChecklistBanner() {
                       size="sm"
                       showDot={false}
                     />
-                    {step.isAutoCompleted && (
-                      <span className="text-[11px] font-medium text-brand-subtle-text">
-                        [Tercatat di Sistem]
-                      </span>
-                    )}
                   </div>
                   <p className="text-[11px] leading-relaxed text-ink-secondary">
                     {step.shortSummary}

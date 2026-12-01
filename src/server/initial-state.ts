@@ -1,5 +1,6 @@
 import { db } from "@/server/db";
 import { formatActionError } from "@/server/errors";
+import { normalizeOnboardingState } from "@/lib/onboarding-guide";
 import type {
   AFCEDocument,
   AppUser,
@@ -204,7 +205,7 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
         SELECT json_build_object(
           'activeUser', (
             SELECT row_to_json(au) FROM (
-              SELECT id, name, email, role, jabatan, "estateName", bio, "timeZone", "avatarUrl", "isActive", "updatedAt"
+              SELECT id, name, email, role, jabatan, "estateName", bio, "timeZone", "avatarUrl", "isActive", "onboardingState", "updatedAt"
               FROM users WHERE id = ${userId}
             ) au
           ),
@@ -843,6 +844,9 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
           selectedLocation: activeUserRecord.estateName || "",
           bio: activeUserRecord.bio || "",
           avatarUrl: activeUserRecord.avatarUrl || undefined,
+          onboardingState: activeUserRecord.onboardingState
+            ? normalizeOnboardingState(activeUserRecord.onboardingState)
+            : null,
         }
       : undefined;
 

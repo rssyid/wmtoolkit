@@ -7,11 +7,13 @@ import {
   Trash2,
   AlertTriangle,
   Loader2,
+  RotateCcw,
   ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +24,7 @@ import {
   DialogClose,
 } from "@/components/ui/dialog";
 import { useAppState } from "@/context/app-state-context";
+import { useOnboarding } from "@/context/onboarding-context";
 import { toast } from "sonner";
 
 export function MaintenanceDangerTab() {
@@ -58,9 +61,12 @@ export function MaintenanceDangerTab() {
     clearDemoData,
     resetToEmptyProduction,
   } = useAppState();
+  const { resetAllUsersOnboarding } = useOnboarding();
 
   const [isClearDemoOpen, setIsClearDemoOpen] = useState(false);
   const [isResetEmptyOpen, setIsResetEmptyOpen] = useState(false);
+  const [isResetOnboardingAllOpen, setIsResetOnboardingAllOpen] = useState(false);
+  const [showWelcomeOnResetAll, setShowWelcomeOnResetAll] = useState(false);
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
   const [confirmKeyword, setConfirmKeyword] = useState("");
 
@@ -143,6 +149,26 @@ export function MaintenanceDangerTab() {
       if (ok) {
         setIsResetEmptyOpen(false);
         setConfirmKeyword("");
+      }
+    } finally {
+      setLoadingAction(null);
+    }
+  };
+
+  const handleResetOnboardingAll = async () => {
+    setLoadingAction("resetOnboardingAll");
+    try {
+      const res = await resetAllUsersOnboarding({
+        showWelcomeModal: showWelcomeOnResetAll,
+      });
+      if (res.success) {
+        setIsResetOnboardingAllOpen(false);
+        setShowWelcomeOnResetAll(false);
+        toast.success(
+          `Progres Panduan PIC ${res.affectedUsers ?? 0} akun pengguna berhasil diatur ulang ke 0/7.`
+        );
+      } else {
+        toast.error(res.error || "Gagal mereset panduan seluruh user.");
       }
     } finally {
       setLoadingAction(null);
@@ -243,6 +269,38 @@ export function MaintenanceDangerTab() {
         </div>
 
         <div className="divide-y divide-line-subtle text-xs">
+          <div className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="md:w-2/3">
+              <span className="font-medium text-ink-primary block text-xs flex items-center gap-1.5">
+                <RotateCcw className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
+                Atur Ulang Progres Panduan PIC Semua User (0/7)
+              </span>
+              <span className="text-[11px] text-ink-muted">
+                Mengembalikan status checklist Panduan PIC milik seluruh pengguna di database ke 0/7 lintas perangkat dan menampilkan panel checklist Dashboard kembali tanpa menghapus data proyek.
+              </span>
+            </div>
+            <div className="md:w-1/3 flex md:justify-end">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!canManageSystem || !!loadingAction}
+                onClick={() => {
+                  setShowWelcomeOnResetAll(false);
+                  setIsResetOnboardingAllOpen(true);
+                }}
+                className="h-9 text-xs gap-1.5"
+              >
+                {loadingAction === "resetOnboardingAll" ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+                ) : (
+                  <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                )}
+                Reset Panduan (0/7)
+              </Button>
+            </div>
+          </div>
+
           <div className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="md:w-2/3">
               <span className="font-medium text-ink-primary block text-xs flex items-center gap-1.5">
@@ -380,6 +438,59 @@ export function MaintenanceDangerTab() {
             >
               {loadingAction === "resetEmpty" && <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />}
               Reset ke Database Produksi
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={isResetOnboardingAllOpen} onOpenChange={setIsResetOnboardingAllOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-sm font-semibold flex items-center gap-2 text-ink-primary">
+              <RotateCcw className="w-4 h-4 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
+              Konfirmasi Reset Panduan PIC Semua User (0/7)
+            </DialogTitle>
+            <DialogDescription className="text-xs text-ink-secondary pt-2">
+              Seluruh akun pengguna di database akan diatur ulang progres Panduan PIC-nya menjadi 0/7 dan panel checklist di Dashboard ditampilkan kembali. Data proyek dan transaksi tidak berubah.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex items-start justify-between gap-3 rounded-lg border border-line bg-sidebar p-3">
+            <div className="space-y-0.5">
+              <label
+                htmlFor="settings-reset-all-welcome"
+                className="text-xs font-medium text-ink-primary cursor-pointer"
+              >
+                Tampilkan ulang dialog sambutan awal untuk semua user
+              </label>
+              <p className="text-[11px] text-ink-secondary">
+                Jika aktif, modal Selamat Datang akan tampil kembali saat user membuka aplikasi berikutnya.
+              </p>
+            </div>
+            <Switch
+              id="settings-reset-all-welcome"
+              checked={showWelcomeOnResetAll}
+              onCheckedChange={setShowWelcomeOnResetAll}
+            />
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0 pt-2">
+            <DialogClose asChild>
+              <Button type="button" variant="outline" size="sm" className="h-9 text-xs">
+                Batal
+              </Button>
+            </DialogClose>
+            <Button
+              type="button"
+              size="sm"
+              disabled={loadingAction === "resetOnboardingAll"}
+              onClick={handleResetOnboardingAll}
+              className="h-9 text-xs gap-1.5"
+            >
+              {loadingAction === "resetOnboardingAll" && (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+              )}
+              Ya, Reset Panduan (0/7)
             </Button>
           </DialogFooter>
         </DialogContent>

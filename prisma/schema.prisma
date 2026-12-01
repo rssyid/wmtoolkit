@@ -111,6 +111,7 @@ model User {
   timeZone             String?                @default("WIB")
   avatarUrl            String?                @db.Text
   isActive             Boolean                @default(true)
+  onboardingState      Json?
   createdAt            DateTime               @default(now())
   updatedAt            DateTime               @updatedAt
 

@@ -1,10 +1,16 @@
 "use server";
 
 import { db } from "@/server/db";
+import type { Prisma } from "@/generated/prisma/client";
 import { requireAuth } from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
 import { formatActionError } from "@/server/errors";
-import { UpdateUserProfileSchema, ChangePasswordSchema } from "@/server/schemas";
+import { normalizeOnboardingState } from "@/lib/onboarding-guide";
+import {
+  UpdateUserProfileSchema,
+  ChangePasswordSchema,
+  UpdateOnboardingStateSchema,
+} from "@/server/schemas";
 import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
 import bcrypt from "bcryptjs";
 
@@ -153,5 +159,62 @@ export async function changeCurrentUserPasswordAction(rawInput: unknown) {
   } catch (err: unknown) {
     console.error("Gagal mengganti kata sandi:", err);
     return { success: false, error: formatActionError(err, "Gagal mengganti kata sandi.") };
+  }
+}
+
+export async function updateCurrentUserOnboardingAction(rawInput: unknown) {
+  try {
+    const user = await requireAuth();
+    const parsed = UpdateOnboardingStateSchema.parse(rawInput);
+
+    const existing = await db.user.findUnique({
+      where: { id: user.id },
+      select: { id: true, onboardingState: true },
+    });
+
+    if (!existing) {
+      return { success: false, error: "Akun pengguna tidak ditemukan." };
+    }
+
+    const current = normalizeOnboardingState(existing.onboardingState);
+    const mergedManualIds =
+      parsed.manualCompletedStepIds !== undefined
+        ? Array.from(new Set(parsed.manualCompletedStepIds))
+        : current.manualCompletedStepIds;
+
+    const nextState = normalizeOnboardingState({
+      ...current,
+      ...(parsed.welcomeDismissed !== undefined
+        ? { welcomeDismissed: parsed.welcomeDismissed }
+        : {}),
+      ...(parsed.welcomeDismissedAt !== undefined
+        ? { welcomeDismissedAt: parsed.welcomeDismissedAt }
+        : {}),
+      ...(parsed.dashboardWidgetHidden !== undefined
+        ? { dashboardWidgetHidden: parsed.dashboardWidgetHidden }
+        : {}),
+      ...(parsed.visitedReports !== undefined
+        ? { visitedReports: parsed.visitedReports }
+        : {}),
+      manualCompletedStepIds: mergedManualIds,
+      updatedAt: new Date().toISOString(),
+    });
+
+    await db.user.update({
+      where: { id: user.id },
+      data: {
+        onboardingState: nextState as unknown as Prisma.InputJsonValue,
+      },
+    });
+
+    revalidatePath("/guide");
+    revalidatePath("/dashboard");
+    return { success: true, onboardingState: nextState };
+  } catch (err: unknown) {
+    console.error("Gagal menyimpan progres panduan onboarding:", err);
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menyimpan progres panduan onboarding."),
+    };
   }
 }

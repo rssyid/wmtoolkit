@@ -44,6 +44,7 @@ import {
   APPROVAL_LEVEL_LABELS,
   APPROVAL_LEVEL_ORDER,
   UserProfile,
+  OnboardingState,
   DEFAULT_USER_PROFILE,
   ProjectComment,
   ProjectAttachment,
@@ -241,6 +242,7 @@ interface AppStateContextType {
   // Profil pengguna aktif
   userProfile: UserProfile;
   updateUserProfile: (profile: Partial<UserProfile>) => Promise<boolean>;
+  syncOnboardingStateLocal: (next: OnboardingState | null) => void;
 
   // Peran & Hak Akses
   activeRole: SystemRole;
@@ -742,6 +744,13 @@ export function AppStateProvider({
       return false;
     }
   };
+
+  const syncOnboardingStateLocal = useCallback((next: OnboardingState | null) => {
+    setUserProfile((prev) => ({
+      ...prev,
+      onboardingState: next,
+    }));
+  }, []);
 
   // =========================================================================
   // Proyek, WBS, BOQ & Revisi Jadwal
@@ -2882,6 +2891,7 @@ export function AppStateProvider({
 
         userProfile,
         updateUserProfile,
+        syncOnboardingStateLocal,
 
         activeRole,
         isAdmin,

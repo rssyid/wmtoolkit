@@ -83,7 +83,7 @@ function ReportsPageContent() {
   const [isExportingExcel, setIsExportingExcel] = useState(false);
   const [isDownloadingPng, setIsDownloadingPng] = useState(false);
   const [isCopyingPng, setIsCopyingPng] = useState(false);
-  const [editingWorkItemId, setEditingWorkItemId] = useState<string | null>(null);
+  const [editingRowKey, setEditingRowKey] = useState<string | null>(null);
 
   const activeProjectsCount = useMemo(
     () => projects.filter((p) => !p.deletedAt).length,
@@ -139,13 +139,13 @@ function ReportsPageContent() {
   );
 
   const editingRow: WmSummaryRow | null = useMemo(() => {
-    if (!editingWorkItemId) return null;
+    if (!editingRowKey) return null;
     for (const group of wmSummaryReport.groups) {
-      const found = group.rows.find((r) => r.workItemId === editingWorkItemId);
+      const found = group.rows.find((r) => r.rowKey === editingRowKey);
       if (found) return found;
     }
     return null;
-  }, [editingWorkItemId, wmSummaryReport.groups]);
+  }, [editingRowKey, wmSummaryReport.groups]);
 
   const activeFilterLabels = useMemo(
     () => describeActiveFilters(filters),
@@ -543,7 +543,7 @@ function ReportsPageContent() {
                   <WmSummaryTable
                     report={wmSummaryReport}
                     canEdit={canEditProjects}
-                    onEditRow={(row) => setEditingWorkItemId(row.workItemId)}
+                    onEditRow={(row) => setEditingRowKey(row.rowKey)}
                   />
                 )}
               </TabsContent>
@@ -553,9 +553,9 @@ function ReportsPageContent() {
       )}
 
       <WmSummaryEditDrawer
-        open={Boolean(editingWorkItemId && editingRow)}
+        open={Boolean(editingRowKey && editingRow)}
         onOpenChange={(open) => {
-          if (!open) setEditingWorkItemId(null);
+          if (!open) setEditingRowKey(null);
         }}
         row={editingRow}
         onSave={updateWorkItem}

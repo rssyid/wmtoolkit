@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/shared/status-pill";
 import { cn, type StatusTone } from "@/lib/utils";
 import {
+  formatQuantityNumber,
   formatShortDayMonth,
   type WmSummaryReport,
   type WmSummaryRow,
@@ -133,8 +134,8 @@ export function WmSummaryTable({
               <th scope="col" className="w-10 px-2.5 py-2.5 text-center">
                 No
               </th>
-              <th scope="col" className="min-w-[210px] px-3 py-2.5">
-                Proyek / Item Pembelian
+              <th scope="col" className="min-w-[240px] px-3 py-2.5">
+                Item Pembelian / No. PO
               </th>
               <th scope="col" className="min-w-[116px] px-2.5 py-2.5 text-center">
                 Qty / Satuan
@@ -229,7 +230,7 @@ export function WmSummaryTable({
 
                       return (
                         <tr
-                          key={row.workItemId}
+                          key={row.rowKey}
                           className="min-h-[38px] border-b border-line-subtle transition-colors hover:bg-surface-hover"
                         >
                           <td className="px-2.5 py-2 text-center text-xs text-ink-secondary tabular-nums">
@@ -243,12 +244,36 @@ export function WmSummaryTable({
                             >
                               {row.itemName}
                             </Link>
-                            <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-[11px] text-ink-muted">
+                            {row.rowKind === "po" && row.poItemDetails.length > 1 && (
+                              <p className="mt-0.5 text-[11px] text-ink-secondary tabular-nums">
+                                {row.poItemDetails
+                                  .map(
+                                    (d) =>
+                                      `${d.materialName} (${formatQuantityNumber(d.quantity)} ${d.unit})`
+                                  )
+                                  .join(", ")}
+                              </p>
+                            )}
+                            <div
+                              className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] text-ink-muted"
+                              title={`${row.projectCode} - ${row.projectName}`}
+                            >
+                              {row.poNumber ? (
+                                <span className="rounded-xs border border-line bg-sidebar px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-primary tabular-nums">
+                                  {row.poNumber}
+                                </span>
+                              ) : row.rowKind === "pr" && row.prNumber ? (
+                                <span className="rounded-xs border border-status-warning-border bg-status-warning-bg px-1.5 py-0.5 font-mono text-[10px] font-medium text-status-warning-text tabular-nums">
+                                  {row.prNumber} (Pra-PO)
+                                </span>
+                              ) : null}
                               <span className="font-mono font-medium tabular-nums">
                                 {row.projectCode}
                               </span>
                               <span>-</span>
-                              <span className="line-clamp-1">{row.projectName}</span>
+                              <span className="line-clamp-1">
+                                {row.workItemName || row.projectName}
+                              </span>
                             </div>
                           </td>
 
@@ -281,9 +306,9 @@ export function WmSummaryTable({
                             title={row.prNumbersSummary || undefined}
                           >
                             <span>{formatShortDayMonth(row.prCreateDate)}</span>
-                            {row.prCount > 1 && (
-                              <span className="ml-1 inline-flex items-center rounded-xs border border-line-subtle bg-sidebar px-1 text-[10px] font-sans font-medium text-ink-secondary">
-                                +{row.prCount - 1}
+                            {row.prNumber && (
+                              <span className="block text-[10px] text-ink-muted">
+                                {row.prNumber}
                               </span>
                             )}
                           </td>
@@ -293,11 +318,6 @@ export function WmSummaryTable({
                             title={row.poSpkDocsSummary || undefined}
                           >
                             <span>{formatShortDayMonth(row.poSpkDate)}</span>
-                            {row.poSpkCount > 1 && (
-                              <span className="ml-1 inline-flex items-center rounded-xs border border-line-subtle bg-sidebar px-1 text-[10px] font-sans font-medium text-ink-secondary">
-                                +{row.poSpkCount - 1}
-                              </span>
-                            )}
                           </td>
 
                           <td
@@ -419,7 +439,7 @@ export function WmSummaryTable({
           <thead>
             <tr className="print-wm-header">
               <th className="px-1.5 py-1.5 text-center">No</th>
-              <th className="px-2 py-1.5">Proyek</th>
+              <th className="px-2 py-1.5">Item Pembelian / No. PO</th>
               <th className="px-1.5 py-1.5 text-center">Qty / Satuan</th>
               <th className="px-1.5 py-1.5 text-center">
                 AFCE/AR (Tgl Full Rilis)
@@ -455,14 +475,19 @@ export function WmSummaryTable({
                     row.materialOnsitePercent !== null &&
                     row.materialOnsitePercent < 100;
                   return (
-                    <tr key={`print-${row.workItemId}`}>
+                    <tr key={`print-${row.rowKey}`}>
                       <td className="px-1.5 py-1 text-center tabular-nums">
                         {row.rowNumber}
                       </td>
                       <td className="px-2 py-1">
                         <div className="font-medium">{row.itemName}</div>
                         <div className="text-[9px] text-ink-secondary">
-                          {row.projectCode} - {row.projectName}
+                          {row.poNumber
+                            ? `${row.poNumber} | `
+                            : row.rowKind === "pr" && row.prNumber
+                            ? `${row.prNumber} (Pra-PO) | `
+                            : ""}
+                          {row.projectCode} - {row.workItemName || row.projectName}
                         </div>
                       </td>
                       <td className="px-1.5 py-1 text-center tabular-nums">

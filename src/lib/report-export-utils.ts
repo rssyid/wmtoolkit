@@ -339,7 +339,7 @@ export function exportWmSummaryToExcel(
   // Baris 1: Header 12 Kolom
   const headers = [
     "No",
-    "Proyek / Item Pembelian",
+    "Item Pembelian / No. PO",
     "Qty / Satuan",
     "AFCE/AR (Tgl Full Rilis)",
     "PR (Tgl Create)",
@@ -387,13 +387,24 @@ export function exportWmSummaryToExcel(
       const onsiteDisplay =
         row.materialOnsitePercent !== null ? `${row.materialOnsitePercent}%` : "-";
       const remarksDisplay = row.remarks || "-";
-      const itemTitleDisplay = `${row.itemName}\n(${row.projectCode} - ${row.projectName})`;
+      const docMetaPrefix = row.poNumber
+        ? `${row.poNumber} | `
+        : row.rowKind === "pr" && row.prNumber
+        ? `${row.prNumber} (Pra-PO) | `
+        : "";
+      const multiPoDetailLine =
+        row.rowKind === "po" && row.poItemDetails.length > 1
+          ? `\n${row.poItemDetails.map((d) => `${d.materialName} (${d.quantity} ${d.unit})`).join(", ")}`
+          : "";
+      const itemTitleDisplay = `${row.itemName}${multiPoDetailLine}\n(${docMetaPrefix}${row.projectCode} - ${row.workItemName || row.projectName})`;
       rows.push([
         row.rowNumber,
         itemTitleDisplay,
         row.unitDisplay,
         formatShortDayMonth(row.afceReleaseDate),
-        formatShortDayMonth(row.prCreateDate),
+        row.prNumber
+          ? `${formatShortDayMonth(row.prCreateDate)} (${row.prNumber})`
+          : formatShortDayMonth(row.prCreateDate),
         formatShortDayMonth(row.poSpkDate),
         onsiteDisplay,
         formatShortDayMonth(row.poDeadlineDate),
@@ -464,7 +475,7 @@ export function exportWmSummaryToExcel(
     {
       name: "Summary Project WM",
       rows,
-      colWidths: [6, 34, 20, 16, 15, 15, 16, 13, 15, 14, 17, 48],
+      colWidths: [6, 38, 20, 16, 18, 15, 16, 13, 15, 14, 17, 48],
       cellStyles,
       merges,
       rowHeights,

@@ -599,3 +599,25 @@ export const ChangePasswordSchema = z
     message: "Konfirmasi kata sandi tidak cocok dengan kata sandi baru",
     path: ["confirmPassword"],
   });
+
+export const OnboardingStepIdSchema = z.enum([
+  "profile-setup",
+  "create-project",
+  "afce-approval",
+  "goods-track",
+  "service-track",
+  "execution-progress",
+  "reports-monitoring",
+]);
+
+export const UpdateOnboardingStateSchema = z.object({
+  welcomeDismissed: z.boolean().optional(),
+  welcomeDismissedAt: z.string().nullable().optional(),
+  dashboardWidgetHidden: z.boolean().optional(),
+  manualCompletedStepIds: z.array(OnboardingStepIdSchema).max(7).optional(),
+  visitedReports: z.boolean().optional(),
+});
+
+export const ResetAllOnboardingSchema = z.object({
+  showWelcomeModal: z.boolean().optional().default(false),
+});

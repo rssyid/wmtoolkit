@@ -14,16 +14,19 @@ import {
   Compass,
   Eye,
   LayoutGrid,
+  Loader2,
   RefreshCw,
   RotateCcw,
   Search,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
@@ -62,6 +65,7 @@ export default function GuidePage() {
     loadError,
     refreshFromDatabase,
     activeRole,
+    canManageSystem,
   } = useAppState();
   const {
     hydrated,
@@ -77,6 +81,7 @@ export default function GuidePage() {
     toggleManualStep,
     setDashboardWidgetHidden,
     resetOnboarding,
+    resetAllUsersOnboarding,
   } = useOnboarding();
 
   const [selectedStepId, setSelectedStepId] =
@@ -91,6 +96,10 @@ export default function GuidePage() {
     "faq-sap-manual": true,
   });
   const [resetDialogOpen, setResetDialogOpen] = useState(false);
+  const [isResettingSelf, setIsResettingSelf] = useState(false);
+  const [resetAllDialogOpen, setResetAllDialogOpen] = useState(false);
+  const [showWelcomeOnResetAll, setShowWelcomeOnResetAll] = useState(false);
+  const [isResettingAll, setIsResettingAll] = useState(false);
 
   // Pilih tahap berikutnya yang belum selesai saat pertama kali data siap
   useEffect(() => {
@@ -141,10 +150,39 @@ export default function GuidePage() {
     }));
   };
 
-  const handleConfirmReset = () => {
-    resetOnboarding();
-    setResetDialogOpen(false);
-    toast.success("Checklist onboarding berhasil diatur ulang.");
+  const handleConfirmReset = async () => {
+    setIsResettingSelf(true);
+    try {
+      const ok = await resetOnboarding();
+      if (ok) {
+        setSelectedStepId("profile-setup");
+        setResetDialogOpen(false);
+        toast.success("Checklist onboarding berhasil diatur ulang ke 0/7.");
+      }
+    } finally {
+      setIsResettingSelf(false);
+    }
+  };
+
+  const handleConfirmResetAllUsers = async () => {
+    setIsResettingAll(true);
+    try {
+      const res = await resetAllUsersOnboarding({
+        showWelcomeModal: showWelcomeOnResetAll,
+      });
+      if (res.success) {
+        setSelectedStepId("profile-setup");
+        setResetAllDialogOpen(false);
+        setShowWelcomeOnResetAll(false);
+        toast.success(
+          `Progres Panduan PIC ${res.affectedUsers ?? 0} akun pengguna berhasil diatur ulang ke 0/7.`
+        );
+      } else {
+        toast.error(res.error || "Gagal mereset panduan seluruh pengguna.");
+      }
+    } finally {
+      setIsResettingAll(false);
+    }
   };
 
   return (
@@ -202,6 +240,22 @@ export default function GuidePage() {
             <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>Atur Ulang Checklist</span>
           </Button>
+
+          {canManageSystem && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setShowWelcomeOnResetAll(false);
+                setResetAllDialogOpen(true);
+              }}
+              className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 text-xs gap-1.5 border-status-warning-border text-status-warning-text bg-status-warning-bg/50 hover:bg-status-warning-bg"
+            >
+              <Users className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <span>Reset Semua User (0/7)</span>
+            </Button>
+          )}
         </div>
       </div>
 
@@ -401,11 +455,6 @@ export default function GuidePage() {
                         <span className="text-[10px] font-semibold text-ink-muted">
                           {step.phase}
                         </span>
-                        {step.isAutoCompleted && (
-                          <span className="text-[10px] font-medium text-brand-subtle-text">
-                            Otomatis
-                          </span>
-                        )}
                       </div>
                       <p
                         className={cn(
@@ -464,7 +513,6 @@ export default function GuidePage() {
                     type="button"
                     size="sm"
                     variant={selectedStep.isCompleted ? "outline" : "default"}
-                    disabled={selectedStep.isAutoCompleted}
                     onClick={() => toggleManualStep(selectedStep.id)}
                     className={cn(
                       "min-h-[44px] sm:min-h-0 h-10 sm:h-9 text-xs gap-1.5 shrink-0",
@@ -473,11 +521,7 @@ export default function GuidePage() {
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                     <span>
-                      {selectedStep.isAutoCompleted
-                        ? "Tercatat Otomatis"
-                        : selectedStep.isManualCompleted
-                        ? "Selesai (Manual)"
-                        : "Tandai Selesai"}
+                      {selectedStep.isCompleted ? "Selesai" : "Tandai Selesai"}
                     </span>
                   </Button>
                 </div>
@@ -748,7 +792,7 @@ export default function GuidePage() {
               Atur Ulang Checklist Onboarding
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed pt-1">
-              Tindakan ini akan menghapus tanda centang manual Anda dan menampilkan kembali panel checklist di halaman Dashboard. Data proyek dan progres nyata di database tidak akan berubah.
+              Tindakan ini akan mengatur ulang seluruh 7 tahap checklist akun Anda kembali ke 0/7 dan menampilkan kembali panel checklist di halaman Dashboard. Data proyek dan transaksi di database tidak akan berubah.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-2">
@@ -756,6 +800,7 @@ export default function GuidePage() {
               type="button"
               variant="outline"
               size="sm"
+              disabled={isResettingSelf}
               onClick={() => setResetDialogOpen(false)}
               className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 text-xs"
             >
@@ -764,10 +809,72 @@ export default function GuidePage() {
             <Button
               type="button"
               size="sm"
+              disabled={isResettingSelf}
               onClick={handleConfirmReset}
+              className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 text-xs gap-1.5"
+            >
+              {isResettingSelf && (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+              )}
+              <span>Ya, Atur Ulang ke 0/7</span>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Konfirmasi Admin Reset Panduan Semua User */}
+      <Dialog open={resetAllDialogOpen} onOpenChange={setResetAllDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold">
+              Reset Panduan PIC Semua User (0/7)
+            </DialogTitle>
+            <DialogDescription className="text-xs leading-relaxed pt-1">
+              Seluruh akun pengguna di database akan diatur ulang progres Panduan PIC-nya menjadi 0/7 lintas perangkat dan panel checklist Dashboard kembali ditampilkan. Data proyek dan transaksi tidak akan berubah.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="flex items-start justify-between gap-3 rounded-lg border border-line bg-sidebar p-3">
+            <div className="space-y-0.5">
+              <label
+                htmlFor="guide-reset-all-welcome"
+                className="text-xs font-medium text-ink-primary cursor-pointer"
+              >
+                Tampilkan ulang dialog sambutan awal untuk semua user
+              </label>
+              <p className="text-[11px] text-ink-secondary">
+                Jika aktif, modal Selamat Datang di WM-Toolkit akan muncul kembali saat setiap user membuka aplikasi.
+              </p>
+            </div>
+            <Switch
+              id="guide-reset-all-welcome"
+              checked={showWelcomeOnResetAll}
+              onCheckedChange={setShowWelcomeOnResetAll}
+            />
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isResettingAll}
+              onClick={() => setResetAllDialogOpen(false)}
               className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 text-xs"
             >
-              Ya, Atur Ulang
+              Batal
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={isResettingAll}
+              onClick={handleConfirmResetAllUsers}
+              className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 text-xs gap-1.5"
+            >
+              {isResettingAll && (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+              )}
+              <span>Ya, Reset Semua User (0/7)</span>
             </Button>
           </DialogFooter>
         </DialogContent>

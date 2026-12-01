@@ -1,10 +1,13 @@
 "use server";
 
 import { db } from "@/server/db";
+import type { Prisma } from "@/generated/prisma/client";
 import { requireRole } from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
 import { formatActionError } from "@/server/errors";
 import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
+import { buildResetOnboardingState } from "@/lib/onboarding-guide";
+import { ResetAllOnboardingSchema } from "@/server/schemas";
 import bcrypt from "bcryptjs";
 import {
   INITIAL_REGIONS,
@@ -411,5 +414,48 @@ export async function resetToEmptyProductionAction(confirmationText?: string) {
   } catch (error: unknown) {
     console.error("Gagal melakukan reset produksi:", error);
     return { success: false, message: formatActionError(error, "Gagal melakukan reset produksi.") };
+  }
+}
+
+export async function resetAllUsersOnboardingAction(rawInput?: unknown) {
+  try {
+    const user = await requireRole(["ADMIN"]);
+    const parsed = ResetAllOnboardingSchema.parse(rawInput ?? {});
+    const resetPayload = buildResetOnboardingState({
+      welcomeDismissed: !parsed.showWelcomeModal,
+    });
+
+    const updated = await db.user.updateMany({
+      data: {
+        onboardingState: resetPayload as unknown as Prisma.InputJsonValue,
+      },
+    });
+
+    await recordServerAuditLog({
+      action: "UPDATE",
+      entityType: "SYSTEM",
+      entityId: "onboarding-all-users",
+      entityTitle: "Reset Panduan PIC Semua User",
+      afterData: {
+        affectedUsers: updated.count,
+        showWelcomeModal: parsed.showWelcomeModal,
+      },
+      notes: `Admin ${user.name} mengatur ulang progres Panduan PIC seluruh pengguna (${updated.count} akun) ke 0/7.`,
+    });
+
+    revalidatePath("/guide");
+    revalidatePath("/dashboard");
+    revalidatePath("/settings");
+    return {
+      success: true,
+      affectedUsers: updated.count,
+      onboardingState: resetPayload,
+    };
+  } catch (error: unknown) {
+    console.error("Gagal mereset panduan PIC seluruh pengguna:", error);
+    return {
+      success: false,
+      error: formatActionError(error, "Gagal mereset panduan PIC seluruh pengguna."),
+    };
   }
 }

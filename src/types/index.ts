@@ -658,6 +658,25 @@ export interface ProjectDocument {
 }
 
 // --- User Profile & System Configuration Settings ---
+export type OnboardingStepId =
+  | "profile-setup"
+  | "create-project"
+  | "afce-approval"
+  | "goods-track"
+  | "service-track"
+  | "execution-progress"
+  | "reports-monitoring";
+
+export interface OnboardingState {
+  version: 2;
+  welcomeDismissed: boolean;
+  welcomeDismissedAt: string | null;
+  dashboardWidgetHidden: boolean;
+  manualCompletedStepIds: OnboardingStepId[];
+  visitedReports: boolean;
+  updatedAt: string;
+}
+
 export interface UserProfile {
   fullName: string;
   email: string;
@@ -668,6 +687,7 @@ export interface UserProfile {
   selectedLocation: string;
   bio: string;
   avatarUrl?: string;
+  onboardingState?: OnboardingState | null;
 }
 
 export interface SystemSettings {

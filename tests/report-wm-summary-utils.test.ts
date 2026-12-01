@@ -255,25 +255,42 @@ describe("report-wm-summary-utils", () => {
     assert.equal(report.reportTitle, "Summary Project WM - THIP");
     assert.equal(report.lastUpdateLabel, "30 November");
     assert.equal(report.totalProjects, 1);
-    assert.equal(report.totalItems, 2);
-    assert.equal(report.grandTotalUnits, 24);
+    assert.equal(report.totalItems, 3);
+    assert.equal(report.grandTotalUnits, 92);
 
     const rows = report.groups[0].rows;
-    assert.equal(rows[0].itemName, "SIPHON UNDERPASS 20\"-28M");
+    assert.equal(rows[0].rowKey, "po:po-1");
+    assert.equal(rows[0].rowKind, "po");
+    assert.equal(rows[0].itemName, "Siphon 20");
+    assert.equal(rows[0].workItemName, "SIPHON UNDERPASS 20\"-28M");
+    assert.equal(rows[0].poNumber, "PO-001");
+    assert.equal(rows[0].prNumber, "PR-001");
     assert.equal(rows[0].prCreateDate, "2026-08-15");
-    assert.equal(rows[0].prCount, 2);
     assert.equal(rows[0].poSpkDate, "2026-08-26");
     assert.equal(rows[0].materialOnsitePercent, 47);
+    assert.equal(rows[0].unitDisplay, "85 btg");
     assert.equal(rows[0].riskStatus, "WIP");
     assert.equal(rows[0].remarks, "Material pipa siphon 20 inci");
 
-    assert.equal(rows[1].itemName, "SIPHON UNDERPASS 40\"X60M");
-    assert.equal(rows[1].prCreateDate, null);
-    assert.equal(rows[1].poSpkDate, "2026-08-21");
-    assert.equal(rows[1].materialOnsitePercent, 100);
-    assert.equal(rows[1].materialDeadlineDate, "2026-12-31");
-    assert.equal(rows[1].materialDeadlineSource, "work_item");
-    assert.equal(rows[1].riskStatus, "Done");
+    assert.equal(rows[1].rowKey, "pr:pr-2");
+    assert.equal(rows[1].rowKind, "pr");
+    assert.equal(rows[1].prNumber, "PR-002");
+    assert.equal(rows[1].prCreateDate, "2026-09-01");
+    assert.equal(rows[1].poSpkDate, null);
+    assert.equal(rows[1].materialOnsitePercent, null);
+    assert.equal(rows[1].unitDisplay, "-");
+
+    assert.equal(rows[2].rowKey, "po:po-2");
+    assert.equal(rows[2].itemName, "Siphon 40");
+    assert.equal(rows[2].workItemName, "SIPHON UNDERPASS 40\"X60M");
+    assert.equal(rows[2].poNumber, "PO-002");
+    assert.equal(rows[2].prCreateDate, null);
+    assert.equal(rows[2].poSpkDate, "2026-08-21");
+    assert.equal(rows[2].materialOnsitePercent, 100);
+    assert.equal(rows[2].unitDisplay, "7 Unit");
+    assert.equal(rows[2].materialDeadlineDate, "2026-12-31");
+    assert.equal(rows[2].materialDeadlineSource, "work_item");
+    assert.equal(rows[2].riskStatus, "Done");
   });
 
   it("mengaitkan PR/PO tanpa workItemId ke item pembelian tunggal serta menguji fallback WBS, GR/Progress, dan Delay", () => {
@@ -590,16 +607,23 @@ describe("report-wm-summary-utils", () => {
     );
 
     const rows = report.groups[0].rows;
-    // Diurutkan berdasarkan itemName: Pembelian Batu Pecah, Pembelian Bronjong & Semen, Timbunan Pilihan
-    assert.equal(rows[0].itemName, "Pembelian Batu Pecah");
+    // Diurutkan berdasarkan workItemName: Pembelian Batu Pecah, Pembelian Bronjong & Semen, Timbunan Pilihan
+    assert.equal(rows[0].itemName, "Batu 10/15, Batu 20/30");
+    assert.equal(rows[0].workItemName, "Pembelian Batu Pecah");
+    assert.equal(rows[0].poNumber, "PO-B");
+    assert.equal(rows[0].poItemDetails.length, 2);
     assert.equal(rows[0].unitDisplay, "100 m3");
     assert.equal(rows[0].unitSource, "po");
 
-    assert.equal(rows[1].itemName, "Pembelian Bronjong & Semen");
+    assert.equal(rows[1].itemName, "Bronjong, Semen");
+    assert.equal(rows[1].workItemName, "Pembelian Bronjong & Semen");
+    assert.equal(rows[1].poNumber, "PO-A");
+    assert.equal(rows[1].poItemDetails.length, 2);
     assert.equal(rows[1].unitDisplay, "1 Tongkang, 100 Sak");
     assert.equal(rows[1].unitSource, "po");
 
     assert.equal(rows[2].itemName, "Timbunan Pilihan");
+    assert.equal(rows[2].rowKind, "work_item");
     assert.equal(rows[2].unitDisplay, "12,5 m3");
     assert.equal(rows[2].unitSource, "manual");
 
@@ -684,10 +708,194 @@ describe("report-wm-summary-utils", () => {
     );
 
     const row = report.groups[0].rows[0];
+    assert.equal(row.itemName, "Pipa HDPE");
+    assert.equal(row.poNumber, "PO-INT-1");
     assert.equal(row.prCreateDate, "2026-08-23");
     assert.equal(row.poDeadlineDate, "2026-09-05");
     assert.equal(row.poDeadlineSource, "pr");
     assert.equal(row.materialDeadlineDate, "2026-10-15");
     assert.equal(row.materialDeadlineSource, "po");
+  });
+
+  it("memecah 1 WorkItem dengan 2 PO berbeda menjadi baris per nomor PO beserta material, tanggal, dan GR terisolasi", () => {
+    const wi = makeWorkItem({
+      id: "wi-split",
+      projectId: "prj-split",
+      name: "Pembelian Bronjong Batu & Cerucuk",
+      unitCount: 99,
+      unitLabel: "Paket",
+      endDate: "2026-12-20",
+    });
+    const project = makeProject({
+      id: "prj-split",
+      code: "PRJ-2026-001",
+      workItems: [wi],
+    });
+    const prs: PurchaseRequisition[] = [
+      {
+        id: "pr-1",
+        prNumber: "PR-2026-0001",
+        projectId: "prj-split",
+        projectCode: "PRJ-2026-001",
+        workItemId: "wi-split",
+        workItemName: wi.name,
+        releaseDate: "2026-11-26",
+        poDeadlineDate: "2026-11-28",
+        prType: "Material",
+        description: "PR Bronjong",
+        status: "Released",
+        linkedPoCount: 1,
+        sapPrNumber: "1",
+        createdAt: "2026-11-26",
+      },
+      {
+        id: "pr-2",
+        prNumber: "PR-2026-0002",
+        projectId: "prj-split",
+        projectCode: "PRJ-2026-001",
+        workItemId: "wi-split",
+        workItemName: wi.name,
+        releaseDate: "2026-11-27",
+        poDeadlineDate: "2026-11-29",
+        prType: "Material",
+        description: "PR Semen",
+        status: "Released",
+        linkedPoCount: 1,
+        sapPrNumber: "2",
+        createdAt: "2026-11-27",
+      },
+    ];
+    const pos: PurchaseOrder[] = [
+      {
+        id: "po-1",
+        poNumber: "PO-2026-0001",
+        relatedPrId: "pr-1",
+        relatedPrNumber: "PR-2026-0001",
+        projectId: "prj-split",
+        projectCode: "PRJ-2026-001",
+        workItemId: "wi-split",
+        supplierId: "sup-1",
+        supplierName: "PT Wira",
+        poDate: "2026-11-24",
+        releaseDate: "2026-11-24",
+        materialDeadlineDate: "2026-12-05",
+        poValue: 50_000_000,
+        status: "Closed",
+        receiptProgressPercent: 100,
+        items: [
+          {
+            id: "it-1",
+            poId: "po-1",
+            materialName: "Bronjong 1 Tongkang",
+            sapMaterialCode: "MAT-B1",
+            volume: 1,
+            unit: "Tongkang",
+            unitPrice: 50_000_000,
+            totalPrice: 50_000_000,
+            receivedVolume: 1,
+            remainingVolume: 0,
+            status: "Received",
+          },
+        ],
+      },
+      {
+        id: "po-3",
+        poNumber: "PO-2026-0003",
+        relatedPrId: "pr-2",
+        relatedPrNumber: "PR-2026-0002",
+        projectId: "prj-split",
+        projectCode: "PRJ-2026-001",
+        workItemId: "wi-split",
+        supplierId: "sup-2",
+        supplierName: "PT Semen",
+        poDate: "2026-11-26",
+        releaseDate: "2026-11-26",
+        materialDeadlineDate: "2026-12-10",
+        poValue: 10_000_000,
+        status: "Released",
+        receiptProgressPercent: 40,
+        items: [
+          {
+            id: "it-3",
+            poId: "po-3",
+            materialName: "Semen Portland Tipe 1 (50kg)",
+            sapMaterialCode: "MAT-S1",
+            volume: 100,
+            unit: "Sak",
+            unitPrice: 100_000,
+            totalPrice: 10_000_000,
+            receivedVolume: 40,
+            remainingVolume: 60,
+            status: "Partially Received",
+          },
+        ],
+      },
+    ];
+    const grs: GoodsReceipt[] = [
+      {
+        id: "gr-1",
+        grNumber: "GR-001",
+        poId: "po-1",
+        poNumber: "PO-2026-0001",
+        receiptDate: "2026-11-28",
+        itemId: "it-1",
+        materialName: "Bronjong 1 Tongkang",
+        receivedVolume: 1,
+        unit: "Tongkang",
+        notes: "Bronjong tiba lengkap di dermaga",
+        recordedBy: "Gudang",
+      },
+      {
+        id: "gr-2",
+        grNumber: "GR-002",
+        poId: "po-3",
+        poNumber: "PO-2026-0003",
+        receiptDate: "2026-11-29",
+        itemId: "it-3",
+        materialName: "Semen Portland Tipe 1 (50kg)",
+        receivedVolume: 40,
+        unit: "Sak",
+        notes: "40 sak diterima tahap pertama",
+        recordedBy: "Gudang",
+      },
+    ];
+
+    const report = buildWmSummaryReport(
+      emptyInput({ projects: [project], prs, pos, grs }),
+      DEFAULT_PORTFOLIO_FILTER,
+      "2026-11-30"
+    );
+
+    assert.equal(report.totalItems, 2);
+    const rows = report.groups[0].rows;
+    assert.equal(rows[0].rowKey, "po:po-1");
+    assert.equal(rows[0].itemName, "Bronjong 1 Tongkang");
+    assert.equal(rows[0].poNumber, "PO-2026-0001");
+    assert.equal(rows[0].prNumber, "PR-2026-0001");
+    assert.equal(rows[0].unitDisplay, "1 Tongkang");
+    assert.equal(rows[0].prCreateDate, "2026-11-26");
+    assert.equal(rows[0].poSpkDate, "2026-11-24");
+    assert.equal(rows[0].materialOnsitePercent, 100);
+    assert.equal(rows[0].poDeadlineDate, "2026-11-28");
+    assert.equal(rows[0].materialDeadlineDate, "2026-12-05");
+    assert.equal(rows[0].riskStatus, "Done");
+    assert.equal(rows[0].remarks, "Bronjong tiba lengkap di dermaga");
+    assert.equal(rows[0].siblingRowCount, 2);
+
+    assert.equal(rows[1].rowKey, "po:po-3");
+    assert.equal(rows[1].itemName, "Semen Portland Tipe 1 (50kg)");
+    assert.equal(rows[1].poNumber, "PO-2026-0003");
+    assert.equal(rows[1].prNumber, "PR-2026-0002");
+    assert.equal(rows[1].unitDisplay, "100 Sak");
+    assert.equal(rows[1].prCreateDate, "2026-11-27");
+    assert.equal(rows[1].poSpkDate, "2026-11-26");
+    assert.equal(rows[1].materialOnsitePercent, 40);
+    assert.equal(rows[1].poDeadlineDate, "2026-11-29");
+    assert.equal(rows[1].materialDeadlineDate, "2026-12-10");
+    assert.equal(rows[1].riskStatus, "WIP");
+    assert.equal(rows[1].remarks, "40 sak diterima tahap pertama");
+    assert.equal(rows[1].siblingRowCount, 2);
+
+    assert.equal(report.grandTotalUnitsDisplay, "1 Tongkang, 100 Sak");
   });
 });

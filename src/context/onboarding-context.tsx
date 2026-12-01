@@ -10,6 +10,7 @@ import React, {
   useState,
 } from "react";
 import { usePathname } from "next/navigation";
+import { toast } from "sonner";
 import { useAppState } from "@/context/app-state-context";
 import { Project } from "@/types";
 import {
@@ -19,10 +20,20 @@ import {
   OnboardingStepId,
   OnboardingStepView,
   OnboardingStoragePayload,
+  buildResetOnboardingState,
+  clearLegacyOnboardingStorage,
+  computeOnboardingSteps,
+  normalizeOnboardingState,
   pickReferenceProject,
-  readOnboardingStorage,
-  writeOnboardingStorage,
 } from "@/lib/onboarding-guide";
+import { updateCurrentUserOnboardingAction } from "@/server/actions/users";
+import { resetAllUsersOnboardingAction } from "@/server/actions/admin";
+
+interface ResetAllOnboardingResult {
+  success: boolean;
+  affectedUsers?: number;
+  error?: string;
+}
 
 interface OnboardingContextType {
   hydrated: boolean;
@@ -40,7 +51,10 @@ interface OnboardingContextType {
   dismissWelcomeModal: () => void;
   toggleManualStep: (stepId: OnboardingStepId) => void;
   setDashboardWidgetHidden: (hidden: boolean) => void;
-  resetOnboarding: () => void;
+  resetOnboarding: () => Promise<boolean>;
+  resetAllUsersOnboarding: (options?: {
+    showWelcomeModal?: boolean;
+  }) => Promise<ResetAllOnboardingResult>;
 }
 
 const FALLBACK_ONBOARDING_CONTEXT: OnboardingContextType = {
@@ -59,7 +73,8 @@ const FALLBACK_ONBOARDING_CONTEXT: OnboardingContextType = {
   dismissWelcomeModal: () => {},
   toggleManualStep: () => {},
   setDashboardWidgetHidden: () => {},
-  resetOnboarding: () => {},
+  resetOnboarding: async () => false,
+  resetAllUsersOnboarding: async () => ({ success: false }),
 };
 
 const OnboardingContext = createContext<OnboardingContextType>(
@@ -87,59 +102,106 @@ export function OnboardingProvider({
     spkContracts,
     dailyProgress,
     weeklyProgress,
+    syncOnboardingStateLocal,
+    refreshFromDatabase,
   } = useAppState();
 
   const [storage, setStorage] = useState<OnboardingStoragePayload>({
     ...DEFAULT_ONBOARDING_STORAGE,
+    manualCompletedStepIds: [],
   });
+  const storageRef = useRef<OnboardingStoragePayload>(storage);
+  storageRef.current = storage;
+
   const [hydratedForUserId, setHydratedForUserId] = useState<string | null>(
     null
   );
   const [welcomeModalOpen, setWelcomeModalOpen] = useState(false);
   const autoOpenedUserRef = useRef<string | null>(null);
+  const lastSyncedSignatureRef = useRef<string | null>(null);
 
-  const hydrated = Boolean(activeUserId && hydratedForUserId === activeUserId);
+  const hydrated = Boolean(
+    activeUserId && !isLoading && hydratedForUserId === activeUserId
+  );
 
-  // Hidrasi state onboarding per pengguna dari localStorage setelah mount di klien
+  // Hidrasi state onboarding per pengguna dari database setelah pemuatan awal selesai
   useEffect(() => {
     if (!activeUserId) {
-      setStorage({ ...DEFAULT_ONBOARDING_STORAGE });
+      const emptyState: OnboardingStoragePayload = {
+        ...DEFAULT_ONBOARDING_STORAGE,
+        manualCompletedStepIds: [],
+      };
+      storageRef.current = emptyState;
+      setStorage(emptyState);
       setHydratedForUserId(null);
       setWelcomeModalOpen(false);
       autoOpenedUserRef.current = null;
+      lastSyncedSignatureRef.current = null;
       return;
     }
 
-    const loaded = readOnboardingStorage(activeUserId);
-    setStorage(loaded);
+    if (isLoading) {
+      return;
+    }
+
+    const rawOnboarding = userProfile.onboardingState ?? null;
+    const signature = `${activeUserId}:${JSON.stringify(rawOnboarding)}`;
+
+    if (lastSyncedSignatureRef.current !== signature) {
+      lastSyncedSignatureRef.current = signature;
+      clearLegacyOnboardingStorage(activeUserId);
+      const loaded = normalizeOnboardingState(rawOnboarding);
+      storageRef.current = loaded;
+      setStorage(loaded);
+    }
+
     setHydratedForUserId(activeUserId);
-  }, [activeUserId]);
+  }, [activeUserId, isLoading, userProfile.onboardingState]);
 
   const persistStorage = useCallback(
-    (
+    async (
       updater: (prev: OnboardingStoragePayload) => OnboardingStoragePayload
-    ) => {
-      setStorage((prev) => {
-        const next = updater(prev);
-        if (activeUserId) {
-          writeOnboardingStorage(activeUserId, next);
-        }
-        return next;
+    ): Promise<boolean> => {
+      if (!activeUserId) return false;
+      const previous = storageRef.current;
+      const next = normalizeOnboardingState({
+        ...updater(previous),
+        updatedAt: new Date().toISOString(),
       });
-    },
-    [activeUserId]
-  );
 
-  // Tandai kunjungan ke halaman Laporan sebagai selesai otomatis untuk Langkah 7
-  useEffect(() => {
-    if (!hydrated || !pathname.startsWith("/reports")) return;
-    if (!storage.visitedReports) {
-      persistStorage((prev) => ({
-        ...prev,
-        visitedReports: true,
-      }));
-    }
-  }, [hydrated, pathname, storage.visitedReports, persistStorage]);
+      storageRef.current = next;
+      lastSyncedSignatureRef.current = `${activeUserId}:${JSON.stringify(next)}`;
+      setStorage(next);
+      syncOnboardingStateLocal(next);
+
+      try {
+        const res = await updateCurrentUserOnboardingAction({
+          welcomeDismissed: next.welcomeDismissed,
+          welcomeDismissedAt: next.welcomeDismissedAt,
+          dashboardWidgetHidden: next.dashboardWidgetHidden,
+          manualCompletedStepIds: next.manualCompletedStepIds,
+          visitedReports: next.visitedReports,
+        });
+        if (!res.success) {
+          storageRef.current = previous;
+          lastSyncedSignatureRef.current = `${activeUserId}:${JSON.stringify(previous)}`;
+          setStorage(previous);
+          syncOnboardingStateLocal(previous);
+          toast.error(res.error || "Gagal menyimpan progres panduan.");
+          return false;
+        }
+        return true;
+      } catch {
+        storageRef.current = previous;
+        lastSyncedSignatureRef.current = `${activeUserId}:${JSON.stringify(previous)}`;
+        setStorage(previous);
+        syncOnboardingStateLocal(previous);
+        toast.error("Gagal menyimpan progres panduan ke server.");
+        return false;
+      }
+    },
+    [activeUserId, syncOnboardingStateLocal]
+  );
 
   const detectionContext: OnboardingDetectionContext = useMemo(
     () => ({
@@ -181,21 +243,10 @@ export function OnboardingProvider({
     [projects, activeUserId]
   );
 
-  const steps: OnboardingStepView[] = useMemo(() => {
-    const manualSet = new Set(storage.manualCompletedStepIds);
-    return ONBOARDING_STEPS.map((step) => {
-      const isAutoCompleted = step.detectCompleted(detectionContext);
-      const isManualCompleted = manualSet.has(step.id);
-      return {
-        ...step,
-        isAutoCompleted,
-        isManualCompleted,
-        isCompleted: isAutoCompleted || isManualCompleted,
-        resolvedHref: step.resolveHref(detectionContext),
-        resolvedActionLabel: step.actionLabel(detectionContext),
-      };
-    });
-  }, [detectionContext, storage.manualCompletedStepIds]);
+  const steps: OnboardingStepView[] = useMemo(
+    () => computeOnboardingSteps(detectionContext, storage),
+    [detectionContext, storage]
+  );
 
   const totalSteps = steps.length;
   const completedCount = useMemo(
@@ -245,7 +296,7 @@ export function OnboardingProvider({
 
   const dismissWelcomeModal = useCallback(() => {
     setWelcomeModalOpen(false);
-    persistStorage((prev) => ({
+    void persistStorage((prev) => ({
       ...prev,
       welcomeDismissed: true,
       welcomeDismissedAt: prev.welcomeDismissedAt || new Date().toISOString(),
@@ -254,7 +305,7 @@ export function OnboardingProvider({
 
   const toggleManualStep = useCallback(
     (stepId: OnboardingStepId) => {
-      persistStorage((prev) => {
+      void persistStorage((prev) => {
         const exists = prev.manualCompletedStepIds.includes(stepId);
         const manualCompletedStepIds = exists
           ? prev.manualCompletedStepIds.filter((id) => id !== stepId)
@@ -270,7 +321,7 @@ export function OnboardingProvider({
 
   const setDashboardWidgetHidden = useCallback(
     (hidden: boolean) => {
-      persistStorage((prev) => ({
+      void persistStorage((prev) => ({
         ...prev,
         dashboardWidgetHidden: hidden,
       }));
@@ -278,15 +329,54 @@ export function OnboardingProvider({
     [persistStorage]
   );
 
-  const resetOnboarding = useCallback(() => {
-    persistStorage((prev) => ({
-      ...prev,
-      dashboardWidgetHidden: false,
-      manualCompletedStepIds: [],
-      visitedReports: false,
-      welcomeDismissed: true,
-    }));
+  const resetOnboarding = useCallback(async (): Promise<boolean> => {
+    return persistStorage(() =>
+      buildResetOnboardingState({ welcomeDismissed: true })
+    );
   }, [persistStorage]);
+
+  const resetAllUsersOnboarding = useCallback(
+    async (options?: {
+      showWelcomeModal?: boolean;
+    }): Promise<ResetAllOnboardingResult> => {
+      try {
+        const res = await resetAllUsersOnboardingAction({
+          showWelcomeModal: Boolean(options?.showWelcomeModal),
+        });
+        if (!res.success || !res.onboardingState) {
+          return {
+            success: false,
+            error: res.error || "Gagal mereset panduan seluruh user.",
+          };
+        }
+
+        const next = normalizeOnboardingState(res.onboardingState);
+        if (activeUserId) {
+          clearLegacyOnboardingStorage(activeUserId);
+          lastSyncedSignatureRef.current = `${activeUserId}:${JSON.stringify(next)}`;
+        }
+        storageRef.current = next;
+        setStorage(next);
+        syncOnboardingStateLocal(next);
+
+        if (options?.showWelcomeModal) {
+          setWelcomeModalOpen(true);
+        }
+
+        await refreshFromDatabase();
+        return {
+          success: true,
+          affectedUsers: res.affectedUsers,
+        };
+      } catch {
+        return {
+          success: false,
+          error: "Gagal mereset panduan seluruh user.",
+        };
+      }
+    },
+    [activeUserId, syncOnboardingStateLocal, refreshFromDatabase]
+  );
 
   const value = useMemo<OnboardingContextType>(
     () => ({
@@ -306,6 +396,7 @@ export function OnboardingProvider({
       toggleManualStep,
       setDashboardWidgetHidden,
       resetOnboarding,
+      resetAllUsersOnboarding,
     }),
     [
       hydrated,
@@ -324,6 +415,7 @@ export function OnboardingProvider({
       toggleManualStep,
       setDashboardWidgetHidden,
       resetOnboarding,
+      resetAllUsersOnboarding,
     ]
   );
 

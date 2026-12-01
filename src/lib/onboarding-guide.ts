@@ -2,6 +2,8 @@ import {
   AFCEDocument,
   DailyProgressRecord,
   GoodsHandover,
+  OnboardingState,
+  OnboardingStepId,
   Project,
   PurchaseOrder,
   PurchaseRequisition,
@@ -13,14 +15,8 @@ import {
   WeeklyProgressRecord,
 } from "@/types";
 
-export type OnboardingStepId =
-  | "profile-setup"
-  | "create-project"
-  | "afce-approval"
-  | "goods-track"
-  | "service-track"
-  | "execution-progress"
-  | "reports-monitoring";
+export type { OnboardingState, OnboardingStepId };
+export type OnboardingStoragePayload = OnboardingState;
 
 export type OnboardingPhase =
   | "Persiapan"
@@ -32,16 +28,6 @@ export type OnboardingPhase =
   | "Pelaporan";
 
 export type OnboardingBranch = "core" | "barang" | "jasa" | "closing";
-
-export interface OnboardingStoragePayload {
-  version: 1;
-  welcomeDismissed: boolean;
-  welcomeDismissedAt: string | null;
-  dashboardWidgetHidden: boolean;
-  manualCompletedStepIds: OnboardingStepId[];
-  visitedReports: boolean;
-  updatedAt: string;
-}
 
 export interface OnboardingDetectionContext {
   activeUserId: string | null;
@@ -110,7 +96,7 @@ const VALID_STEP_IDS = new Set<OnboardingStepId>([
 ]);
 
 export const DEFAULT_ONBOARDING_STORAGE: OnboardingStoragePayload = {
-  version: 1,
+  version: 2,
   welcomeDismissed: false,
   welcomeDismissedAt: null,
   dashboardWidgetHidden: false,
@@ -120,66 +106,81 @@ export const DEFAULT_ONBOARDING_STORAGE: OnboardingStoragePayload = {
 };
 
 /**
- * Prefix sengaja memakai "onboarding.wm_toolkit.v1." (bukan "wm_" atau "wm-toolkit")
- * agar tidak ikut terhapus oleh rutinitas pembersihan kunci cache saat logout di AppTopbar.
+ * Kunci penyimpanan legacy versi localStorage sebelum dipindah ke PostgreSQL.
  */
 export function getOnboardingStorageKey(userId: string): string {
   return `onboarding.wm_toolkit.v1.${userId}`;
 }
 
-export function readOnboardingStorage(userId: string): OnboardingStoragePayload {
-  if (typeof window === "undefined" || !userId) {
-    return { ...DEFAULT_ONBOARDING_STORAGE };
+export function normalizeOnboardingState(raw: unknown): OnboardingStoragePayload {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+    return { ...DEFAULT_ONBOARDING_STORAGE, manualCompletedStepIds: [] };
   }
 
-  try {
-    const raw = window.localStorage.getItem(getOnboardingStorageKey(userId));
-    if (!raw) {
-      return { ...DEFAULT_ONBOARDING_STORAGE };
+  const parsed = raw as Partial<Record<keyof OnboardingStoragePayload, unknown>>;
+  const manualSet = new Set<OnboardingStepId>();
+  if (Array.isArray(parsed.manualCompletedStepIds)) {
+    for (const id of parsed.manualCompletedStepIds) {
+      if (typeof id === "string" && VALID_STEP_IDS.has(id as OnboardingStepId)) {
+        manualSet.add(id as OnboardingStepId);
+      }
     }
-    const parsed = JSON.parse(raw) as Partial<OnboardingStoragePayload>;
-    const manualCompletedStepIds = Array.isArray(parsed.manualCompletedStepIds)
-      ? parsed.manualCompletedStepIds.filter((id): id is OnboardingStepId =>
-          VALID_STEP_IDS.has(id as OnboardingStepId)
-        )
-      : [];
+  }
 
-    return {
-      version: 1,
-      welcomeDismissed: Boolean(parsed.welcomeDismissed),
-      welcomeDismissedAt:
-        typeof parsed.welcomeDismissedAt === "string"
-          ? parsed.welcomeDismissedAt
-          : null,
-      dashboardWidgetHidden: Boolean(parsed.dashboardWidgetHidden),
-      manualCompletedStepIds,
-      visitedReports: Boolean(parsed.visitedReports),
-      updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : "",
-    };
+  return {
+    version: 2,
+    welcomeDismissed: Boolean(parsed.welcomeDismissed),
+    welcomeDismissedAt:
+      typeof parsed.welcomeDismissedAt === "string"
+        ? parsed.welcomeDismissedAt
+        : null,
+    dashboardWidgetHidden: Boolean(parsed.dashboardWidgetHidden),
+    manualCompletedStepIds: Array.from(manualSet),
+    visitedReports: Boolean(parsed.visitedReports),
+    updatedAt: typeof parsed.updatedAt === "string" ? parsed.updatedAt : "",
+  };
+}
+
+export function buildResetOnboardingState(options?: {
+  welcomeDismissed?: boolean;
+  nowIso?: string;
+}): OnboardingStoragePayload {
+  return {
+    version: 2,
+    welcomeDismissed: options?.welcomeDismissed ?? true,
+    welcomeDismissedAt: null,
+    dashboardWidgetHidden: false,
+    manualCompletedStepIds: [],
+    visitedReports: false,
+    updatedAt: options?.nowIso ?? new Date().toISOString(),
+  };
+}
+
+export function clearLegacyOnboardingStorage(userId: string): void {
+  if (typeof window === "undefined" || !userId) return;
+  try {
+    window.localStorage.removeItem(getOnboardingStorageKey(userId));
   } catch {
-    return { ...DEFAULT_ONBOARDING_STORAGE };
+    // Abaikan jika penyimpanan lokal tidak tersedia
   }
 }
 
-export function writeOnboardingStorage(
-  userId: string,
-  payload: OnboardingStoragePayload
-): void {
-  if (typeof window === "undefined" || !userId) return;
-
-  try {
-    const nextPayload: OnboardingStoragePayload = {
-      ...payload,
-      version: 1,
-      updatedAt: new Date().toISOString(),
+export function computeOnboardingSteps(
+  ctx: OnboardingDetectionContext,
+  state: OnboardingStoragePayload
+): OnboardingStepView[] {
+  const manualSet = new Set(state.manualCompletedStepIds);
+  return ONBOARDING_STEPS.map((step) => {
+    const isManualCompleted = manualSet.has(step.id);
+    return {
+      ...step,
+      isAutoCompleted: false,
+      isManualCompleted,
+      isCompleted: isManualCompleted,
+      resolvedHref: step.resolveHref(ctx),
+      resolvedActionLabel: step.actionLabel(ctx),
     };
-    window.localStorage.setItem(
-      getOnboardingStorageKey(userId),
-      JSON.stringify(nextPayload)
-    );
-  } catch {
-    // Abaikan jika penyimpanan lokal dibatasi kuota atau mode privat
-  }
+  });
 }
 
 /**
@@ -227,11 +228,7 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
     ],
     actionLabel: () => "Buka Pengaturan Profil",
     resolveHref: () => "/settings",
-    detectCompleted: (ctx) =>
-      Boolean(
-        ctx.userProfile.fullName?.trim() &&
-          ctx.userProfile.selectedLocation?.trim()
-      ),
+    detectCompleted: () => false,
   },
   {
     id: "create-project",
@@ -261,17 +258,7 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
     ],
     actionLabel: () => "Buka Wizard Proyek Baru",
     resolveHref: () => "/workspace/new",
-    detectCompleted: (ctx) => {
-      const activeProjects = ctx.projects.filter((p) => !p.deletedAt);
-      if (activeProjects.length === 0) return false;
-      if (ctx.activeUserId) {
-        const ownProject = activeProjects.some(
-          (p) => p.picId === ctx.activeUserId
-        );
-        if (ownProject) return true;
-      }
-      return activeProjects.length > 0;
-    },
+    detectCompleted: () => false,
   },
   {
     id: "afce-approval",
@@ -308,8 +295,7 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
         ? `/workspace/${refProject.id}/afce`
         : "/workspace/new";
     },
-    detectCompleted: (ctx) =>
-      ctx.afces.some((a) => !a.deletedAt && a.status === "Approved"),
+    detectCompleted: () => false,
   },
   {
     id: "goods-track",
@@ -348,11 +334,7 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
         ? `/workspace/${refProject.id}/procurement?track=barang`
         : "/workspace/new";
     },
-    detectCompleted: (ctx) =>
-      ctx.prs.some((pr) => !pr.deletedAt) &&
-      (ctx.vendorEvaluations.length > 0 ||
-        ctx.pos.some((po) => !po.deletedAt) ||
-        ctx.goodsHandovers.length > 0),
+    detectCompleted: () => false,
   },
   {
     id: "service-track",
@@ -390,9 +372,7 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
         ? `/workspace/${refProject.id}/procurement?track=jasa`
         : "/workspace/new";
     },
-    detectCompleted: (ctx) =>
-      ctx.uspks.some((u) => !u.deletedAt) ||
-      ctx.spkContracts.some((s) => !s.deletedAt),
+    detectCompleted: () => false,
   },
   {
     id: "execution-progress",
@@ -431,8 +411,7 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
         ? `/workspace/${refProject.id}/execution?tab=progress`
         : "/workspace/new";
     },
-    detectCompleted: (ctx) =>
-      ctx.dailyProgress.length > 0 || ctx.weeklyProgress.length > 0,
+    detectCompleted: () => false,
   },
   {
     id: "reports-monitoring",
@@ -458,7 +437,7 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
     ],
     actionLabel: () => "Buka Halaman Laporan",
     resolveHref: () => "/reports",
-    detectCompleted: (ctx) => ctx.visitedReports,
+    detectCompleted: () => false,
   },
 ];
 

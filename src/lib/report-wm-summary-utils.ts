@@ -30,6 +30,14 @@ export type WmRemarksSource =
   | "work_item_notes"
   | "none";
 export type WmQuantitySource = "manual" | "po" | "spk" | "none";
+export type WmSummaryRowKind = "po" | "pr" | "work_item";
+
+export interface WmPoItemDetail {
+  materialName: string;
+  quantity: number;
+  unit: string;
+  receivedVolume: number;
+}
 
 export interface WmQuantityEntry {
   unit: string;
@@ -71,8 +79,18 @@ export interface WmSummaryInput {
 }
 
 export interface WmSummaryRow {
+  rowKey: string;
+  rowKind: WmSummaryRowKind;
   workItemId: string;
+  workItemName: string;
   itemName: string;
+  poId: string | null;
+  poNumber: string | null;
+  supplierName: string | null;
+  prId: string | null;
+  prNumber: string | null;
+  poItemDetails: WmPoItemDetail[];
+  siblingRowCount: number;
   projectId: string;
   projectCode: string;
   projectName: string;
@@ -290,6 +308,39 @@ function computeWorkItemAutoRiskStatus(
   return "WIP";
 }
 
+function computePoAutoRiskStatus(
+  po: PurchaseOrder,
+  workItem: WorkItem,
+  project: Project,
+  onsitePercent: number | null,
+  deadlineDate: string | null,
+  referenceDate: string
+): MonthlyRiskStatus {
+  if (
+    onsitePercent === 100 ||
+    po.status === "Closed" ||
+    workItem.status === "Completed"
+  ) {
+    return "Done";
+  }
+  if (
+    po.status === "Cancelled" ||
+    workItem.status === "On Hold" ||
+    workItem.status === "Cancelled" ||
+    project.status === "On Hold" ||
+    project.status === "Cancelled"
+  ) {
+    return "Postpone";
+  }
+  if (
+    project.ewsStatus === "Critical" ||
+    (Boolean(deadlineDate) && deadlineDate! < referenceDate)
+  ) {
+    return "Delay";
+  }
+  return "WIP";
+}
+
 function isValidRiskStatus(val?: string | null): val is MonthlyRiskStatus {
   return (
     val === "Done" ||
@@ -439,160 +490,61 @@ export function buildWmSummaryReport(
       const linkedPrs = projectPrs.filter(
         (pr) => pr.workItemId === wi.id || (purchaseItems.length === 1 && !pr.workItemId)
       );
-      const prCreateDate = pickEarliestDate(
-        linkedPrs.map((pr) => pr.releaseDate || pr.createdAt)
-      );
-      const prNumbersSummary = linkedPrs
-        .map((pr) => pr.prNumber)
-        .filter(Boolean)
-        .join(", ");
-
       const linkedPos = projectPos.filter(
         (po) => po.workItemId === wi.id || (purchaseItems.length === 1 && !po.workItemId)
       );
       const linkedSpks = projectSpks.filter((spk) => spk.workItemId === wi.id);
 
-      const poSpkDate = pickEarliestDate([
-        ...linkedPos.map((po) => po.poDate || po.releaseDate),
-        ...linkedSpks.map((spk) => spk.releasedAt || spk.startDate || spk.createdAt),
-      ]);
-      const poSpkDocsSummary = [
-        ...linkedPos.map((po) => po.poNumber),
-        ...linkedSpks.map((spk) => spk.spkNumber),
-      ]
-        .filter(Boolean)
-        .join(", ");
-
-      const materialOnsitePercent = computeMaterialOnsitePercent(linkedPos);
-
-      // Penarikan kuantitas & satuan (Manual override -> PO items -> SPK targetVolume)
-      const poQuantities = mergeQuantityEntries(
-        linkedPos.flatMap((po) =>
-          (po.items || [])
-            .filter((it) => Number(it.volume || 0) > 0)
-            .map((it) => ({
-              quantity: Number(it.volume),
-              unit: (it.unit || "").trim() || "Unit",
-            }))
-        )
-      );
-      const spkQuantities = mergeQuantityEntries(
-        linkedSpks
-          .filter((spk) => Number(spk.targetVolume || 0) > 0)
-          .map((spk) => ({
-            quantity: Number(spk.targetVolume),
-            unit: (spk.unit || "").trim() || "Unit",
-          }))
-      );
-
-      let autoQuantities: WmQuantityEntry[] = [];
-      let autoQuantitySource: WmQuantitySource = "none";
-      if (poQuantities.length > 0) {
-        autoQuantities = poQuantities;
-        autoQuantitySource = "po";
-      } else if (spkQuantities.length > 0) {
-        autoQuantities = spkQuantities;
-        autoQuantitySource = "spk";
+      const prById = new Map<string, PurchaseRequisition>();
+      const prByNumber = new Map<string, PurchaseRequisition>();
+      for (const pr of linkedPrs) {
+        prById.set(pr.id, pr);
+        if (pr.prNumber) {
+          prByNumber.set(pr.prNumber, pr);
+        }
       }
-      const autoUnitDisplay = formatQuantityBreakdown(autoQuantities);
+
+      const convertedPrIds = new Set(
+        linkedPos.map((po) => po.relatedPrId).filter(Boolean)
+      );
+      const convertedPrNumbers = new Set(
+        linkedPos.map((po) => po.relatedPrNumber).filter(Boolean)
+      );
+      const unconvertedPrs = linkedPrs.filter(
+        (pr) =>
+          !convertedPrIds.has(pr.id) &&
+          (!pr.prNumber || !convertedPrNumbers.has(pr.prNumber))
+      );
+
+      const totalRowsForWi = linkedPos.length + unconvertedPrs.length;
+      const siblingRowCount = totalRowsForWi > 0 ? totalRowsForWi : 1;
+
+      const wiEndDate = normalizeDateKey(wi.endDate) || null;
+      const targetEndDate = wiEndDate || normalizeDateKey(p.targetEndDate) || null;
+      const manualItemPoDeadline = normalizeDateKey(wi.poDeadlineDate) || null;
+      const manualItemMatDeadline = normalizeDateKey(wi.materialDeadlineDate) || null;
 
       const unitCount =
         typeof wi.unitCount === "number" && Number.isFinite(wi.unitCount)
           ? wi.unitCount
           : null;
       const unitLabel = wi.unitLabel ? wi.unitLabel.trim() : null;
+      const allowWorkItemManualUnit = unitCount !== null && siblingRowCount === 1;
 
-      let quantities: WmQuantityEntry[];
-      let unitDisplay: string;
-      let unitSource: WmQuantitySource;
-
-      if (unitCount !== null) {
-        const resolvedUnit = unitLabel || "Unit";
-        quantities = unitCount > 0 ? [{ quantity: unitCount, unit: resolvedUnit }] : [];
-        unitDisplay = `${formatQuantityNumber(unitCount)} ${resolvedUnit}`;
-        unitSource = "manual";
-      } else {
-        quantities = autoQuantities;
-        unitDisplay = autoUnitDisplay;
-        unitSource = autoQuantitySource;
-      }
-
-      const prPoDeadlineDate = pickLatestDate(
-        linkedPrs.map((pr) => pr.poDeadlineDate)
-      );
-      const effectiveFallbackPoDeadline =
-        prPoDeadlineDate || fallbackPoDeadlineDate;
-      const manualItemPoDeadline = normalizeDateKey(wi.poDeadlineDate) || null;
-      const poDeadlineDate = manualItemPoDeadline || effectiveFallbackPoDeadline;
-      const poDeadlineSource: WmDeadlineSource = manualItemPoDeadline
-        ? "manual"
-        : prPoDeadlineDate
-        ? "pr"
-        : projectPoDeadline
-        ? "project"
-        : wbsTenderEndDate
-        ? "wbs"
-        : "none";
-
-      const wiEndDate = normalizeDateKey(wi.endDate) || null;
-      const poMatDeadlineDate = pickLatestDate(
-        linkedPos.map((po) => po.materialDeadlineDate)
-      );
-      const fallbackMaterialDeadlineDate =
-        poMatDeadlineDate || wiEndDate || projectMatDeadline || null;
-      const manualItemMatDeadline = normalizeDateKey(wi.materialDeadlineDate) || null;
-      const materialDeadlineDate = manualItemMatDeadline || fallbackMaterialDeadlineDate;
-      const materialDeadlineSource: WmDeadlineSource = manualItemMatDeadline
-        ? "manual"
-        : poMatDeadlineDate
-        ? "po"
-        : wiEndDate
-        ? "work_item"
-        : projectMatDeadline
-        ? "project"
-        : "none";
-
-      const targetEndDate = wiEndDate || normalizeDateKey(p.targetEndDate) || null;
-
-      const autoRiskStatus = computeWorkItemAutoRiskStatus(
-        wi,
-        p,
-        wiEndDate,
-        todayIso
-      );
       const isRiskManual = isValidRiskStatus(wi.monthlyRiskStatus);
-      const riskStatus = isRiskManual ? wi.monthlyRiskStatus! : autoRiskStatus;
+      const manualNotes = (wi.reportNotes || "").trim();
+      const fallbackWiNotes = (wi.notes || "").trim();
 
-      const linkedAllPoIds = new Set(
-        projectAllPos
-          .filter(
-            (po) =>
-              po.workItemId === wi.id || (purchaseItems.length === 1 && !po.workItemId)
-          )
-          .map((po) => po.id)
-      );
-
-      const remarkCandidates: Array<{
+      const progressRemarkCandidates: Array<{
         date: string;
         text: string;
-        source: "gr" | "progress";
+        source: "progress";
       }> = [];
-
-      for (const gr of grs) {
-        if (!linkedAllPoIds.has(gr.poId)) continue;
-        const text = (gr.notes || "").trim();
-        if (!text) continue;
-        remarkCandidates.push({
-          date: normalizeDateKey(gr.receiptDate),
-          text,
-          source: "gr",
-        });
-      }
       for (const d of projectDaily) {
         if (d.workItemId !== wi.id) continue;
         const text = (d.notes || "").trim();
         if (!text) continue;
-        remarkCandidates.push({
+        progressRemarkCandidates.push({
           date: normalizeDateKey(d.date),
           text,
           source: "progress",
@@ -602,79 +554,463 @@ export function buildWmSummaryReport(
         if (w.workItemId !== wi.id) continue;
         const text = (w.notes || "").trim();
         if (!text) continue;
-        remarkCandidates.push({
+        progressRemarkCandidates.push({
           date: normalizeDateKey(w.endDate || w.startDate),
           text,
           source: "progress",
         });
       }
 
-      remarkCandidates.sort((a, b) => b.date.localeCompare(a.date));
-      const latestCandidate = remarkCandidates[0];
-      const fallbackWiNotes = (wi.notes || "").trim();
+      const resolveRemarksForPoIds = (
+        poIds: Set<string>
+      ): {
+        remarks: string;
+        autoRemarks: string;
+        remarksSource: WmRemarksSource;
+      } => {
+        const candidates: Array<{
+          date: string;
+          text: string;
+          source: "gr" | "progress";
+        }> = [...progressRemarkCandidates];
 
-      let autoRemarks = "";
-      let autoRemarksSource: WmRemarksSource = "none";
-      if (latestCandidate) {
-        autoRemarks = latestCandidate.text;
-        autoRemarksSource = latestCandidate.source;
-      } else if (fallbackWiNotes) {
-        autoRemarks = fallbackWiNotes;
-        autoRemarksSource = "work_item_notes";
-      }
+        for (const gr of grs) {
+          if (!poIds.has(gr.poId)) continue;
+          const text = (gr.notes || "").trim();
+          if (!text) continue;
+          candidates.push({
+            date: normalizeDateKey(gr.receiptDate),
+            text,
+            source: "gr",
+          });
+        }
 
-      const manualNotes = (wi.reportNotes || "").trim();
-      const remarks = manualNotes || autoRemarks;
-      const remarksSource: WmRemarksSource = manualNotes
-        ? "manual"
-        : autoRemarksSource;
+        candidates.sort((a, b) => b.date.localeCompare(a.date));
+        const latestCandidate = candidates[0];
 
-      const row: WmSummaryRow = {
-        workItemId: wi.id,
-        itemName: wi.name,
-        projectId: p.id,
-        projectCode: p.code,
-        projectName: p.name,
-        categoryName,
-        locationName: p.locationName || "-",
-        companyName: p.companyName || "-",
-        rowNumber: 0,
-        unitCount,
-        unitLabel,
-        quantities,
-        autoQuantities,
-        unitDisplay,
-        autoUnitDisplay,
-        unitSource,
-        afceReleaseDate,
-        prCreateDate,
-        prCount: linkedPrs.length,
-        prNumbersSummary,
-        poSpkDate,
-        poSpkCount: linkedPos.length + linkedSpks.length,
-        poSpkDocsSummary,
-        materialOnsitePercent,
-        poDeadlineDate,
-        poDeadlineSource,
-        fallbackPoDeadlineDate: effectiveFallbackPoDeadline,
-        materialDeadlineDate,
-        materialDeadlineSource,
-        fallbackMaterialDeadlineDate,
-        targetEndDate,
-        riskStatus,
-        autoRiskStatus,
-        isRiskManual,
-        remarks,
-        autoRemarks,
-        remarksSource,
-        lastUpdated: normalizeDateKey(p.lastUpdated),
-        rawProject: p,
-        rawWorkItem: wi,
+        let autoRemarks = "";
+        let autoRemarksSource: WmRemarksSource = "none";
+        if (latestCandidate) {
+          autoRemarks = latestCandidate.text;
+          autoRemarksSource = latestCandidate.source;
+        } else if (fallbackWiNotes) {
+          autoRemarks = fallbackWiNotes;
+          autoRemarksSource = "work_item_notes";
+        }
+
+        const remarks = manualNotes || autoRemarks;
+        const remarksSource: WmRemarksSource = manualNotes
+          ? "manual"
+          : autoRemarksSource;
+        return { remarks, autoRemarks, remarksSource };
       };
 
-      const existingList = groupedMap.get(categoryName) || [];
-      existingList.push(row);
-      groupedMap.set(categoryName, existingList);
+      const pushRowToCategory = (row: WmSummaryRow) => {
+        const existingList = groupedMap.get(categoryName) || [];
+        existingList.push(row);
+        groupedMap.set(categoryName, existingList);
+      };
+
+      // A. Setiap PO aktif tampil sebagai 1 baris detail (memuat item material PO terkait)
+      for (const po of linkedPos) {
+        const directPr =
+          (po.relatedPrId ? prById.get(po.relatedPrId) : undefined) ||
+          (po.relatedPrNumber ? prByNumber.get(po.relatedPrNumber) : undefined) ||
+          null;
+
+        const poItemDetails: WmPoItemDetail[] = (po.items || []).map((it) => ({
+          materialName: (it.materialName || "").trim() || wi.name,
+          quantity: Number(it.volume || 0),
+          unit: (it.unit || "").trim() || "Unit",
+          receivedVolume: Number(it.receivedVolume || 0),
+        }));
+
+        const uniqueMaterialNames: string[] = [];
+        const seenMatNames = new Set<string>();
+        for (const d of poItemDetails) {
+          const cleanName = d.materialName.trim();
+          if (!cleanName) continue;
+          const lower = cleanName.toLowerCase();
+          if (!seenMatNames.has(lower)) {
+            seenMatNames.add(lower);
+            uniqueMaterialNames.push(cleanName);
+          }
+        }
+        const itemName =
+          uniqueMaterialNames.length > 0 ? uniqueMaterialNames.join(", ") : wi.name;
+
+        const poQuantities = mergeQuantityEntries(
+          poItemDetails
+            .filter((it) => Number.isFinite(it.quantity) && it.quantity > 0)
+            .map((it) => ({
+              quantity: it.quantity,
+              unit: it.unit,
+            }))
+        );
+        const autoQuantities = poQuantities;
+        const autoUnitDisplay = formatQuantityBreakdown(autoQuantities);
+
+        let quantities: WmQuantityEntry[];
+        let unitDisplay: string;
+        let unitSource: WmQuantitySource;
+
+        if (allowWorkItemManualUnit && unitCount !== null) {
+          const resolvedUnit = unitLabel || "Unit";
+          quantities = unitCount > 0 ? [{ quantity: unitCount, unit: resolvedUnit }] : [];
+          unitDisplay = `${formatQuantityNumber(unitCount)} ${resolvedUnit}`;
+          unitSource = "manual";
+        } else if (autoQuantities.length > 0) {
+          quantities = autoQuantities;
+          unitDisplay = autoUnitDisplay;
+          unitSource = "po";
+        } else {
+          quantities = [];
+          unitDisplay = "-";
+          unitSource = "none";
+        }
+
+        const prCreateDate = directPr
+          ? normalizeDateKey(directPr.releaseDate || directPr.createdAt) || null
+          : null;
+        const prNumber = directPr?.prNumber || po.relatedPrNumber || null;
+        const poSpkDate = normalizeDateKey(po.poDate || po.releaseDate) || null;
+        const materialOnsitePercent = computeMaterialOnsitePercent([po]);
+
+        const prPoDeadlineDate = directPr
+          ? normalizeDateKey(directPr.poDeadlineDate) || null
+          : null;
+        const effectiveFallbackPoDeadline =
+          prPoDeadlineDate || fallbackPoDeadlineDate;
+        const poDeadlineDate = manualItemPoDeadline || effectiveFallbackPoDeadline;
+        const poDeadlineSource: WmDeadlineSource = manualItemPoDeadline
+          ? "manual"
+          : prPoDeadlineDate
+          ? "pr"
+          : projectPoDeadline
+          ? "project"
+          : wbsTenderEndDate
+          ? "wbs"
+          : "none";
+
+        const poMatDeadlineDate = normalizeDateKey(po.materialDeadlineDate) || null;
+        const fallbackMaterialDeadlineDate =
+          poMatDeadlineDate || wiEndDate || projectMatDeadline || null;
+        const materialDeadlineDate =
+          manualItemMatDeadline || fallbackMaterialDeadlineDate;
+        const materialDeadlineSource: WmDeadlineSource = manualItemMatDeadline
+          ? "manual"
+          : poMatDeadlineDate
+          ? "po"
+          : wiEndDate
+          ? "work_item"
+          : projectMatDeadline
+          ? "project"
+          : "none";
+
+        const autoRiskStatus = computePoAutoRiskStatus(
+          po,
+          wi,
+          p,
+          materialOnsitePercent,
+          poMatDeadlineDate || wiEndDate,
+          todayIso
+        );
+        const riskStatus = isRiskManual ? wi.monthlyRiskStatus! : autoRiskStatus;
+
+        const { remarks, autoRemarks, remarksSource } = resolveRemarksForPoIds(
+          new Set([po.id])
+        );
+
+        pushRowToCategory({
+          rowKey: `po:${po.id}`,
+          rowKind: "po",
+          workItemId: wi.id,
+          workItemName: wi.name,
+          itemName,
+          poId: po.id,
+          poNumber: po.poNumber,
+          supplierName: po.supplierName || null,
+          prId: directPr?.id || po.relatedPrId || null,
+          prNumber,
+          poItemDetails,
+          siblingRowCount,
+          projectId: p.id,
+          projectCode: p.code,
+          projectName: p.name,
+          categoryName,
+          locationName: p.locationName || "-",
+          companyName: p.companyName || "-",
+          rowNumber: 0,
+          unitCount: allowWorkItemManualUnit ? unitCount : null,
+          unitLabel: allowWorkItemManualUnit ? unitLabel : null,
+          quantities,
+          autoQuantities,
+          unitDisplay,
+          autoUnitDisplay,
+          unitSource,
+          afceReleaseDate,
+          prCreateDate,
+          prCount: prNumber ? 1 : 0,
+          prNumbersSummary: prNumber || "",
+          poSpkDate,
+          poSpkCount: 1,
+          poSpkDocsSummary: po.poNumber,
+          materialOnsitePercent,
+          poDeadlineDate,
+          poDeadlineSource,
+          fallbackPoDeadlineDate: effectiveFallbackPoDeadline,
+          materialDeadlineDate,
+          materialDeadlineSource,
+          fallbackMaterialDeadlineDate,
+          targetEndDate,
+          riskStatus,
+          autoRiskStatus,
+          isRiskManual,
+          remarks,
+          autoRemarks,
+          remarksSource,
+          lastUpdated: normalizeDateKey(p.lastUpdated),
+          rawProject: p,
+          rawWorkItem: wi,
+        });
+      }
+
+      // B. PR aktif yang belum memiliki PO tetap tampil sebagai baris pra-PO
+      for (const pr of unconvertedPrs) {
+        let quantities: WmQuantityEntry[] = [];
+        let unitDisplay = "-";
+        let unitSource: WmQuantitySource = "none";
+
+        if (allowWorkItemManualUnit && unitCount !== null) {
+          const resolvedUnit = unitLabel || "Unit";
+          quantities = unitCount > 0 ? [{ quantity: unitCount, unit: resolvedUnit }] : [];
+          unitDisplay = `${formatQuantityNumber(unitCount)} ${resolvedUnit}`;
+          unitSource = "manual";
+        }
+
+        const prPoDeadlineDate = normalizeDateKey(pr.poDeadlineDate) || null;
+        const effectiveFallbackPoDeadline =
+          prPoDeadlineDate || fallbackPoDeadlineDate;
+        const poDeadlineDate = manualItemPoDeadline || effectiveFallbackPoDeadline;
+        const poDeadlineSource: WmDeadlineSource = manualItemPoDeadline
+          ? "manual"
+          : prPoDeadlineDate
+          ? "pr"
+          : projectPoDeadline
+          ? "project"
+          : wbsTenderEndDate
+          ? "wbs"
+          : "none";
+
+        const fallbackMaterialDeadlineDate =
+          wiEndDate || projectMatDeadline || null;
+        const materialDeadlineDate =
+          manualItemMatDeadline || fallbackMaterialDeadlineDate;
+        const materialDeadlineSource: WmDeadlineSource = manualItemMatDeadline
+          ? "manual"
+          : wiEndDate
+          ? "work_item"
+          : projectMatDeadline
+          ? "project"
+          : "none";
+
+        const autoRiskStatus = computeWorkItemAutoRiskStatus(
+          wi,
+          p,
+          wiEndDate,
+          todayIso
+        );
+        const riskStatus = isRiskManual ? wi.monthlyRiskStatus! : autoRiskStatus;
+        const { remarks, autoRemarks, remarksSource } = resolveRemarksForPoIds(
+          new Set()
+        );
+
+        pushRowToCategory({
+          rowKey: `pr:${pr.id}`,
+          rowKind: "pr",
+          workItemId: wi.id,
+          workItemName: wi.name,
+          itemName: wi.name,
+          poId: null,
+          poNumber: null,
+          supplierName: null,
+          prId: pr.id,
+          prNumber: pr.prNumber,
+          poItemDetails: [],
+          siblingRowCount,
+          projectId: p.id,
+          projectCode: p.code,
+          projectName: p.name,
+          categoryName,
+          locationName: p.locationName || "-",
+          companyName: p.companyName || "-",
+          rowNumber: 0,
+          unitCount: allowWorkItemManualUnit ? unitCount : null,
+          unitLabel: allowWorkItemManualUnit ? unitLabel : null,
+          quantities,
+          autoQuantities: [],
+          unitDisplay,
+          autoUnitDisplay: "-",
+          unitSource,
+          afceReleaseDate,
+          prCreateDate: normalizeDateKey(pr.releaseDate || pr.createdAt) || null,
+          prCount: 1,
+          prNumbersSummary: pr.prNumber,
+          poSpkDate: null,
+          poSpkCount: 0,
+          poSpkDocsSummary: "",
+          materialOnsitePercent: null,
+          poDeadlineDate,
+          poDeadlineSource,
+          fallbackPoDeadlineDate: effectiveFallbackPoDeadline,
+          materialDeadlineDate,
+          materialDeadlineSource,
+          fallbackMaterialDeadlineDate,
+          targetEndDate,
+          riskStatus,
+          autoRiskStatus,
+          isRiskManual,
+          remarks,
+          autoRemarks,
+          remarksSource,
+          lastUpdated: normalizeDateKey(p.lastUpdated),
+          rawProject: p,
+          rawWorkItem: wi,
+        });
+      }
+
+      // C. WorkItem pembelian tanpa PR maupun PO tetap tampil sebagai 1 baris WBS
+      if (linkedPos.length === 0 && unconvertedPrs.length === 0) {
+        const poSpkDate = pickEarliestDate(
+          linkedSpks.map((spk) => spk.releasedAt || spk.startDate || spk.createdAt)
+        );
+        const poSpkDocsSummary = linkedSpks
+          .map((spk) => spk.spkNumber)
+          .filter(Boolean)
+          .join(", ");
+
+        const spkQuantities = mergeQuantityEntries(
+          linkedSpks
+            .filter((spk) => Number(spk.targetVolume || 0) > 0)
+            .map((spk) => ({
+              quantity: Number(spk.targetVolume),
+              unit: (spk.unit || "").trim() || "Unit",
+            }))
+        );
+
+        const autoQuantities = spkQuantities.length > 0 ? spkQuantities : [];
+        const autoQuantitySource: WmQuantitySource =
+          spkQuantities.length > 0 ? "spk" : "none";
+        const autoUnitDisplay = formatQuantityBreakdown(autoQuantities);
+
+        let quantities: WmQuantityEntry[];
+        let unitDisplay: string;
+        let unitSource: WmQuantitySource;
+
+        if (unitCount !== null) {
+          const resolvedUnit = unitLabel || "Unit";
+          quantities = unitCount > 0 ? [{ quantity: unitCount, unit: resolvedUnit }] : [];
+          unitDisplay = `${formatQuantityNumber(unitCount)} ${resolvedUnit}`;
+          unitSource = "manual";
+        } else {
+          quantities = autoQuantities;
+          unitDisplay = autoUnitDisplay;
+          unitSource = autoQuantitySource;
+        }
+
+        const poDeadlineDate = manualItemPoDeadline || fallbackPoDeadlineDate;
+        const poDeadlineSource: WmDeadlineSource = manualItemPoDeadline
+          ? "manual"
+          : projectPoDeadline
+          ? "project"
+          : wbsTenderEndDate
+          ? "wbs"
+          : "none";
+
+        const fallbackMaterialDeadlineDate =
+          wiEndDate || projectMatDeadline || null;
+        const materialDeadlineDate =
+          manualItemMatDeadline || fallbackMaterialDeadlineDate;
+        const materialDeadlineSource: WmDeadlineSource = manualItemMatDeadline
+          ? "manual"
+          : wiEndDate
+          ? "work_item"
+          : projectMatDeadline
+          ? "project"
+          : "none";
+
+        const autoRiskStatus = computeWorkItemAutoRiskStatus(
+          wi,
+          p,
+          wiEndDate,
+          todayIso
+        );
+        const riskStatus = isRiskManual ? wi.monthlyRiskStatus! : autoRiskStatus;
+
+        const linkedAllPoIds = new Set(
+          projectAllPos
+            .filter(
+              (po) =>
+                po.workItemId === wi.id || (purchaseItems.length === 1 && !po.workItemId)
+            )
+            .map((po) => po.id)
+        );
+        const { remarks, autoRemarks, remarksSource } =
+          resolveRemarksForPoIds(linkedAllPoIds);
+
+        pushRowToCategory({
+          rowKey: `wi:${wi.id}`,
+          rowKind: "work_item",
+          workItemId: wi.id,
+          workItemName: wi.name,
+          itemName: wi.name,
+          poId: null,
+          poNumber: null,
+          supplierName: null,
+          prId: null,
+          prNumber: null,
+          poItemDetails: [],
+          siblingRowCount: 1,
+          projectId: p.id,
+          projectCode: p.code,
+          projectName: p.name,
+          categoryName,
+          locationName: p.locationName || "-",
+          companyName: p.companyName || "-",
+          rowNumber: 0,
+          unitCount,
+          unitLabel,
+          quantities,
+          autoQuantities,
+          unitDisplay,
+          autoUnitDisplay,
+          unitSource,
+          afceReleaseDate,
+          prCreateDate: null,
+          prCount: 0,
+          prNumbersSummary: "",
+          poSpkDate,
+          poSpkCount: linkedSpks.length,
+          poSpkDocsSummary,
+          materialOnsitePercent: null,
+          poDeadlineDate,
+          poDeadlineSource,
+          fallbackPoDeadlineDate,
+          materialDeadlineDate,
+          materialDeadlineSource,
+          fallbackMaterialDeadlineDate,
+          targetEndDate,
+          riskStatus,
+          autoRiskStatus,
+          isRiskManual,
+          remarks,
+          autoRemarks,
+          remarksSource,
+          lastUpdated: normalizeDateKey(p.lastUpdated),
+          rawProject: p,
+          rawWorkItem: wi,
+        });
+      }
     }
   }
 
@@ -693,6 +1029,11 @@ export function buildWmSummaryReport(
     items.sort(
       (a, b) =>
         a.projectCode.localeCompare(b.projectCode, "id") ||
+        a.workItemName.localeCompare(b.workItemName, "id") ||
+        (a.poNumber || a.prNumber || "").localeCompare(
+          b.poNumber || b.prNumber || "",
+          "id"
+        ) ||
         a.itemName.localeCompare(b.itemName, "id")
     );
     const groupQuantityEntries: WmQuantityEntry[] = [];

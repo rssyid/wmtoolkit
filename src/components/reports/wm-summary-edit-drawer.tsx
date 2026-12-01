@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,6 +16,7 @@ import {
 import { SlideOverDrawer } from "@/components/shared/slide-over-drawer";
 import { StatusPill } from "@/components/shared/status-pill";
 import {
+  formatQuantityNumber,
   formatShortDayMonth,
   MONTHLY_RISK_OPTIONS,
   type WmSummaryRow,
@@ -78,12 +80,14 @@ export function WmSummaryEditDrawer({
 
   if (!row) return null;
 
+  const isSplitWorkItem = row.siblingRowCount > 1;
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setUnitError(null);
 
     let parsedUnitCount: number | null = null;
-    if (unitInput.trim() !== "") {
+    if (!isSplitWorkItem && unitInput.trim() !== "") {
       const numeric = Number(unitInput.trim().replace(",", "."));
       if (!Number.isFinite(numeric) || numeric < 0) {
         setUnitError("Jumlah / volume harus berupa angka 0 atau lebih.");
@@ -99,17 +103,20 @@ export function WmSummaryEditDrawer({
 
     setIsSaving(true);
     try {
-      const ok = await onSave(row.workItemId, row.projectId, {
-        unitCount: parsedUnitCount,
-        unitLabel:
-          parsedUnitCount !== null
-            ? unitLabelInput.trim() || "Unit"
-            : null,
+      const payload: Partial<WorkItemInput> = {
         poDeadlineDate: poDeadlineInput.trim() || null,
         materialDeadlineDate: matDeadlineInput.trim() || null,
         monthlyRiskStatus: parsedRisk,
         reportNotes: notesInput.trim() || null,
-      });
+      };
+      if (!isSplitWorkItem) {
+        payload.unitCount = parsedUnitCount;
+        payload.unitLabel =
+          parsedUnitCount !== null
+            ? unitLabelInput.trim() || "Unit"
+            : null;
+      }
+      const ok = await onSave(row.workItemId, row.projectId, payload);
       if (ok) {
         onOpenChange(false);
       }
@@ -156,14 +163,62 @@ export function WmSummaryEditDrawer({
         onSubmit={handleSubmit}
         className="space-y-4"
       >
-        <div className="space-y-1 rounded-md border border-line-subtle bg-sidebar px-3 py-2 text-xs text-ink-secondary">
+        <div className="space-y-1.5 rounded-md border border-line-subtle bg-sidebar px-3 py-2.5 text-xs text-ink-secondary">
           <div>
             Proyek Induk:{" "}
             <strong className="font-semibold text-ink-primary">
               {row.projectName}
             </strong>
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            Item WBS:{" "}
+            <strong className="font-semibold text-ink-primary">
+              {row.workItemName || row.itemName}
+            </strong>
+          </div>
+          {(row.poNumber || row.prNumber) && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              {row.poNumber && (
+                <span>
+                  Nomor PO:{" "}
+                  <strong className="font-mono font-semibold text-ink-primary tabular-nums">
+                    {row.poNumber}
+                  </strong>
+                </span>
+              )}
+              {row.prNumber && (
+                <span>
+                  Nomor PR:{" "}
+                  <strong className="font-mono font-semibold text-ink-primary tabular-nums">
+                    {row.prNumber}
+                  </strong>
+                </span>
+              )}
+              {row.supplierName && (
+                <span>
+                  Supplier:{" "}
+                  <strong className="font-semibold text-ink-primary">
+                    {row.supplierName}
+                  </strong>
+                </span>
+              )}
+            </div>
+          )}
+          {row.poItemDetails.length > 0 && (
+            <div className="pt-1 border-t border-line-subtle">
+              <span className="block text-[11px] font-semibold text-ink-primary">
+                Rincian Item PO:
+              </span>
+              <ul className="mt-0.5 list-disc pl-4 space-y-0.5 text-[11px] tabular-nums">
+                {row.poItemDetails.map((item, idx) => (
+                  <li key={`${item.materialName}-${idx}`}>
+                    {item.materialName}: {formatQuantityNumber(item.quantity)} {item.unit}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
             <span>
               Kategori:{" "}
               <strong className="font-semibold text-ink-primary">
@@ -193,12 +248,15 @@ export function WmSummaryEditDrawer({
                 type="number"
                 min={0}
                 step="any"
+                disabled={isSplitWorkItem}
                 value={unitInput}
                 onChange={(e) => {
                   setUnitInput(e.target.value);
                   if (unitError) setUnitError(null);
                 }}
-                placeholder="Kosongkan untuk otomatis"
+                placeholder={
+                  isSplitWorkItem ? "Otomatis per PO" : "Kosongkan untuk otomatis"
+                }
                 aria-invalid={Boolean(unitError)}
                 className="h-9 text-xs tabular-nums sm:h-8"
               />
@@ -215,6 +273,7 @@ export function WmSummaryEditDrawer({
                 id="wm-edit-unit-label"
                 type="text"
                 maxLength={30}
+                disabled={isSplitWorkItem}
                 list="wm-unit-suggestions"
                 value={unitLabelInput}
                 onChange={(e) => setUnitLabelInput(e.target.value)}
@@ -233,6 +292,16 @@ export function WmSummaryEditDrawer({
             <p className="flex items-center gap-1 text-[11px] text-status-danger-text">
               <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>{unitError}</span>
+            </p>
+          ) : isSplitWorkItem ? (
+            <p className="text-[11px] text-ink-muted tabular-nums">
+              Item WBS ini memiliki {row.siblingRowCount} rincian PO/PR terpisah sehingga Qty / Satuan ditarik otomatis dari item masing-masing PO agar subtotal tidak terhitung ganda.{" "}
+              <Link
+                href={`/workspace/${row.projectId}/procurement`}
+                className="font-medium text-brand hover:underline"
+              >
+                Kelola PO di Workspace
+              </Link>
             </p>
           ) : (
             <p className="text-[11px] text-ink-muted tabular-nums">
