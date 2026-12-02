@@ -1,177 +1,185 @@
-import * as React from "react";
+"use client";
+
+import React from "react";
 import { cn } from "@/lib/utils";
 
-export interface TimelineProps extends React.HTMLAttributes<HTMLDivElement> {
-  orientation?: "horizontal" | "vertical";
-  defaultValue?: number;
-  value?: number;
-}
+export type TimelineStatus =
+  | "completed"
+  | "active"
+  | "warning"
+  | "danger"
+  | "upcoming";
 
-const TimelineContext = React.createContext<{
-  orientation: "horizontal" | "vertical";
-  activeStep?: number;
-}>({
-  orientation: "vertical",
-});
+const INDICATOR_CLASSES: Record<TimelineStatus, string> = {
+  completed: "border-[3px] border-status-success-dot bg-surface",
+  active: "border-2 border-surface bg-ink-primary ring-4 ring-line-subtle",
+  warning: "border-[3px] border-status-warning-dot bg-status-warning-bg",
+  danger: "border-[3px] border-status-danger-dot bg-status-danger-bg",
+  upcoming: "border-2 border-line bg-surface",
+};
 
-export const Timeline = React.forwardRef<HTMLDivElement, TimelineProps>(
-  ({ className, orientation = "vertical", defaultValue, value, children, ...props }, ref) => {
-    return (
-      <TimelineContext.Provider value={{ orientation, activeStep: value ?? defaultValue }}>
-        <div
-          ref={ref}
-          data-slot="timeline"
-          data-orientation={orientation}
-          className={cn(
-            "group/timeline flex",
-            orientation === "vertical" ? "flex-col" : "w-full flex-row",
-            className
-          )}
-          {...props}
-        >
-          {children}
-        </div>
-      </TimelineContext.Provider>
-    );
-  }
-);
-Timeline.displayName = "Timeline";
-
-export interface TimelineItemProps extends React.HTMLAttributes<HTMLDivElement> {
-  step?: number;
-}
-
-export const TimelineItem = React.forwardRef<HTMLDivElement, TimelineItemProps>(
-  ({ className, step, children, ...props }, ref) => {
-    return (
-      <div
-        ref={ref}
-        data-slot="timeline-item"
-        data-step={step}
-        className={cn(
-          "group/timeline-item relative flex flex-1 flex-col gap-0.5 group-data-[orientation=vertical]/timeline:ms-8 group-data-[orientation=vertical]/timeline:not-last:pb-6",
-          className
-        )}
-        {...props}
-      >
-        {children}
-      </div>
-    );
-  }
-);
-TimelineItem.displayName = "TimelineItem";
-
-export const TimelineHeader = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, children, ...props }, ref) => {
+/**
+ * Kontainer daftar kronologis berurutan untuk milestone dan alur bertahap.
+ */
+export function Timeline({
+  className,
+  ...props
+}: React.OlHTMLAttributes<HTMLOListElement>) {
   return (
-    <div
-      ref={ref}
-      data-slot="timeline-header"
-      className={cn("relative", className)}
+    <ol className={cn("relative flex flex-col", className)} {...props} />
+  );
+}
+
+export interface TimelineItemProps
+  extends React.LiHTMLAttributes<HTMLLIElement> {
+  status: TimelineStatus;
+  active?: boolean;
+  isLast?: boolean;
+}
+
+export function TimelineItem({
+  status,
+  active = false,
+  isLast = false,
+  className,
+  children,
+  ...props
+}: TimelineItemProps) {
+  return (
+    <li
+      aria-current={active ? "step" : undefined}
+      className={cn("relative flex gap-3.5 sm:gap-4", className)}
       {...props}
     >
+      <div className="relative flex w-5 shrink-0 flex-col items-center">
+        <TimelineIndicator status={status} className="mt-[3px] shrink-0" />
+        {!isLast && (
+          <span
+            aria-hidden="true"
+            className="mt-1.5 w-px flex-1 bg-line"
+          />
+        )}
+      </div>
       {children}
-    </div>
+    </li>
   );
-});
-TimelineHeader.displayName = "TimelineHeader";
-
-export const TimelineSeparator = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => {
-  return (
-    <div
-      ref={ref}
-      data-slot="timeline-separator"
-      aria-hidden="true"
-      className={cn(
-        "group-data-[orientation=vertical]/timeline:-left-6 group-data-[orientation=vertical]/timeline:-translate-x-1/2 absolute self-start group-last/timeline-item:hidden group-data-[orientation=vertical]/timeline:w-0.5 group-data-[orientation=vertical]/timeline:translate-y-4.5 bg-line group-data-[orientation=vertical]/timeline:h-[calc(100%-1.25rem)]",
-        className
-      )}
-      {...props}
-    />
-  );
-});
-TimelineSeparator.displayName = "TimelineSeparator";
+}
 
 export interface TimelineIndicatorProps
-  extends React.HTMLAttributes<HTMLDivElement> {
-  color?: string;
+  extends React.HTMLAttributes<HTMLSpanElement> {
+  status: TimelineStatus;
 }
 
-export const TimelineIndicator = React.forwardRef<
-  HTMLDivElement,
-  TimelineIndicatorProps
->(({ className, color = "bg-brand", ...props }, ref) => {
+export function TimelineIndicator({
+  status,
+  className,
+  ...props
+}: TimelineIndicatorProps) {
   return (
-    <div
-      ref={ref}
-      data-slot="timeline-indicator"
+    <span
       aria-hidden="true"
       className={cn(
-        "group-data-[orientation=vertical]/timeline:-left-6 group-data-[orientation=vertical]/timeline:-translate-x-1/2 absolute rounded-full size-2 border-none group-data-[orientation=vertical]/timeline:top-1.5 transition-transform duration-200 group-hover/timeline-item:scale-125",
-        color,
+        "block h-4 w-4 rounded-full transition-colors",
+        INDICATOR_CLASSES[status],
         className
       )}
       {...props}
     />
   );
-});
-TimelineIndicator.displayName = "TimelineIndicator";
+}
 
-export const TimelineDate = React.forwardRef<
-  HTMLTimeElement,
-  React.TimeHTMLAttributes<HTMLTimeElement>
->(({ className, children, ...props }, ref) => {
+export interface TimelineContentProps
+  extends React.HTMLAttributes<HTMLDivElement> {
+  isLast?: boolean;
+}
+
+export function TimelineContent({
+  isLast = false,
+  className,
+  ...props
+}: TimelineContentProps) {
   return (
-    <time
-      ref={ref}
-      data-slot="timeline-date"
+    <div
+      className={cn("min-w-0 flex-1", !isLast && "pb-6 sm:pb-7", className)}
+      {...props}
+    />
+  );
+}
+
+export function TimelineHeader({
+  className,
+  ...props
+}: React.HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className={cn("flex flex-wrap items-center gap-x-2 gap-y-1", className)}
+      {...props}
+    />
+  );
+}
+
+export interface TimelineTitleProps
+  extends React.HTMLAttributes<HTMLParagraphElement> {
+  muted?: boolean;
+}
+
+export function TimelineTitle({
+  muted = false,
+  className,
+  ...props
+}: TimelineTitleProps) {
+  return (
+    <p
       className={cn(
-        "block text-ink-muted mb-0 text-[11px] font-semibold uppercase tracking-wider font-mono tabular-nums",
+        "text-sm font-semibold leading-5 text-ink-primary",
+        muted && "text-ink-muted",
         className
       )}
       {...props}
-    >
-      {children}
-    </time>
+    />
   );
-});
-TimelineDate.displayName = "TimelineDate";
+}
 
-export const TimelineTitle = React.forwardRef<
-  HTMLHeadingElement,
-  React.HTMLAttributes<HTMLHeadingElement>
->(({ className, children, ...props }, ref) => {
-  return (
-    <h3
-      ref={ref}
-      data-slot="timeline-title"
-      className={cn("font-medium text-sm leading-snug", className)}
-      {...props}
-    >
-      {children}
-    </h3>
-  );
-});
-TimelineTitle.displayName = "TimelineTitle";
+export interface TimelineMetaProps
+  extends React.HTMLAttributes<HTMLDivElement> {
+  muted?: boolean;
+}
 
-export const TimelineContent = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, children, ...props }, ref) => {
+export function TimelineMeta({
+  muted = false,
+  className,
+  ...props
+}: TimelineMetaProps) {
   return (
     <div
-      ref={ref}
-      data-slot="timeline-content"
-      className={cn("text-ink-primary text-sm font-medium pt-1 space-y-1.5 min-w-0", className)}
+      className={cn(
+        "mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-secondary",
+        muted && "text-ink-muted",
+        className
+      )}
       {...props}
-    >
-      {children}
-    </div>
+    />
   );
-});
-TimelineContent.displayName = "TimelineContent";
+}
+
+export interface TimelineDescriptionProps
+  extends React.HTMLAttributes<HTMLParagraphElement> {
+  muted?: boolean;
+}
+
+export function TimelineDescription({
+  muted = false,
+  className,
+  ...props
+}: TimelineDescriptionProps) {
+  return (
+    <p
+      className={cn(
+        "mt-1.5 text-xs leading-relaxed text-ink-secondary break-words",
+        muted && "text-ink-muted",
+        className
+      )}
+      {...props}
+    />
+  );
+}

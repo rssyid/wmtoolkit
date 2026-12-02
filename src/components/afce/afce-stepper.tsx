@@ -3,9 +3,6 @@
 import React from "react";
 import {
   CheckCircle2,
-  Clock,
-  AlertTriangle,
-  XCircle,
   ShieldCheck,
   FileText,
   UserCheck,
@@ -15,12 +12,37 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { StatusPill } from "@/components/shared/status-pill";
+import {
+  Timeline,
+  TimelineItem,
+  TimelineContent,
+  TimelineHeader,
+  TimelineTitle,
+  TimelineMeta,
+  TimelineDescription,
+  type TimelineStatus,
+} from "@/components/ui/timeline";
 import { AFCEDocument, AFCEApprovalLevelItem } from "@/types";
-import { formatIDDate } from "@/lib/utils";
+import { cn, formatIDDate } from "@/lib/utils";
 
 interface AFCEStepperProps {
   afce: AFCEDocument;
   onOpenActionDialog?: (level: AFCEApprovalLevelItem, action: "Approve" | "Revise" | "Reject") => void;
+}
+
+function resolveTimelineStatus(status: AFCEApprovalLevelItem["status"]): TimelineStatus {
+  switch (status) {
+    case "Approved":
+      return "completed";
+    case "Pending":
+      return "active";
+    case "Need Revision":
+      return "warning";
+    case "Rejected":
+      return "danger";
+    default:
+      return "upcoming";
+  }
 }
 
 export function AFCEStepper({ afce, onOpenActionDialog }: AFCEStepperProps) {
@@ -30,146 +52,191 @@ export function AFCEStepper({ afce, onOpenActionDialog }: AFCEStepperProps) {
     return null;
   }
 
+  const approvedCount = levels.filter((level) => level.status === "Approved").length;
+
   return (
     <Card className="overflow-hidden border-line bg-surface">
       <CardHeader className="pb-3 border-b border-line-subtle bg-sidebar flex flex-row flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
           <CardTitle className="text-sm font-semibold text-ink-primary">
-            Alur Persetujuan Berjenjang SAP (Approval Stepper)
+            Alur Persetujuan Berjenjang SAP
           </CardTitle>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-ink-secondary">
-            Tingkat Saat Ini:
-          </span>
-          <Badge variant="outline" className="text-xs font-mono tabular-nums font-bold bg-surface">
-            Level {afce.status === "Approved" ? levels.length : afce.currentLevel} dari {levels.length} ({afce.currentApproverRole})
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant="outline" className="text-xs font-mono tabular-nums font-semibold bg-surface">
+            {approvedCount}/{levels.length} Level Disetujui
           </Badge>
+          {afce.status === "Approved" ? (
+            <Badge variant="outline" className="text-xs font-mono tabular-nums font-bold bg-surface">
+              Selesai
+            </Badge>
+          ) : (
+            <Badge variant="outline" className="text-xs font-mono tabular-nums font-bold bg-surface">
+              Level {afce.currentLevel}: {afce.currentApproverRole}
+            </Badge>
+          )}
         </div>
       </CardHeader>
 
-      <CardContent className="p-4 sm:p-5">
-        <div className="relative">
-          {/* Stepper Pipeline Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5">
-            {levels.map((item, index) => {
-              const isApproved = item.status === "Approved";
-              const isPending = item.status === "Pending";
-              const isWaiting = item.status === "Waiting";
-              const isNeedRevision = item.status === "Need Revision";
-              const isRejected = item.status === "Rejected";
+      <CardContent className="p-4 sm:p-6">
+        <Timeline aria-label="Alur persetujuan berjenjang AFCE">
+          {levels.map((item, index) => {
+            const isApproved = item.status === "Approved";
+            const isPending = item.status === "Pending";
+            const isWaiting = item.status === "Waiting";
+            const isNeedRevision = item.status === "Need Revision";
+            const isRejected = item.status === "Rejected";
+            const isLast = index === levels.length - 1;
+            const timelineStatus = resolveTimelineStatus(item.status);
+            const hasDecisionRecord = isApproved || isNeedRevision || isRejected;
 
-              return (
-                <div
-                  key={item.id || `level-${index}`}
-                  className={`relative rounded-xl border p-3.5 transition-colors duration-150 flex flex-col justify-between ${
-                    isApproved
-                      ? "bg-status-success-bg border-status-success-border"
-                      : isPending
-                      ? "bg-status-warning-bg border-status-warning-border ring-1 ring-status-warning-border"
-                      : isNeedRevision
-                      ? "bg-status-warning-bg border-status-warning-border"
-                      : isRejected
-                      ? "bg-status-danger-bg border-status-danger-border"
-                      : "bg-sidebar border-line-subtle"
-                  }`}
-                >
-                  <div>
-                    {/* Top Step Header */}
-                    <div className="flex items-center justify-between gap-1.5 mb-2">
-                      <div className="flex items-center gap-1.5">
-                        <span
-                          className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold font-mono tabular-nums ${
+            return (
+              <TimelineItem
+                key={item.id || `level-${index}`}
+                status={timelineStatus}
+                active={isPending || isNeedRevision}
+                isLast={isLast}
+              >
+                <TimelineContent isLast={isLast}>
+                  <TimelineHeader>
+                    <span
+                      className={cn(
+                        "font-mono text-xs font-medium tabular-nums",
+                        isWaiting ? "text-ink-muted" : "text-ink-secondary"
+                      )}
+                    >
+                      Level {item.level}
+                    </span>
+                    <TimelineTitle muted={isWaiting}>{item.label}</TimelineTitle>
+
+                    {isApproved && (
+                      <StatusPill
+                        tone="success"
+                        label="Disetujui"
+                        size="sm"
+                        showDot={false}
+                        className="rounded-full px-2.5"
+                      />
+                    )}
+                    {isPending && (
+                      <span className="inline-flex h-5 items-center rounded-full bg-ink-primary px-2.5 text-[11px] font-semibold text-canvas whitespace-nowrap">
+                        Sedang Diproses
+                      </span>
+                    )}
+                    {isNeedRevision && (
+                      <StatusPill
+                        tone="warning"
+                        label="Perlu Revisi"
+                        size="sm"
+                        showDot={false}
+                        className="rounded-full px-2.5"
+                      />
+                    )}
+                    {isRejected && (
+                      <StatusPill
+                        tone="danger"
+                        label="Ditolak"
+                        size="sm"
+                        showDot={false}
+                        className="rounded-full px-2.5"
+                      />
+                    )}
+                    {isWaiting && (
+                      <span className="inline-flex h-5 items-center rounded-full border border-line bg-surface px-2.5 text-[11px] font-medium text-ink-muted whitespace-nowrap">
+                        Menunggu Giliran
+                      </span>
+                    )}
+                  </TimelineHeader>
+
+                  <TimelineMeta muted={isWaiting}>
+                    {hasDecisionRecord && item.decidedAt && (
+                      <span className="inline-flex items-center gap-1 font-mono tabular-nums">
+                        <Calendar className="w-3 h-3 shrink-0 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
+                        <span>{formatIDDate(item.decidedAt)}</span>
+                      </span>
+                    )}
+
+                    {hasDecisionRecord && item.approverName && (
+                      <span className="inline-flex items-center gap-1 font-medium text-ink-primary">
+                        <UserCheck
+                          className={cn(
+                            "w-3 h-3 shrink-0",
                             isApproved
-                              ? "border border-status-success-border bg-status-success-bg text-status-success-text"
-                              : isPending
-                              ? "border border-status-warning-border bg-status-warning-bg text-status-warning-text"
+                              ? "text-status-success-text"
                               : isNeedRevision
-                              ? "border border-status-warning-border bg-status-warning-bg text-status-warning-text"
-                              : isRejected
-                              ? "border border-status-danger-border bg-status-danger-bg text-status-danger-text"
-                              : "bg-surface text-ink-secondary border border-line"
-                          }`}
-                        >
-                          {index + 1}
-                        </span>
-                        <span className="text-[11px] font-bold uppercase tracking-wider text-ink-secondary">
-                          Level {item.level}
-                        </span>
-                      </div>
+                              ? "text-status-warning-text"
+                              : "text-status-danger-text"
+                          )}
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                        <span>{item.approverName}</span>
+                      </span>
+                    )}
 
-                      <StatusPill status={item.status} size="sm" />
-                    </div>
-
-                    {/* Role Title */}
-                    <h4 className="text-xs font-bold text-ink-primary line-clamp-1 mb-1">
-                      {item.label}
-                    </h4>
-
-                    {/* Approver Details */}
-                    {isApproved && item.approverName && (
-                      <div className="space-y-1 text-[11px] text-ink-secondary pt-1 border-t border-status-success-border">
-                        <div className="flex items-center gap-1 text-ink-primary font-medium">
-                          <UserCheck className="w-3 h-3 text-status-success-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                          <span className="truncate">{item.approverName}</span>
-                        </div>
-                        {item.decidedAt && (
-                          <div className="flex items-center gap-1 text-[10px] font-mono tabular-nums">
-                            <Calendar className="w-3 h-3 text-ink-muted shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                            <span>{formatIDDate(item.decidedAt)}</span>
-                          </div>
+                    {hasDecisionRecord && item.sapDocNumber && (
+                      <span
+                        className={cn(
+                          "inline-flex items-center gap-1 font-mono tabular-nums",
+                          isApproved ? "text-status-success-text" : "text-ink-secondary"
                         )}
-                        {item.sapDocNumber && (
-                          <div className="flex items-center gap-1 text-[10px] font-mono tabular-nums text-status-success-text">
-                            <FileText className="w-3 h-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                            <span className="truncate">{item.sapDocNumber}</span>
-                          </div>
-                        )}
-                        {item.note && (
-                          <p className="text-[10px] italic text-ink-secondary line-clamp-2 pt-0.5">
-                            &quot;{item.note}&quot;
-                          </p>
-                        )}
-                      </div>
+                      >
+                        <FileText className="w-3 h-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        <span>{item.sapDocNumber}</span>
+                      </span>
                     )}
 
                     {isPending && (
-                      <div className="text-[11px] text-ink-secondary pt-1 border-t border-status-warning-border space-y-1">
-                        <p className="font-medium text-status-warning-text">
-                          {item.approverJabatan || item.label}
-                        </p>
-                        <p className="text-[10px]">
-                          Menunggu input hasil evaluasi SAP kebun/holding.
-                        </p>
-                      </div>
+                      <span className="inline-flex items-center gap-1 font-medium text-ink-primary">
+                        <UserCheck className="w-3 h-3 shrink-0 text-ink-secondary" strokeWidth={1.75} aria-hidden="true" />
+                        <span>{item.approverJabatan || item.label}</span>
+                      </span>
                     )}
 
                     {isWaiting && (
-                      <div className="text-[10px] text-ink-muted pt-1 border-t border-line-subtle">
-                        <p>{item.approverJabatan || item.label}</p>
-                        <p className="italic">Akan aktif setelah level sebelumnya disetujui.</p>
-                      </div>
+                      <span className="inline-flex items-center gap-1 text-ink-muted">
+                        <UserCheck className="w-3 h-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                        <span>{item.approverJabatan || item.label}</span>
+                      </span>
                     )}
-                  </div>
+                  </TimelineMeta>
 
-                  {/* Interactive Action Button on Pending Step */}
+                  {hasDecisionRecord && item.note && (
+                    <TimelineDescription>
+                      &quot;{item.note}&quot;
+                    </TimelineDescription>
+                  )}
+
+                  {isPending && (
+                    <TimelineDescription>
+                      Menunggu input hasil evaluasi SAP kebun/holding.
+                    </TimelineDescription>
+                  )}
+
+                  {isWaiting && (
+                    <TimelineDescription muted>
+                      Akan aktif setelah level sebelumnya disetujui.
+                    </TimelineDescription>
+                  )}
+
                   {isPending && onOpenActionDialog && (
-                    <div className="pt-3 mt-2">
+                    <div className="mt-2.5">
                       <Button
                         size="sm"
                         onClick={() => onOpenActionDialog(item, "Approve")}
-                        className="w-full text-xs h-8 gap-1 font-semibold"
+                        className="h-10 sm:h-8 gap-1.5 text-xs font-semibold"
                       >
-                        <CheckCircle2 className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" /> Catat Otorisasi
+                        <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        <span>Catat Otorisasi</span>
                       </Button>
                     </div>
                   )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
+                </TimelineContent>
+              </TimelineItem>
+            );
+          })}
+        </Timeline>
       </CardContent>
     </Card>
   );
