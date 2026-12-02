@@ -516,6 +516,8 @@ export default function AFCEApprovalTab() {
       {/* Visual Stepper Persetujuan Berjenjang */}
       <AFCEStepper
         afce={afce}
+        projectCode={project.code}
+        projectName={project.name}
         onOpenActionDialog={
           canApproveAfce ? (level, act) => openAction(act, level) : undefined
         }

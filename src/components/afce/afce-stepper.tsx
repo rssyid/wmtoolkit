@@ -1,13 +1,17 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   CheckCircle2,
   ShieldCheck,
   FileText,
   UserCheck,
   Calendar,
+  Copy,
+  Check,
+  Loader2,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -22,11 +26,14 @@ import {
   TimelineDescription,
   type TimelineStatus,
 } from "@/components/ui/timeline";
+import { copyAfceTimelinePngToClipboard } from "@/lib/afce-timeline-image-capture";
 import { AFCEDocument, AFCEApprovalLevelItem } from "@/types";
 import { cn, formatIDDate } from "@/lib/utils";
 
 interface AFCEStepperProps {
   afce: AFCEDocument;
+  projectCode?: string;
+  projectName?: string;
   onOpenActionDialog?: (level: AFCEApprovalLevelItem, action: "Approve" | "Revise" | "Reject") => void;
 }
 
@@ -45,14 +52,60 @@ function resolveTimelineStatus(status: AFCEApprovalLevelItem["status"]): Timelin
   }
 }
 
-export function AFCEStepper({ afce, onOpenActionDialog }: AFCEStepperProps) {
+export function AFCEStepper({
+  afce,
+  projectCode,
+  projectName,
+  onOpenActionDialog,
+}: AFCEStepperProps) {
   const levels = afce.approvalMatrixLevels || [];
+  const [isCopyingImage, setIsCopyingImage] = useState(false);
+  const [justCopied, setJustCopied] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current) {
+        clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   if (levels.length === 0) {
     return null;
   }
 
   const approvedCount = levels.filter((level) => level.status === "Approved").length;
+
+  const handleCopyTimelineImage = async () => {
+    try {
+      setIsCopyingImage(true);
+      const result = await copyAfceTimelinePngToClipboard(afce, {
+        projectCode,
+        projectName,
+        generatedAt: new Date(),
+      });
+      if (result.copied) {
+        setJustCopied(true);
+        if (copyTimerRef.current) {
+          clearTimeout(copyTimerRef.current);
+        }
+        copyTimerRef.current = setTimeout(() => {
+          setJustCopied(false);
+        }, 2000);
+        toast.success("Gambar seluruh timeline AFCE disalin ke clipboard.");
+      } else if (result.downloadedFileName) {
+        toast.info(
+          `Clipboard dibatasi browser. Gambar timeline diunduh sebagai ${result.downloadedFileName}.`
+        );
+      }
+    } catch (err) {
+      console.error("Gagal menyalin gambar timeline AFCE:", err);
+      toast.error("Gagal membuat gambar timeline AFCE. Silakan coba lagi.");
+    } finally {
+      setIsCopyingImage(false);
+    }
+  };
 
   return (
     <Card className="overflow-hidden border-line bg-surface">
@@ -76,11 +129,37 @@ export function AFCEStepper({ afce, onOpenActionDialog }: AFCEStepperProps) {
               Level {afce.currentLevel}: {afce.currentApproverRole}
             </Badge>
           )}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void handleCopyTimelineImage()}
+            disabled={isCopyingImage}
+            aria-label="Salin gambar seluruh timeline persetujuan AFCE"
+            className="h-9 sm:h-8 gap-1.5 text-xs bg-surface"
+          >
+            {isCopyingImage ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+            ) : justCopied ? (
+              <Check className="w-3.5 h-3.5 text-status-success-text" strokeWidth={1.75} aria-hidden="true" />
+            ) : (
+              <Copy className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+            )}
+            <span>
+              {isCopyingImage ? "Menyalin..." : justCopied ? "Tersalin" : "Salin Gambar"}
+            </span>
+          </Button>
         </div>
       </CardHeader>
 
-      <CardContent className="p-4 sm:p-6">
-        <Timeline aria-label="Alur persetujuan berjenjang AFCE">
+      <CardContent className="p-0">
+        <div
+          role="region"
+          tabIndex={0}
+          aria-label="Daftar tahapan persetujuan AFCE yang dapat digulir"
+          className="max-h-[420px] sm:max-h-[460px] overflow-y-auto p-4 sm:p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+        >
+          <Timeline aria-label="Alur persetujuan berjenjang AFCE">
           {levels.map((item, index) => {
             const isApproved = item.status === "Approved";
             const isPending = item.status === "Pending";
@@ -236,7 +315,8 @@ export function AFCEStepper({ afce, onOpenActionDialog }: AFCEStepperProps) {
               </TimelineItem>
             );
           })}
-        </Timeline>
+          </Timeline>
+        </div>
       </CardContent>
     </Card>
   );
