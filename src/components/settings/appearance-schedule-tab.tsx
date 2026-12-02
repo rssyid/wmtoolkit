@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import { Sun, Moon, Laptop, SlidersHorizontal } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
@@ -10,41 +10,46 @@ import { toast } from "sonner";
 export function AppearanceScheduleTab() {
   const { theme, setTheme } = useTheme();
   const { tableDensity, setTableDensity } = useAppState();
+  const [mounted, setMounted] = useState(false);
+  const [draftTheme, setDraftTheme] = useState<string>("system");
+  const [draftDensity, setDraftDensity] = useState<"comfortable" | "compact">(tableDensity);
 
-  const savedSnapshotRef = useRef({
-    theme: theme || "system",
-    tableDensity,
-  });
-  const [hasUnsaved, setHasUnsaved] = useState(false);
+  React.useEffect(() => {
+    setMounted(true);
+  }, []);
 
-  const handleSelectTheme = (nextTheme: string) => {
-    setTheme(nextTheme);
-    setHasUnsaved(true);
-  };
+  React.useEffect(() => {
+    if (mounted && theme) {
+      setDraftTheme(theme);
+    }
+  }, [mounted, theme]);
 
-  const handleSelectDensity = (nextDensity: "comfortable" | "compact") => {
-    setTableDensity(nextDensity);
-    setHasUnsaved(true);
-  };
+  React.useEffect(() => {
+    setDraftDensity(tableDensity);
+  }, [tableDensity]);
+
+  const activeTheme = mounted ? draftTheme : "system";
+  const hasUnsaved =
+    (mounted && Boolean(theme) && draftTheme !== theme) || draftDensity !== tableDensity;
 
   const handleSave = () => {
-    savedSnapshotRef.current = {
-      theme: theme || "system",
-      tableDensity,
-    };
-    setHasUnsaved(false);
+    if (mounted) {
+      setTheme(draftTheme);
+    }
+    setTableDensity(draftDensity);
     toast.success("Preferensi tampilan antarmuka berhasil disimpan.");
   };
 
   const handleReset = () => {
-    setTheme(savedSnapshotRef.current.theme);
-    setTableDensity(savedSnapshotRef.current.tableDensity);
-    setHasUnsaved(false);
-    toast.info("Pengaturan tampilan dikembalikan ke setelan terakhir.");
+    if (mounted && theme) {
+      setDraftTheme(theme);
+    }
+    setDraftDensity(tableDensity);
+    toast.info("Perubahan tampilan dibatalkan.");
   };
 
   return (
-    <div className="rounded-lg border border-line bg-surface text-ink-primary shadow-card overflow-hidden">
+    <div className="rounded-lg border border-line bg-surface text-ink-primary overflow-hidden">
       <div className="p-5 border-b border-line-subtle bg-sidebar">
         <h2 className="text-base font-semibold tracking-tight text-ink-primary">
           Tampilan &amp; Antarmuka
@@ -62,12 +67,17 @@ export function AppearanceScheduleTab() {
               Pilih mode terang untuk kondisi lapangan, mode gelap untuk kantor, atau ikuti pengaturan perangkat.
             </span>
           </div>
-          <div className="md:w-2/3 flex items-center gap-1.5 bg-sidebar p-1 rounded-lg max-w-sm border border-line">
+          <div
+            role="group"
+            aria-label="Mode tema visual"
+            className="md:w-2/3 flex items-center gap-1.5 bg-sidebar p-1 rounded-lg max-w-sm border border-line"
+          >
             <Button
               type="button"
               size="sm"
-              variant={theme === "light" ? "default" : "ghost"}
-              onClick={() => handleSelectTheme("light")}
+              aria-pressed={activeTheme === "light"}
+              variant={activeTheme === "light" ? "default" : "ghost"}
+              onClick={() => setDraftTheme("light")}
               className="flex-1 h-9 text-xs gap-1.5 shadow-none"
             >
               <Sun className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -76,8 +86,9 @@ export function AppearanceScheduleTab() {
             <Button
               type="button"
               size="sm"
-              variant={theme === "dark" ? "default" : "ghost"}
-              onClick={() => handleSelectTheme("dark")}
+              aria-pressed={activeTheme === "dark"}
+              variant={activeTheme === "dark" ? "default" : "ghost"}
+              onClick={() => setDraftTheme("dark")}
               className="flex-1 h-9 text-xs gap-1.5 shadow-none"
             >
               <Moon className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -86,8 +97,9 @@ export function AppearanceScheduleTab() {
             <Button
               type="button"
               size="sm"
-              variant={theme === "system" || !theme ? "default" : "ghost"}
-              onClick={() => handleSelectTheme("system")}
+              aria-pressed={activeTheme === "system"}
+              variant={activeTheme === "system" ? "default" : "ghost"}
+              onClick={() => setDraftTheme("system")}
               className="flex-1 h-9 text-xs gap-1.5 shadow-none"
             >
               <Laptop className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -103,12 +115,17 @@ export function AppearanceScheduleTab() {
               Mode padat menampilkan lebih banyak baris proyek dan transaksi pengadaan dalam satu layar.
             </span>
           </div>
-          <div className="md:w-2/3 flex items-center gap-1.5 bg-sidebar p-1 rounded-lg max-w-sm border border-line">
+          <div
+            role="group"
+            aria-label="Kepadatan tabel data"
+            className="md:w-2/3 flex items-center gap-1.5 bg-sidebar p-1 rounded-lg max-w-sm border border-line"
+          >
             <Button
               type="button"
               size="sm"
-              variant={tableDensity === "comfortable" ? "default" : "ghost"}
-              onClick={() => handleSelectDensity("comfortable")}
+              aria-pressed={draftDensity === "comfortable"}
+              variant={draftDensity === "comfortable" ? "default" : "ghost"}
+              onClick={() => setDraftDensity("comfortable")}
               className="flex-1 h-9 text-xs gap-1.5 shadow-none"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -117,8 +134,9 @@ export function AppearanceScheduleTab() {
             <Button
               type="button"
               size="sm"
-              variant={tableDensity === "compact" ? "default" : "ghost"}
-              onClick={() => handleSelectDensity("compact")}
+              aria-pressed={draftDensity === "compact"}
+              variant={draftDensity === "compact" ? "default" : "ghost"}
+              onClick={() => setDraftDensity("compact")}
               className="flex-1 h-9 text-xs gap-1.5 shadow-none"
             >
               Padat
@@ -142,6 +160,7 @@ export function AppearanceScheduleTab() {
           type="button"
           size="sm"
           onClick={handleSave}
+          disabled={!hasUnsaved}
           className="h-9 text-xs font-medium"
         >
           Simpan Perubahan

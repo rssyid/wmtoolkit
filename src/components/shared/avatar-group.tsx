@@ -38,6 +38,7 @@ export function AvatarGroup({
   emptyLabel = "Belum ditugaskan",
   className,
 }: AvatarGroupProps) {
+  const [failedUrls, setFailedUrls] = React.useState<Record<string, boolean>>({});
   if (!users || users.length === 0) {
     return (
       <span className={cn("text-xs text-ink-muted whitespace-nowrap", className)}>
@@ -60,6 +61,8 @@ export function AvatarGroup({
       {visible.map((user, index) => {
         const titleText = user.role ? `${user.name} (${user.role})` : user.name;
         const key = user.id ?? `${user.name}-${index}`;
+        const avatarSrc = user.avatarUrl || undefined;
+        const showImage = Boolean(avatarSrc) && !failedUrls[avatarSrc as string];
 
         return (
           <div
@@ -70,13 +73,20 @@ export function AvatarGroup({
               sizeCfg.box
             )}
           >
-            {user.avatarUrl ? (
+            {showImage && avatarSrc ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                src={user.avatarUrl}
+                src={avatarSrc}
                 alt={user.name}
                 width={sizeCfg.px}
                 height={sizeCfg.px}
+                loading="lazy"
+                onError={() =>
+                  setFailedUrls((prev) => ({
+                    ...prev,
+                    [avatarSrc]: true,
+                  }))
+                }
                 className="h-full w-full object-cover"
               />
             ) : (
@@ -89,13 +99,15 @@ export function AvatarGroup({
       {overflow.length > 0 && (
         <div
           title={overflow.map((u) => (u.role ? `${u.name} (${u.role})` : u.name)).join(", ")}
-          aria-label={`${overflow.length} personel lainnya: ${overflow.map((u) => u.name).join(", ")}`}
           className={cn(
             "relative inline-flex shrink-0 items-center justify-center rounded-full border border-line bg-surface-active font-semibold text-ink-primary ring-2 ring-surface tabular-nums select-none",
             sizeCfg.box
           )}
         >
-          +{overflow.length}
+          <span aria-hidden="true">+{overflow.length}</span>
+          <span className="sr-only">
+            {overflow.length} personel lainnya: {overflow.map((u) => u.name).join(", ")}
+          </span>
         </div>
       )}
     </div>

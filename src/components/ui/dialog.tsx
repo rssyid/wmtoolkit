@@ -17,7 +17,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-black/45 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      "fixed inset-0 z-50 bg-black/45 transition-opacity duration-150 data-[state=closed]:opacity-0 data-[state=open]:opacity-100",
       className
     )}
     {...props}
@@ -40,7 +40,7 @@ const DialogContent = React.forwardRef<
       ref={ref}
       data-scrollable={scrollable ? "true" : undefined}
       className={cn(
-        "group/dialog fixed left-[50%] top-[50%] z-50 w-[calc(100vw-1.5rem)] sm:w-full max-w-lg translate-x-[-50%] translate-y-[-50%] border border-line bg-surface-elevated text-ink-primary shadow-elevated duration-150 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] rounded-lg max-h-[85dvh]",
+        "group/dialog fixed left-[50%] top-[50%] z-50 w-[calc(100vw-1.5rem)] sm:w-full max-w-lg translate-x-[-50%] translate-y-[-50%] border border-line bg-surface-elevated text-ink-primary shadow-elevated transition-[opacity,transform] duration-150 ease-out data-[state=closed]:opacity-0 data-[state=open]:opacity-100 data-[state=closed]:scale-95 data-[state=open]:scale-100 rounded-lg max-h-[85dvh]",
         scrollable
           ? "flex flex-col gap-0 p-0 overflow-hidden"
           : "grid gap-4 p-5 sm:p-6 overflow-y-auto",
@@ -58,7 +58,7 @@ const DialogContent = React.forwardRef<
       {children}
       <DialogPrimitive.Close
         aria-label="Tutup dialog"
-        className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-md text-ink-secondary transition-colors duration-150 hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:pointer-events-none cursor-pointer"
+        className="absolute right-2 top-2 sm:right-3 sm:top-3 flex h-11 w-11 sm:h-8 sm:w-8 items-center justify-center rounded-md text-ink-secondary transition-colors duration-150 hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:pointer-events-none cursor-pointer"
       >
         <X className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
         <span className="sr-only">Tutup</span>

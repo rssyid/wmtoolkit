@@ -466,17 +466,19 @@ export function POCreateDialog({
                       />
                     </div>
                   )}
-                  <div className="grid grid-cols-12 gap-2 items-center">
-                    <div className="col-span-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                    <div className="sm:col-span-4">
                       <Input
+                        aria-label={`Nama material baris ${idx + 1}`}
                         value={it.materialName}
                         onChange={(e) => handleUpdateItem(it.id, "materialName", e.target.value)}
                         placeholder="Nama material..."
                         className="h-8 text-xs"
                       />
                     </div>
-                    <div className="col-span-2">
+                    <div className="sm:col-span-2">
                       <Input
+                        aria-label={`Volume baris ${idx + 1}`}
                         type="number"
                         value={it.volume}
                         onChange={(e) => handleUpdateItem(it.id, "volume", e.target.value)}
@@ -484,16 +486,18 @@ export function POCreateDialog({
                         className="h-8 text-xs font-mono font-medium"
                       />
                     </div>
-                    <div className="col-span-2">
+                    <div className="sm:col-span-2">
                       <Input
+                        aria-label={`Satuan baris ${idx + 1}`}
                         value={it.unit}
                         onChange={(e) => handleUpdateItem(it.id, "unit", e.target.value)}
                         placeholder="Satuan"
                         className="h-8 text-xs"
                       />
                     </div>
-                    <div className="col-span-3">
+                    <div className="sm:col-span-3">
                       <Input
+                        aria-label={`Harga satuan baris ${idx + 1}`}
                         type="number"
                         value={it.unitPrice}
                         onChange={(e) => handleUpdateItem(it.id, "unitPrice", e.target.value)}
@@ -501,7 +505,7 @@ export function POCreateDialog({
                         className="h-8 text-xs font-mono"
                       />
                     </div>
-                    <div className="col-span-1 text-right">
+                    <div className="sm:col-span-1 text-right">
                       <Button
                         size="icon"
                         variant="ghost"
@@ -572,7 +576,7 @@ export function POCreateDialog({
                 placeholder="Tautan Google Drive atau nama berkas PDF PO"
                 className="h-9 text-xs"
               />
-              <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1.5 text-ink-primary">
+              <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1.5 text-ink-primary">
                 {uploadingAttachment ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
                 ) : (
@@ -581,7 +585,7 @@ export function POCreateDialog({
                 <span>Unggah</span>
                 <input
                   type="file"
-                  className="hidden"
+                  className="sr-only"
                   accept="image/*,application/pdf"
                   onChange={handleFileUpload}
                   disabled={uploadingAttachment}

@@ -36,7 +36,7 @@ const RISK_PRINT_CLASS_MAP: Record<MonthlyRiskStatus, string> = {
   Postpone: "print-wm-postpone",
 };
 
-export function WmSummaryTable({
+export const WmSummaryTable = React.memo(function WmSummaryTable({
   report,
   canEdit,
   onEditRow,
@@ -552,4 +552,4 @@ export function WmSummaryTable({
       </div>
     </section>
   );
-}
+});

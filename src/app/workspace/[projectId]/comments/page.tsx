@@ -47,9 +47,9 @@ export default function CommentsPage() {
               <p className="text-[11px] font-medium text-ink-secondary uppercase tracking-wider">
                 Total Komentar
               </p>
-              <h3 className="text-xl font-bold text-ink-primary mt-0.5 font-mono tabular-nums">
+              <p className="text-xl font-bold text-ink-primary mt-0.5 font-mono tabular-nums">
                 {projectComments.length}
-              </h3>
+              </p>
               <p className="text-[11px] text-ink-muted mt-0.5">
                 Diskusi terpusat proyek
               </p>
@@ -66,9 +66,9 @@ export default function CommentsPage() {
               <p className="text-[11px] font-medium text-ink-secondary uppercase tracking-wider">
                 Anggota Terlibat
               </p>
-              <h3 className="text-xl font-bold text-ink-primary mt-0.5 font-mono tabular-nums">
+              <p className="text-xl font-bold text-ink-primary mt-0.5 font-mono tabular-nums">
                 {participantNames.length}
-              </h3>
+              </p>
               <p className="text-[11px] text-ink-muted mt-0.5">
                 PIC, Manager &amp; Engineer
               </p>
@@ -85,9 +85,9 @@ export default function CommentsPage() {
               <p className="text-[11px] font-medium text-ink-secondary uppercase tracking-wider">
                 Berkas Google Drive
               </p>
-              <h3 className="text-xl font-bold text-ink-primary mt-0.5 font-mono tabular-nums">
+              <p className="text-xl font-bold text-ink-primary mt-0.5 font-mono tabular-nums">
                 {totalCommentAttachments || projectAttachments.length}
-              </h3>
+              </p>
               <p className="text-[11px] text-ink-muted mt-0.5">
                 Tersinkron di repositori
               </p>
@@ -104,9 +104,9 @@ export default function CommentsPage() {
               <p className="text-[11px] font-medium text-ink-secondary uppercase tracking-wider">
                 Aktivitas Terakhir
               </p>
-              <h3 className="text-xs font-bold text-ink-primary mt-1 truncate max-w-[140px]">
+              <p className="text-xs font-bold text-ink-primary mt-1 truncate max-w-[140px]">
                 {latestComment ? latestComment.userName : "Belum Ada"}
-              </h3>
+              </p>
               <p className="text-[11px] text-ink-muted mt-0.5 truncate font-mono tabular-nums">
                 {latestComment
                   ? formatIDDate(latestComment.createdAt.split("T")[0])

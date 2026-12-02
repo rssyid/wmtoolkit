@@ -13,6 +13,7 @@ import {
   Cell,
 } from "recharts";
 import { formatIDR } from "@/lib/utils";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import {
   formatCompactIDR,
   type LocationBreakdownRow,
@@ -28,25 +29,34 @@ export function PortfolioCharts({
   locationBreakdown,
   summary,
 }: PortfolioChartsProps) {
-  const topLocations = locationBreakdown.slice(0, 8).map((loc) => ({
-    name:
-      loc.locationName.length > 18
-        ? `${loc.locationName.slice(0, 16)}...`
-        : loc.locationName,
-    fullName: loc.locationName,
-    AFCE: loc.afceValue,
-    PO: loc.poValue,
-    SPK: loc.spkValue,
-    projects: loc.projectCount,
-  }));
+  const prefersReducedMotion = usePrefersReducedMotion();
 
-  const statusData = [
-    { name: "Berjalan", jumlah: summary.inProgressCount, color: "var(--status-info-dot)" },
-    { name: "Selesai", jumlah: summary.completedCount, color: "var(--status-success-dot)" },
-    { name: "Direncanakan", jumlah: summary.plannedCount, color: "var(--status-neutral-dot)" },
-    { name: "Ditunda", jumlah: summary.onHoldCount, color: "var(--status-warning-dot)" },
-    { name: "EWS / Terlambat", jumlah: summary.delayedCount, color: "var(--status-danger-dot)" },
-  ];
+  const topLocations = React.useMemo(
+    () =>
+      locationBreakdown.slice(0, 8).map((loc) => ({
+        name:
+          loc.locationName.length > 18
+            ? `${loc.locationName.slice(0, 16)}...`
+            : loc.locationName,
+        fullName: loc.locationName,
+        AFCE: loc.afceValue,
+        PO: loc.poValue,
+        SPK: loc.spkValue,
+        projects: loc.projectCount,
+      })),
+    [locationBreakdown]
+  );
+
+  const statusData = React.useMemo(
+    () => [
+      { name: "Berjalan", jumlah: summary.inProgressCount, color: "var(--status-info-dot)" },
+      { name: "Selesai", jumlah: summary.completedCount, color: "var(--status-success-dot)" },
+      { name: "Direncanakan", jumlah: summary.plannedCount, color: "var(--status-neutral-dot)" },
+      { name: "Ditunda", jumlah: summary.onHoldCount, color: "var(--status-warning-dot)" },
+      { name: "EWS / Terlambat", jumlah: summary.delayedCount, color: "var(--status-danger-dot)" },
+    ],
+    [summary]
+  );
 
   return (
     <section
@@ -120,18 +130,21 @@ export function PortfolioCharts({
                   name="Plafon AFCE"
                   fill="var(--accent-primary)"
                   radius={[3, 3, 0, 0]}
+                  isAnimationActive={!prefersReducedMotion}
                 />
                 <Bar
                   dataKey="PO"
                   name="Komitmen PO (Barang)"
                   fill="var(--status-info-dot)"
                   radius={[3, 3, 0, 0]}
+                  isAnimationActive={!prefersReducedMotion}
                 />
                 <Bar
                   dataKey="SPK"
                   name="Komitmen SPK (Jasa)"
                   fill="var(--status-warning-dot)"
                   radius={[3, 3, 0, 0]}
+                  isAnimationActive={!prefersReducedMotion}
                 />
               </BarChart>
             </ResponsiveContainer>
@@ -187,7 +200,13 @@ export function PortfolioCharts({
                   fontSize: "12px",
                 }}
               />
-              <Bar dataKey="jumlah" name="Jumlah Proyek" radius={[0, 4, 4, 0]} barSize={22}>
+              <Bar
+                dataKey="jumlah"
+                name="Jumlah Proyek"
+                radius={[0, 4, 4, 0]}
+                barSize={22}
+                isAnimationActive={!prefersReducedMotion}
+              >
                 {statusData.map((entry) => (
                   <Cell key={entry.name} fill={entry.color} />
                 ))}

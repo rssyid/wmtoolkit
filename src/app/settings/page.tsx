@@ -18,14 +18,16 @@ import { MaintenanceDangerTab } from "@/components/settings/maintenance-danger-t
 import { useAppState } from "@/context/app-state-context";
 
 export default function SettingsPage() {
-  const { canManageSystem, userProfile } = useAppState();
+  const { canManageSystem, userProfile, isLoading, loadError, refreshFromDatabase } = useAppState();
   const [activeTab, setActiveTab] = useState("profile");
   const [bannerDismissed, setBannerDismissed] = useState(false);
 
   const isProfileIncomplete =
-    !userProfile.role?.trim() ||
-    !userProfile.selectedLocation?.trim() ||
-    !userProfile.bio?.trim();
+    !isLoading &&
+    !loadError &&
+    (!userProfile.role?.trim() ||
+      !userProfile.selectedLocation?.trim() ||
+      !userProfile.bio?.trim());
 
   React.useEffect(() => {
     if (activeTab === "maintenance" && !canManageSystem) {
@@ -40,7 +42,7 @@ export default function SettingsPage() {
           <SettingsIcon className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span>Konfigurasi &bull; WM-Toolkit</span>
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-ink-primary mt-0.5">
+        <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary mt-0.5">
           Pengaturan Sistem &amp; Akun
         </h1>
         <p className="text-xs text-ink-secondary mt-0.5">
@@ -80,7 +82,37 @@ export default function SettingsPage() {
         </div>
 
         <div className="w-full space-y-4 min-w-0">
-          {!bannerDismissed && isProfileIncomplete && (
+          {loadError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-status-danger-border bg-status-danger-bg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-status-danger-text"
+            >
+              <div className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                <span>Gagal memuat data pengaturan: {loadError}</span>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void refreshFromDatabase()}
+                className="h-8 text-xs shrink-0"
+              >
+                Coba Lagi
+              </Button>
+            </div>
+          )}
+
+          {isLoading ? (
+            <div role="status" aria-label="Memuat pengaturan" className="rounded-lg border border-line bg-surface p-5 space-y-3">
+              <div className="h-5 w-48 rounded bg-surface-active animate-pulse" />
+              <div className="h-10 w-full rounded bg-surface-active animate-pulse" />
+              <div className="h-10 w-full rounded bg-surface-active animate-pulse" />
+              <span className="sr-only">Memuat pengaturan akun...</span>
+            </div>
+          ) : (
+            <>
+              {!bannerDismissed && isProfileIncomplete && (
             <div className="rounded-lg border border-status-warning-border bg-status-warning-bg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start sm:items-center gap-3">
                 <div className="p-2 rounded-md bg-surface border border-status-warning-border text-status-warning-text shrink-0">
@@ -150,6 +182,8 @@ export default function SettingsPage() {
             >
               <MaintenanceDangerTab />
             </TabsContent>
+          )}
+            </>
           )}
         </div>
       </Tabs>

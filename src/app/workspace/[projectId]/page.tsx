@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Clock } from "lucide-react";
@@ -45,22 +45,57 @@ export default function ProjectOverviewTab() {
     dailyProgress,
     submitAfceApproval,
     canApproveAfce,
+    canEditProjects,
     isViewerOnly,
   } = useAppState();
 
-  const project = projects.find((p) => p.id === projectId);
-  const afce = afces.find((a) => a.projectId === projectId && !a.deletedAt);
-  const projectPrs = prs.filter((p) => p.projectId === projectId && !p.deletedAt);
-  const projectPos = pos.filter((p) => p.projectId === projectId && !p.deletedAt);
-  const projectVendorEvals = vendorEvaluations.filter((ve) =>
-    projectPrs.some((pr) => pr.id === ve.prId)
-  );
-  const projectUspks = uspks.filter((u) => u.projectId === projectId && !u.deletedAt);
-  const projectTechEvals = technicalEvaluations.filter(
-    (te) => te.projectId === projectId && projectUspks.some((u) => u.id === te.uspkId)
-  );
-  const projectSpks = spkContracts.filter((s) => s.projectId === projectId && !s.deletedAt);
-  const projectLogs = dailyProgress.filter((d) => d.projectId === projectId).slice(0, 5);
+  const {
+    project,
+    afce,
+    projectPrs,
+    projectPos,
+    projectVendorEvals,
+    projectUspks,
+    projectTechEvals,
+    projectSpks,
+    projectLogs,
+  } = useMemo(() => {
+    const proj = projects.find((p) => p.id === projectId);
+    const activeAfce = afces.find((a) => a.projectId === projectId && !a.deletedAt);
+    const prList = prs.filter((p) => p.projectId === projectId && !p.deletedAt);
+    const prIdSet = new Set(prList.map((p) => p.id));
+    const poList = pos.filter((p) => p.projectId === projectId && !p.deletedAt);
+    const vendorEvalList = vendorEvaluations.filter((ve) => prIdSet.has(ve.prId));
+    const uspkList = uspks.filter((u) => u.projectId === projectId && !u.deletedAt);
+    const uspkIdSet = new Set(uspkList.map((u) => u.id));
+    const techEvalList = technicalEvaluations.filter(
+      (te) => te.projectId === projectId && uspkIdSet.has(te.uspkId)
+    );
+    const spkList = spkContracts.filter((s) => s.projectId === projectId && !s.deletedAt);
+    const logs = dailyProgress.filter((d) => d.projectId === projectId).slice(0, 5);
+    return {
+      project: proj,
+      afce: activeAfce,
+      projectPrs: prList,
+      projectPos: poList,
+      projectVendorEvals: vendorEvalList,
+      projectUspks: uspkList,
+      projectTechEvals: techEvalList,
+      projectSpks: spkList,
+      projectLogs: logs,
+    };
+  }, [
+    projects,
+    afces,
+    prs,
+    pos,
+    vendorEvaluations,
+    uspks,
+    technicalEvaluations,
+    spkContracts,
+    dailyProgress,
+    projectId,
+  ]);
 
   const [afceDialogOpen, setAfceDialogOpen] = useState(false);
   const [afceEditDialogOpen, setAfceEditDialogOpen] = useState(false);
@@ -128,6 +163,7 @@ export default function ProjectOverviewTab() {
         onOpenProgressDialog={() => setProgressDialogOpen(true)}
         onOpenCloseProject={() => setClosingDialogOpen(true)}
         canApproveAfce={canApproveAfce}
+        canEditProjects={canEditProjects}
         isViewerOnly={isViewerOnly}
       />
 
@@ -350,7 +386,7 @@ export default function ProjectOverviewTab() {
                   <Button
                     asChild
                     size="sm"
-                    className="w-full text-xs h-9 bg-status-warning-dot text-white hover:opacity-90 font-semibold"
+                    className="w-full text-xs h-9 border border-status-warning-border bg-status-warning-bg text-status-warning-text hover:bg-status-warning-bg/80 font-semibold"
                   >
                     <Link href={`/workspace/${projectId}/afce`}>
                       {project.afceStatus === "Pending Approval"

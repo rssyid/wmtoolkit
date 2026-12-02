@@ -66,7 +66,6 @@ export function PriorityFlag({
     return (
       <span
         title={`Prioritas: ${resolvedLabel}`}
-        aria-label={!showLabel ? `Prioritas ${resolvedLabel}` : undefined}
         className={cn(
           "inline-flex items-center rounded-xs border font-medium whitespace-nowrap",
           size === "sm" ? "h-5 px-1.5 text-[11px] gap-1" : "h-6 px-2 text-xs gap-1.5",
@@ -79,7 +78,11 @@ export function PriorityFlag({
           strokeWidth={1.75}
           aria-hidden="true"
         />
-        {showLabel && <span>{resolvedLabel}</span>}
+        {showLabel ? (
+          <span>{resolvedLabel}</span>
+        ) : (
+          <span className="sr-only">Prioritas {resolvedLabel}</span>
+        )}
       </span>
     );
   }
@@ -87,7 +90,6 @@ export function PriorityFlag({
   return (
     <span
       title={`Prioritas: ${resolvedLabel}`}
-      aria-label={!showLabel ? `Prioritas ${resolvedLabel}` : undefined}
       className={cn(
         "inline-flex items-center font-medium whitespace-nowrap",
         size === "sm" ? "text-xs gap-1" : "text-[13px] gap-1.5",
@@ -100,7 +102,11 @@ export function PriorityFlag({
         strokeWidth={1.75}
         aria-hidden="true"
       />
-      {showLabel && <span>{resolvedLabel}</span>}
+      {showLabel ? (
+        <span>{resolvedLabel}</span>
+      ) : (
+        <span className="sr-only">Prioritas {resolvedLabel}</span>
+      )}
     </span>
   );
 }

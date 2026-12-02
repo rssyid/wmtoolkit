@@ -21,8 +21,12 @@ export function AppLayoutShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() || "";
   const { projects } = useAppState();
 
+  const targetTitle = React.useMemo(
+    () => resolvePageTitle(pathname, projects),
+    [pathname, projects]
+  );
+
   useEffect(() => {
-    const targetTitle = resolvePageTitle(pathname, projects);
     const syncTitle = () => {
       if (document.title !== targetTitle) {
         document.title = targetTitle;
@@ -36,7 +40,7 @@ export function AppLayoutShell({ children }: { children: React.ReactNode }) {
       characterData: true,
     });
     return () => observer.disconnect();
-  }, [pathname, projects]);
+  }, [targetTitle]);
 
   // Render full-screen canvas without dashboard shell on login route
   if (pathname === "/login") {
@@ -69,7 +73,7 @@ export function AppLayoutShell({ children }: { children: React.ReactNode }) {
 
   return (
     <OnboardingProvider>
-      <div className="flex h-screen w-full overflow-hidden bg-canvas text-ink-primary print:block print:h-auto print:overflow-visible print:bg-white">
+      <div className="flex h-dvh w-full overflow-hidden bg-canvas text-ink-primary print:block print:h-auto print:overflow-visible print:bg-white">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-brand focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-ink-on-accent focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)] print:hidden"

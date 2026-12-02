@@ -309,7 +309,7 @@ export default function DocumentsTab() {
                 type="button"
                 onClick={handleOpenDriveFolder}
                 disabled={openingDriveFolder}
-                className="text-xs text-brand-subtle-text font-medium inline-flex items-center gap-1 hover:underline pt-0.5"
+                className="min-h-[44px] sm:min-h-6 text-xs text-brand-subtle-text font-medium inline-flex items-center gap-1 hover:underline rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
                 <FolderOpen className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                 <span>{openingDriveFolder ? "Membuka..." : "Buka Folder Drive"}</span>

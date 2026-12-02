@@ -347,7 +347,7 @@ export function AppTopbar({
             <Button
               variant="ghost"
               size="icon"
-              className="relative h-9 w-9 text-ink-secondary hover:text-ink-primary sm:h-8 sm:w-8"
+              className="relative h-11 w-11 text-ink-secondary hover:text-ink-primary sm:h-8 sm:w-8"
               aria-label={
                 unreadNotificationCount > 0
                   ? `Notifikasi EWS (${unreadNotificationCount} belum dibaca)`
@@ -423,47 +423,49 @@ export function AppTopbar({
                 </div>
               ) : (
                 notifications.slice(0, 5).map((n) => (
-                  <Link
-                    key={n.id}
-                    href={n.linkUrl || "/notifications"}
-                    onClick={() => {
-                      if (!n.isRead) markNotificationAsRead(n.id);
-                    }}
-                    className={cn(
-                      "flex items-start gap-2.5 rounded-md p-2 text-xs transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
-                      !n.isRead && "bg-brand-subtle/40"
-                    )}
-                  >
-                    {getNotifIcon(n.type)}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-1.5">
-                        <p
-                          className={cn(
-                            "truncate text-xs leading-tight",
-                            !n.isRead
-                              ? "font-semibold text-ink-primary"
-                              : "font-medium text-ink-secondary"
+                  <DropdownMenuItem key={n.id} asChild className="p-0 focus:bg-transparent">
+                    <Link
+                      href={n.linkUrl || "/notifications"}
+                      onClick={() => {
+                        if (!n.isRead) markNotificationAsRead(n.id);
+                      }}
+                      className={cn(
+                        "flex w-full items-start gap-2.5 rounded-md p-2 text-xs transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+                        !n.isRead && "bg-brand-subtle/40"
+                      )}
+                    >
+                      {getNotifIcon(n.type)}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-1.5">
+                          <p
+                            className={cn(
+                              "truncate text-xs leading-tight",
+                              !n.isRead
+                                ? "font-semibold text-ink-primary"
+                                : "font-medium text-ink-secondary"
+                            )}
+                          >
+                            {n.title}
+                          </p>
+                          {!n.isRead && (
+                            <span
+                              className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand"
+                              role="img"
+                              aria-label="Belum dibaca"
+                            />
                           )}
-                        >
-                          {n.title}
+                        </div>
+                        <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-ink-secondary">
+                          {n.message}
                         </p>
-                        {!n.isRead && (
-                          <span
-                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand"
-                            aria-label="Belum dibaca"
-                          />
+                        {n.projectCode && (
+                          <span className="mt-1 inline-block font-mono text-[11px] font-medium text-ink-muted tabular-nums">
+                            {n.projectCode}
+                          </span>
                         )}
                       </div>
-                      <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-ink-secondary">
-                        {n.message}
-                      </p>
-                      {n.projectCode && (
-                        <span className="mt-1 inline-block font-mono text-[11px] font-medium text-ink-muted tabular-nums">
-                          {n.projectCode}
-                        </span>
-                      )}
-                    </div>
-                  </Link>
+                    </Link>
+                  </DropdownMenuItem>
                 ))
               )}
             </div>
@@ -510,7 +512,7 @@ export function AppTopbar({
                 type="button"
                 aria-label="Menu profil pengguna"
                 title="Profil Pengguna & Sesi Aktif"
-                className="flex items-center gap-2 rounded-md border-l border-line-subtle py-1 pl-2 pr-1 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] select-none"
+                className="flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 items-center justify-center sm:justify-start gap-2 rounded-md border-l border-line-subtle py-1 pl-2 pr-1 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] select-none"
               >
                 <Avatar className="h-7 w-7 shrink-0 border border-line">
                   {userProfile?.avatarUrl && (

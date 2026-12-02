@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Check, ChevronDown, Search } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -59,6 +59,7 @@ export function SearchableSelect({
   const [open, setOpen] = React.useState(false);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const [triggerWidth, setTriggerWidth] = React.useState<number | undefined>(undefined);
+  const listboxId = React.useId();
 
   // Normalize options to object format
   const normalizedOptions: SearchableSelectOption[] = React.useMemo(() => {
@@ -93,6 +94,8 @@ export function SearchableSelect({
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          aria-haspopup="listbox"
+          aria-controls={listboxId}
           disabled={disabled}
           className={cn(
             "flex h-8 w-full items-center justify-between rounded-md border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-normal text-ink-primary hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:cursor-not-allowed disabled:opacity-50",
@@ -117,7 +120,7 @@ export function SearchableSelect({
             placeholder={searchPlaceholder}
             className="h-8 text-xs py-1"
           />
-          <CommandList className="max-h-60 overflow-y-auto p-1">
+          <CommandList id={listboxId} role="listbox" className="max-h-60 overflow-y-auto p-1">
             <CommandEmpty className="py-4 text-center text-xs text-ink-muted">
               {emptyText}
             </CommandEmpty>

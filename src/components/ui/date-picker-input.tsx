@@ -224,7 +224,7 @@ export const DatePickerInput = React.forwardRef<HTMLInputElement, DatePickerInpu
             "block w-full rounded-md border bg-surface text-ink-primary placeholder:text-ink-muted font-mono tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-offset-surface disabled:cursor-not-allowed disabled:opacity-50",
             SIZE_CLASSES[sizeKey],
             error
-              ? "border-status-danger-border focus-visible:border-status-danger-dot focus-visible:ring-status-danger-dot"
+              ? "border-status-danger-dot focus-visible:border-status-danger-dot focus-visible:ring-status-danger-dot"
               : "border-line-strong focus-visible:border-brand focus-visible:ring-[var(--focus-ring)]",
             className,
             sizeKey === "sm" ? "pr-7" : "pr-8"
@@ -240,8 +240,7 @@ export const DatePickerInput = React.forwardRef<HTMLInputElement, DatePickerInpu
               aria-label="Buka kalender"
               aria-expanded={open}
               className={cn(
-                "absolute right-1 top-1/2 -translate-y-1/2 inline-flex items-center justify-center rounded text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:pointer-events-none disabled:opacity-40 cursor-pointer",
-                sizeKey === "sm" ? "h-5 w-5" : "h-6 w-6"
+                "absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:pointer-events-none disabled:opacity-40 cursor-pointer"
               )}
             >
               <Calendar className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -269,7 +268,7 @@ export const DatePickerInput = React.forwardRef<HTMLInputElement, DatePickerInpu
                   aria-label="Pilih bulan"
                   value={viewMonth}
                   onChange={(e) => setViewDate(new Date(viewYear, Number(e.target.value), 1))}
-                  className="h-7 rounded-md border border-line bg-surface px-1.5 text-xs font-semibold text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
+                  className="h-7 rounded-md border border-line-strong bg-surface px-1.5 text-xs font-semibold text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
                 >
                   {ID_MONTHS_FULL.map((label, idx) => (
                     <option key={label} value={idx}>
@@ -282,7 +281,7 @@ export const DatePickerInput = React.forwardRef<HTMLInputElement, DatePickerInpu
                   aria-label="Pilih tahun"
                   value={viewYear}
                   onChange={(e) => setViewDate(new Date(Number(e.target.value), viewMonth, 1))}
-                  className="h-7 rounded-md border border-line bg-surface px-1.5 text-xs font-mono tabular-nums font-semibold text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
+                  className="h-7 rounded-md border border-line-strong bg-surface px-1.5 text-xs font-mono tabular-nums font-semibold text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
                 >
                   {yearOptions.map((y) => (
                     <option key={y} value={y}>
@@ -345,7 +344,7 @@ export const DatePickerInput = React.forwardRef<HTMLInputElement, DatePickerInpu
                         ? "border border-brand-border bg-brand-subtle text-brand-subtle-text font-semibold hover:bg-surface-hover"
                         : inCurrentMonth
                         ? "text-ink-primary hover:bg-surface-hover"
-                        : "text-ink-muted/60 hover:bg-surface-hover hover:text-ink-secondary",
+                        : "text-ink-muted font-normal hover:bg-surface-hover hover:text-ink-secondary",
                       outOfRange && "opacity-35 cursor-not-allowed hover:bg-transparent"
                     )}
                   >

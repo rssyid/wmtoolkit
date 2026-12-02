@@ -38,6 +38,8 @@ import {
   Calendar,
   ArrowRight,
   FolderOpen,
+  BarChart3,
+  BookOpen,
 } from "lucide-react";
 
 interface NavigationMenuItem {
@@ -68,6 +70,7 @@ export function GlobalSearch() {
     materials,
     suppliers,
     canManageSystem,
+    canEditProjects,
   } = useAppState();
 
   // Keyboard shortcut Ctrl+K / Cmd+K listener
@@ -126,14 +129,36 @@ export function GlobalSearch() {
       category: "main",
       keywords: ["workspace", "proyek", "daftar proyek", "portfolio", "estate", "pekerjaan", "projek", "semua proyek"],
     },
+    ...(canEditProjects
+      ? [
+          {
+            id: "menu-new-project",
+            title: "Buat Proyek Baru",
+            subtitle: "Registrasi proyek baru, inisialisasi WBS dan otorisasi belanja",
+            path: "/workspace/new",
+            icon: FolderPlus,
+            category: "main" as const,
+            keywords: ["buat proyek", "tambah proyek", "proyek baru", "new project", "register", "registrasi", "tambah"],
+          },
+        ]
+      : []),
     {
-      id: "menu-new-project",
-      title: "Buat Proyek Baru",
-      subtitle: "Registrasi proyek baru, inisialisasi WBS dan otorisasi belanja",
-      path: "/workspace/new",
-      icon: FolderPlus,
+      id: "menu-reports",
+      title: "Laporan Portofolio",
+      subtitle: "Rekap eksekutif portofolio proyek, summary WM, dan ekspor PNG/Excel",
+      path: "/reports",
+      icon: BarChart3,
       category: "main",
-      keywords: ["buat proyek", "tambah proyek", "proyek baru", "new project", "register", "registrasi", "tambah"],
+      keywords: ["laporan", "reports", "portofolio", "rekap", "summary", "ekspor", "excel", "png"],
+    },
+    {
+      id: "menu-guide",
+      title: "Panduan PIC",
+      subtitle: "Dokumentasi operasional proyek, alur AFCE SAP, pengadaan, dan onboarding PIC",
+      path: "/guide",
+      icon: BookOpen,
+      category: "main",
+      keywords: ["panduan", "guide", "bantuan", "tutorial", "sop", "onboarding", "pic"],
     },
     {
       id: "menu-notifications",
@@ -369,7 +394,7 @@ export function GlobalSearch() {
         onClick={() => setOpen(true)}
         aria-label="Cari menu, proyek, transaksi"
         title="Cari menu, proyek, transaksi (Ctrl+K)"
-        className="flex h-9 w-9 shrink-0 items-center justify-center gap-2 rounded-md border border-line-strong bg-surface px-0 text-xs text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:h-8 sm:w-52 sm:justify-between sm:px-2.5 md:w-64"
+        className="flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-md border border-line-strong bg-surface px-0 text-xs text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:h-8 sm:w-52 sm:justify-between sm:px-2.5 md:w-64"
       >
         <span className="flex min-w-0 items-center gap-1.5">
           <Search

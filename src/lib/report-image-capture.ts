@@ -47,16 +47,18 @@ const CELL_PAD_X = 8;
 const CELL_PAD_Y = 8;
 
 const FONT_FAMILY = '"Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif';
+const FONT_MONO = '"IBM Plex Mono", "Consolas", ui-monospace, monospace';
+const MAX_CANVAS_HEIGHT = 14000;
 
 const RISK_STYLE_MAP: Record<
   MonthlyRiskStatus,
   { bg: string; text: string }
 > = {
-  Done: { bg: "#DCFCE7", text: "#166534" },
-  "On Track": { bg: "#DBEAFE", text: "#1D4ED8" },
-  WIP: { bg: "#FEF3C7", text: "#92400E" },
-  Delay: { bg: "#FEE2E2", text: "#B91C1C" },
-  Postpone: { bg: "#E5E7EB", text: "#374151" },
+  Done: { bg: "#ecfdf5", text: "#0f6a49" },
+  "On Track": { bg: "#eff6ff", text: "#1d4ed8" },
+  WIP: { bg: "#fff7ed", text: "#9a3412" },
+  Delay: { bg: "#fef2f2", text: "#b91c1c" },
+  Postpone: { bg: "#f1f5f9", text: "#334155" },
 };
 
 function wrapTextLines(
@@ -181,7 +183,7 @@ export async function renderWmSummaryToPngBlob(
     for (const row of group.rows) {
       mCtx.font = `600 12px ${FONT_FAMILY}`;
       const itemLines = wrapTextLines(mCtx, row.itemName, nameMaxWidth);
-      mCtx.font = `400 10.5px ${FONT_FAMILY}`;
+      mCtx.font = `400 10.5px ${FONT_MONO}`;
       const docPrefix = row.poNumber
         ? `${row.poNumber} | `
         : row.rowKind === "pr" && row.prNumber
@@ -257,10 +259,13 @@ export async function renderWmSummaryToPngBlob(
     FOOTER_HEIGHT +
     PADDING_BOTTOM;
 
-  const scale = 2;
+  const scale =
+    totalLogicalHeight * 2 > MAX_CANVAS_HEIGHT
+      ? Math.max(1, MAX_CANVAS_HEIGHT / totalLogicalHeight)
+      : 2;
   const canvas = document.createElement("canvas");
-  canvas.width = CANVAS_WIDTH * scale;
-  canvas.height = totalLogicalHeight * scale;
+  canvas.width = Math.round(CANVAS_WIDTH * scale);
+  canvas.height = Math.round(totalLogicalHeight * scale);
   const ctx = canvas.getContext("2d");
   if (!ctx) {
     throw new Error("Gagal menginisialisasi Canvas 2D.");
@@ -283,7 +288,7 @@ export async function renderWmSummaryToPngBlob(
   const titleWidth = ctx.measureText(titleText).width;
 
   ctx.font = `italic 400 15px ${FONT_FAMILY}`;
-  ctx.fillStyle = "#374151";
+  ctx.fillStyle = "#4b5563";
   ctx.fillText(
     `(Last update ${report.lastUpdateLabel})`,
     PADDING_X + titleWidth,
@@ -294,7 +299,7 @@ export async function renderWmSummaryToPngBlob(
 
   // Header Tabel 12 Kolom
   const tableWidth = COLUMNS.reduce((sum, c) => sum + c.width, 0);
-  ctx.fillStyle = "#B91C1C";
+  ctx.fillStyle = "#0f7653";
   ctx.fillRect(PADDING_X, cursorY, tableWidth, HEADER_HEIGHT);
 
   let colX = PADDING_X;
@@ -322,7 +327,7 @@ export async function renderWmSummaryToPngBlob(
     colX += col.width;
   }
 
-  ctx.strokeStyle = "#7F1D1D";
+  ctx.strokeStyle = "#0b5e42";
   ctx.lineWidth = 1;
   ctx.strokeRect(PADDING_X + 0.5, cursorY + 0.5, tableWidth - 1, HEADER_HEIGHT - 1);
 
@@ -331,14 +336,14 @@ export async function renderWmSummaryToPngBlob(
   // Grup Kategori & Baris Data
   for (const group of preparedGroups) {
     const gh = group.groupHeight;
-    ctx.fillStyle = "#DCEBF7";
+    ctx.fillStyle = "#e8f5f0";
     ctx.fillRect(PADDING_X, cursorY, tableWidth, gh);
 
-    ctx.strokeStyle = "#9CA3AF";
+    ctx.strokeStyle = "#d1d5db";
     ctx.lineWidth = 1;
     ctx.strokeRect(PADDING_X + 0.5, cursorY + 0.5, tableWidth - 1, gh - 1);
 
-    ctx.fillStyle = "#1E3A5F";
+    ctx.fillStyle = "#0b5e42";
     ctx.font = `700 12px ${FONT_FAMILY}`;
     ctx.textAlign = "left";
     ctx.fillText(
@@ -376,7 +381,7 @@ export async function renderWmSummaryToPngBlob(
         COLUMNS[4].width +
         COLUMNS[5].width;
       if (row.isOnsiteWarn) {
-        ctx.fillStyle = "#FEF3C7";
+        ctx.fillStyle = "#fff7ed";
         ctx.fillRect(onsiteX, cursorY, COLUMNS[6].width, rh);
       }
 
@@ -387,7 +392,7 @@ export async function renderWmSummaryToPngBlob(
       ctx.fillRect(riskX, cursorY, COLUMNS[10].width, rh);
 
       // Border grid sel
-      ctx.strokeStyle = "#CBD5E1";
+      ctx.strokeStyle = "#d1d5db";
       ctx.lineWidth = 1;
       let gx = PADDING_X;
       for (let i = 0; i <= COLUMNS.length; i++) {
@@ -407,7 +412,7 @@ export async function renderWmSummaryToPngBlob(
       let cx = PADDING_X;
 
       const drawCentered = (text: string, width: number, color = "#111827", weight = "400") => {
-        ctx.font = `${weight} 12px ${FONT_FAMILY}`;
+        ctx.font = `${weight} 12px ${FONT_MONO}`;
         ctx.fillStyle = color;
         ctx.textAlign = "center";
         ctx.fillText(text, cx + width / 2, centerY);
@@ -446,8 +451,8 @@ export async function renderWmSummaryToPngBlob(
           ly += LINE_HEIGHT;
         }
         ly += 1;
-        ctx.font = `400 10.5px ${FONT_FAMILY}`;
-        ctx.fillStyle = "#4B5563";
+        ctx.font = `400 10.5px ${FONT_MONO}`;
+        ctx.fillStyle = "#4b5563";
         for (const sLine of row.subLines) {
           ctx.fillText(sLine, cx + CELL_PAD_X, ly);
           ly += 14;
@@ -459,7 +464,7 @@ export async function renderWmSummaryToPngBlob(
         const totalUnitH = row.unitLines.length * 15;
         let uy = cursorY + (rh - totalUnitH) / 2 + 7.5;
         ctx.font = `500 11.5px ${FONT_FAMILY}`;
-        ctx.fillStyle = row.unitLines[0] === "-" ? "#6B7280" : "#111827";
+        ctx.fillStyle = row.unitLines[0] === "-" ? "#596370" : "#111827";
         ctx.textAlign = "center";
         for (const uLine of row.unitLines) {
           ctx.fillText(uLine, cx + COLUMNS[2].width / 2, uy);
@@ -480,7 +485,7 @@ export async function renderWmSummaryToPngBlob(
       drawCentered(
         row.onsiteText,
         COLUMNS[6].width,
-        row.isOnsiteWarn ? "#92400E" : "#111827",
+        row.isOnsiteWarn ? "#9a3412" : "#111827",
         row.isOnsiteWarn ? "700" : "500"
       );
       cx += COLUMNS[6].width;
@@ -497,16 +502,16 @@ export async function renderWmSummaryToPngBlob(
       drawCentered(row.riskStatus, COLUMNS[10].width, riskPalette.text, "700");
       cx += COLUMNS[10].width;
 
-      drawWrappedLeft(row.remarkLines, COLUMNS[11].width, "#1F2937", "400");
+      drawWrappedLeft(row.remarkLines, COLUMNS[11].width, "#111827", "400");
 
       cursorY += rh;
     }
   }
 
   // Baris TOTAL
-  ctx.fillStyle = "#E5E7EB";
+  ctx.fillStyle = "#f1f3f5";
   ctx.fillRect(PADDING_X, cursorY, tableWidth, actualTotalHeight);
-  ctx.strokeStyle = "#6B7280";
+  ctx.strokeStyle = "#76808f";
   ctx.lineWidth = 1;
   ctx.strokeRect(
     PADDING_X + 0.5,
@@ -549,7 +554,7 @@ export async function renderWmSummaryToPngBlob(
     meta.generatedAt
   )} WIB`;
   ctx.font = `400 11px ${FONT_FAMILY}`;
-  ctx.fillStyle = "#6B7280";
+  ctx.fillStyle = "#596370";
   ctx.textAlign = "left";
   ctx.fillText(
     `WM-Toolkit | Filter: ${filterNote}`,

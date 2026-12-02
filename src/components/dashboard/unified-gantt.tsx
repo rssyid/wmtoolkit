@@ -231,6 +231,7 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
 
   const gridTemplate = `${LABEL_COL_WIDTH}px repeat(${weekColumns.length}, minmax(${colMinWidth}px, 1fr))`;
   const containerMinWidth = LABEL_COL_WIDTH + weekColumns.length * colMinWidth;
+  const nowMs = isMounted ? Date.now() : 0;
 
   return (
     <div className="overflow-hidden rounded-lg border border-line bg-surface">
@@ -238,9 +239,9 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
       <div className="flex flex-col items-start justify-between gap-3 border-b border-line bg-sidebar p-3.5 md:flex-row md:items-center">
         <div className="flex items-center gap-2">
           <Calendar className="h-4 w-4 text-brand" strokeWidth={1.75} aria-hidden="true" />
-          <h3 className="text-sm font-semibold text-ink-primary">
+          <h2 className="text-sm font-semibold text-ink-primary">
             Unified Multi-Project Gantt Timeline
-          </h3>
+          </h2>
           <span className="hidden text-xs text-ink-muted tabular-nums sm:inline">
             ({filteredProjects.length} Proyek ditampilkan)
           </span>
@@ -345,7 +346,7 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
                 className="grid border-b border-line bg-sidebar text-[11px] font-semibold text-ink-secondary"
                 style={{ gridTemplateColumns: gridTemplate }}
               >
-                <div className="sticky left-0 z-20 flex items-center border-r border-line bg-sidebar p-2 pl-4 text-[11px] uppercase tracking-[0.04em] text-ink-secondary">
+                <div className="sm:sticky sm:left-0 z-20 flex items-center border-r border-line bg-sidebar p-2 pl-4 text-[11px] uppercase tracking-[0.04em] text-ink-secondary">
                   Proyek / Item Pekerjaan
                 </div>
                 {zoom === "Quarterly"
@@ -375,12 +376,12 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
                   className="grid border-b border-line bg-surface text-[10px] text-ink-muted"
                   style={{ gridTemplateColumns: gridTemplate }}
                 >
-                  <div className="sticky left-0 z-20 border-r border-line bg-surface" />
+                  <div className="sm:sticky sm:left-0 z-20 border-r border-line bg-surface" />
                   {weekColumns.map((col) => {
                     const isCurrentWeek =
                       isMounted &&
-                      Date.now() >= col.startDate.getTime() &&
-                      Date.now() < col.startDate.getTime() + WEEK_MS;
+                      nowMs >= col.startDate.getTime() &&
+                      nowMs < col.startDate.getTime() + WEEK_MS;
 
                     return (
                       <div
@@ -428,7 +429,7 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
                         className="grid items-center bg-surface font-medium transition-colors hover:bg-surface-hover"
                         style={{ gridTemplateColumns: gridTemplate }}
                       >
-                        <div className="sticky left-0 z-20 flex items-center gap-1.5 truncate border-r border-line bg-surface py-2.5 pl-3 pr-2">
+                        <div className="sm:sticky sm:left-0 z-20 flex items-center gap-1.5 truncate border-r border-line bg-surface py-2.5 pl-3 pr-2">
                           <button
                             type="button"
                             onClick={() => toggleExpand(project.id)}
@@ -438,7 +439,7 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
                                 ? `Tutup detail ${project.name}`
                                 : `Buka detail ${project.name}`
                             }
-                            className="shrink-0 rounded-xs p-1 text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                            className="inline-flex h-10 w-10 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-xs text-ink-muted transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                           >
                             {isExpanded ? (
                               <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -464,8 +465,8 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
                             {weekColumns.map((col) => {
                               const isCurrentWeek =
                                 isMounted &&
-                                Date.now() >= col.startDate.getTime() &&
-                                Date.now() < col.startDate.getTime() + WEEK_MS;
+                                nowMs >= col.startDate.getTime() &&
+                                nowMs < col.startDate.getTime() + WEEK_MS;
                               return (
                                 <div
                                   key={col.key}
@@ -487,15 +488,17 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
 
                           <Tooltip delayDuration={150}>
                             <TooltipTrigger asChild>
-                              <div
-                                className="absolute flex h-5 cursor-pointer items-center overflow-hidden rounded-sm border border-line bg-surface-active transition-colors hover:border-line-strong"
+                              <button
+                                type="button"
+                                aria-label={`Proyek ${project.name}: progres ${project.progress}%, baseline ${formatIDDate(project.baselineStartDate)} sampai ${formatIDDate(project.baselineEndDate)}`}
+                                className="absolute flex h-5 cursor-pointer items-center overflow-hidden rounded-sm border border-line bg-surface-active text-left transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                                 style={{
                                   left: `${fullBar.left}%`,
                                   width: `${fullBar.width}%`,
                                 }}
                               >
                                 <div
-                                  className="flex h-full items-center justify-start truncate bg-brand pl-1.5 font-mono text-[10px] font-bold text-ink-on-accent tabular-nums transition-all duration-150"
+                                  className="flex h-full items-center justify-start truncate bg-brand pl-1.5 font-mono text-[10px] font-bold text-ink-on-accent tabular-nums transition-[width] duration-150"
                                   style={{
                                     width: `${Math.min(project.progress, 100) * baselineRatio}%`,
                                   }}
@@ -523,7 +526,7 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
                                       : ""}
                                   </div>
                                 )}
-                              </div>
+                              </button>
                             </TooltipTrigger>
                             <TooltipContent className="max-w-xs space-y-1 p-2.5 text-xs">
                               <p className="font-semibold text-ink-primary">{project.name}</p>
@@ -580,7 +583,7 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
                               className="grid items-center bg-sidebar/40 text-xs text-ink-secondary transition-colors hover:bg-surface-hover"
                               style={{ gridTemplateColumns: gridTemplate }}
                             >
-                              <div className="sticky left-0 z-20 flex items-center justify-between truncate border-r border-line bg-sidebar py-1.5 pl-8 pr-2">
+                              <div className="sm:sticky sm:left-0 z-20 flex items-center justify-between truncate border-r border-line bg-sidebar py-1.5 pl-8 pr-2">
                                 <div className="flex items-center gap-1.5 truncate">
                                   <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand" />
                                   <span className="truncate" title={wi.name}>
@@ -623,15 +626,17 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
 
                                 <Tooltip delayDuration={150}>
                                   <TooltipTrigger asChild>
-                                    <div
-                                      className="absolute flex h-4 cursor-pointer items-center overflow-hidden rounded-xs bg-surface-active"
+                                    <button
+                                      type="button"
+                                      aria-label={`Item pekerjaan ${wi.name}: bobot ${wi.weight}%, progres ${wi.progress}%`}
+                                      className="absolute flex h-4 cursor-pointer items-center overflow-hidden rounded-xs bg-surface-active text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                                       style={{
                                         left: `${wiBar.left}%`,
                                         width: `${wiBar.width}%`,
                                       }}
                                     >
                                       <div
-                                        className="flex h-full items-center bg-brand pl-1 font-mono text-[8px] font-bold text-ink-on-accent tabular-nums transition-all duration-150"
+                                        className="flex h-full items-center bg-brand pl-1 font-mono text-[8px] font-bold text-ink-on-accent tabular-nums transition-[width] duration-150"
                                         style={{ width: `${wi.progress}%` }}
                                       >
                                         {wi.progress > 20 ? (
@@ -644,7 +649,7 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
                                           ""
                                         )}
                                       </div>
-                                    </div>
+                                    </button>
                                   </TooltipTrigger>
                                   <TooltipContent className="p-2 text-xs">
                                     <p className="font-semibold text-ink-primary">{wi.name}</p>

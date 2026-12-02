@@ -255,7 +255,7 @@ export function ScheduleRevisionDialog({
                 placeholder="Tautan Google Drive atau nama berkas Berita Acara"
                 className="h-9 text-xs"
               />
-              <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
+              <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
                 {uploadingAttachment ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
                 ) : (
@@ -264,7 +264,7 @@ export function ScheduleRevisionDialog({
                 <span>Unggah</span>
                 <input
                   type="file"
-                  className="hidden"
+                  className="sr-only"
                   accept="image/*,application/pdf"
                   onChange={handleFileUpload}
                   disabled={uploadingAttachment}
@@ -282,7 +282,7 @@ export function ScheduleRevisionDialog({
             size="sm"
             onClick={handleSubmit}
             disabled={isSubmitting || uploadingAttachment}
-            className="bg-status-warning-dot text-white hover:opacity-90 font-semibold"
+            className="border border-status-warning-border bg-status-warning-bg text-status-warning-text hover:bg-status-warning-bg/80 font-semibold"
           >
             {isSubmitting ? "Menyimpan..." : "Konfirmasi Simpan Revisi"}
           </Button>

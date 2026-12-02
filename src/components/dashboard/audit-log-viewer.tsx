@@ -40,15 +40,17 @@ import {
 
 const PAGE_SIZE = 20;
 
+const JAKARTA_DATE_FORMATTER = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Jakarta",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
 function getJakartaDateStr(input: string | Date): string {
   const d = new Date(input);
   if (isNaN(d.getTime())) return "";
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Jakarta",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(d);
+  return JAKARTA_DATE_FORMATTER.format(d);
 }
 
 export function AuditLogViewer() {
@@ -62,13 +64,23 @@ export function AuditLogViewer() {
   const [activeLogForDiff, setActiveLogForDiff] = useState<AuditLog | null>(null);
   const [diffDialogOpen, setDiffDialogOpen] = useState(false);
 
-  const totalLogs = auditLogs.length;
-  const todayJakarta = getJakartaDateStr(new Date());
-  const logsToday = auditLogs.filter((l) => getJakartaDateStr(l.createdAt) === todayJakarta).length;
-  const uniqueEntities = new Set(auditLogs.map((l) => `${l.entityType}:${l.entityId}`)).size;
-  const approvalAndReleaseCount = auditLogs.filter(
-    (l) => l.action === "APPROVE" || l.action === "RELEASE"
-  ).length;
+  const { totalLogs, logsToday, uniqueEntities, approvalAndReleaseCount } = useMemo(() => {
+    const todayJakarta = getJakartaDateStr(new Date());
+    let todayCount = 0;
+    let approveRelease = 0;
+    const entities = new Set<string>();
+    for (const l of auditLogs) {
+      if (getJakartaDateStr(l.createdAt) === todayJakarta) todayCount++;
+      if (l.action === "APPROVE" || l.action === "RELEASE") approveRelease++;
+      entities.add(`${l.entityType}:${l.entityId}`);
+    }
+    return {
+      totalLogs: auditLogs.length,
+      logsToday: todayCount,
+      uniqueEntities: entities.size,
+      approvalAndReleaseCount: approveRelease,
+    };
+  }, [auditLogs]);
 
   const filteredLogs = useMemo(() => {
     return auditLogs
@@ -395,6 +407,7 @@ export function AuditLogViewer() {
                 aria-hidden="true"
               />
               <Input
+                aria-label="Cari log audit"
                 placeholder="Cari user, entitas, ID dokumen, IP..."
                 value={searchQuery}
                 onChange={(e) => {
@@ -424,6 +437,7 @@ export function AuditLogViewer() {
                 <button
                   key={cat.key}
                   type="button"
+                  aria-pressed={selectedCategory === cat.key}
                   onClick={() => {
                     setSelectedCategory(cat.key);
                     setCurrentPage(1);

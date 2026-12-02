@@ -185,7 +185,7 @@ export function GDriveUploadDialog({
 
         <form onSubmit={handleSubmit} className="flex flex-col min-h-0 flex-1">
           <DialogBody className="space-y-3 text-xs">
-            <div className="p-3 border-2 border-dashed border-line rounded-lg text-center bg-sidebar hover:bg-surface-hover transition-colors duration-150 cursor-pointer relative">
+            <div className="p-3 border-2 border-dashed border-line rounded-lg text-center bg-sidebar hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:border-brand transition-colors duration-150 cursor-pointer relative">
               <input
                 type="file"
                 aria-label="Pilih berkas untuk diunggah"

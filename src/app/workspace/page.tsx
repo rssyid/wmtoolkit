@@ -341,7 +341,7 @@ function ProjectPreviewDrawer({
                     </div>
                     <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-active">
                       <div
-                        className="h-full bg-brand transition-all duration-150"
+                        className="h-full bg-brand transition-[width] duration-150"
                         style={{ width: `${Math.min(100, Math.max(0, wi.progress))}%` }}
                       />
                     </div>
@@ -555,9 +555,7 @@ function WorkspaceContent() {
     const targetPool = viewMode === "ACTIVE" ? activeProjects : deletedProjects;
     const total = targetPool.length;
     const inProgress = targetPool.filter((p) => p.status === "In Progress").length;
-    const delayed = targetPool.filter(
-      (p) => p.scheduleVarianceDays > 7 || p.ewsStatus === "Critical" || p.ewsStatus === "Warning"
-    ).length;
+    const delayed = targetPool.filter((p) => isProjectDelayed(p)).length;
     const planned = targetPool.filter((p) => p.status === "Planned").length;
     const completed = targetPool.filter((p) => p.status === "Completed").length;
     return { total, inProgress, delayed, planned, completed };
@@ -803,16 +801,18 @@ function WorkspaceContent() {
       align: "right",
       accessor: (p) => (
         <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
-          <Button
-            size="xs"
-            variant="outline"
-            onClick={() => restoreProject(p.id)}
-            className="gap-1 text-brand-subtle-text hover:bg-brand-subtle"
-            title="Pulihkan proyek dari Recycle Bin"
-          >
-            <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Pulihkan</span>
-          </Button>
+          {canEditProjects && (
+            <Button
+              size="xs"
+              variant="outline"
+              onClick={() => restoreProject(p.id)}
+              className="gap-1 text-brand-subtle-text hover:bg-brand-subtle"
+              title="Pulihkan proyek dari Recycle Bin"
+            >
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <span>Pulihkan</span>
+            </Button>
+          )}
           {canManageSystem && (
             <Button
               size="xs"
@@ -855,6 +855,7 @@ function WorkspaceContent() {
           >
             <button
               type="button"
+              aria-pressed={viewMode === "ACTIVE"}
               onClick={() => handleViewModeChange("ACTIVE")}
               className={cn(
                 "inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
@@ -871,6 +872,7 @@ function WorkspaceContent() {
 
             <button
               type="button"
+              aria-pressed={viewMode === "PROGRESS"}
               onClick={() => handleViewModeChange("PROGRESS")}
               className={cn(
                 "inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
@@ -888,6 +890,7 @@ function WorkspaceContent() {
 
             <button
               type="button"
+              aria-pressed={viewMode === "RECYCLE_BIN"}
               onClick={() => handleViewModeChange("RECYCLE_BIN")}
               className={cn(
                 "inline-flex h-7 items-center gap-1.5 rounded-sm px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
@@ -964,15 +967,16 @@ function WorkspaceContent() {
           {/* Filter & Search Bar */}
           <div className="space-y-2.5">
             {/* Quick Status Segmented Tabs */}
-            <div className="flex flex-wrap items-center gap-1 rounded-lg border border-line bg-sidebar p-1 w-fit max-w-full overflow-x-auto">
+            <div role="group" aria-label="Filter status proyek" className="flex flex-wrap items-center gap-1 rounded-lg border border-line bg-sidebar p-1 w-fit max-w-full overflow-x-auto">
               <button
                 type="button"
+                aria-pressed={statusFilter === "ALL"}
                 onClick={() => {
                   setStatusFilter("ALL");
                   setPage(1);
                 }}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap",
+                  "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
                   statusFilter === "ALL"
                     ? "border border-line-subtle bg-surface font-semibold text-ink-primary"
                     : "text-ink-secondary hover:text-ink-primary"
@@ -986,12 +990,13 @@ function WorkspaceContent() {
 
               <button
                 type="button"
+                aria-pressed={statusFilter === "In Progress"}
                 onClick={() => {
                   setStatusFilter("In Progress");
                   setPage(1);
                 }}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap",
+                  "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
                   statusFilter === "In Progress"
                     ? "border border-line-subtle bg-surface font-semibold text-ink-primary"
                     : "text-ink-secondary hover:text-ink-primary"
@@ -1006,12 +1011,13 @@ function WorkspaceContent() {
 
               <button
                 type="button"
+                aria-pressed={statusFilter === "DELAYED"}
                 onClick={() => {
                   setStatusFilter("DELAYED");
                   setPage(1);
                 }}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap",
+                  "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
                   statusFilter === "DELAYED"
                     ? "border border-status-danger-border bg-status-danger-bg font-semibold text-status-danger-text"
                     : "text-ink-secondary hover:text-ink-primary"
@@ -1026,12 +1032,13 @@ function WorkspaceContent() {
 
               <button
                 type="button"
+                aria-pressed={statusFilter === "Planned"}
                 onClick={() => {
                   setStatusFilter("Planned");
                   setPage(1);
                 }}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap",
+                  "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
                   statusFilter === "Planned"
                     ? "border border-line-subtle bg-surface font-semibold text-ink-primary"
                     : "text-ink-secondary hover:text-ink-primary"
@@ -1046,12 +1053,13 @@ function WorkspaceContent() {
 
               <button
                 type="button"
+                aria-pressed={statusFilter === "Completed"}
                 onClick={() => {
                   setStatusFilter("Completed");
                   setPage(1);
                 }}
                 className={cn(
-                  "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap",
+                  "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
                   statusFilter === "Completed"
                     ? "border border-line-subtle bg-surface font-semibold text-ink-primary"
                     : "text-ink-secondary hover:text-ink-primary"
@@ -1089,7 +1097,7 @@ function WorkspaceContent() {
                     type="button"
                     aria-label="Hapus kata kunci"
                     onClick={() => setSearch("")}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-primary"
+                    className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-6 w-6 items-center justify-center rounded text-ink-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                   >
                     <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                   </button>
@@ -1119,7 +1127,7 @@ function WorkspaceContent() {
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent
-                    className="w-[340px] space-y-4 p-4 sm:w-[480px]"
+                    className="w-[min(calc(100vw-1.5rem),340px)] max-h-[min(75dvh,560px)] overflow-y-auto space-y-4 p-4 sm:w-[480px]"
                     align="end"
                     onInteractOutside={(e) => {
                       const target = e.target as HTMLElement;
@@ -1149,10 +1157,14 @@ function WorkspaceContent() {
                             setRegionFilter("ALL");
                             setCompanyFilter("ALL");
                             setLocationFilter("ALL");
+                            setPicFilter("ALL");
                             setWorkTypeFilter("ALL");
                             setProcurementFilter("ALL");
                             setAfceStatusFilter("ALL");
                             setYearFilter("ALL");
+                            setStartDateFrom("");
+                            setEndDateTo("");
+                            setPage(1);
                           }}
                           className="text-[11px] text-ink-secondary hover:text-ink-primary"
                         >
@@ -1163,10 +1175,12 @@ function WorkspaceContent() {
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
+                        <label htmlFor="ws-filter-region" className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
                           Wilayah
                         </label>
                         <SearchableSelect
+                          id="ws-filter-region"
+                          aria-label="Filter Wilayah"
                           value={regionFilter}
                           onValueChange={(val) => {
                             setRegionFilter(val);
@@ -1183,10 +1197,12 @@ function WorkspaceContent() {
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
+                        <label htmlFor="ws-filter-company" className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
                           Perusahaan (PT)
                         </label>
                         <SearchableSelect
+                          id="ws-filter-company"
+                          aria-label="Filter Perusahaan PT"
                           value={companyFilter}
                           onValueChange={(val) => {
                             setCompanyFilter(val);
@@ -1203,10 +1219,12 @@ function WorkspaceContent() {
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
+                        <label htmlFor="ws-filter-location" className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
                           Lokasi Kebun
                         </label>
                         <SearchableSelect
+                          id="ws-filter-location"
+                          aria-label="Filter Lokasi Kebun"
                           value={locationFilter}
                           onValueChange={(val) => {
                             setLocationFilter(val);
@@ -1227,10 +1245,12 @@ function WorkspaceContent() {
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
+                        <label htmlFor="ws-filter-afce" className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
                           Status AFCE
                         </label>
                         <SearchableSelect
+                          id="ws-filter-afce"
+                          aria-label="Filter Status AFCE"
                           value={afceStatusFilter}
                           onValueChange={(val) => {
                             setAfceStatusFilter(val);
@@ -1251,10 +1271,12 @@ function WorkspaceContent() {
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
+                        <label htmlFor="ws-filter-type" className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
                           Tipe Proyek
                         </label>
                         <SearchableSelect
+                          id="ws-filter-type"
+                          aria-label="Filter Tipe Proyek"
                           value={workTypeFilter}
                           onValueChange={(val) => {
                             setWorkTypeFilter(val);
@@ -1273,10 +1295,12 @@ function WorkspaceContent() {
                       </div>
 
                       <div>
-                        <label className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
+                        <label htmlFor="ws-filter-procurement" className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
                           Metode Pengadaan
                         </label>
                         <SearchableSelect
+                          id="ws-filter-procurement"
+                          aria-label="Filter Metode Pengadaan"
                           value={procurementFilter}
                           onValueChange={(val) => {
                             setProcurementFilter(val);
@@ -1440,7 +1464,7 @@ function WorkspaceContent() {
                 <span className="mr-1 text-[11px] font-medium">Filter Aktif:</span>
 
                 {regionFilter !== "ALL" && (
-                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar px-2 py-0.5 text-[11px]">
+                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar pl-2 pr-0.5 py-0.5 text-[11px]">
                     <span>
                       Wilayah: {regions.find((r) => r.id === regionFilter)?.name || regionFilter}
                     </span>
@@ -1448,6 +1472,7 @@ function WorkspaceContent() {
                       type="button"
                       aria-label="Hapus filter wilayah"
                       onClick={() => setRegionFilter("ALL")}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                     >
                       <X className="h-3 w-3 hover:text-ink-primary" strokeWidth={1.75} aria-hidden="true" />
                     </button>
@@ -1455,7 +1480,7 @@ function WorkspaceContent() {
                 )}
 
                 {companyFilter !== "ALL" && (
-                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar px-2 py-0.5 text-[11px]">
+                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar pl-2 pr-0.5 py-0.5 text-[11px]">
                     <span>
                       PT: {companies.find((c) => c.id === companyFilter)?.code || companyFilter}
                     </span>
@@ -1463,6 +1488,7 @@ function WorkspaceContent() {
                       type="button"
                       aria-label="Hapus filter PT"
                       onClick={() => setCompanyFilter("ALL")}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                     >
                       <X className="h-3 w-3 hover:text-ink-primary" strokeWidth={1.75} aria-hidden="true" />
                     </button>
@@ -1470,7 +1496,7 @@ function WorkspaceContent() {
                 )}
 
                 {locationFilter !== "ALL" && (
-                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar px-2 py-0.5 text-[11px]">
+                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar pl-2 pr-0.5 py-0.5 text-[11px]">
                     <span>
                       Kebun: {locations.find((l) => l.id === locationFilter)?.name || locationFilter}
                     </span>
@@ -1478,6 +1504,7 @@ function WorkspaceContent() {
                       type="button"
                       aria-label="Hapus filter kebun"
                       onClick={() => setLocationFilter("ALL")}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                     >
                       <X className="h-3 w-3 hover:text-ink-primary" strokeWidth={1.75} aria-hidden="true" />
                     </button>
@@ -1485,12 +1512,13 @@ function WorkspaceContent() {
                 )}
 
                 {workTypeFilter !== "ALL" && (
-                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar px-2 py-0.5 text-[11px]">
+                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar pl-2 pr-0.5 py-0.5 text-[11px]">
                     <span>Tipe: {workTypeFilter}</span>
                     <button
                       type="button"
                       aria-label="Hapus filter tipe"
                       onClick={() => setWorkTypeFilter("ALL")}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                     >
                       <X className="h-3 w-3 hover:text-ink-primary" strokeWidth={1.75} aria-hidden="true" />
                     </button>
@@ -1498,7 +1526,7 @@ function WorkspaceContent() {
                 )}
 
                 {procurementFilter !== "ALL" && (
-                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar px-2 py-0.5 text-[11px]">
+                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar pl-2 pr-0.5 py-0.5 text-[11px]">
                     <span>
                       Pengadaan:{" "}
                       {procurementFilter === "released_pr"
@@ -1509,6 +1537,7 @@ function WorkspaceContent() {
                       type="button"
                       aria-label="Hapus filter pengadaan"
                       onClick={() => setProcurementFilter("ALL")}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                     >
                       <X className="h-3 w-3 hover:text-ink-primary" strokeWidth={1.75} aria-hidden="true" />
                     </button>
@@ -1516,12 +1545,13 @@ function WorkspaceContent() {
                 )}
 
                 {afceStatusFilter !== "ALL" && (
-                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar px-2 py-0.5 text-[11px]">
+                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar pl-2 pr-0.5 py-0.5 text-[11px]">
                     <span>AFCE: {afceStatusFilter}</span>
                     <button
                       type="button"
                       aria-label="Hapus filter AFCE"
                       onClick={() => setAfceStatusFilter("ALL")}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                     >
                       <X className="h-3 w-3 hover:text-ink-primary" strokeWidth={1.75} aria-hidden="true" />
                     </button>
@@ -1529,12 +1559,13 @@ function WorkspaceContent() {
                 )}
 
                 {yearFilter !== "ALL" && (
-                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar px-2 py-0.5 text-[11px] tabular-nums">
+                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar pl-2 pr-0.5 py-0.5 text-[11px] tabular-nums">
                     <span>Tahun: {yearFilter}</span>
                     <button
                       type="button"
                       aria-label="Hapus filter tahun"
                       onClick={() => setYearFilter("ALL")}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                     >
                       <X className="h-3 w-3 hover:text-ink-primary" strokeWidth={1.75} aria-hidden="true" />
                     </button>
@@ -1542,12 +1573,13 @@ function WorkspaceContent() {
                 )}
 
                 {picFilter !== "ALL" && (
-                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar px-2 py-0.5 text-[11px]">
+                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar pl-2 pr-0.5 py-0.5 text-[11px]">
                     <span>PIC: {users.find((u) => u.id === picFilter)?.name || picFilter}</span>
                     <button
                       type="button"
                       aria-label="Hapus filter PIC"
                       onClick={() => setPicFilter("ALL")}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                     >
                       <X className="h-3 w-3 hover:text-ink-primary" strokeWidth={1.75} aria-hidden="true" />
                     </button>
@@ -1555,12 +1587,13 @@ function WorkspaceContent() {
                 )}
 
                 {startDateFrom && (
-                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar px-2 py-0.5 text-[11px] tabular-nums">
+                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar pl-2 pr-0.5 py-0.5 text-[11px] tabular-nums">
                     <span>Mulai &gt;= {startDateFrom}</span>
                     <button
                       type="button"
                       aria-label="Hapus filter tanggal mulai"
                       onClick={() => setStartDateFrom("")}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                     >
                       <X className="h-3 w-3 hover:text-ink-primary" strokeWidth={1.75} aria-hidden="true" />
                     </button>
@@ -1568,12 +1601,13 @@ function WorkspaceContent() {
                 )}
 
                 {endDateTo && (
-                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar px-2 py-0.5 text-[11px] tabular-nums">
+                  <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar pl-2 pr-0.5 py-0.5 text-[11px] tabular-nums">
                     <span>Selesai &lt;= {endDateTo}</span>
                     <button
                       type="button"
                       aria-label="Hapus filter tanggal selesai"
                       onClick={() => setEndDateTo("")}
+                      className="inline-flex h-6 w-6 items-center justify-center rounded hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                     >
                       <X className="h-3 w-3 hover:text-ink-primary" strokeWidth={1.75} aria-hidden="true" />
                     </button>

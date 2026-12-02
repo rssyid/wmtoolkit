@@ -11,8 +11,20 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const [isDark, setIsDark] = React.useState(false);
+
+  React.useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem("theme");
+      const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
+      setIsDark(stored === "dark" || (stored !== "light" && prefersDark));
+    } catch {
+      setIsDark(false);
+    }
+  }, []);
+
   return (
-    <html lang="id">
+    <html lang="id" className={isDark ? "dark" : undefined}>
       <head>
         <title>Kesalahan Sistem - WM-Toolkit</title>
       </head>

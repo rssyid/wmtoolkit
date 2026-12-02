@@ -9,7 +9,6 @@ import {
   Eye,
   EyeOff,
   Lock,
-  ShieldCheck,
   Loader2,
   Smile,
 } from "lucide-react";
@@ -252,7 +251,7 @@ export function ProfileTab() {
   return (
     <div className="space-y-6">
       {/* Card 1: Profil Pengguna */}
-      <div className="rounded-lg border border-line bg-surface text-ink-primary shadow-card overflow-hidden">
+      <div className="rounded-lg border border-line bg-surface text-ink-primary overflow-hidden">
         {/* Card Header */}
         <div className="p-5 border-b border-line-subtle bg-sidebar">
           <h2 className="text-base font-semibold tracking-tight text-ink-primary">
@@ -283,7 +282,7 @@ export function ProfileTab() {
               </span>
             </div>
             <div className="md:w-2/3 flex items-center gap-3">
-              <Avatar className="h-14 w-14 border-2 border-brand-border shadow-card shrink-0">
+              <Avatar className="h-14 w-14 border-2 border-brand-border shadow-sm shrink-0">
                 {avatarUrl ? (
                   <AvatarImage
                     src={avatarUrl}
@@ -436,7 +435,7 @@ export function ProfileTab() {
                 </div>
 
                 <div className="p-3 rounded-lg border border-line bg-sidebar space-y-1">
-                  <div className="flex items-center justify-between text-xs font-medium gap-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between text-xs font-medium gap-2">
                     <label htmlFor="profile-jabatan" className="text-ink-secondary">
                       Jabatan Kedinasan:
                     </label>
@@ -444,7 +443,7 @@ export function ProfileTab() {
                       id="profile-jabatan"
                       value={role}
                       onChange={(e) => setRole(e.target.value)}
-                      className="h-8 text-xs w-48 font-semibold text-ink-primary bg-surface"
+                      className="h-8 text-xs w-full sm:w-48 font-semibold text-ink-primary bg-surface"
                       placeholder="Contoh: Estate Manager"
                     />
                   </div>
@@ -547,7 +546,7 @@ export function ProfileTab() {
         </div>
       </div>
 
-      <div className="rounded-lg border border-line bg-surface text-ink-primary shadow-card overflow-hidden">
+      <div className="rounded-lg border border-line bg-surface text-ink-primary overflow-hidden">
         <div className="p-5 border-b border-line-subtle bg-sidebar">
           <div className="flex items-center gap-2">
             <KeyRound className="w-4 h-4 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
@@ -569,6 +568,8 @@ export function ProfileTab() {
               <Input
                 id="pass-current"
                 type={showCurrentPass ? "text" : "password"}
+                autoComplete="current-password"
+                required
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder="Masukkan kata sandi lama Anda"
@@ -578,7 +579,7 @@ export function ProfileTab() {
                 type="button"
                 aria-label={showCurrentPass ? "Sembunyikan kata sandi saat ini" : "Tampilkan kata sandi saat ini"}
                 onClick={() => setShowCurrentPass(!showCurrentPass)}
-                className="absolute right-2.5 top-2.5 text-ink-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded cursor-pointer"
+                className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center text-ink-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded cursor-pointer"
               >
                 {showCurrentPass ? <EyeOff className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> : <Eye className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />}
               </button>
@@ -594,6 +595,8 @@ export function ProfileTab() {
                 <Input
                   id="pass-new"
                   type={showNewPass ? "text" : "password"}
+                  autoComplete="new-password"
+                  required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   placeholder="Minimal 6 karakter"
@@ -603,7 +606,7 @@ export function ProfileTab() {
                   type="button"
                   aria-label={showNewPass ? "Sembunyikan kata sandi baru" : "Tampilkan kata sandi baru"}
                   onClick={() => setShowNewPass(!showNewPass)}
-                  className="absolute right-2.5 top-2.5 text-ink-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded cursor-pointer"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center text-ink-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded cursor-pointer"
                 >
                   {showNewPass ? <EyeOff className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> : <Eye className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />}
                 </button>
@@ -618,6 +621,8 @@ export function ProfileTab() {
                 <Input
                   id="pass-confirm"
                   type={showConfirmPass ? "text" : "password"}
+                  autoComplete="new-password"
+                  required
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Ketik ulang kata sandi baru"
@@ -627,7 +632,7 @@ export function ProfileTab() {
                   type="button"
                   aria-label={showConfirmPass ? "Sembunyikan konfirmasi kata sandi" : "Tampilkan konfirmasi kata sandi"}
                   onClick={() => setShowConfirmPass(!showConfirmPass)}
-                  className="absolute right-2.5 top-2.5 text-ink-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded cursor-pointer"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center text-ink-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded cursor-pointer"
                 >
                   {showConfirmPass ? <EyeOff className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" /> : <Eye className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />}
                 </button>

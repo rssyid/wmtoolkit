@@ -79,14 +79,14 @@ export function PortfolioExecutiveSummary({
           >
             {poSharePct > 0 && (
               <div
-                className="h-full bg-status-info-dot transition-all duration-150"
+                className="h-full bg-status-info-dot transition-[width] duration-150"
                 style={{ width: `${poSharePct}%` }}
                 title={`Komitmen PO Barang: ${formatIDR(summary.totalPoValue)}`}
               />
             )}
             {spkSharePct > 0 && (
               <div
-                className="h-full bg-status-warning-dot transition-all duration-150"
+                className="h-full bg-status-warning-dot transition-[width] duration-150"
                 style={{ width: `${spkSharePct}%` }}
                 title={`Komitmen SPK Jasa: ${formatIDR(summary.totalSpkValue)}`}
               />
@@ -177,7 +177,7 @@ export function PortfolioExecutiveSummary({
               "inline-flex items-center gap-2 rounded-md border px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] print:pointer-events-none",
               summary.delayedCount > 0
                 ? isDelayedFilterActive
-                  ? "border-status-danger-dot bg-status-danger-dot text-white"
+                  ? "border-status-danger-dot bg-status-danger-bg text-status-danger-text ring-1 ring-status-danger-dot"
                   : "border-status-danger-border bg-status-danger-bg text-status-danger-text hover:bg-surface-hover"
                 : "border-status-success-border bg-status-success-bg text-status-success-text"
             )}

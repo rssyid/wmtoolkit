@@ -282,7 +282,9 @@ export function WmSummaryEditDrawer({
                 placeholder={
                   isSplitWorkItem ? "Otomatis per PO" : "Kosongkan untuk otomatis"
                 }
+                error={Boolean(unitError)}
                 aria-invalid={Boolean(unitError)}
+                aria-describedby={unitError ? "wm-edit-unit-error" : undefined}
                 className="h-9 text-xs tabular-nums sm:h-8"
               />
             </div>
@@ -314,7 +316,11 @@ export function WmSummaryEditDrawer({
           </div>
 
           {unitError ? (
-            <p className="flex items-center gap-1 text-[11px] text-status-danger-text">
+            <p
+              id="wm-edit-unit-error"
+              role="alert"
+              className="flex items-center gap-1 text-[11px] text-status-danger-text"
+            >
               <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>{unitError}</span>
             </p>

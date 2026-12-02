@@ -192,7 +192,7 @@ export function MaintenanceDangerTab() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-lg border border-line bg-surface text-ink-primary shadow-card overflow-hidden">
+      <div className="rounded-lg border border-line bg-surface text-ink-primary overflow-hidden">
         <div className="p-5 border-b border-line-subtle bg-sidebar">
           <h2 className="text-base font-semibold tracking-tight text-ink-primary">
             Ringkasan Data &amp; Ekspor Cadangan
@@ -265,7 +265,7 @@ export function MaintenanceDangerTab() {
         </div>
       </div>
 
-      <div className="rounded-lg border border-status-danger-border bg-surface text-ink-primary shadow-card overflow-hidden">
+      <div className="rounded-lg border border-status-danger-border bg-surface text-ink-primary overflow-hidden">
         <div className="p-5 border-b border-status-danger-border bg-status-danger-bg/40 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold tracking-tight text-ink-primary flex items-center gap-2">
@@ -286,7 +286,7 @@ export function MaintenanceDangerTab() {
         <div className="divide-y divide-line-subtle text-xs">
           <div className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="md:w-2/3">
-              <span className="font-medium text-ink-primary block text-xs flex items-center gap-1.5">
+              <span className="font-medium text-ink-primary text-xs flex items-center gap-1.5">
                 <RotateCcw className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
                 Atur Ulang Progres Panduan PIC Semua User (0/7)
               </span>
@@ -318,7 +318,7 @@ export function MaintenanceDangerTab() {
 
           <div className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="md:w-2/3">
-              <span className="font-medium text-ink-primary block text-xs flex items-center gap-1.5">
+              <span className="font-medium text-ink-primary text-xs flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
                 Muat Data Demo (8 Proyek)
               </span>
@@ -347,7 +347,7 @@ export function MaintenanceDangerTab() {
 
           <div className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="md:w-2/3">
-              <span className="font-medium text-ink-primary block text-xs flex items-center gap-1.5">
+              <span className="font-medium text-ink-primary text-xs flex items-center gap-1.5">
                 <Trash2 className="w-3.5 h-3.5 text-status-warning-text" strokeWidth={1.75} aria-hidden="true" />
                 Kosongkan Data Transaksi Proyek
               </span>
@@ -376,7 +376,7 @@ export function MaintenanceDangerTab() {
 
           <div className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="md:w-2/3">
-              <span className="font-medium text-status-danger-text block text-xs flex items-center gap-1.5">
+              <span className="font-medium text-status-danger-text text-xs flex items-center gap-1.5">
                 <ShieldAlert className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                 Reset ke Basis Data Kosong Produksi
               </span>

@@ -442,8 +442,9 @@ export function USPKCreateDialog({
                   <button
                     key={u}
                     type="button"
+                    aria-pressed={unit.toUpperCase() === u}
                     onClick={() => setUnit(u)}
-                    className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors duration-150 cursor-pointer ${
+                    className={`min-h-7 sm:min-h-6 text-[11px] px-2 py-0.5 rounded border transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                       unit.toUpperCase() === u
                         ? "bg-brand text-ink-on-accent border-brand-border font-bold"
                         : "bg-surface text-ink-secondary hover:bg-surface-hover border-line"
@@ -497,7 +498,7 @@ export function USPKCreateDialog({
                   placeholder="Tautan Drive atau nama berkas"
                   className="h-9 text-xs"
                 />
-                <label className="h-9 px-2.5 rounded-md border border-line bg-surface hover:bg-surface-hover text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
+                <label className="h-9 px-2.5 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
                   {uploadingAttachment ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
                   ) : (
@@ -506,7 +507,7 @@ export function USPKCreateDialog({
                   <span>Unggah</span>
                   <input
                     type="file"
-                    className="hidden"
+                    className="sr-only"
                     accept="image/*,application/pdf"
                     onChange={handleFileUpload}
                     disabled={uploadingAttachment}

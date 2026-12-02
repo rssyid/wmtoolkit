@@ -111,10 +111,10 @@ export function AFCECreateDialog({
           </DialogDescription>
         </DialogHeader>
 
-        <form id="afce-create-form" onSubmit={handleSubmit}>
+        <form id="afce-create-form" onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <DialogBody className="space-y-3 text-xs">
             {error && (
-              <div className="p-2.5 rounded-md bg-status-danger-bg border border-status-danger-border text-status-danger-text flex items-center gap-2 text-xs">
+              <div role="alert" className="p-2.5 rounded-md bg-status-danger-bg border border-status-danger-border text-status-danger-text flex items-center gap-2 text-xs">
                 <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span>{error}</span>
               </div>

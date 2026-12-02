@@ -39,7 +39,7 @@ interface PortfolioDetailTableProps {
   summary: PortfolioSummary;
 }
 
-export function PortfolioDetailTable({
+export const PortfolioDetailTable = React.memo(function PortfolioDetailTable({
   rows,
   summary,
 }: PortfolioDetailTableProps) {
@@ -506,4 +506,4 @@ export function PortfolioDetailTable({
       )}
     </section>
   );
-}
+});

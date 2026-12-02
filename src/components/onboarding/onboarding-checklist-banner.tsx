@@ -186,7 +186,7 @@ export function OnboardingChecklistBanner() {
               </span>
               <Link
                 href={`/workspace/${referenceProject.id}`}
-                className="font-medium text-brand hover:underline"
+                className="font-medium text-brand hover:underline rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
                 Lihat Ringkasan Proyek
               </Link>
@@ -213,7 +213,7 @@ export function OnboardingChecklistBanner() {
                   onClick={() => toggleManualStep(step.id)}
                   title="Klik untuk menandai selesai atau belum"
                   className={cn(
-                    "mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-xs border text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+                    "mt-0.5 flex h-11 w-11 sm:h-6 sm:w-6 shrink-0 items-center justify-center rounded-xs border text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
                     step.isCompleted
                       ? "border-brand bg-brand text-ink-on-accent"
                       : "border-line-strong bg-surface hover:border-brand"

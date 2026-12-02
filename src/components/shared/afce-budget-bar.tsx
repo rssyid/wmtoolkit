@@ -170,6 +170,7 @@ export function AfceBudgetBar({
 
       <Progress
         value={clampedPercent}
+        aria-label={`Serapan anggaran AFCE ${clampedPercent}%`}
         className="h-1.5 bg-surface-active"
         indicatorClassName={
           summary.isOverBudget

@@ -601,6 +601,34 @@ export function ScheduleGanttMatrix({
                               </>
                             );
 
+                            const scheduleLabel =
+                              cell?.type === "plan"
+                                ? "Rencana Awal"
+                                : cell?.type === "revised"
+                                ? "Target Revisi (Addendum)"
+                                : cell?.type === "extended-revised" ||
+                                  cell?.type === "this-week-revised"
+                                ? "Revisi Lanjutan"
+                                : "Di luar rentang rencana";
+                            const dateRangeLabel = `${w.startDate.toLocaleDateString("id-ID", {
+                              day: "numeric",
+                              month: "short",
+                            })} - ${w.endDate.toLocaleDateString("id-ID", {
+                              day: "numeric",
+                              month: "short",
+                            })}`;
+                            const cellTooltip = [
+                              `${task.code}. ${task.name}`,
+                              `${w.label} (${dateRangeLabel})`,
+                              `Jadwal: ${scheduleLabel}`,
+                              cell?.symbol
+                                ? `Status: ${cell.symbol === "#" ? "Sedang Berjalan" : "Selesai"}${cell.manual ? " (Manual)" : ""}`
+                                : null,
+                              cell?.note ? `Catatan: ${cell.note}` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" | ");
+
                             return (
                               <td
                                 key={w.key}
@@ -610,87 +638,31 @@ export function ScheduleGanttMatrix({
                                   borderExtra
                                 )}
                               >
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    {canEdit ? (
-                                      <button
-                                        type="button"
-                                        onClick={() => handleCellClick(group.id, task, w.key)}
-                                        aria-label={`Ubah jadwal ${task.code}. ${task.name} minggu ${w.label}`}
-                                        className={cn(
-                                          "w-full h-full min-h-9 flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-surface-hover/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]",
-                                          textColor
-                                        )}
-                                      >
-                                        {cellContent}
-                                      </button>
-                                    ) : (
-                                      <div
-                                        tabIndex={0}
-                                        aria-label={`Detail jadwal ${task.code}. ${task.name} minggu ${w.label}`}
-                                        className={cn(
-                                          "w-full h-full min-h-9 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]",
-                                          textColor
-                                        )}
-                                      >
-                                        {cellContent}
-                                      </div>
+                                {canEdit ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCellClick(group.id, task, w.key)}
+                                    title={cellTooltip}
+                                    aria-label={`Ubah jadwal ${task.code}. ${task.name} minggu ${w.label}`}
+                                    className={cn(
+                                      "w-full h-full min-h-9 flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-surface-hover/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]",
+                                      textColor
                                     )}
-                                  </TooltipTrigger>
-                                  <TooltipContent side="top" className="max-w-xs text-xs space-y-1">
-                                    <div className="font-bold text-ink-primary">
-                                      {task.code}. {task.name}
-                                    </div>
-                                    <div className="flex items-center gap-1.5 text-ink-secondary text-[11px] font-mono tabular-nums">
-                                      <span>{w.label}</span>
-                                      <span>|</span>
-                                      <span>
-                                        {w.startDate.toLocaleDateString("id-ID", {
-                                          day: "numeric",
-                                          month: "short",
-                                        })}{" "}
-                                        -{" "}
-                                        {w.endDate.toLocaleDateString("id-ID", {
-                                          day: "numeric",
-                                          month: "short",
-                                        })}
-                                      </span>
-                                    </div>
-                                    <div className="text-[11px] pt-0.5">
-                                      <span className="font-semibold">Jadwal: </span>
-                                      {cell?.type === "plan" && "Rencana Awal (Plan Baseline)"}
-                                      {cell?.type === "revised" && "Target Revisi (Addendum)"}
-                                      {(cell?.type === "extended-revised" ||
-                                        cell?.type === "this-week-revised") &&
-                                        "Revisi Lanjutan (Perpanjangan Tambahan)"}
-                                      {(!cell?.type || cell.type === "empty") &&
-                                        "Di luar rentang rencana"}
-                                    </div>
-                                    {cell?.symbol && (
-                                      <div className="text-[11px]">
-                                        <span className="font-semibold">Status Sel: </span>
-                                        {cell.symbol === "#" && "Sedang Berjalan (In Progress)"}
-                                        {cell.symbol === "DONE" && "Selesai (Completed)"}
-                                        {cell.manual ? " (Edit Manual)" : " (Otomatis)"}
-                                      </div>
+                                  >
+                                    {cellContent}
+                                  </button>
+                                ) : (
+                                  <div
+                                    title={cellTooltip}
+                                    aria-label={`Detail jadwal ${task.code}. ${task.name} minggu ${w.label}`}
+                                    className={cn(
+                                      "w-full h-full min-h-9 flex items-center justify-center",
+                                      textColor
                                     )}
-                                    {task.sourceHint && (
-                                      <div className="text-[11px] text-brand-subtle-text">
-                                        Sumber: {task.sourceHint}
-                                      </div>
-                                    )}
-                                    {cell?.note && (
-                                      <div className="text-[10px] text-status-warning-text italic pt-0.5 border-t border-line-subtle mt-1">
-                                        Catatan: {cell.note}
-                                      </div>
-                                    )}
-                                    {canEdit && (
-                                      <div className="text-[10px] text-ink-muted pt-1 border-t border-line-subtle mt-1">
-                                        Klik sel untuk menyesuaikan status atau catatan mingguan
-                                      </div>
-                                    )}
-                                  </TooltipContent>
-                                </Tooltip>
+                                  >
+                                    {cellContent}
+                                  </div>
+                                )}
                               </td>
                             );
                           })}

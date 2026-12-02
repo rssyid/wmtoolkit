@@ -507,7 +507,7 @@ export default function MasterDataHubPage() {
                   <Link
                     key={chip.href}
                     href={chip.href}
-                    className="inline-flex items-center text-[11px] font-mono tabular-nums px-2 py-0.5 rounded border border-line bg-sidebar text-ink-primary hover:border-brand-border hover:text-brand transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                    className="inline-flex min-h-[44px] sm:min-h-[24px] items-center text-[11px] font-mono tabular-nums px-2.5 py-1 sm:px-2 sm:py-0.5 rounded border border-line bg-sidebar text-ink-primary hover:border-brand-border hover:text-brand transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                   >
                     {chip.label}
                   </Link>
@@ -628,7 +628,7 @@ export default function MasterDataHubPage() {
       {/* 1. Header Operasional & Ringkasan Kesiapan */}
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-line pb-4">
         <div className="space-y-1">
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink-primary">
+          <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary">
             Master Data Operasional
           </h1>
           <p className="text-xs sm:text-sm text-ink-secondary max-w-2xl leading-relaxed">
@@ -703,7 +703,7 @@ export default function MasterDataHubPage() {
                     className={cn(
                       "text-[11px] font-mono tabular-nums px-1.5 py-0.5 rounded shrink-0",
                       active
-                        ? "bg-white/15 text-ink-on-accent font-semibold"
+                        ? "bg-surface text-brand font-semibold"
                         : "bg-sidebar text-ink-muted border border-line-subtle"
                     )}
                   >
@@ -768,7 +768,7 @@ export default function MasterDataHubPage() {
             className={cn(
               "min-h-[44px] sm:min-h-[36px] px-3 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
               viewMode === "grid"
-                ? "bg-surface text-ink-primary shadow-card font-semibold border border-line"
+                ? "bg-surface text-ink-primary shadow-sm font-semibold border border-line"
                 : "text-ink-muted hover:text-ink-primary"
             )}
           >
@@ -783,7 +783,7 @@ export default function MasterDataHubPage() {
             className={cn(
               "min-h-[44px] sm:min-h-[36px] px-3 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
               viewMode === "table"
-                ? "bg-surface text-ink-primary shadow-card font-semibold border border-line"
+                ? "bg-surface text-ink-primary shadow-sm font-semibold border border-line"
                 : "text-ink-muted hover:text-ink-primary"
             )}
           >

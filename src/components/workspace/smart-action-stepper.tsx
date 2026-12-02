@@ -56,6 +56,7 @@ interface SmartActionStepperProps {
   onOpenSpkDialog?: (uspkId?: string) => void;
   onOpenProgressDialog?: () => void;
   canApproveAfce?: boolean;
+  canEditProjects?: boolean;
   isViewerOnly?: boolean;
 }
 
@@ -81,6 +82,7 @@ export function SmartActionStepper({
   onOpenSpkDialog,
   onOpenProgressDialog,
   canApproveAfce = true,
+  canEditProjects = true,
   isViewerOnly = false,
 }: SmartActionStepperProps) {
   // 1. Analyze Lifecycle Stages
@@ -178,8 +180,8 @@ export function SmartActionStepper({
       title: "Dokumen AFCE Masih Berstatus Draft",
       description:
         "Ajukan dokumen AFCE ke alur pencatatan persetujuan berjenjang sesuai kewenangan nilai anggaran SAP.",
-      primaryActionLabel: "Ajukan Approval AFCE",
-      onPrimaryAction: onSubmitDraftAfce || onOpenAfceAction,
+      primaryActionLabel: canEditProjects ? "Ajukan Approval AFCE" : undefined,
+      onPrimaryAction: canEditProjects ? (onSubmitDraftAfce || onOpenAfceAction) : undefined,
       icon: <Send className="w-5 h-5 text-status-info-text" strokeWidth={1.75} aria-hidden="true" />,
     };
   } else if (project.afceStatus === "Pending Approval") {
@@ -202,8 +204,8 @@ export function SmartActionStepper({
       title: "Dokumen AFCE Memerlukan Perbaikan",
       description:
         "Otorisator meminta revisi atau klarifikasi data teknis/anggaran sebelum AFCE dapat diajukan ulang dan disetujui.",
-      primaryActionLabel: "Perbaiki Data AFCE",
-      onPrimaryAction: onOpenAfceEdit || onOpenAfceAction,
+      primaryActionLabel: canEditProjects ? "Perbaiki Data AFCE" : undefined,
+      onPrimaryAction: canEditProjects ? (onOpenAfceEdit || onOpenAfceAction) : undefined,
       icon: <AlertCircle className="w-5 h-5 text-status-danger-text" strokeWidth={1.75} aria-hidden="true" />,
     };
   } else if (project.afceStatus === "Rejected" || !afce) {
@@ -216,8 +218,8 @@ export function SmartActionStepper({
           : "Dokumen AFCE Aktif Belum Tersedia",
       description:
         "Pengadaan Barang/Jasa dan pencatatan progres fisik terkunci. Buat pengajuan dokumen AFCE baru atau revisi anggaran terlebih dahulu.",
-      primaryActionLabel: onOpenCreateAfce ? "Buat Dokumen AFCE Baru" : undefined,
-      onPrimaryAction: onOpenCreateAfce,
+      primaryActionLabel: canEditProjects && onOpenCreateAfce ? "Buat Dokumen AFCE Baru" : undefined,
+      onPrimaryAction: canEditProjects ? onOpenCreateAfce : undefined,
       icon: <AlertCircle className="w-5 h-5 text-status-danger-text" strokeWidth={1.75} aria-hidden="true" />,
     };
   } else if (isAfceApproved && prs.length === 0 && uspks.length === 0) {
@@ -227,10 +229,10 @@ export function SmartActionStepper({
       title: "AFCE Disetujui! Anggaran Siap Dialokasikan",
       description:
         "Mulai alur pengadaan sesuai kebutuhan proyek: Pengadaan Barang (PR) atau Pekerjaan Jasa Kontraktor (USPK).",
-      primaryActionLabel: "Buat PR (Jalur Barang)",
-      onPrimaryAction: onOpenPrDialog,
-      secondaryActionLabel: "Buat USPK (Jalur Jasa)",
-      onSecondaryAction: onOpenUspkDialog,
+      primaryActionLabel: canEditProjects ? "Buat PR (Jalur Barang)" : undefined,
+      onPrimaryAction: canEditProjects ? onOpenPrDialog : undefined,
+      secondaryActionLabel: canEditProjects ? "Buat USPK (Jalur Jasa)" : undefined,
+      onSecondaryAction: canEditProjects ? onOpenUspkDialog : undefined,
       icon: <ShoppingCart className="w-5 h-5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />,
     };
   } else {
@@ -262,8 +264,8 @@ export function SmartActionStepper({
         title: `PR ${prNeedingEval.prNumber} Menunggu Evaluasi Rekanan`,
         description:
           "Catat hasil evaluasi harga dan spesifikasi vendor sebelum menerbitkan Purchase Order.",
-        primaryActionLabel: "Input Evaluasi Rekanan",
-        onPrimaryAction: onOpenVendorEvalDialog
+        primaryActionLabel: canEditProjects ? "Input Evaluasi Rekanan" : undefined,
+        onPrimaryAction: canEditProjects && onOpenVendorEvalDialog
           ? () => onOpenVendorEvalDialog(prNeedingEval)
           : undefined,
         icon: <ClipboardCheck className="w-5 h-5 text-status-info-text" strokeWidth={1.75} aria-hidden="true" />,
@@ -275,10 +277,12 @@ export function SmartActionStepper({
         title: `Evaluasi Selesai untuk ${recommendedEvalWithoutPo.supplierName}`,
         description:
           "Rekanan telah direkomendasikan. Terbitkan Purchase Order (PO) untuk pengadaan material.",
-        primaryActionLabel: "Terbitkan PO Sekarang",
-        onPrimaryAction: () => {
-          if (onOpenPoDialog) onOpenPoDialog(recommendedEvalWithoutPo.prId);
-        },
+        primaryActionLabel: canEditProjects ? "Terbitkan PO Sekarang" : undefined,
+        onPrimaryAction: canEditProjects
+          ? () => {
+              if (onOpenPoDialog) onOpenPoDialog(recommendedEvalWithoutPo.prId);
+            }
+          : undefined,
         icon: <ShoppingCart className="w-5 h-5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />,
       };
     } else if (uspkNeedingEval) {
@@ -288,8 +292,8 @@ export function SmartActionStepper({
         title: `USPK ${uspkNeedingEval.uspkNumber} Menunggu Evaluasi Teknis`,
         description:
           "Catat hasil evaluasi kelayakan teknis, metode kerja, dan kapasitas kontraktor.",
-        primaryActionLabel: "Catat Evaluasi Teknis",
-        onPrimaryAction: onOpenTechEvalDialog
+        primaryActionLabel: canEditProjects ? "Catat Evaluasi Teknis" : undefined,
+        onPrimaryAction: canEditProjects && onOpenTechEvalDialog
           ? () => onOpenTechEvalDialog(uspkNeedingEval)
           : undefined,
         icon: <ClipboardCheck className="w-5 h-5 text-status-info-text" strokeWidth={1.75} aria-hidden="true" />,
@@ -301,10 +305,12 @@ export function SmartActionStepper({
         title: `Evaluasi Teknis Disetujui: Rekanan Siap Kontrak SPK`,
         description:
           "Terbitkan Surat Perintah Kerja (SPK) resmi agar rekanan dapat memulai pekerjaan di lapangan.",
-        primaryActionLabel: "Rilis Kontrak SPK",
-        onPrimaryAction: () => {
-          if (onOpenSpkDialog) onOpenSpkDialog(recommendedTechEvalWithoutSpk.uspkId);
-        },
+        primaryActionLabel: canEditProjects ? "Rilis Kontrak SPK" : undefined,
+        onPrimaryAction: canEditProjects
+          ? () => {
+              if (onOpenSpkDialog) onOpenSpkDialog(recommendedTechEvalWithoutSpk.uspkId);
+            }
+          : undefined,
         icon: <FileCheck2 className="w-5 h-5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />,
       };
     } else if (project.progress >= 100 && project.status !== "Completed") {
@@ -384,13 +390,13 @@ export function SmartActionStepper({
                     className={cn(
                       "w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-bold shrink-0 tabular-nums",
                       isDone
-                        ? "bg-status-success-dot text-white"
+                        ? "border border-status-success-border bg-status-success-bg text-status-success-text"
                         : isCurrent
-                        ? "bg-status-warning-dot text-white"
+                        ? "border border-status-warning-border bg-status-warning-bg text-status-warning-text"
                         : isReady
-                        ? "bg-status-info-dot text-white"
+                        ? "border border-status-info-border bg-status-info-bg text-status-info-text"
                         : isWarn
-                        ? "bg-status-danger-dot text-white"
+                        ? "border border-status-danger-border bg-status-danger-bg text-status-danger-text"
                         : "bg-surface-active text-ink-primary"
                     )}
                   >
@@ -428,7 +434,7 @@ export function SmartActionStepper({
             </div>
           </div>
 
-          {!isViewerOnly && (
+          {!isViewerOnly && (recommendation.primaryActionLabel || recommendation.secondaryActionLabel) && (
             <div className="flex items-center gap-2 shrink-0 pl-11 md:pl-0">
               {recommendation.secondaryActionLabel && recommendation.onSecondaryAction && (
                 <Button

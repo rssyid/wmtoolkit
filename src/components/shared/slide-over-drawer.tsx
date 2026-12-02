@@ -42,11 +42,11 @@ export function SlideOverDrawer({
     <DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay
-          className="fixed inset-0 z-50 bg-black/45 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0"
+          className="fixed inset-0 z-50 bg-black/45 transition-opacity duration-150 data-[state=closed]:opacity-0 data-[state=open]:opacity-100"
         />
         <DialogPrimitive.Content
           className={cn(
-            "fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col border-l border-line bg-surface-elevated text-ink-primary shadow-drawer transition-transform duration-150 ease-out data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right focus:outline-none",
+            "fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col border-l border-line bg-surface-elevated text-ink-primary shadow-drawer transition-transform duration-150 ease-out data-[state=closed]:translate-x-full data-[state=open]:translate-x-0 focus:outline-none",
             SIZE_CLASSES[size],
             className
           )}
@@ -82,7 +82,7 @@ export function SlideOverDrawer({
               {headerActions}
               <DialogPrimitive.Close
                 aria-label="Tutup panel"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-transparent text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                className="inline-flex h-11 w-11 sm:h-7 sm:w-7 items-center justify-center rounded-md border border-transparent text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </DialogPrimitive.Close>

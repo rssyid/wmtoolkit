@@ -32,7 +32,7 @@ export function AFCEStepper({ afce, onOpenActionDialog }: AFCEStepperProps) {
 
   return (
     <Card className="overflow-hidden border-line bg-surface">
-      <CardHeader className="pb-3 border-b border-line-subtle bg-sidebar flex flex-row items-center justify-between">
+      <CardHeader className="pb-3 border-b border-line-subtle bg-sidebar flex flex-row flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
           <CardTitle className="text-sm font-semibold text-ink-primary">
@@ -82,13 +82,13 @@ export function AFCEStepper({ afce, onOpenActionDialog }: AFCEStepperProps) {
                         <span
                           className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold font-mono tabular-nums ${
                             isApproved
-                              ? "bg-status-success-dot text-white"
+                              ? "border border-status-success-border bg-status-success-bg text-status-success-text"
                               : isPending
-                              ? "bg-status-warning-dot text-white"
+                              ? "border border-status-warning-border bg-status-warning-bg text-status-warning-text"
                               : isNeedRevision
-                              ? "bg-status-warning-dot text-white"
+                              ? "border border-status-warning-border bg-status-warning-bg text-status-warning-text"
                               : isRejected
-                              ? "bg-status-danger-dot text-white"
+                              ? "border border-status-danger-border bg-status-danger-bg text-status-danger-text"
                               : "bg-surface text-ink-secondary border border-line"
                           }`}
                         >

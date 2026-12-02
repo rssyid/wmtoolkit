@@ -46,18 +46,21 @@ interface LevelCellProps {
   levelIndex: number;
   isActive: boolean;
   roleName: string;
+  disabled?: boolean;
   onToggle: (tierId: string, levelIndex: number) => void;
 }
 
-function LevelCell({ tierId, levelIndex, isActive, roleName, onToggle }: LevelCellProps) {
+function LevelCell({ tierId, levelIndex, isActive, roleName, disabled = false, onToggle }: LevelCellProps) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <button
           type="button"
+          disabled={disabled}
+          aria-pressed={isActive}
           onClick={() => onToggle(tierId, levelIndex)}
           className={cn(
-            "flex items-center justify-center w-8 h-8 rounded-md transition-colors duration-150 mx-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+            "flex items-center justify-center w-8 h-8 rounded-md transition-colors duration-150 mx-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-60 disabled:cursor-not-allowed",
             isActive
               ? "bg-status-success-bg text-status-success-text hover:bg-brand-subtle ring-1 ring-[var(--status-success-border)]"
               : "bg-sidebar text-ink-muted hover:bg-surface-hover hover:text-ink-primary"
@@ -92,6 +95,7 @@ export default function MasterDataApprovalMatrixPage() {
     loadError,
     refreshFromDatabase,
     tableDensity,
+    canManageSystem,
     toggleApprovalLevel,
     updateApprovalMatrixRule,
     addApprovalMatrixRule,
@@ -103,6 +107,7 @@ export default function MasterDataApprovalMatrixPage() {
   const [deleteTarget, setDeleteTarget] = useState<ApprovalMatrixRule | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [togglingKey, setTogglingKey] = useState<string | null>(null);
 
   // Dialog form states (only name + range)
   const [tierName, setTierName] = useState("");
@@ -179,6 +184,16 @@ export default function MasterDataApprovalMatrixPage() {
     }
   };
 
+  const handleToggleLevel = async (tierId: string, levelIndex: number) => {
+    const key = `${tierId}-${levelIndex}`;
+    setTogglingKey(key);
+    try {
+      await Promise.resolve(toggleApprovalLevel(tierId, levelIndex));
+    } finally {
+      setTogglingKey(null);
+    }
+  };
+
   // Count active tiers
   const activeTierCount = approvalMatrix.filter((t) => t.active).length;
 
@@ -187,8 +202,8 @@ export default function MasterDataApprovalMatrixPage() {
       key: "tierName",
       header: "Tingkatan (Tier)",
       width: "190px",
-      headerClassName: "sticky left-0 z-10 bg-sidebar border-r border-line",
-      cellClassName: "sticky left-0 z-10 bg-surface border-r border-line",
+      headerClassName: "sm:sticky sm:left-0 z-10 bg-sidebar border-r border-line",
+      cellClassName: "sm:sticky sm:left-0 z-10 bg-surface border-r border-line",
       accessor: (tier) => {
         const activeCount = Array(9)
           .fill(null)
@@ -243,7 +258,8 @@ export default function MasterDataApprovalMatrixPage() {
               levelIndex={levelIndex}
               isActive={isActive}
               roleName={APPROVAL_LEVEL_LABELS[role]}
-              onToggle={toggleApprovalLevel}
+              disabled={!canManageSystem || togglingKey === `${tier.id}-${levelIndex}`}
+              onToggle={handleToggleLevel}
             />
           );
         },
@@ -263,7 +279,7 @@ export default function MasterDataApprovalMatrixPage() {
       header: "Aksi",
       align: "right",
       width: "110px",
-      accessor: (tier) => (
+      accessor: (tier) => canManageSystem ? (
         <div className="flex items-center justify-end gap-1">
           <Button
             size="sm"
@@ -276,12 +292,15 @@ export default function MasterDataApprovalMatrixPage() {
           <Button
             size="sm"
             variant="ghost"
+            aria-label={`Hapus tier ${tier.tierName}`}
             onClick={() => setDeleteTarget(tier)}
             className="h-7 text-xs px-2 text-status-danger-text hover:bg-status-danger-bg"
           >
             <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
           </Button>
         </div>
+      ) : (
+        <span className="text-[11px] text-ink-muted">Hanya baca</span>
       ),
     },
   ];
@@ -293,11 +312,11 @@ export default function MasterDataApprovalMatrixPage() {
         <div>
           <Link
             href="/master-data"
-            className="text-xs text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1 mb-1 transition-colors duration-150"
+            className="text-xs text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1 mb-1 transition-colors duration-150 rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
             <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Kembali ke Master Data
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight text-ink-primary">
+          <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary">
             Konfigurasi Matriks Persetujuan AFCE
           </h1>
           <p className="text-xs text-ink-secondary">
@@ -306,14 +325,22 @@ export default function MasterDataApprovalMatrixPage() {
           </p>
         </div>
 
-        <Button
-          size="sm"
-          onClick={handleOpenAdd}
-          className="gap-1.5"
-        >
-          <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah Tingkatan Baru
-        </Button>
+        {canManageSystem && (
+          <Button
+            size="sm"
+            onClick={handleOpenAdd}
+            className="min-h-[44px] sm:min-h-0 sm:h-8 gap-1.5"
+          >
+            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah Tingkatan Baru
+          </Button>
+        )}
       </div>
+
+      {!canManageSystem && (
+        <div role="status" className="rounded-lg border border-status-info-border bg-status-info-bg px-3.5 py-2.5 text-xs text-status-info-text">
+          Mode baca saja: hanya peran Admin yang dapat mengubah konfigurasi Matriks Persetujuan AFCE.
+        </div>
+      )}
 
       {/* Info Card */}
       <div className="p-3.5 rounded-lg border border-brand-border bg-brand-subtle text-xs text-brand-subtle-text flex items-start gap-2.5">

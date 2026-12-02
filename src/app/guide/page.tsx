@@ -194,7 +194,7 @@ export default function GuidePage() {
             <BookOpen className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>Dokumentasi Operasional &amp; Onboarding Pengguna Baru</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-ink-primary">
+          <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary">
             Panduan Operasional &amp; Onboarding PIC
           </h1>
           <p className="text-xs sm:text-sm text-ink-secondary max-w-3xl leading-relaxed">
@@ -367,7 +367,7 @@ export default function GuidePage() {
                       Proyek acuan tautan langsung:{" "}
                       <Link
                         href={`/workspace/${referenceProject.id}`}
-                        className="font-mono font-semibold text-ink-primary hover:text-brand underline-offset-2 hover:underline"
+                        className="font-mono font-semibold text-ink-primary hover:text-brand underline-offset-2 hover:underline rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                       >
                         {referenceProject.code}
                       </Link>{" "}

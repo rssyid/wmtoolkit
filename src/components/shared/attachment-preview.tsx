@@ -74,6 +74,14 @@ export function AttachmentPreview({
 }: AttachmentPreviewProps) {
   const [open, setOpen] = useState(false);
   const [loadingMedia, setLoadingMedia] = useState(true);
+  const [mediaError, setMediaError] = useState(false);
+
+  React.useEffect(() => {
+    if (open) {
+      setLoadingMedia(true);
+      setMediaError(false);
+    }
+  }, [open, filename, fileUrl, fileId]);
 
   const cleanFileId = fileId || extractFileId(fileUrl) || "";
   const isImage =
@@ -147,7 +155,7 @@ export function AttachmentPreview({
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className={`inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium rounded-md bg-sidebar hover:bg-surface-hover text-ink-primary transition-colors duration-150 border border-line-subtle max-w-full truncate ${className}`}
+          className={`inline-flex items-center gap-1.5 px-2 py-1 text-xs font-medium rounded-md bg-sidebar hover:bg-surface-hover text-ink-primary transition-colors duration-150 border border-line-subtle max-w-full truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${className}`}
           title={`Lihat pratinjau: ${filename}`}
         >
           {isImage ? (
@@ -234,8 +242,14 @@ export function AttachmentPreview({
           </div>
 
           <div className="flex-1 min-h-[280px] max-h-[55vh] overflow-hidden rounded-lg border border-line bg-canvas flex flex-col items-center justify-center relative">
-            {isImage && directApiPreviewUrl ? (
-              <div className="w-full h-full p-2 flex items-center justify-center overflow-auto bg-canvas">
+            {isImage && directApiPreviewUrl && !mediaError ? (
+              <div className="w-full h-full p-2 flex items-center justify-center overflow-auto bg-canvas relative">
+                {loadingMedia && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-surface text-ink-secondary gap-2 z-10">
+                    <Loader2 className="w-6 h-6 animate-spin text-brand" strokeWidth={1.75} aria-hidden="true" />
+                    <span className="text-xs">Memuat pratinjau gambar...</span>
+                  </div>
+                )}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={directApiPreviewUrl}
@@ -244,8 +258,21 @@ export function AttachmentPreview({
                   height={600}
                   className="max-h-[50vh] w-auto h-auto object-contain rounded border border-line-subtle shadow-elevated"
                   onLoad={() => setLoadingMedia(false)}
-                  onError={() => setLoadingMedia(false)}
+                  onError={() => {
+                    setLoadingMedia(false);
+                    setMediaError(true);
+                  }}
                 />
+              </div>
+            ) : isImage && mediaError ? (
+              <div className="p-8 text-center space-y-2 max-w-md">
+                <FileText className="w-10 h-10 text-ink-muted mx-auto" strokeWidth={1.5} aria-hidden="true" />
+                <h3 className="text-sm font-semibold text-ink-primary">
+                  Gambar gagal dimuat
+                </h3>
+                <p className="text-xs text-ink-secondary">
+                  Berkas gambar tidak dapat ditampilkan langsung di pratinjau. Gunakan tombol Unduh atau buka tautan sumber.
+                </p>
               </div>
             ) : driveEmbedPreviewUrl ? (
               <div className="w-full h-full relative">
@@ -269,7 +296,7 @@ export function AttachmentPreview({
                   <FileText className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />
                 </div>
                 <div className="space-y-1">
-                  <h4 className="text-sm font-semibold text-ink-primary">{filename}</h4>
+                  <p className="text-sm font-semibold text-ink-primary">{filename}</p>
                   <p className="text-xs text-ink-secondary max-w-md mx-auto leading-relaxed">
                     {downloadApiUrl
                       ? "Pratinjau langsung tidak tersedia untuk berkas ini. Gunakan tombol Unduh atau buka tautan sumber."

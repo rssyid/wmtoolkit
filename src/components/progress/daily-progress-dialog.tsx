@@ -746,12 +746,12 @@ export function DailyProgressDialog({
                       placeholder="Nama berkas atau unggah foto ke Google Drive"
                       className="h-8 text-xs bg-surface"
                     />
-                    <label className="h-8 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 text-ink-primary transition-colors duration-150 gap-1.5">
+                    <label className="h-8 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 text-ink-primary transition-colors duration-150 gap-1.5">
                       <UploadCloud className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
                       <span>Unggah Foto</span>
                       <input
                         type="file"
-                        className="hidden"
+                        className="sr-only"
                         accept="image/*"
                         onChange={handlePhotoUpload}
                         disabled={uploadingPhoto}

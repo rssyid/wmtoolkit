@@ -48,6 +48,282 @@ import { calculateDaysBetween, formatIDDate, cn } from "@/lib/utils";
 import { findMatchingApprovalTier } from "@/lib/approval-matrix-utils";
 import { toast } from "sonner";
 
+const PROJECT_TEMPLATES = [
+  {
+    id: "road-bridge",
+    title: "Jalan & Jembatan Kebun",
+    icon: Construction,
+    categoryName: "Infrastruktur",
+    projectType: "Physical Work" as ProjectType,
+    defaultName: "Pembangunan Jalan Poros & Jembatan Plat Kebun",
+    description: "Pekerjaan konstruksi perkerasan jalan poros utama, pembuatan parit kiri-kanan, dan pemasangan jembatan plat beton.",
+    afceValue: 650000000,
+    workItems: [
+      {
+        id: "wi-tmpl-1",
+        projectId: "",
+        name: "Pembersihan Trase & Stripping Badan Jalan",
+        type: "Physical" as const,
+        weight: 15,
+        startDate: "2026-11-01",
+        endDate: "2026-11-20",
+        procurementType: "Tender" as const,
+        progressMode: "Daily" as const,
+        progress: 0,
+        status: "Planned" as const,
+        phase: "Physical Execution" as const,
+        notes: "Pembersihan semak dan perataan tanah dasar",
+      },
+      {
+        id: "wi-tmpl-2",
+        projectId: "",
+        name: "Penimbunan Tanah Pilihan & Pemadatan",
+        type: "Physical" as const,
+        weight: 30,
+        startDate: "2026-11-21",
+        endDate: "2026-12-20",
+        procurementType: "Tender" as const,
+        progressMode: "Daily" as const,
+        progress: 0,
+        status: "Planned" as const,
+        phase: "Physical Execution" as const,
+        notes: "Penghamparan layer per layer dan pemadatan vibro roller",
+      },
+      {
+        id: "wi-tmpl-3",
+        projectId: "",
+        name: "Perkerasan Base Course & Graveling",
+        type: "Physical" as const,
+        weight: 30,
+        startDate: "2026-12-21",
+        endDate: "2027-01-15",
+        procurementType: "Tender" as const,
+        progressMode: "Daily" as const,
+        progress: 0,
+        status: "Planned" as const,
+        phase: "Physical Execution" as const,
+        notes: "Batu split dan sirtu mutu tinggi",
+      },
+      {
+        id: "wi-tmpl-4",
+        projectId: "",
+        name: "Konstruksi Box Culvert & Jembatan Plat",
+        type: "Physical" as const,
+        weight: 25,
+        startDate: "2026-12-01",
+        endDate: "2027-01-31",
+        procurementType: "Tender" as const,
+        progressMode: "Daily" as const,
+        progress: 0,
+        status: "Planned" as const,
+        phase: "Physical Execution" as const,
+        notes: "Pemasangan gorong-gorong dan plat beton bertulang",
+      },
+    ],
+  },
+  {
+    id: "water-management",
+    title: "Pintu Air & Tanggul Banjir",
+    icon: Droplets,
+    categoryName: "Water Management",
+    projectType: "Physical Work" as ProjectType,
+    defaultName: "Pembangunan Pintu Klep Otomatis & Tanggul Pasang Surut",
+    description: "Pekerjaan tata air kebun, pembuatan tanggul keliling, normalisasi saluran primer, dan pemasangan pintu klep otomatis.",
+    afceValue: 480000000,
+    workItems: [
+      {
+        id: "wi-tmpl-1",
+        projectId: "",
+        name: "Normalisasi Saluran Kolektor & Penggalian",
+        type: "Physical" as const,
+        weight: 25,
+        startDate: "2026-11-01",
+        endDate: "2026-11-30",
+        procurementType: "Tender" as const,
+        progressMode: "Daily" as const,
+        progress: 0,
+        status: "Planned" as const,
+        phase: "Physical Execution" as const,
+        notes: "Ekskavator amfibi saluran primer",
+      },
+      {
+        id: "wi-tmpl-2",
+        projectId: "",
+        name: "Peninggian & Pemadatan Tanggul Tanah",
+        type: "Physical" as const,
+        weight: 30,
+        startDate: "2026-11-20",
+        endDate: "2026-12-31",
+        procurementType: "Tender" as const,
+        progressMode: "Daily" as const,
+        progress: 0,
+        status: "Planned" as const,
+        phase: "Physical Execution" as const,
+        notes: "Tanggul penahan luapan air pasang",
+      },
+      {
+        id: "wi-tmpl-3",
+        projectId: "",
+        name: "Pemasangan Pintu Klep Flap Gate Otomatis",
+        type: "Physical" as const,
+        weight: 25,
+        startDate: "2026-12-15",
+        endDate: "2027-01-20",
+        procurementType: "Tender" as const,
+        progressMode: "Daily" as const,
+        progress: 0,
+        status: "Planned" as const,
+        phase: "Physical Execution" as const,
+        notes: "Pintu air HDPE / baja tahan karat",
+      },
+      {
+        id: "wi-tmpl-4",
+        projectId: "",
+        name: "Pemasangan Bronjong Batu & Cerucuk",
+        type: "Physical" as const,
+        weight: 20,
+        startDate: "2027-01-01",
+        endDate: "2027-01-31",
+        procurementType: "Tender" as const,
+        progressMode: "Daily" as const,
+        progress: 0,
+        status: "Planned" as const,
+        phase: "Physical Execution" as const,
+        notes: "Proteksi tebing saluran terhadap erosi",
+      },
+    ],
+  },
+  {
+    id: "replanting",
+    title: "Replanting & Land Clearing",
+    icon: Sprout,
+    categoryName: "Agronomi",
+    projectType: "Physical Work" as ProjectType,
+    defaultName: "Peremajaan Sawit (Replanting) & Tanam Baru",
+    description: "Pekerjaan penumbangan sawit tua (chipping), pengolahan tanah, pembuatan rorak, dan penanaman bibit kelapa sawit unggul.",
+    afceValue: 850000000,
+    workItems: [
+      {
+        id: "wi-tmpl-1",
+        projectId: "",
+        name: "Tumbang, Chipping & Rencek Batang Tua",
+        type: "Physical" as const,
+        weight: 30,
+        startDate: "2026-11-01",
+        endDate: "2026-12-15",
+        procurementType: "Tender" as const,
+        progressMode: "Daily" as const,
+        progress: 0,
+        status: "Planned" as const,
+        phase: "Physical Execution" as const,
+        notes: "Pemberantasan sarang kumbang tanduk",
+      },
+      {
+        id: "wi-tmpl-2",
+        projectId: "",
+        name: "Pembuatan Lubang Tanam, Rorak & Terasering",
+        type: "Physical" as const,
+        weight: 25,
+        startDate: "2026-12-01",
+        endDate: "2027-01-15",
+        procurementType: "Tender" as const,
+        progressMode: "Daily" as const,
+        progress: 0,
+        status: "Planned" as const,
+        phase: "Physical Execution" as const,
+        notes: "Konservasi tanah dan air",
+      },
+      {
+        id: "wi-tmpl-3",
+        projectId: "",
+        name: "Penanaman Kacangan Penutup Tanah (LCC)",
+        type: "Physical" as const,
+        weight: 20,
+        startDate: "2026-12-15",
+        endDate: "2027-01-31",
+        procurementType: "Tender" as const,
+        progressMode: "Weekly" as const,
+        progress: 0,
+        status: "Planned" as const,
+        phase: "Supporting Materials" as const,
+        notes: "Mucuna bracteata",
+      },
+      {
+        id: "wi-tmpl-4",
+        projectId: "",
+        name: "Distribusi & Penanaman Bibit Sawit Utama",
+        type: "Physical" as const,
+        weight: 25,
+        startDate: "2027-01-10",
+        endDate: "2027-02-15",
+        procurementType: "Tender" as const,
+        progressMode: "Daily" as const,
+        progress: 0,
+        status: "Planned" as const,
+        phase: "Physical Execution" as const,
+        notes: "Bibit bersertifikat Pusat Penelitian Kelapa Sawit",
+      },
+    ],
+  },
+  {
+    id: "procurement-only",
+    title: "Pengadaan Material Sipil",
+    icon: Wrench,
+    categoryName: "Pengadaan Barang",
+    projectType: "Material Purchase" as ProjectType,
+    defaultName: "Pengadaan Material Konstruksi Gorong-gorong & Batu",
+    description: "Pengadaan langsung material batu pecah, semen, pipa gorong-gorong baja gelombang (Armco), dan kawat bronjong pabrikan.",
+    afceValue: 320000000,
+    workItems: [
+      {
+        id: "wi-tmpl-1",
+        projectId: "",
+        name: "Pengadaan Semen Portland & Pasir Cor",
+        type: "Material" as const,
+        weight: 35,
+        startDate: "2026-11-01",
+        endDate: "2026-12-15",
+        procurementType: "Purchase" as const,
+        progressMode: "Weekly" as const,
+        progress: 0,
+        status: "Planned" as const,
+        phase: "Supporting Materials" as const,
+        notes: "Standar SNI untuk struktur beton",
+      },
+      {
+        id: "wi-tmpl-2",
+        projectId: "",
+        name: "Pengadaan Pipa Baja Gelombang (Armco Culvert)",
+        type: "Material" as const,
+        weight: 40,
+        startDate: "2026-11-15",
+        endDate: "2027-01-15",
+        procurementType: "Purchase" as const,
+        progressMode: "Weekly" as const,
+        progress: 0,
+        status: "Planned" as const,
+        phase: "Supporting Materials" as const,
+        notes: "Gorong-gorong diameter 120cm - 150cm",
+      },
+      {
+        id: "wi-tmpl-3",
+        projectId: "",
+        name: "Pengadaan Kawat Bronjong Pabrikasi Galvanis",
+        type: "Material" as const,
+        weight: 25,
+        startDate: "2026-12-01",
+        endDate: "2027-01-31",
+        procurementType: "Purchase" as const,
+        progressMode: "Weekly" as const,
+        progress: 0,
+        status: "Planned" as const,
+        phase: "Supporting Materials" as const,
+        notes: "Kawat anyaman mesin berlapis seng tebal",
+      },
+    ],
+  },
+];
+
 // Circular Progress Component (Compact, without overflow)
 function CircularProgressRing({ currentStep, totalSteps = 4 }: { currentStep: number; totalSteps?: number }) {
   const percentage = Math.round((currentStep / totalSteps) * 100);
@@ -79,7 +355,7 @@ function CircularProgressRing({ currentStep, totalSteps = 4 }: { currentStep: nu
           r={radius}
           stroke="currentColor"
           strokeWidth="3.5"
-          className="text-brand transition-all duration-150 ease-out"
+          className="text-brand transition-[stroke-dashoffset] duration-150 ease-out"
           fill="transparent"
           strokeDasharray={circumference}
           strokeDashoffset={strokeOffset}
@@ -126,6 +402,8 @@ export default function AddProjectWizard() {
 
   // Step 1: Basic Information & Classification
   const [code, setCode] = useState(`PRJ-${new Date().getFullYear()}-${String(projects.length + 1).padStart(3, "0")}`);
+  const codeEditedRef = React.useRef(false);
+  const afceEditedRef = React.useRef(false);
   const [name, setName] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [projectType, setProjectType] = useState<ProjectType>("Physical Work");
@@ -150,6 +428,24 @@ export default function AddProjectWizard() {
   const [newSapDocNumber, setNewSapDocNumber] = useState("");
   const [newAfceStatus, setNewAfceStatus] = useState<"Pending Approval" | "Draft">("Pending Approval");
   const [afceDate, setAfceDate] = useState(() => new Date().toISOString().split("T")[0]);
+
+  // Sinkronkan urutan kode proyek & nomor AFCE setelah data awal selesai dimuat
+  React.useEffect(() => {
+    if (isLoading) return;
+    const yr = new Date().getFullYear();
+    if (!codeEditedRef.current) {
+      let nextSeq = projects.length + 1;
+      let candidate = `PRJ-${yr}-${String(nextSeq).padStart(3, "0")}`;
+      while (projects.some((p) => p.code.toLowerCase() === candidate.toLowerCase())) {
+        nextSeq += 1;
+        candidate = `PRJ-${yr}-${String(nextSeq).padStart(3, "0")}`;
+      }
+      setCode(candidate);
+    }
+    if (!afceEditedRef.current) {
+      setNewAfceNumber(`AFCE-${yr}-0${120 + projects.length}`);
+    }
+  }, [isLoading, projects]);
 
   // Dynamic Approval Matrix Preview based on nominal AFCE
   const matchedTier = findMatchingApprovalTier(newAfceValue, approvalMatrix);
@@ -208,15 +504,15 @@ export default function AddProjectWizard() {
   ]);
 
   // Step 3: Work Items
-  const [workItems, setWorkItems] = useState<WorkItem[]>([
+  const [workItems, setWorkItems] = useState<WorkItem[]>(() => [
     {
       id: "wi-new-1",
       projectId: "",
       name: "Pekerjaan Persiapan & Konstruksi Sipil",
       type: "Physical",
       weight: 60,
-      startDate: "2026-11-01",
-      endDate: "2026-12-31",
+      startDate: todayStr,
+      endDate: defaultEndStr,
       procurementType: "Tender",
       progressMode: "Daily",
       progress: 0,
@@ -230,8 +526,8 @@ export default function AddProjectWizard() {
       name: "Pengadaan Material & Komponen Mekanikal",
       type: "Material",
       weight: 40,
-      startDate: "2026-11-15",
-      endDate: "2027-01-31",
+      startDate: todayStr,
+      endDate: defaultEndStr,
       procurementType: "Purchase",
       progressMode: "Weekly",
       progress: 0,
@@ -243,282 +539,6 @@ export default function AddProjectWizard() {
 
   // Preset Template Proyek Sawit (Isi Cepat 1-Klik)
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
-
-  const PROJECT_TEMPLATES = [
-    {
-      id: "road-bridge",
-      title: "Jalan & Jembatan Kebun",
-      icon: Construction,
-      categoryName: "Infrastruktur",
-      projectType: "Physical Work" as ProjectType,
-      defaultName: "Pembangunan Jalan Poros & Jembatan Plat Kebun",
-      description: "Pekerjaan konstruksi perkerasan jalan poros utama, pembuatan parit kiri-kanan, dan pemasangan jembatan plat beton.",
-      afceValue: 650000000,
-      workItems: [
-        {
-          id: "wi-tmpl-1",
-          projectId: "",
-          name: "Pembersihan Trase & Stripping Badan Jalan",
-          type: "Physical" as const,
-          weight: 15,
-          startDate: "2026-11-01",
-          endDate: "2026-11-20",
-          procurementType: "Tender" as const,
-          progressMode: "Daily" as const,
-          progress: 0,
-          status: "Planned" as const,
-          phase: "Physical Execution" as const,
-          notes: "Pembersihan semak dan perataan tanah dasar",
-        },
-        {
-          id: "wi-tmpl-2",
-          projectId: "",
-          name: "Penimbunan Tanah Pilihan & Pemadatan",
-          type: "Physical" as const,
-          weight: 30,
-          startDate: "2026-11-21",
-          endDate: "2026-12-20",
-          procurementType: "Tender" as const,
-          progressMode: "Daily" as const,
-          progress: 0,
-          status: "Planned" as const,
-          phase: "Physical Execution" as const,
-          notes: "Penghamparan layer per layer dan pemadatan vibro roller",
-        },
-        {
-          id: "wi-tmpl-3",
-          projectId: "",
-          name: "Perkerasan Base Course & Graveling",
-          type: "Physical" as const,
-          weight: 30,
-          startDate: "2026-12-21",
-          endDate: "2027-01-15",
-          procurementType: "Tender" as const,
-          progressMode: "Daily" as const,
-          progress: 0,
-          status: "Planned" as const,
-          phase: "Physical Execution" as const,
-          notes: "Batu split dan sirtu mutu tinggi",
-        },
-        {
-          id: "wi-tmpl-4",
-          projectId: "",
-          name: "Konstruksi Box Culvert & Jembatan Plat",
-          type: "Physical" as const,
-          weight: 25,
-          startDate: "2026-12-01",
-          endDate: "2027-01-31",
-          procurementType: "Tender" as const,
-          progressMode: "Daily" as const,
-          progress: 0,
-          status: "Planned" as const,
-          phase: "Physical Execution" as const,
-          notes: "Pemasangan gorong-gorong dan plat beton bertulang",
-        },
-      ],
-    },
-    {
-      id: "water-management",
-      title: "Pintu Air & Tanggul Banjir",
-      icon: Droplets,
-      categoryName: "Water Management",
-      projectType: "Physical Work" as ProjectType,
-      defaultName: "Pembangunan Pintu Klep Otomatis & Tanggul Pasang Surut",
-      description: "Pekerjaan tata air kebun, pembuatan tanggul keliling, normalisasi saluran primer, dan pemasangan pintu klep otomatis.",
-      afceValue: 480000000,
-      workItems: [
-        {
-          id: "wi-tmpl-1",
-          projectId: "",
-          name: "Normalisasi Saluran Kolektor & Penggalian",
-          type: "Physical" as const,
-          weight: 25,
-          startDate: "2026-11-01",
-          endDate: "2026-11-30",
-          procurementType: "Tender" as const,
-          progressMode: "Daily" as const,
-          progress: 0,
-          status: "Planned" as const,
-          phase: "Physical Execution" as const,
-          notes: "Ekskavator amfibi saluran primer",
-        },
-        {
-          id: "wi-tmpl-2",
-          projectId: "",
-          name: "Peninggian & Pemadatan Tanggul Tanah",
-          type: "Physical" as const,
-          weight: 30,
-          startDate: "2026-11-20",
-          endDate: "2026-12-31",
-          procurementType: "Tender" as const,
-          progressMode: "Daily" as const,
-          progress: 0,
-          status: "Planned" as const,
-          phase: "Physical Execution" as const,
-          notes: "Tanggul penahan luapan air pasang",
-        },
-        {
-          id: "wi-tmpl-3",
-          projectId: "",
-          name: "Pemasangan Pintu Klep Flap Gate Otomatis",
-          type: "Physical" as const,
-          weight: 25,
-          startDate: "2026-12-15",
-          endDate: "2027-01-20",
-          procurementType: "Tender" as const,
-          progressMode: "Daily" as const,
-          progress: 0,
-          status: "Planned" as const,
-          phase: "Physical Execution" as const,
-          notes: "Pintu air HDPE / baja tahan karat",
-        },
-        {
-          id: "wi-tmpl-4",
-          projectId: "",
-          name: "Pemasangan Bronjong Batu & Cerucuk",
-          type: "Physical" as const,
-          weight: 20,
-          startDate: "2027-01-01",
-          endDate: "2027-01-31",
-          procurementType: "Tender" as const,
-          progressMode: "Daily" as const,
-          progress: 0,
-          status: "Planned" as const,
-          phase: "Physical Execution" as const,
-          notes: "Proteksi tebing saluran terhadap erosi",
-        },
-      ],
-    },
-    {
-      id: "replanting",
-      title: "Replanting & Land Clearing",
-      icon: Sprout,
-      categoryName: "Agronomi",
-      projectType: "Physical Work" as ProjectType,
-      defaultName: "Peremajaan Sawit (Replanting) & Tanam Baru",
-      description: "Pekerjaan penumbangan sawit tua (chipping), pengolahan tanah, pembuatan rorak, dan penanaman bibit kelapa sawit unggul.",
-      afceValue: 850000000,
-      workItems: [
-        {
-          id: "wi-tmpl-1",
-          projectId: "",
-          name: "Tumbang, Chipping & Rencek Batang Tua",
-          type: "Physical" as const,
-          weight: 30,
-          startDate: "2026-11-01",
-          endDate: "2026-12-15",
-          procurementType: "Tender" as const,
-          progressMode: "Daily" as const,
-          progress: 0,
-          status: "Planned" as const,
-          phase: "Physical Execution" as const,
-          notes: "Pemberantasan sarang kumbang tanduk",
-        },
-        {
-          id: "wi-tmpl-2",
-          projectId: "",
-          name: "Pembuatan Lubang Tanam, Rorak & Terasering",
-          type: "Physical" as const,
-          weight: 25,
-          startDate: "2026-12-01",
-          endDate: "2027-01-15",
-          procurementType: "Tender" as const,
-          progressMode: "Daily" as const,
-          progress: 0,
-          status: "Planned" as const,
-          phase: "Physical Execution" as const,
-          notes: "Konservasi tanah dan air",
-        },
-        {
-          id: "wi-tmpl-3",
-          projectId: "",
-          name: "Penanaman Kacangan Penutup Tanah (LCC)",
-          type: "Physical" as const,
-          weight: 20,
-          startDate: "2026-12-15",
-          endDate: "2027-01-31",
-          procurementType: "Tender" as const,
-          progressMode: "Weekly" as const,
-          progress: 0,
-          status: "Planned" as const,
-          phase: "Supporting Materials" as const,
-          notes: "Mucuna bracteata",
-        },
-        {
-          id: "wi-tmpl-4",
-          projectId: "",
-          name: "Distribusi & Penanaman Bibit Sawit Utama",
-          type: "Physical" as const,
-          weight: 25,
-          startDate: "2027-01-10",
-          endDate: "2027-02-15",
-          procurementType: "Tender" as const,
-          progressMode: "Daily" as const,
-          progress: 0,
-          status: "Planned" as const,
-          phase: "Physical Execution" as const,
-          notes: "Bibit bersertifikat Pusat Penelitian Kelapa Sawit",
-        },
-      ],
-    },
-    {
-      id: "procurement-only",
-      title: "Pengadaan Material Sipil",
-      icon: Wrench,
-      categoryName: "Pengadaan Barang",
-      projectType: "Material Purchase" as ProjectType,
-      defaultName: "Pengadaan Material Konstruksi Gorong-gorong & Batu",
-      description: "Pengadaan langsung material batu pecah, semen, pipa gorong-gorong baja gelombang (Armco), dan kawat bronjong pabrikan.",
-      afceValue: 320000000,
-      workItems: [
-        {
-          id: "wi-tmpl-1",
-          projectId: "",
-          name: "Pengadaan Semen Portland & Pasir Cor",
-          type: "Material" as const,
-          weight: 35,
-          startDate: "2026-11-01",
-          endDate: "2026-12-15",
-          procurementType: "Purchase" as const,
-          progressMode: "Weekly" as const,
-          progress: 0,
-          status: "Planned" as const,
-          phase: "Supporting Materials" as const,
-          notes: "Standar SNI untuk struktur beton",
-        },
-        {
-          id: "wi-tmpl-2",
-          projectId: "",
-          name: "Pengadaan Pipa Baja Gelombang (Armco Culvert)",
-          type: "Material" as const,
-          weight: 40,
-          startDate: "2026-11-15",
-          endDate: "2027-01-15",
-          procurementType: "Purchase" as const,
-          progressMode: "Weekly" as const,
-          progress: 0,
-          status: "Planned" as const,
-          phase: "Supporting Materials" as const,
-          notes: "Gorong-gorong diameter 120cm - 150cm",
-        },
-        {
-          id: "wi-tmpl-3",
-          projectId: "",
-          name: "Pengadaan Kawat Bronjong Pabrikasi Galvanis",
-          type: "Material" as const,
-          weight: 25,
-          startDate: "2026-12-01",
-          endDate: "2027-01-31",
-          procurementType: "Purchase" as const,
-          progressMode: "Weekly" as const,
-          progress: 0,
-          status: "Planned" as const,
-          phase: "Supporting Materials" as const,
-          notes: "Kawat anyaman mesin berlapis seng tebal",
-        },
-      ],
-    },
-  ];
 
   const applyTemplate = (tmpl: (typeof PROJECT_TEMPLATES)[0]) => {
     setSelectedTemplateId(tmpl.id);
@@ -710,6 +730,7 @@ export default function AddProjectWizard() {
 
     if (!newAfceNumber.trim()) errs.afceNumber = "Nomor AFCE wajib diisi";
     if (!newAfceValue || newAfceValue <= 0) errs.afceValue = "Nilai anggaran AFCE harus lebih dari 0";
+    if (!afceDate) errs.afceDate = "Tanggal dokumen AFCE wajib diisi";
 
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -878,7 +899,7 @@ export default function AddProjectWizard() {
 
   if (!isLoading && !canEditProjects) {
     return (
-      <div className="max-w-xl mx-auto my-12 rounded-lg border border-line bg-surface p-6 text-center space-y-3 shadow-card">
+      <div className="max-w-xl mx-auto my-12 rounded-lg border border-line bg-surface p-6 text-center space-y-3">
         <ShieldCheck className="w-8 h-8 mx-auto text-status-danger-text" strokeWidth={1.75} aria-hidden="true" />
         <h1 className="text-lg font-bold text-ink-primary">Akses Dibatasi</h1>
         <p className="text-xs text-ink-secondary">
@@ -903,7 +924,7 @@ export default function AddProjectWizard() {
         </Link>
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-ink-primary flex items-center gap-2">
+            <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary flex items-center gap-2">
               <span>Inisiasi Proyek Baru</span>
               <Badge variant="outline" className="text-brand-subtle-text bg-brand-subtle border-brand-border font-mono text-[10px]">
                 AFCE Wizard
@@ -917,7 +938,7 @@ export default function AddProjectWizard() {
       </div>
 
       {/* Header Stepper Ringkas */}
-      <Card className="border border-line bg-surface shadow-card overflow-hidden">
+      <Card className="border border-line bg-surface overflow-hidden">
         <CardContent className="p-3.5 sm:p-4">
           <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
             {/* Kiri: Circular Ring + Judul Langkah */}
@@ -937,7 +958,7 @@ export default function AddProjectWizard() {
             </div>
 
             {/* Kanan: Indikator Stepper */}
-            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 border-t border-line-subtle md:border-t-0 pt-2.5 md:pt-0 w-full md:w-auto justify-between md:justify-end">
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 border-t border-line-subtle md:border-t-0 pt-2.5 md:pt-0 w-full md:w-auto justify-between md:justify-end overflow-x-auto pb-1">
               {stepMeta.map((s, idx) => {
                 const isCompleted = currentStep > s.num;
                 const isCurrent = currentStep === s.num;
@@ -947,6 +968,7 @@ export default function AddProjectWizard() {
                     <button
                       type="button"
                       disabled={currentStep < s.num}
+                      aria-current={isCurrent ? "step" : undefined}
                       onClick={() => {
                         if (currentStep > s.num) setCurrentStep(s.num);
                       }}
@@ -981,7 +1003,7 @@ export default function AddProjectWizard() {
       </Card>
 
       {/* Main Form Step Card */}
-      <Card className="border border-line bg-surface shadow-card">
+      <Card className="border border-line bg-surface">
         {/* Step 1: Informasi Dasar, Klasifikasi & Inisiasi AFCE */}
         {currentStep === 1 && (
           <>
@@ -1023,7 +1045,7 @@ export default function AddProjectWizard() {
                       className={cn(
                         "p-2.5 rounded-md border text-left text-xs transition-colors duration-150 flex flex-col justify-between h-20 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
                         selectedTemplateId === tmpl.id
-                          ? "border-brand bg-surface text-ink-primary font-semibold shadow-card"
+                          ? "border-brand bg-surface text-ink-primary font-semibold shadow-sm"
                           : "border-line bg-surface hover:bg-surface-hover text-ink-primary"
                       )}
                     >
@@ -1054,7 +1076,10 @@ export default function AddProjectWizard() {
                     <Input
                       id="new-proj-code"
                       value={code}
-                      onChange={(e) => setCode(e.target.value)}
+                      onChange={(e) => {
+                        codeEditedRef.current = true;
+                        setCode(e.target.value);
+                      }}
                       placeholder="Contoh: PRJ-2026-009"
                       className={cn(errors.code && "border-status-danger-border focus-visible:ring-[var(--status-danger-dot)]", "font-mono tabular-nums text-xs")}
                     />
@@ -1523,7 +1548,10 @@ export default function AddProjectWizard() {
                       </label>
                       <Input
                         value={newAfceNumber}
-                        onChange={(e) => setNewAfceNumber(e.target.value)}
+                        onChange={(e) => {
+                          afceEditedRef.current = true;
+                          setNewAfceNumber(e.target.value);
+                        }}
                         placeholder="AFCE-2026-..."
                         className={cn("font-mono tabular-nums text-xs", errors.afceNumber && "border-status-danger-border")}
                       />
@@ -1630,10 +1658,19 @@ export default function AddProjectWizard() {
                       </label>
                       <Input
                         type="date"
+                        error={Boolean(errors.afceDate)}
                         value={afceDate}
-                        onChange={(e) => setAfceDate(e.target.value)}
+                        onChange={(e) => {
+                          setAfceDate(e.target.value);
+                          if (errors.afceDate) setErrors((prev) => ({ ...prev, afceDate: "" }));
+                        }}
                         className="h-8 font-mono tabular-nums text-xs"
                       />
+                      {errors.afceDate && (
+                        <p role="alert" className="mt-1 text-[11px] text-status-danger-text">
+                          {errors.afceDate}
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -2227,7 +2264,7 @@ export default function AddProjectWizard() {
               <span
                 key={stepIdx}
                 className={cn(
-                  "h-1.5 rounded-full transition-all duration-150",
+                  "h-1.5 rounded-full transition-[width,background-color] duration-150",
                   currentStep === stepIdx
                     ? "w-6 bg-brand"
                     : currentStep > stepIdx
@@ -2269,7 +2306,11 @@ export default function AddProjectWizard() {
               className="h-9 gap-1.5 text-xs font-semibold"
             >
               <Save className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-              {isSubmitting ? "Menyimpan..." : "Simpan Proyek & Ajukan AFCE"}
+              {isSubmitting
+                ? "Menyimpan..."
+                : newAfceStatus === "Draft"
+                ? "Simpan Proyek & Draft AFCE"
+                : "Simpan Proyek & Ajukan AFCE"}
             </Button>
           )}
         </CardFooter>

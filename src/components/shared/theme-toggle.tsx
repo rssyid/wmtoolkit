@@ -105,7 +105,7 @@ export function ThemeToggle({
       aria-label={isDark ? "Ubah ke mode terang" : "Ubah ke mode gelap"}
       className={cn(
         "inline-flex items-center justify-center rounded-md border border-line bg-surface text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
-        size === "sm" ? "h-7 w-7" : "h-8 w-8",
+        size === "sm" ? "h-11 w-11 sm:h-7 sm:w-7" : "h-11 w-11 sm:h-8 sm:w-8",
         className
       )}
     >

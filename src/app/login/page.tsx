@@ -75,7 +75,7 @@ function LoginForm() {
       <div className="w-full max-w-[400px] flex flex-col items-center">
         {/* Header Identitas Brand */}
         <div className="flex flex-col items-center text-center mb-8">
-          <div className="w-12 h-12 rounded-lg bg-brand text-ink-on-accent font-bold text-lg flex items-center justify-center shadow-card select-none mb-4">
+          <div className="w-12 h-12 rounded-lg bg-brand text-ink-on-accent font-bold text-lg flex items-center justify-center shadow-sm select-none mb-4">
             WM
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-ink-primary">
@@ -89,7 +89,7 @@ function LoginForm() {
         {/* Card Formulir Login */}
         <div className="w-full bg-surface border border-line rounded-lg p-8 shadow-elevated">
           {errorMessage && (
-            <div className="mb-5 p-3 rounded-md bg-status-danger-bg border border-status-danger-border text-status-danger-text text-xs flex items-center gap-2">
+            <div role="alert" className="mb-5 p-3 rounded-md bg-status-danger-bg border border-status-danger-border text-status-danger-text text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 text-status-danger-text" strokeWidth={1.75} aria-hidden="true" />
               <span className="flex-1 leading-relaxed">{errorMessage}</span>
             </div>
@@ -111,7 +111,7 @@ function LoginForm() {
                 autoComplete="email"
                 autoFocus
                 required
-                className="w-full h-11 pl-10 pr-3.5 rounded-lg border-line bg-surface-elevated text-ink-primary placeholder:text-ink-muted text-[15px]"
+                className="w-full h-11 pl-10 pr-3.5 rounded-lg border-line-strong bg-surface-elevated text-ink-primary placeholder:text-ink-muted text-[15px]"
               />
             </div>
 
@@ -129,7 +129,7 @@ function LoginForm() {
                 placeholder="Kata sandi"
                 autoComplete="current-password"
                 required
-                className="w-full h-11 pl-10 pr-11 rounded-lg border-line bg-surface-elevated text-ink-primary placeholder:text-ink-muted text-[15px]"
+                className="w-full h-11 pl-10 pr-11 rounded-lg border-line-strong bg-surface-elevated text-ink-primary placeholder:text-ink-muted text-[15px]"
               />
               <button
                 type="button"

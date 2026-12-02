@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   FileCheck2,
@@ -56,38 +56,48 @@ export function DashboardWidgets({
   const [selectedAuditLog, setSelectedAuditLog] = useState<AuditLog | null>(null);
   const [auditDialogOpen, setAuditDialogOpen] = useState(false);
 
-  const activeProjects = projects.filter(
-    (p) => !p.deletedAt && (!filteredProjectIds || filteredProjectIds.has(p.id))
-  );
-  const projectScopeIds = new Set(activeProjects.map((p) => p.id));
+  const {
+    scopedLogs,
+    pendingAfces,
+    atRiskProjects,
+    releasedPrs,
+    activePos,
+    recentWeekly,
+    activeSpks,
+    pendingUspks,
+    recentLogs,
+  } = useMemo(() => {
+    const active = projects.filter(
+      (p) => !p.deletedAt && (!filteredProjectIds || filteredProjectIds.has(p.id))
+    );
+    const scopeIds = new Set(active.map((p) => p.id));
+    const scoped = filteredProjectIds
+      ? auditLogs.filter((l) => !l.projectId || scopeIds.has(l.projectId))
+      : auditLogs;
 
-  // Filter Data
-  const pendingAfces = afces.filter(
-    (a) => !a.deletedAt && projectScopeIds.has(a.projectId) && a.status === "Pending Approval"
-  );
-  const atRiskProjects = activeProjects.filter((p) => isProjectDelayed(p));
-  const releasedPrs = prs.filter(
-    (p) => !p.deletedAt && projectScopeIds.has(p.projectId) && p.status === "Released"
-  );
-  const activePos = pos.filter(
-    (po) => !po.deletedAt && projectScopeIds.has(po.projectId)
-  );
-  const recentWeekly = weeklyProgress
-    .filter((w) => projectScopeIds.has(w.projectId))
-    .slice(0, 4);
-  const activeSpks = spkContracts.filter(
-    (s) => !s.deletedAt && projectScopeIds.has(s.projectId) && s.status === "ACTIVE"
-  );
-  const pendingUspks = uspks.filter(
-    (u) =>
-      !u.deletedAt &&
-      projectScopeIds.has(u.projectId) &&
-      (u.status === "SUBMITTED" || u.status === "DRAFT")
-  );
-  const scopedLogs = filteredProjectIds
-    ? auditLogs.filter((l) => !l.projectId || projectScopeIds.has(l.projectId))
-    : auditLogs;
-  const recentLogs = scopedLogs.slice(0, 5);
+    return {
+      scopedLogs: scoped,
+      pendingAfces: afces.filter(
+        (a) => !a.deletedAt && scopeIds.has(a.projectId) && a.status === "Pending Approval"
+      ),
+      atRiskProjects: active.filter((p) => isProjectDelayed(p)),
+      releasedPrs: prs.filter(
+        (p) => !p.deletedAt && scopeIds.has(p.projectId) && p.status === "Released"
+      ),
+      activePos: pos.filter((po) => !po.deletedAt && scopeIds.has(po.projectId)),
+      recentWeekly: weeklyProgress.filter((w) => scopeIds.has(w.projectId)).slice(0, 4),
+      activeSpks: spkContracts.filter(
+        (s) => !s.deletedAt && scopeIds.has(s.projectId) && s.status === "ACTIVE"
+      ),
+      pendingUspks: uspks.filter(
+        (u) =>
+          !u.deletedAt &&
+          scopeIds.has(u.projectId) &&
+          (u.status === "SUBMITTED" || u.status === "DRAFT")
+      ),
+      recentLogs: scoped.slice(0, 5),
+    };
+  }, [projects, filteredProjectIds, afces, prs, pos, weeklyProgress, spkContracts, uspks, auditLogs]);
 
   const handleOpenAuditDetail = (log: AuditLog) => {
     setSelectedAuditLog(log);
@@ -373,7 +383,7 @@ export function DashboardWidgets({
                         </div>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-active">
                           <div
-                            className="h-full bg-brand transition-all duration-150"
+                            className="h-full bg-brand transition-[width] duration-150"
                             style={{ width: `${Math.min(w.actualProgress, 100)}%` }}
                           />
                         </div>
@@ -524,7 +534,7 @@ export function DashboardWidgets({
                           <div className="mt-1.5 flex items-center gap-2">
                             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-active">
                               <div
-                                className="h-full bg-brand transition-all duration-150"
+                                className="h-full bg-brand transition-[width] duration-150"
                                 style={{ width: `${po.receiptProgressPercent}%` }}
                               />
                             </div>

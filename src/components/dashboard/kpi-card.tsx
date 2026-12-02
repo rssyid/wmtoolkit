@@ -16,7 +16,6 @@ interface KPICardProps {
   trendType?: "positive" | "negative" | "warning" | "neutral";
   href: string;
   tone?: KPICardTone;
-  accentColor?: string;
 }
 
 const ICON_TONE_CLASSES: Record<KPICardTone, string> = {

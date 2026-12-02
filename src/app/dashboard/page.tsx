@@ -131,73 +131,101 @@ function DashboardContent() {
     [filteredProjects]
   );
 
-  // Executive Tier-1 Metrics
-  const totalProjects = filteredProjects.length;
-  const runningProjects = filteredProjects.filter(
-    (p) => p.status === "In Progress"
-  ).length;
-  const completedProjects = filteredProjects.filter(
-    (p) => p.status === "Completed"
-  ).length;
-  const totalAfceValue = filteredProjects.reduce(
-    (sum, p) => sum + (p.afceValue || 0),
-    0
-  );
-  const avgProgress =
-    totalProjects > 0
-      ? Math.round(
-          filteredProjects.reduce((sum, p) => sum + (p.progress || 0), 0) /
-            totalProjects
-        )
-      : 0;
+  const {
+    totalProjects,
+    runningProjects,
+    completedProjects,
+    totalAfceValue,
+    avgProgress,
+    delayedProjects,
+    afceApprovedCount,
+    prReleased,
+    poReleased,
+    materialsReceived,
+    activeSpks,
+    uspkCount,
+    techEvalCompletedCount,
+  } = useMemo(() => {
+    const total = filteredProjects.length;
+    const running = filteredProjects.filter((p) => p.status === "In Progress").length;
+    const completed = filteredProjects.filter((p) => p.status === "Completed").length;
+    const totalAfce = filteredProjects.reduce((sum, p) => sum + (p.afceValue || 0), 0);
+    const avgProg =
+      total > 0
+        ? Math.round(
+            filteredProjects.reduce((sum, p) => sum + (p.progress || 0), 0) / total
+          )
+        : 0;
+    const delayed = filteredProjects.filter((p) => isProjectDelayed(p)).length;
 
-  const delayedProjects = filteredProjects.filter((p) =>
-    isProjectDelayed(p)
-  ).length;
+    const afceApp = afces.filter(
+      (a) =>
+        !a.deletedAt &&
+        filteredProjectIds.has(a.projectId) &&
+        a.status === "Approved"
+    ).length;
+    const prRel = prs.filter(
+      (p) =>
+        !p.deletedAt &&
+        filteredProjectIds.has(p.projectId) &&
+        p.status === "Released"
+    ).length;
+    const activePoIdSet = new Set(
+      pos
+        .filter((po) => !po.deletedAt && filteredProjectIds.has(po.projectId))
+        .map((po) => po.id)
+    );
+    const poRel = pos.filter(
+      (p) =>
+        !p.deletedAt &&
+        filteredProjectIds.has(p.projectId) &&
+        (p.status === "Released" || p.status === "Closed")
+    ).length;
+    const matRec = grs.filter((g) => activePoIdSet.has(g.poId)).length;
+    const actSpks = spkContracts.filter(
+      (s) =>
+        !s.deletedAt &&
+        filteredProjectIds.has(s.projectId) &&
+        (s.status === "ACTIVE" || s.status === "CLOSED")
+    ).length;
+    const activeUspkIdSet = new Set(
+      uspks
+        .filter((u) => !u.deletedAt && filteredProjectIds.has(u.projectId))
+        .map((u) => u.id)
+    );
+    const techEval = technicalEvaluations.filter(
+      (t) =>
+        filteredProjectIds.has(t.projectId) &&
+        activeUspkIdSet.has(t.uspkId) &&
+        t.result === "RECOMMENDED"
+    ).length;
 
-  // Operational Pipeline Metrics (mengikuti filter aktif dan mengecualikan entitas terhapus)
-  const afceApprovedCount = afces.filter(
-    (a) =>
-      !a.deletedAt &&
-      filteredProjectIds.has(a.projectId) &&
-      a.status === "Approved"
-  ).length;
-  const prReleased = prs.filter(
-    (p) =>
-      !p.deletedAt &&
-      filteredProjectIds.has(p.projectId) &&
-      p.status === "Released"
-  ).length;
-  const activePoIds = new Set(
-    pos
-      .filter((po) => !po.deletedAt && filteredProjectIds.has(po.projectId))
-      .map((po) => po.id)
-  );
-  const poReleased = pos.filter(
-    (p) =>
-      !p.deletedAt &&
-      filteredProjectIds.has(p.projectId) &&
-      (p.status === "Released" || p.status === "Closed")
-  ).length;
-  const materialsReceived = grs.filter((g) => activePoIds.has(g.poId)).length;
-  const activeSpks = spkContracts.filter(
-    (s) =>
-      !s.deletedAt &&
-      filteredProjectIds.has(s.projectId) &&
-      (s.status === "ACTIVE" || s.status === "CLOSED")
-  ).length;
-  const activeUspkIds = new Set(
-    uspks
-      .filter((u) => !u.deletedAt && filteredProjectIds.has(u.projectId))
-      .map((u) => u.id)
-  );
-  const uspkCount = activeUspkIds.size;
-  const techEvalCompletedCount = technicalEvaluations.filter(
-    (t) =>
-      filteredProjectIds.has(t.projectId) &&
-      activeUspkIds.has(t.uspkId) &&
-      t.result === "RECOMMENDED"
-  ).length;
+    return {
+      totalProjects: total,
+      runningProjects: running,
+      completedProjects: completed,
+      totalAfceValue: totalAfce,
+      avgProgress: avgProg,
+      delayedProjects: delayed,
+      afceApprovedCount: afceApp,
+      prReleased: prRel,
+      poReleased: poRel,
+      materialsReceived: matRec,
+      activeSpks: actSpks,
+      uspkCount: activeUspkIdSet.size,
+      techEvalCompletedCount: techEval,
+    };
+  }, [
+    filteredProjects,
+    filteredProjectIds,
+    afces,
+    prs,
+    pos,
+    grs,
+    spkContracts,
+    uspks,
+    technicalEvaluations,
+  ]);
 
   if (isLoading && projects.length === 0) {
     return (
@@ -276,14 +304,16 @@ function DashboardContent() {
           </p>
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
-          <Button asChild size="default">
-            <Link href="/workspace/new">
-              <PlusCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              <span>Tambah Proyek Baru</span>
-            </Link>
-          </Button>
-        </div>
+        {canEditProjects && (
+          <div className="flex shrink-0 items-center gap-2">
+            <Button asChild size="default">
+              <Link href="/workspace/new">
+                <PlusCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                <span>Tambah Proyek Baru</span>
+              </Link>
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Main 44px View-Switcher Tabs */}

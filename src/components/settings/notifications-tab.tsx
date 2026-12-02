@@ -51,7 +51,7 @@ export function NotificationsTab() {
   };
 
   return (
-    <div className="rounded-lg border border-line bg-surface text-ink-primary shadow-card overflow-hidden">
+    <div className="rounded-lg border border-line bg-surface text-ink-primary overflow-hidden">
       <div className="p-5 border-b border-line-subtle bg-sidebar">
         <h2 className="text-base font-semibold tracking-tight text-ink-primary">
           Preferensi Notifikasi &amp; Peringatan

@@ -1,8 +1,8 @@
 "use client";
 
-import React, { Suspense, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   BarChart3,
@@ -55,6 +55,7 @@ import { WmSummaryEditDrawer } from "@/components/reports/wm-summary-edit-drawer
 type ReportsTab = "portfolio" | "wm-summary";
 
 function ReportsPageContent() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const initialTab: ReportsTab =
     searchParams.get("tab") === "wm-summary" ? "wm-summary" : "portfolio";
@@ -79,6 +80,20 @@ function ReportsPageContent() {
   } = useAppState();
 
   const [activeTab, setActiveTab] = useState<ReportsTab>(initialTab);
+  const [printTimestamp, setPrintTimestamp] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
+    setPrintTimestamp(new Date());
+  }, []);
+
+  const handleTabChange = (nextTab: ReportsTab) => {
+    setActiveTab(nextTab);
+    router.replace(`/reports?tab=${nextTab}`, { scroll: false });
+  };
   const [filters, setFilters] = useState<PortfolioReportFilter>(
     DEFAULT_PORTFOLIO_FILTER
   );
@@ -154,10 +169,9 @@ function ReportsPageContent() {
     [filters]
   );
 
-  const now = new Date();
   const generatedByName = userProfile?.fullName || "Pengguna WM-Toolkit";
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (activeTab === "wm-summary") {
       if (wmSummaryReport.totalItems === 0) {
         toast.error("Tidak ada item pembelian untuk diekspor ke Excel.");
@@ -165,6 +179,7 @@ function ReportsPageContent() {
       }
       try {
         setIsExportingExcel(true);
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
         const fileName = exportWmSummaryToExcel(wmSummaryReport, {
           generatedBy: generatedByName,
           generatedRole: activeRole,
@@ -187,6 +202,7 @@ function ReportsPageContent() {
     }
     try {
       setIsExportingExcel(true);
+      await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
       const fileName = exportPortfolioToExcel(
         reportRows,
         summary,
@@ -363,7 +379,10 @@ function ReportsPageContent() {
           </div>
           <div className="text-right text-[11px] text-ink-secondary tabular-nums">
             <p>
-              Tanggal Cetak: {formatIDDate(now, true)} {formatWibTime(now)} WIB
+              Tanggal Cetak:{" "}
+              {printTimestamp
+                ? `${formatIDDate(printTimestamp, true)} ${formatWibTime(printTimestamp)} WIB`
+                : "-"}
             </p>
             <p>
               Dicetak oleh: {generatedByName} ({activeRole})
@@ -481,7 +500,7 @@ function ReportsPageContent() {
       ) : (
         <Tabs
           value={activeTab}
-          onValueChange={(val) => setActiveTab(val as ReportsTab)}
+          onValueChange={(val) => handleTabChange(val as ReportsTab)}
           className="space-y-4"
         >
           {/* View Switcher 44px */}

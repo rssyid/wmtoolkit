@@ -20,9 +20,16 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatusPill } from "@/components/shared/status-pill";
 import { CompactTable, type CompactColumn } from "@/components/shared/compact-table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useAppState } from "@/context/app-state-context";
 import { NotificationItem, NotificationType } from "@/types";
 import { formatIDDate, cn, type StatusTone } from "@/lib/utils";
@@ -62,6 +69,7 @@ export function NotificationCenter() {
   const [activeTab, setActiveTab] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [runningCron, setRunningCron] = useState(false);
+  const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
 
   const handleRunCron = async () => {
     setRunningCron(true);
@@ -174,9 +182,10 @@ export function NotificationCenter() {
             {!item.isRead && (
               <span
                 className="h-2 w-2 shrink-0 rounded-full bg-brand"
-                aria-label="Belum dibaca"
                 title="Belum dibaca"
-              />
+              >
+                <span className="sr-only">Belum dibaca</span>
+              </span>
             )}
             <button
               type="button"
@@ -251,7 +260,7 @@ export function NotificationCenter() {
             aria-label={item.isRead ? "Sudah dibaca" : "Tandai sudah dibaca"}
             title={item.isRead ? "Sudah dibaca" : "Tandai sudah dibaca"}
             disabled={item.isRead}
-            className="text-ink-muted hover:text-ink-primary"
+            className="h-11 w-11 sm:h-7 sm:w-7 text-ink-muted hover:text-ink-primary"
           >
             <Check
               className={cn("h-3.5 w-3.5", item.isRead && "text-brand")}
@@ -267,7 +276,7 @@ export function NotificationCenter() {
             onClick={() => deleteNotification(item.id)}
             aria-label="Hapus pemberitahuan ini"
             title="Hapus pemberitahuan ini"
-            className="text-ink-muted hover:bg-status-danger-bg hover:text-status-danger-text"
+            className="h-11 w-11 sm:h-7 sm:w-7 text-ink-muted hover:bg-status-danger-bg hover:text-status-danger-text"
           >
             <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           </Button>
@@ -420,32 +429,38 @@ export function NotificationCenter() {
       {/* Filter Bar: 44px View-Switcher Tabs + Search */}
       <div className="overflow-hidden rounded-lg border border-line bg-surface">
         <div className="flex flex-col justify-between gap-2 border-b border-line lg:flex-row lg:items-center lg:pr-3">
-          <Tabs
-            value={activeTab}
-            onValueChange={setActiveTab}
-            className="min-w-0 flex-1"
+          <div
+            role="group"
+            aria-label="Filter notifikasi"
+            className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto px-2 py-1.5"
           >
-            <TabsList variant="view-switcher" className="border-b-0">
-              <TabsTrigger value="all" className="tabular-nums">
-                Semua ({notifications.length})
-              </TabsTrigger>
-              <TabsTrigger value="unread" className="tabular-nums">
-                Belum Dibaca ({unreadNotificationCount})
-              </TabsTrigger>
-              <TabsTrigger value="LATE_PROJECT" className="tabular-nums">
-                Terlambat ({lateCount})
-              </TabsTrigger>
-              <TabsTrigger value="PENDING_APPROVAL" className="tabular-nums">
-                Approval AFCE ({pendingCount})
-              </TabsTrigger>
-              <TabsTrigger value="NEW_TASK" className="tabular-nums">
-                Tugas Baru ({taskCount})
-              </TabsTrigger>
-              <TabsTrigger value="DEADLINE_REMINDER" className="tabular-nums">
-                Reminder ({deadlineCount})
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+            {[
+              { id: "all", label: `Semua (${notifications.length})` },
+              { id: "unread", label: `Belum Dibaca (${unreadNotificationCount})` },
+              { id: "LATE_PROJECT", label: `Terlambat (${lateCount})` },
+              { id: "PENDING_APPROVAL", label: `Approval AFCE (${pendingCount})` },
+              { id: "NEW_TASK", label: `Tugas Baru (${taskCount})` },
+              { id: "DEADLINE_REMINDER", label: `Reminder (${deadlineCount})` },
+            ].map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={cn(
+                    "relative inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-md px-2.5 text-xs font-medium transition-colors tabular-nums cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+                    isActive
+                      ? "bg-brand-subtle font-semibold text-brand-subtle-text"
+                      : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+                  )}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
 
           <div className="relative px-3 pb-2.5 lg:w-72 lg:px-0 lg:pb-0">
             <Search
@@ -512,13 +527,45 @@ export function NotificationCenter() {
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => clearAllNotifications()}
-            className="h-7 self-end text-xs text-status-danger-text hover:bg-status-danger-bg hover:text-status-danger-text sm:self-auto tabular-nums"
+            onClick={() => setClearConfirmOpen(true)}
+            className="min-h-[44px] sm:min-h-0 sm:h-7 self-end text-xs text-status-danger-text hover:bg-status-danger-bg hover:text-status-danger-text sm:self-auto tabular-nums"
           >
             Bersihkan Semua ({notifications.length})
           </Button>
         </div>
       )}
+
+      <Dialog open={clearConfirmOpen} onOpenChange={setClearConfirmOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Bersihkan Semua Notifikasi?</DialogTitle>
+            <DialogDescription className="text-xs">
+              Seluruh {notifications.length} notifikasi pada pusat pemberitahuan akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setClearConfirmOpen(false)}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                void clearAllNotifications();
+                setClearConfirmOpen(false);
+              }}
+            >
+              Ya, Bersihkan Semua
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

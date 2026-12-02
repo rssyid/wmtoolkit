@@ -14,7 +14,7 @@ const inputVariants = cva(
         md: "h-8 px-2.5 py-1 text-[13px]",
       },
       error: {
-        true: "border-status-danger-border focus-visible:border-status-danger-dot focus-visible:ring-status-danger-dot",
+        true: "border-status-danger-dot focus-visible:border-status-danger-dot focus-visible:ring-status-danger-dot",
         false: "border-line-strong focus-visible:border-brand focus-visible:ring-[var(--focus-ring)]",
       },
     },
@@ -49,7 +49,11 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       <input
         type={type}
         aria-invalid={error || undefined}
-        className={cn(inputVariants({ inputSize, error }), className)}
+        className={cn(
+          inputVariants({ inputSize, error }),
+          type === "number" && "tabular-nums",
+          className
+        )}
         ref={ref}
         {...props}
       />

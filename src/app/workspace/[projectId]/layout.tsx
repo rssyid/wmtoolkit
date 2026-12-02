@@ -392,7 +392,21 @@ export default function ProjectDetailLayout({
                 <StatusPill status={project.afceStatus} />
                 {project.picName && (
                   <div className="inline-flex items-center gap-1.5 text-xs px-2 py-0.5 rounded font-medium bg-sidebar text-ink-primary border border-line-subtle">
-                    <AvatarGroup users={[{ name: project.picName }]} max={1} size="sm" />
+                    <AvatarGroup
+                      users={[
+                        {
+                          name: project.picName,
+                          avatarUrl:
+                            users.find(
+                              (u) =>
+                                (project.picId && u.id === project.picId) ||
+                                u.name === project.picName
+                            )?.avatarUrl || undefined,
+                        },
+                      ]}
+                      max={1}
+                      size="sm"
+                    />
                     <span>PIC: {project.picName}</span>
                   </div>
                 )}
@@ -406,7 +420,7 @@ export default function ProjectDetailLayout({
                 </span>
               </div>
 
-              <h1 className="text-lg sm:text-xl font-semibold tracking-tight text-ink-primary leading-snug">
+              <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary">
                 {project.name}
               </h1>
 
@@ -444,7 +458,7 @@ export default function ProjectDetailLayout({
                       if (afce) setAfceDialogOpen(true);
                       else toast.info("Dokumen AFCE belum dikonfigurasi.");
                     }}
-                    className="h-9 text-xs gap-1.5 bg-status-warning-dot text-white hover:opacity-90 font-semibold"
+                    className="h-9 text-xs gap-1.5 border border-status-warning-border bg-status-warning-bg text-status-warning-text hover:bg-status-warning-bg/80 font-semibold"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Approval AFCE
                   </Button>
@@ -855,20 +869,26 @@ export default function ProjectDetailLayout({
         project={project}
       />
 
-      {afce && (
+      {afce && afceDialogOpen && (
         <AFCEActionDialog
           open={afceDialogOpen}
           onOpenChange={setAfceDialogOpen}
           afce={afce}
         />
       )}
-      <PRRecordDialog open={prDialogOpen} onOpenChange={setPrDialogOpen} project={project} />
-      <POCreateDialog open={poDialogOpen} onOpenChange={setPoDialogOpen} project={project} />
-      <DailyProgressDialog
-        open={progressDialogOpen}
-        onOpenChange={setProgressDialogOpen}
-        project={project}
-      />
+      {prDialogOpen && (
+        <PRRecordDialog open={prDialogOpen} onOpenChange={setPrDialogOpen} project={project} />
+      )}
+      {poDialogOpen && (
+        <POCreateDialog open={poDialogOpen} onOpenChange={setPoDialogOpen} project={project} />
+      )}
+      {progressDialogOpen && (
+        <DailyProgressDialog
+          open={progressDialogOpen}
+          onOpenChange={setProgressDialogOpen}
+          project={project}
+        />
+      )}
 
       <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <DialogContent className="max-w-md">

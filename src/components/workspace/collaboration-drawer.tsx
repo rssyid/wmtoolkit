@@ -9,6 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
   Paperclip,
   MessageSquare,
   History,
@@ -41,27 +49,30 @@ export function CollaborationDrawer({
   project,
   defaultTab = "comments",
 }: CollaborationDrawerProps) {
-  const { comments, attachments, deleteAttachment, auditLogs, isViewerOnly } =
+  const { comments, attachments, deleteAttachment, auditLogs, isViewerOnly, canEditProjects } =
     useAppState();
 
   const [activeTab, setActiveTab] = useState<string>(defaultTab);
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [docSearch, setDocSearch] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<{ id: string; fileName: string } | null>(null);
+  const [isDeletingAtt, setIsDeletingAtt] = useState(false);
 
-  const projectComments = comments.filter((c) => c.projectId === project.id);
-  const projectAttachments = attachments.filter(
-    (a) => a.projectId === project.id
+  const projectComments = React.useMemo(
+    () => (open ? comments.filter((c) => c.projectId === project.id) : []),
+    [open, comments, project.id]
   );
-  const projectAuditLogs = auditLogs
-    .filter(
-      (l) =>
-        l.projectId === project.id ||
-        l.entityId === project.id ||
-        (l.afterData && JSON.stringify(l.afterData).includes(project.id)) ||
-        (l.beforeData && JSON.stringify(l.beforeData).includes(project.id))
-    )
-    .slice(0, 30);
+  const projectAttachments = React.useMemo(
+    () => (open ? attachments.filter((a) => a.projectId === project.id) : []),
+    [open, attachments, project.id]
+  );
+  const projectAuditLogs = React.useMemo(() => {
+    if (!open) return [];
+    return auditLogs
+      .filter((l) => l.projectId === project.id || l.entityId === project.id)
+      .slice(0, 30);
+  }, [open, auditLogs, project.id]);
 
   const filteredAttachments = projectAttachments.filter((att) =>
     att.fileName.toLowerCase().includes(docSearch.toLowerCase())
@@ -112,9 +123,9 @@ export function CollaborationDrawer({
                 </div>
               )}
               <div className="flex-1 space-y-3">
-                <h4 className="text-xs font-semibold text-ink-secondary uppercase tracking-wider">
+                <p className="text-xs font-semibold text-ink-secondary uppercase tracking-wider">
                   Riwayat Komentar ({projectComments.length})
-                </h4>
+                </p>
                 <CommentList projectId={project.id} />
               </div>
             </TabsContent>
@@ -128,13 +139,14 @@ export function CollaborationDrawer({
                 <div className="relative flex-1">
                   <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
                   <Input
+                    aria-label="Cari berkas lampiran proyek"
                     placeholder="Cari berkas..."
                     value={docSearch}
                     onChange={(e) => setDocSearch(e.target.value)}
                     className="h-8 pl-8 text-xs"
                   />
                 </div>
-                {!isViewerOnly && (
+                {canEditProjects && (
                   <div className="flex items-center gap-1.5 shrink-0">
                     <Button
                       size="sm"
@@ -199,15 +211,14 @@ export function CollaborationDrawer({
                         </div>
                       </div>
 
-                      {!isViewerOnly && (
+                      {canEditProjects && (
                         <Button
                           size="sm"
                           variant="ghost"
                           aria-label={`Hapus lampiran ${att.fileName}`}
-                          onClick={() => {
-                            deleteAttachment(att.id);
-                            toast.success(`Lampiran ${att.fileName} dihapus`);
-                          }}
+                          onClick={() =>
+                            setDeleteTarget({ id: att.id, fileName: att.fileName })
+                          }
                           className="h-7 w-7 p-0 text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg shrink-0"
                         >
                           <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -275,6 +286,53 @@ export function CollaborationDrawer({
         onOpenChange={setUploadDialogOpen}
         projectId={project.id}
       />
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(v) => {
+          if (!v && !isDeletingAtt) setDeleteTarget(null);
+        }}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Hapus Lampiran Proyek?</DialogTitle>
+            <DialogDescription className="text-xs">
+              Lampiran <strong className="text-ink-primary">{deleteTarget?.fileName}</strong> akan dihapus dari daftar berkas proyek ini.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isDeletingAtt}
+              onClick={() => setDeleteTarget(null)}
+            >
+              Batal
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              isLoading={isDeletingAtt}
+              onClick={async () => {
+                if (!deleteTarget) return;
+                setIsDeletingAtt(true);
+                try {
+                  const ok = await deleteAttachment(deleteTarget.id);
+                  if (ok) {
+                    toast.success(`Lampiran ${deleteTarget.fileName} dihapus`);
+                    setDeleteTarget(null);
+                  }
+                } finally {
+                  setIsDeletingAtt(false);
+                }
+              }}
+            >
+              Hapus Lampiran
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

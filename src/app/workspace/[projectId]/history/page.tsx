@@ -30,7 +30,7 @@ const ENTITY_FILTER_OPTIONS: Array<{ value: "ALL" | AuditEntityType; label: stri
   { value: "AFCE", label: "AFCE" },
   { value: "PR", label: "PR" },
   { value: "PO", label: "PO / GR / BAST" },
-  { value: "USPK", label: "USPK / SPK" },
+  { value: "USPK", label: "USPK / SPK / BAST Jasa" },
   { value: "PROGRESS_LOG", label: "Progres Fisik" },
   { value: "WORK_ITEM", label: "WBS & BOQ" },
   { value: "COMMENT", label: "Diskusi & Lampiran" },
@@ -44,6 +44,8 @@ export default function HistoryTab() {
   const [entityFilter, setEntityFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
+  const [page, setPage] = useState(1);
+  const PAGE_SIZE = 25;
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
@@ -67,7 +69,8 @@ export default function HistoryTab() {
           return (
             log.entityType === "USPK" ||
             log.entityType === "SPK" ||
-            log.entityType === "TECHNICAL_EVALUATION"
+            log.entityType === "TECHNICAL_EVALUATION" ||
+            log.entityType === "SERVICE_HANDOVER"
           );
         }
         if (entityFilter === "WORK_ITEM") {
@@ -97,6 +100,17 @@ export default function HistoryTab() {
         return sortOrder === "desc" ? tb - ta : ta - tb;
       });
   }, [auditLogs, projectId, entityFilter, searchQuery, sortOrder]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredLogs.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedLogs = useMemo(
+    () => filteredLogs.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filteredLogs, safePage]
+  );
+
+  React.useEffect(() => {
+    setPage(1);
+  }, [entityFilter, searchQuery, sortOrder]);
 
   if (!project) return null;
 
@@ -225,13 +239,47 @@ export default function HistoryTab() {
 
           <CompactTable
             columns={columns}
-            data={filteredLogs}
+            data={paginatedLogs}
             keyExtractor={(log) => log.id}
             emptyState={{
               title: "Belum ada log audit yang cocok",
               description: "Setiap perubahan proyek, AFCE, pengadaan, jadwal, dan progres tercatat otomatis pada tabel ini.",
             }}
           />
+
+          {filteredLogs.length > PAGE_SIZE && (
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-3 text-xs text-ink-secondary">
+              <span className="tabular-nums">
+                Menampilkan {(safePage - 1) * PAGE_SIZE + 1}-
+                {Math.min(safePage * PAGE_SIZE, filteredLogs.length)} dari {filteredLogs.length} catatan
+              </span>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={safePage <= 1}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  className="h-8 text-xs"
+                >
+                  Sebelumnya
+                </Button>
+                <span className="px-2 font-mono tabular-nums text-ink-primary">
+                  {safePage} / {totalPages}
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={safePage >= totalPages}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  className="h-8 text-xs"
+                >
+                  Berikutnya
+                </Button>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 

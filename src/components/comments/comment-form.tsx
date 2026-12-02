@@ -116,6 +116,7 @@ export function CommentForm({ projectId }: CommentFormProps) {
           </div>
 
           <Textarea
+            aria-label="Tulis komentar dan diskusi proyek"
             value={content}
             onChange={(e) => {
               const nextVal = e.target.value;
@@ -158,7 +159,7 @@ export function CommentForm({ projectId }: CommentFormProps) {
                       type="button"
                       aria-label={`Hapus lampiran ${att.fileName}`}
                       onClick={() => handleRemoveStagedAttachment(att.id)}
-                      className="text-ink-muted hover:text-status-danger-text ml-1 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                      className="inline-flex h-6 w-6 items-center justify-center text-ink-muted hover:text-status-danger-text ml-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                     >
                       <X className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                     </button>

@@ -11,7 +11,7 @@ const buttonVariants = cva(
       variant: {
         default: "bg-brand text-ink-on-accent hover:bg-brand-hover active:opacity-95",
         destructive:
-          "bg-destructive text-destructive-foreground hover:opacity-90 active:opacity-85",
+          "bg-status-danger-text text-surface hover:opacity-90 active:opacity-85",
         outline:
           "border border-line-strong bg-surface text-ink-primary hover:bg-surface-hover active:bg-surface-active",
         secondary:

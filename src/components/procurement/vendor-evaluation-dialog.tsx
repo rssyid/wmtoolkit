@@ -303,7 +303,7 @@ export function VendorEvaluationDialog({
                 onChange={(e) => setAttachmentName(e.target.value)}
                 className="h-8 text-xs font-mono"
               />
-              <label className="h-8 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
+              <label className="h-8 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
                 {uploadingAttachment ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
                 ) : (
@@ -312,7 +312,7 @@ export function VendorEvaluationDialog({
                 <span>Unggah</span>
                 <input
                   type="file"
-                  className="hidden"
+                  className="sr-only"
                   accept="image/*,application/pdf"
                   onChange={handleFileUpload}
                   disabled={uploadingAttachment}

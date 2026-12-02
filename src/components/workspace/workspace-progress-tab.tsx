@@ -336,7 +336,7 @@ export function WorkspaceProgressTab() {
                   type="button"
                   aria-label="Hapus pencarian"
                   onClick={() => setSearch("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink-primary"
+                  className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded text-ink-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                 >
                   <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </button>
@@ -345,10 +345,12 @@ export function WorkspaceProgressTab() {
           </div>
 
           <div className="w-full lg:w-[250px]">
-            <label className="mb-1 block text-xs font-medium text-ink-secondary">
+            <label htmlFor="ws-progress-project-filter" className="mb-1 block text-xs font-medium text-ink-secondary">
               Proyek
             </label>
             <SearchableSelect
+              id="ws-progress-project-filter"
+              aria-label="Filter Proyek"
               value={projectFilter}
               onValueChange={setProjectFilter}
               placeholder="Semua Proyek Aktif"

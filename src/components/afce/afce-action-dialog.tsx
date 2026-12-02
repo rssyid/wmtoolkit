@@ -180,7 +180,7 @@ export function AFCEActionDialog({
 
         <DialogBody className="space-y-3 text-xs">
           {error && (
-            <div className="p-2.5 rounded-md bg-status-danger-bg border border-status-danger-border text-status-danger-text flex items-center gap-2 text-xs">
+            <div role="alert" className="p-2.5 rounded-md bg-status-danger-bg border border-status-danger-border text-status-danger-text flex items-center gap-2 text-xs">
               <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>{error}</span>
             </div>
@@ -208,8 +208,9 @@ export function AFCEActionDialog({
             <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
+                aria-pressed={action === "Approve"}
                 onClick={() => setAction("Approve")}
-                className={`py-2 px-2 rounded-md font-medium border text-xs text-center transition-colors duration-150 cursor-pointer ${
+                className={`py-2 px-2 rounded-md font-medium border text-xs text-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                   action === "Approve"
                     ? "bg-status-success-bg border-status-success-border text-status-success-text font-bold"
                     : "border-line bg-surface text-ink-secondary hover:bg-surface-hover"
@@ -219,8 +220,9 @@ export function AFCEActionDialog({
               </button>
               <button
                 type="button"
+                aria-pressed={action === "Revise"}
                 onClick={() => setAction("Revise")}
-                className={`py-2 px-2 rounded-md font-medium border text-xs text-center transition-colors duration-150 cursor-pointer ${
+                className={`py-2 px-2 rounded-md font-medium border text-xs text-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                   action === "Revise"
                     ? "bg-status-warning-bg border-status-warning-border text-status-warning-text font-bold"
                     : "border-line bg-surface text-ink-secondary hover:bg-surface-hover"
@@ -230,8 +232,9 @@ export function AFCEActionDialog({
               </button>
               <button
                 type="button"
+                aria-pressed={action === "Reject"}
                 onClick={() => setAction("Reject")}
-                className={`py-2 px-2 rounded-md font-medium border text-xs text-center transition-colors duration-150 cursor-pointer ${
+                className={`py-2 px-2 rounded-md font-medium border text-xs text-center transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] ${
                   action === "Reject"
                     ? "bg-status-danger-bg border-status-danger-border text-status-danger-text font-bold"
                     : "border-line bg-surface text-ink-secondary hover:bg-surface-hover"
@@ -321,12 +324,12 @@ export function AFCEActionDialog({
                 placeholder="Tautan Drive atau nama berkas bukti SAP"
                 className="h-9 text-xs font-mono flex-1"
               />
-              <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 text-ink-primary transition-colors duration-150 gap-1">
+              <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 text-ink-primary transition-colors duration-150 gap-1">
                 <UploadCloud className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
                 <span>Unggah</span>
                 <input
                   type="file"
-                  className="hidden"
+                  className="sr-only"
                   accept="image/*,application/pdf"
                   onChange={handleFileUpload}
                   disabled={uploadingEvidence}
@@ -364,7 +367,7 @@ export function AFCEActionDialog({
             disabled={uploadingEvidence || isSubmitting}
             className={
               action === "Revise"
-                ? "bg-status-warning-dot text-white hover:opacity-90 font-semibold"
+                ? "border border-status-warning-border bg-status-warning-bg text-status-warning-text hover:bg-status-warning-bg/80 font-semibold"
                 : "font-semibold"
             }
           >

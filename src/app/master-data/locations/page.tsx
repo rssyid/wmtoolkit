@@ -46,6 +46,7 @@ function MasterDataLocationsContent() {
     loadError,
     refreshFromDatabase,
     tableDensity,
+    canManageSystem,
     addMasterDataRegion,
     updateMasterDataRegion,
     deleteMasterDataRegion,
@@ -78,6 +79,7 @@ function MasterDataLocationsContent() {
 
   // Loading & Delete confirmation states
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{
     type: "estate" | "company" | "region" | "block";
     id: string;
@@ -316,10 +318,17 @@ function MasterDataLocationsContent() {
   };
 
   const handleToggleEstateStatus = async (loc: EstateLocation) => {
-    const newStatus = loc.status === "Active" ? "Inactive" : "Active";
-    const ok = await updateMasterDataLocation(loc.id, { status: newStatus });
-    if (ok) {
-      toast.success(`Status ${loc.name} diubah menjadi ${newStatus}`);
+    setTogglingId(loc.id);
+    try {
+      const newStatus = loc.status === "Active" ? "Inactive" : "Active";
+      const ok = await updateMasterDataLocation(loc.id, { status: newStatus });
+      if (ok) {
+        toast.success(
+          `Status ${loc.name} diubah menjadi ${newStatus === "Active" ? "Aktif" : "Nonaktif"}`
+        );
+      }
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -376,10 +385,17 @@ function MasterDataLocationsContent() {
   };
 
   const handleToggleCompanyStatus = async (cmp: Company) => {
-    const newStatus = cmp.status === "Active" ? "Inactive" : "Active";
-    const ok = await updateMasterDataCompany(cmp.id, { status: newStatus });
-    if (ok) {
-      toast.success(`Status ${cmp.name} diubah menjadi ${newStatus}`);
+    setTogglingId(cmp.id);
+    try {
+      const newStatus = cmp.status === "Active" ? "Inactive" : "Active";
+      const ok = await updateMasterDataCompany(cmp.id, { status: newStatus });
+      if (ok) {
+        toast.success(
+          `Status ${cmp.name} diubah menjadi ${newStatus === "Active" ? "Aktif" : "Nonaktif"}`
+        );
+      }
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -436,10 +452,17 @@ function MasterDataLocationsContent() {
   };
 
   const handleToggleRegionStatus = async (reg: Region) => {
-    const newStatus = reg.status === "Active" ? "Inactive" : "Active";
-    const ok = await updateMasterDataRegion(reg.id, { status: newStatus });
-    if (ok) {
-      toast.success(`Status ${reg.name} diubah menjadi ${newStatus}`);
+    setTogglingId(reg.id);
+    try {
+      const newStatus = reg.status === "Active" ? "Inactive" : "Active";
+      const ok = await updateMasterDataRegion(reg.id, { status: newStatus });
+      if (ok) {
+        toast.success(
+          `Status ${reg.name} diubah menjadi ${newStatus === "Active" ? "Aktif" : "Nonaktif"}`
+        );
+      }
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -512,10 +535,17 @@ function MasterDataLocationsContent() {
   };
 
   const handleToggleBlockStatus = async (blk: EstateBlock) => {
-    const newStatus = blk.status === "Active" ? "Inactive" : "Active";
-    const ok = await updateMasterDataBlock(blk.id, { status: newStatus });
-    if (ok) {
-      toast.success(`Status ${blk.code} diubah menjadi ${newStatus}`);
+    setTogglingId(blk.id);
+    try {
+      const newStatus = blk.status === "Active" ? "Inactive" : "Active";
+      const ok = await updateMasterDataBlock(blk.id, { status: newStatus });
+      if (ok) {
+        toast.success(
+          `Status ${blk.code} diubah menjadi ${newStatus === "Active" ? "Aktif" : "Nonaktif"}`
+        );
+      }
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -641,7 +671,7 @@ function MasterDataLocationsContent() {
       header: "Aksi",
       align: "right",
       width: "185px",
-      accessor: (loc) => (
+      accessor: (loc) => canManageSystem ? (
         <div className="flex items-center justify-end gap-1">
           <Button
             size="sm"
@@ -654,6 +684,7 @@ function MasterDataLocationsContent() {
           <Button
             size="sm"
             variant="ghost"
+            disabled={togglingId === loc.id}
             onClick={() => handleToggleEstateStatus(loc)}
             className={`h-7 text-xs px-2 ${
               loc.status === "Active"
@@ -666,6 +697,7 @@ function MasterDataLocationsContent() {
           <Button
             size="sm"
             variant="ghost"
+            aria-label={`Hapus kebun ${loc.name}`}
             onClick={() => setDeleteTarget({ type: "estate", id: loc.id, name: loc.name })}
             className="h-7 text-xs px-2 text-status-danger-text hover:bg-status-danger-bg"
             title="Hapus Kebun"
@@ -673,6 +705,8 @@ function MasterDataLocationsContent() {
             <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
           </Button>
         </div>
+      ) : (
+        <span className="text-[11px] text-ink-muted">Hanya baca</span>
       ),
     },
   ];
@@ -780,7 +814,7 @@ function MasterDataLocationsContent() {
       header: "Aksi",
       align: "right",
       width: "185px",
-      accessor: (c) => (
+      accessor: (c) => canManageSystem ? (
         <div className="flex items-center justify-end gap-1">
           <Button
             size="sm"
@@ -793,6 +827,7 @@ function MasterDataLocationsContent() {
           <Button
             size="sm"
             variant="ghost"
+            disabled={togglingId === c.id}
             onClick={() => handleToggleCompanyStatus(c)}
             className={`h-7 text-xs px-2 ${
               c.status === "Active"
@@ -805,6 +840,7 @@ function MasterDataLocationsContent() {
           <Button
             size="sm"
             variant="ghost"
+            aria-label={`Hapus perusahaan ${c.name}`}
             onClick={() => setDeleteTarget({ type: "company", id: c.id, name: c.name })}
             className="h-7 text-xs px-2 text-status-danger-text hover:bg-status-danger-bg"
             title="Hapus Perusahaan"
@@ -812,6 +848,8 @@ function MasterDataLocationsContent() {
             <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
           </Button>
         </div>
+      ) : (
+        <span className="text-[11px] text-ink-muted">Hanya baca</span>
       ),
     },
   ];
@@ -910,7 +948,7 @@ function MasterDataLocationsContent() {
       header: "Aksi",
       align: "right",
       width: "185px",
-      accessor: (r) => (
+      accessor: (r) => canManageSystem ? (
         <div className="flex items-center justify-end gap-1">
           <Button
             size="sm"
@@ -923,6 +961,7 @@ function MasterDataLocationsContent() {
           <Button
             size="sm"
             variant="ghost"
+            disabled={togglingId === r.id}
             onClick={() => handleToggleRegionStatus(r)}
             className={`h-7 text-xs px-2 ${
               r.status === "Active"
@@ -935,6 +974,7 @@ function MasterDataLocationsContent() {
           <Button
             size="sm"
             variant="ghost"
+            aria-label={`Hapus wilayah ${r.name}`}
             onClick={() => setDeleteTarget({ type: "region", id: r.id, name: r.name })}
             className="h-7 text-xs px-2 text-status-danger-text hover:bg-status-danger-bg"
             title="Hapus Wilayah"
@@ -942,6 +982,8 @@ function MasterDataLocationsContent() {
             <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
           </Button>
         </div>
+      ) : (
+        <span className="text-[11px] text-ink-muted">Hanya baca</span>
       ),
     },
   ];
@@ -1028,7 +1070,7 @@ function MasterDataLocationsContent() {
       header: "Aksi",
       align: "right",
       width: "185px",
-      accessor: (blk) => (
+      accessor: (blk) => canManageSystem ? (
         <div className="flex items-center justify-end gap-1">
           <Button
             size="sm"
@@ -1041,6 +1083,7 @@ function MasterDataLocationsContent() {
           <Button
             size="sm"
             variant="ghost"
+            disabled={togglingId === blk.id}
             onClick={() => handleToggleBlockStatus(blk)}
             className={`h-7 text-xs px-2 ${
               blk.status === "Active"
@@ -1053,6 +1096,7 @@ function MasterDataLocationsContent() {
           <Button
             size="sm"
             variant="ghost"
+            aria-label={`Hapus blok ${blk.name}`}
             onClick={() => setDeleteTarget({ type: "block", id: blk.id, name: blk.name })}
             className="h-7 text-xs px-2 text-status-danger-text hover:bg-status-danger-bg"
             title="Hapus Blok"
@@ -1060,6 +1104,8 @@ function MasterDataLocationsContent() {
             <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
           </Button>
         </div>
+      ) : (
+        <span className="text-[11px] text-ink-muted">Hanya baca</span>
       ),
     },
   ];
@@ -1071,11 +1117,11 @@ function MasterDataLocationsContent() {
         <div>
           <Link
             href="/master-data"
-            className="text-xs text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1 mb-1 transition-colors duration-150"
+            className="text-xs text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1 mb-1 transition-colors duration-150 rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
             <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Kembali ke Master Data Hub
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight text-ink-primary">
+          <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary">
             Struktur Organisasi &amp; Lokasi Kebun
           </h1>
           <p className="text-xs text-ink-secondary">
@@ -1084,29 +1130,37 @@ function MasterDataLocationsContent() {
         </div>
 
         {/* Action Button based on active tab */}
-        <div>
-          {activeTab === "estates" && (
-            <Button size="sm" onClick={handleOpenAddEstate} className="gap-1.5">
-              <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah Kebun Baru
-            </Button>
-          )}
-          {activeTab === "companies" && (
-            <Button size="sm" onClick={handleOpenAddCompany} className="gap-1.5">
-              <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah Perusahaan Baru
-            </Button>
-          )}
-          {activeTab === "regions" && (
-            <Button size="sm" onClick={handleOpenAddRegion} className="gap-1.5">
-              <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah Wilayah Baru
-            </Button>
-          )}
-          {activeTab === "blocks" && (
-            <Button size="sm" onClick={handleOpenAddBlock} className="gap-1.5">
-              <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah Blok Kebun
-            </Button>
-          )}
-        </div>
+        {canManageSystem && (
+          <div>
+            {activeTab === "estates" && (
+              <Button size="sm" onClick={handleOpenAddEstate} className="min-h-[44px] sm:min-h-0 sm:h-8 gap-1.5">
+                <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah Kebun Baru
+              </Button>
+            )}
+            {activeTab === "companies" && (
+              <Button size="sm" onClick={handleOpenAddCompany} className="min-h-[44px] sm:min-h-0 sm:h-8 gap-1.5">
+                <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah Perusahaan Baru
+              </Button>
+            )}
+            {activeTab === "regions" && (
+              <Button size="sm" onClick={handleOpenAddRegion} className="min-h-[44px] sm:min-h-0 sm:h-8 gap-1.5">
+                <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah Wilayah Baru
+              </Button>
+            )}
+            {activeTab === "blocks" && (
+              <Button size="sm" onClick={handleOpenAddBlock} className="min-h-[44px] sm:min-h-0 sm:h-8 gap-1.5">
+                <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah Blok Kebun
+              </Button>
+            )}
+          </div>
+        )}
       </div>
+
+      {!canManageSystem && (
+        <div role="status" className="rounded-lg border border-status-info-border bg-status-info-bg px-3.5 py-2.5 text-xs text-status-info-text">
+          Mode baca saja: hanya peran Admin yang dapat menambah, mengubah, atau menghapus Master Data.
+        </div>
+      )}
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as any)} className="w-full space-y-4">
@@ -1148,9 +1202,10 @@ function MasterDataLocationsContent() {
           <div className="rounded-lg border border-line bg-surface p-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 flex-1">
               <div className="relative w-full sm:w-64">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
                 <Input
                   type="text"
+                  aria-label="Cari kebun, kode, atau perusahaan"
                   placeholder="Cari kode, nama kebun, PT..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -1207,9 +1262,10 @@ function MasterDataLocationsContent() {
         <TabsContent value="companies" className="mt-0 space-y-4">
           <div className="rounded-lg border border-line bg-surface p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative w-full sm:w-72">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
               <Input
                 type="text"
+                aria-label="Cari kode atau nama perusahaan"
                 placeholder="Cari kode atau nama perusahaan..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -1240,9 +1296,10 @@ function MasterDataLocationsContent() {
         <TabsContent value="regions" className="mt-0 space-y-4">
           <div className="rounded-lg border border-line bg-surface p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="relative w-full sm:w-72">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
               <Input
                 type="text"
+                aria-label="Cari kode atau nama wilayah"
                 placeholder="Cari kode atau nama wilayah..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -1274,9 +1331,10 @@ function MasterDataLocationsContent() {
           <div className="rounded-lg border border-line bg-surface p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2 flex-1">
               <div className="relative w-full sm:w-64">
-                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
+                <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
                 <Input
                   type="text"
+                  aria-label="Cari kode blok, nama, atau afdeling"
                   placeholder="Cari kode blok, nama, afdeling..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -1625,7 +1683,7 @@ function MasterDataLocationsContent() {
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div>
                 <label className="font-semibold text-ink-primary block mb-1">
                   Komoditas

@@ -71,6 +71,7 @@ import { ScheduleGanttMatrix } from "@/components/workspace/schedule-gantt-matri
 import { ScheduleRevisionDialog } from "@/components/workspace/schedule-revision-dialog";
 
 import { useAppState } from "@/context/app-state-context";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { formatIDDate, formatIDR, calculateDaysBetween, cn } from "@/lib/utils";
 import {
   buildAutoSCurveData,
@@ -99,6 +100,7 @@ function normalizeExecutionTab(raw: string | null): string {
 }
 
 function UnifiedExecutionHubContent() {
+  const prefersReducedMotion = usePrefersReducedMotion();
   const params = useParams();
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -1398,7 +1400,7 @@ function UnifiedExecutionHubContent() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
             <Card className="lg:col-span-2 border-line bg-surface">
-              <CardHeader className="pb-2 border-b border-line-subtle flex flex-row items-center justify-between">
+              <CardHeader className="pb-2 border-b border-line-subtle flex flex-row flex-wrap items-center justify-between gap-2">
                 <div>
                   <CardTitle className="text-sm font-semibold text-ink-primary">
                     Kurva S Rencana vs Realisasi Aktual
@@ -1452,6 +1454,7 @@ function UnifiedExecutionHubContent() {
                           strokeDasharray="4 4"
                           strokeWidth={2}
                           dot={false}
+                          isAnimationActive={!prefersReducedMotion}
                         />
                         <Line
                           type="monotone"
@@ -1460,6 +1463,7 @@ function UnifiedExecutionHubContent() {
                           stroke="var(--accent-primary)"
                           strokeWidth={2.5}
                           dot={{ r: 3 }}
+                          isAnimationActive={!prefersReducedMotion}
                         />
                       </LineChart>
                     </ResponsiveContainer>
@@ -1803,7 +1807,7 @@ function UnifiedExecutionHubContent() {
 
           {/* Tabel Log Mingguan */}
           <Card className="border-line bg-surface overflow-hidden">
-            <CardHeader className="pb-3 border-b border-line-subtle flex flex-row items-center justify-between">
+            <CardHeader className="pb-3 border-b border-line-subtle flex flex-row flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle className="text-sm font-semibold text-ink-primary">
                   Evaluasi Kurva S Mingguan ({projectWeekly.length})
@@ -2093,7 +2097,7 @@ function UnifiedExecutionHubContent() {
                 <Button
                   size="sm"
                   onClick={() => setRevisionDialogOpen(true)}
-                  className="w-full text-xs h-9 bg-status-warning-dot text-white hover:opacity-90 font-semibold"
+                  className="w-full text-xs h-9 border border-status-warning-border bg-status-warning-bg text-status-warning-text hover:bg-status-warning-bg/80 font-semibold"
                 >
                   <CalendarClock className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.75} aria-hidden="true" /> Ajukan Revisi Jadwal
                 </Button>
@@ -2115,7 +2119,7 @@ function UnifiedExecutionHubContent() {
           />
 
           <Card className="border-line bg-surface overflow-hidden">
-            <CardHeader className="p-4 border-b border-line-subtle flex flex-row items-center justify-between">
+            <CardHeader className="p-4 border-b border-line-subtle flex flex-row flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <History className="w-4 h-4 text-status-warning-text" strokeWidth={1.75} aria-hidden="true" />
                 <CardTitle className="text-sm font-semibold text-ink-primary">

@@ -142,7 +142,7 @@ export function TaskRow({
         </div>
       </div>
 
-      <div className="relative z-10 flex items-center gap-3 shrink-0">
+      <div className="flex items-center gap-3 shrink-0">
         {meta && (
           <div className="hidden sm:flex items-center gap-2 text-xs text-ink-secondary tabular-nums">
             {meta}
@@ -155,7 +155,7 @@ export function TaskRow({
 
         {assignees && <AvatarGroup users={assignees} max={3} size="xs" />}
 
-        {actions && <div className="flex items-center gap-1">{actions}</div>}
+        {actions && <div className="relative z-10 flex items-center gap-1">{actions}</div>}
       </div>
     </div>
   );
@@ -292,7 +292,7 @@ export function CompactTable<T>({
         <div className="mb-2.5 flex h-10 w-10 items-center justify-center rounded-lg border border-line-subtle bg-sidebar text-ink-muted">
           <FolderSearch className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
         </div>
-        <h4 className="text-sm font-semibold text-ink-primary">{emptyState.title}</h4>
+        <p className="text-sm font-semibold text-ink-primary">{emptyState.title}</p>
         {emptyState.description && (
           <p className="mt-1 max-w-sm text-xs leading-relaxed text-ink-secondary">
             {emptyState.description}
@@ -334,6 +334,16 @@ export function CompactTable<T>({
               return (
                 <th
                   key={col.key}
+                  scope="col"
+                  aria-sort={
+                    col.sortable
+                      ? col.sortActive
+                        ? col.sortDirection === "desc"
+                          ? "descending"
+                          : "ascending"
+                        : "none"
+                      : undefined
+                  }
                   style={col.width ? { width: col.width } : undefined}
                   className={cn(
                     "h-9 px-3 text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-secondary whitespace-nowrap",
@@ -373,7 +383,15 @@ export function CompactTable<T>({
                 <tr
                   data-state={isSelected ? "selected" : undefined}
                   tabIndex={onRowClick ? 0 : undefined}
-                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  onClick={
+                    onRowClick
+                      ? (e) => {
+                          const target = e.target as HTMLElement;
+                          if (target.closest("button, a, input, select, textarea, [role='button']")) return;
+                          onRowClick(row);
+                        }
+                      : undefined
+                  }
                   onKeyDown={
                     onRowClick
                       ? (e) => {

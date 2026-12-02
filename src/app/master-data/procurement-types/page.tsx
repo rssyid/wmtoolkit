@@ -28,6 +28,7 @@ export default function MasterDataProcurementTypesPage() {
     loadError,
     refreshFromDatabase,
     tableDensity,
+    canManageSystem,
     addMasterDataProcurementType,
     updateMasterDataProcurementType,
     deleteMasterDataProcurementType,
@@ -39,6 +40,7 @@ export default function MasterDataProcurementTypesPage() {
   const [deleteTarget, setDeleteTarget] = useState<ProcurementTypeItem | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   // Form states
   const [code, setCode] = useState("");
@@ -68,10 +70,17 @@ export default function MasterDataProcurementTypesPage() {
   };
 
   const handleToggleStatus = async (item: ProcurementTypeItem) => {
-    const newStatus = item.status === "Active" ? "Inactive" : "Active";
-    const ok = await updateMasterDataProcurementType(item.id, { status: newStatus });
-    if (ok) {
-      toast.success(`Status metode ${item.name} diubah menjadi ${newStatus}`);
+    setTogglingId(item.id);
+    try {
+      const newStatus = item.status === "Active" ? "Inactive" : "Active";
+      const ok = await updateMasterDataProcurementType(item.id, { status: newStatus });
+      if (ok) {
+        toast.success(
+          `Status metode ${item.name} diubah menjadi ${newStatus === "Active" ? "Aktif" : "Nonaktif"}`
+        );
+      }
+    } finally {
+      setTogglingId(null);
     }
   };
 
@@ -173,7 +182,7 @@ export default function MasterDataProcurementTypesPage() {
       header: "Aksi",
       align: "right",
       width: "185px",
-      accessor: (item) => (
+      accessor: (item) => canManageSystem ? (
         <div className="flex items-center justify-end gap-1">
           <Button
             size="sm"
@@ -186,6 +195,7 @@ export default function MasterDataProcurementTypesPage() {
           <Button
             size="sm"
             variant="ghost"
+            disabled={togglingId === item.id}
             onClick={() => handleToggleStatus(item)}
             className={`h-7 text-xs px-2 ${
               item.status === "Active"
@@ -198,12 +208,15 @@ export default function MasterDataProcurementTypesPage() {
           <Button
             size="sm"
             variant="ghost"
+            aria-label={`Hapus tipe pengadaan ${item.name}`}
             onClick={() => setDeleteTarget(item)}
             className="h-7 text-xs px-2 text-status-danger-text hover:bg-status-danger-bg"
           >
             <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
           </Button>
         </div>
+      ) : (
+        <span className="text-[11px] text-ink-muted">Hanya baca</span>
       ),
     },
   ];
@@ -214,11 +227,11 @@ export default function MasterDataProcurementTypesPage() {
         <div>
           <Link
             href="/master-data"
-            className="text-xs text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1 mb-1 transition-colors duration-150"
+            className="text-xs text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1 mb-1 transition-colors duration-150 rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
             <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Kembali ke Master Data
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight text-ink-primary flex items-center gap-2">
+          <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary flex items-center gap-2">
             <FolderGit2 className="w-5 h-5 text-brand" strokeWidth={1.75} aria-hidden="true" />
             Master Data Tipe Pengadaan
           </h1>
@@ -227,20 +240,29 @@ export default function MasterDataProcurementTypesPage() {
           </p>
         </div>
 
-        <Button
-          size="sm"
-          onClick={handleOpenAdd}
-          className="gap-1.5"
-        >
-          <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah Metode Pengadaan
-        </Button>
+        {canManageSystem && (
+          <Button
+            size="sm"
+            onClick={handleOpenAdd}
+            className="min-h-[44px] sm:min-h-0 sm:h-8 gap-1.5"
+          >
+            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah Metode Pengadaan
+          </Button>
+        )}
       </div>
+
+      {!canManageSystem && (
+        <div role="status" className="rounded-lg border border-status-info-border bg-status-info-bg px-3.5 py-2.5 text-xs text-status-info-text">
+          Mode baca saja: hanya peran Admin yang dapat menambah, mengubah, atau menghapus Master Data.
+        </div>
+      )}
 
       <div className="rounded-lg border border-line bg-surface p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="relative w-full sm:w-72">
-          <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
+          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
           <Input
             type="text"
+            aria-label="Cari kode atau tipe pengadaan"
             placeholder="Cari kode atau tipe pengadaan..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}

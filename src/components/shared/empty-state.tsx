@@ -24,7 +24,7 @@ export function EmptyState({
       <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-line-subtle bg-sidebar text-ink-muted">
         {icon || <FolderSearch className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />}
       </div>
-      <h4 className="mb-1 text-sm font-semibold tracking-tight text-ink-primary">{title}</h4>
+      <p className="mb-1 text-sm font-semibold tracking-tight text-ink-primary">{title}</p>
       <p className="mb-4 max-w-sm text-xs leading-relaxed text-ink-secondary">{description}</p>
       {actionLabel && onAction && (
         <Button size="sm" variant="outline" onClick={onAction}>

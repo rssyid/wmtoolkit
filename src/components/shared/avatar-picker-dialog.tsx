@@ -21,8 +21,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 
 export type DiceBearStyle = "micah" | "open-peeps" | "big-smile" | "big-ears";
@@ -223,26 +221,34 @@ export function AvatarPickerDialog({
               </span>
             </div>
 
-            <Tabs
-              value={selectedStyle}
-              onValueChange={(val) => setSelectedStyle(val as DiceBearStyle)}
-              className="w-full"
+            <div
+              role="group"
+              aria-label="Pilih gaya ilustrasi avatar"
+              className="grid grid-cols-2 sm:grid-cols-4 rounded-md p-1 bg-sidebar border border-line gap-1"
             >
-              <TabsList className="grid grid-cols-2 sm:grid-cols-4 h-auto p-1 bg-sidebar border border-line gap-1">
-                {DICEBEAR_STYLES.map((style) => (
-                  <TabsTrigger
+              {DICEBEAR_STYLES.map((style) => {
+                const isSelected = selectedStyle === style.id;
+                return (
+                  <button
                     key={style.id}
-                    value={style.id}
-                    className="text-xs py-2 px-2.5 flex flex-col gap-0.5 data-[state=active]:bg-surface data-[state=active]:text-ink-primary data-[state=active]:shadow-card"
+                    type="button"
+                    aria-pressed={isSelected}
+                    onClick={() => setSelectedStyle(style.id)}
+                    className={cn(
+                      "rounded-sm text-xs py-2 px-2.5 flex flex-col items-center gap-0.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+                      isSelected
+                        ? "bg-surface text-ink-primary border border-line-subtle font-semibold"
+                        : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+                    )}
                   >
                     <span className="font-semibold">{style.label}</span>
                     <span className="text-[9px] text-ink-muted font-mono">
                       {style.id}
                     </span>
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
+                  </button>
+                );
+              })}
+            </div>
             <p className="text-[11px] text-ink-muted mt-1.5 italic">
               {activeStyleInfo.description}
             </p>
@@ -252,17 +258,19 @@ export function AvatarPickerDialog({
           <div className="p-4 rounded-lg border border-line bg-sidebar flex flex-col sm:flex-row items-center gap-4">
             {/* Enlarged Avatar Preview */}
             <div className="relative group shrink-0">
-              <div className="w-24 h-24 rounded-lg border-2 border-brand-border bg-surface shadow-card overflow-hidden flex items-center justify-center p-1.5">
+              <div className="w-24 h-24 rounded-lg border-2 border-brand-border bg-surface shadow-sm overflow-hidden flex items-center justify-center p-1.5">
                 <img
                   src={activeUrl}
                   alt={seed}
+                  width={80}
+                  height={80}
                   className="w-full h-full object-contain"
                   loading="eager"
                 />
               </div>
               <Badge
                 variant="outline"
-                className="absolute -bottom-2 -right-2 bg-brand text-ink-on-accent border-0 text-[9px] px-1.5 py-0 shadow-card"
+                className="absolute -bottom-2 -right-2 bg-brand text-ink-on-accent border-0 text-[9px] px-1.5 py-0 shadow-sm"
               >
                 Aktif
               </Badge>
@@ -272,7 +280,7 @@ export function AvatarPickerDialog({
             <div className="flex-1 w-full space-y-2.5">
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
+                  <label htmlFor="avatar-seed-input" className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
                     <Smile className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} aria-hidden="true" />
                     Kata Kunci Karakter (Seed)
                   </label>
@@ -289,6 +297,7 @@ export function AvatarPickerDialog({
                 </div>
                 <div className="flex items-center gap-2">
                   <Input
+                    id="avatar-seed-input"
                     value={seed}
                     onChange={(e) => setSeed(e.target.value)}
                     placeholder="Masukkan nama atau kata kunci..."
@@ -300,6 +309,7 @@ export function AvatarPickerDialog({
                       type="button"
                       variant="ghost"
                       size="icon"
+                      aria-label="Hapus teks kata kunci"
                       className="h-8 w-8 text-ink-muted hover:text-ink-primary shrink-0"
                       onClick={() => setSeed("")}
                       title="Hapus teks"
@@ -380,6 +390,8 @@ export function AvatarPickerDialog({
                       <img
                         src={presetUrl}
                         alt={presetSeed}
+                        width={48}
+                        height={48}
                         className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-150"
                         loading="lazy"
                       />
@@ -388,7 +400,7 @@ export function AvatarPickerDialog({
                       {presetSeed}
                     </span>
                     {isCurrentSeed && (
-                      <div className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-brand text-ink-on-accent flex items-center justify-center shadow-card">
+                      <div className="absolute top-1 right-1 w-3.5 h-3.5 rounded-full bg-brand text-ink-on-accent flex items-center justify-center shadow-sm">
                         <Check className="w-2.5 h-2.5" strokeWidth={2.25} aria-hidden="true" />
                       </div>
                     )}

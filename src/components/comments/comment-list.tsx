@@ -90,35 +90,41 @@ export function CommentList({ projectId }: CommentListProps) {
     }
   };
 
-  const renderFormattedContent = (content: string) => {
+  const mentionPattern = React.useMemo(() => {
     const escapedNames = users
       .map((u) => u.name)
       .filter(Boolean)
       .sort((a, b) => b.length - a.length)
       .map((name) => `@${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
+    return escapedNames.length > 0
+      ? new RegExp(`(${escapedNames.join("|")}|@[^\\s]+)`, "g")
+      : /(@[^\s]+)/g;
+  }, [users]);
 
-    const pattern =
-      escapedNames.length > 0
-        ? new RegExp(`(${escapedNames.join("|")}|@[^\\s]+)`, "g")
-        : /(@[^\s]+)/g;
+  const userNameMap = React.useMemo(() => {
+    const map = new Map<string, string>();
+    for (const u of users) {
+      map.set(u.name.toLowerCase(), u.name);
+    }
+    return map;
+  }, [users]);
 
-    const tokens = content.split(pattern);
+  const renderFormattedContent = (content: string) => {
+    const tokens = content.split(mentionPattern);
 
     return (
       <span className="leading-relaxed">
         {tokens.map((token, idx) => {
           if (token.startsWith("@") && token.length > 1) {
             const cleanMentionName = token.slice(1).trim();
-            const matchedUser = users.find(
-              (u) => u.name.toLowerCase() === cleanMentionName.toLowerCase()
-            );
+            const matchedName = userNameMap.get(cleanMentionName.toLowerCase());
 
             return (
               <span
                 key={idx}
                 className="inline-flex items-center gap-0.5 px-1.5 py-0.5 mx-0.5 rounded font-medium text-[11px] bg-brand-subtle text-brand-subtle-text border border-brand-border"
               >
-                @{matchedUser ? matchedUser.name : cleanMentionName}
+                @{matchedName || cleanMentionName}
               </span>
             );
           }
@@ -153,6 +159,7 @@ export function CommentList({ projectId }: CommentListProps) {
             aria-hidden="true"
           />
           <Input
+            aria-label="Cari komentar atau nama pengirim"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Cari komentar atau nama pengirim..."

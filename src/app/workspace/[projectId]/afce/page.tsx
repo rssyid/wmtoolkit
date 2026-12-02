@@ -305,9 +305,9 @@ export default function AFCEApprovalTab() {
               </span>
             </div>
 
-            <h2 className="text-2xl font-bold tracking-tight text-ink-primary font-mono tabular-nums">
+            <p className="text-2xl font-bold tracking-tight text-ink-primary font-mono tabular-nums">
               <CurrencyText value={afce.value} />
-            </h2>
+            </p>
 
             <div className="flex flex-wrap items-center gap-3 text-xs text-ink-secondary pt-0.5 tabular-nums">
               <span>
@@ -380,7 +380,7 @@ export default function AFCEApprovalTab() {
                     "Dokumen AFCE berhasil diajukan ulang untuk otorisasi."
                   )
                 }
-                className="h-9 gap-1.5 text-xs bg-status-warning-dot text-white hover:opacity-90 font-semibold"
+                className="h-9 gap-1.5 text-xs border border-status-warning-border bg-status-warning-bg text-status-warning-text hover:bg-status-warning-bg/80 font-semibold"
               >
                 <Send className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Ajukan Ulang Otorisasi
               </Button>
@@ -498,7 +498,7 @@ export default function AFCEApprovalTab() {
           <Button
             size="sm"
             onClick={() => void syncAfceWithMatrix(afce.id)}
-            className="h-9 text-xs bg-status-warning-dot text-white hover:opacity-90 font-semibold shrink-0 gap-1.5"
+            className="h-9 text-xs border border-status-warning-border bg-status-warning-bg text-status-warning-text hover:bg-status-warning-bg/80 font-semibold shrink-0 gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Sinkronkan Matriks SOP
           </Button>

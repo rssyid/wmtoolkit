@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
   ShoppingCart,
@@ -245,47 +245,93 @@ function UnifiedProcurementHubContent() {
     return () => clearTimeout(timer);
   }, [sectionParam, activeTrack]);
 
+  const {
+    activePrs,
+    archivedPrs,
+    activePos,
+    archivedPos,
+    projectVendorEvals,
+    projectGrs,
+    projectHandovers,
+    activeUspks,
+    archivedUspks,
+    projectTechEvals,
+    activeSpks,
+    archivedSpks,
+    projectServiceHandovers,
+    totalArchivedCount,
+    totalPoValue,
+    totalSpkValue,
+  } = useMemo(() => {
+    const allPrs = prs.filter((p) => p.projectId === projectId);
+    const nextActivePrs = allPrs.filter((p) => !p.deletedAt);
+    const nextArchivedPrs = allPrs.filter((p) => !!p.deletedAt);
+    const activePrIdSet = new Set(nextActivePrs.map((pr) => pr.id));
+
+    const allPos = pos.filter((p) => p.projectId === projectId);
+    const nextActivePos = allPos.filter((p) => !p.deletedAt);
+    const nextArchivedPos = allPos.filter((p) => !!p.deletedAt);
+    const activePoIdSet = new Set(nextActivePos.map((po) => po.id));
+
+    const nextVendorEvals = vendorEvaluations.filter((ve) => activePrIdSet.has(ve.prId));
+    const nextGrs = grs.filter((g) => activePoIdSet.has(g.poId));
+    const nextHandovers = goodsHandovers.filter(
+      (gh) => activePoIdSet.has(gh.poId) || gh.projectId === projectId
+    );
+
+    const allUspks = uspks.filter((u) => u.projectId === projectId);
+    const nextActiveUspks = allUspks.filter((u) => !u.deletedAt);
+    const nextArchivedUspks = allUspks.filter((u) => !!u.deletedAt);
+    const activeUspkIdSet = new Set(nextActiveUspks.map((u) => u.id));
+
+    const nextTechEvals = technicalEvaluations.filter(
+      (e) => e.projectId === projectId && activeUspkIdSet.has(e.uspkId)
+    );
+
+    const allSpks = spkContracts.filter((s) => s.projectId === projectId);
+    const nextActiveSpks = allSpks.filter((s) => !s.deletedAt);
+    const nextArchivedSpks = allSpks.filter((s) => !!s.deletedAt);
+    const nextServiceHandovers = serviceHandovers.filter((h) => h.projectId === projectId);
+
+    return {
+      activePrs: nextActivePrs,
+      archivedPrs: nextArchivedPrs,
+      activePos: nextActivePos,
+      archivedPos: nextArchivedPos,
+      projectVendorEvals: nextVendorEvals,
+      projectGrs: nextGrs,
+      projectHandovers: nextHandovers,
+      activeUspks: nextActiveUspks,
+      archivedUspks: nextArchivedUspks,
+      projectTechEvals: nextTechEvals,
+      activeSpks: nextActiveSpks,
+      archivedSpks: nextArchivedSpks,
+      projectServiceHandovers: nextServiceHandovers,
+      totalArchivedCount:
+        nextArchivedPrs.length +
+        nextArchivedPos.length +
+        nextArchivedUspks.length +
+        nextArchivedSpks.length,
+      totalPoValue: nextActivePos.reduce((sum, p) => sum + (p.poValue || 0), 0),
+      totalSpkValue: nextActiveSpks.reduce((sum, s) => sum + (s.value || 0), 0),
+    };
+  }, [
+    prs,
+    pos,
+    vendorEvaluations,
+    grs,
+    goodsHandovers,
+    uspks,
+    technicalEvaluations,
+    spkContracts,
+    serviceHandovers,
+    projectId,
+  ]);
+
   if (!project) return null;
 
   const isAfceApproved = project.afceStatus === "Approved";
   const canCreateProcurement = canEditProjects && isAfceApproved;
-
-  const allProjectPrs = prs.filter((p) => p.projectId === projectId);
-  const activePrs = allProjectPrs.filter((p) => !p.deletedAt);
-  const archivedPrs = allProjectPrs.filter((p) => !!p.deletedAt);
-
-  const allProjectPos = pos.filter((p) => p.projectId === projectId);
-  const activePos = allProjectPos.filter((p) => !p.deletedAt);
-  const archivedPos = allProjectPos.filter((p) => !!p.deletedAt);
-
-  const projectVendorEvals = vendorEvaluations.filter((ve) =>
-    activePrs.some((pr) => pr.id === ve.prId)
-  );
-  const projectGrs = grs.filter((g) => activePos.some((po) => po.id === g.poId));
-  const projectHandovers = goodsHandovers.filter(
-    (gh) => activePos.some((po) => po.id === gh.poId) || gh.projectId === projectId
-  );
-
-  const allProjectUspks = uspks.filter((u) => u.projectId === projectId);
-  const activeUspks = allProjectUspks.filter((u) => !u.deletedAt);
-  const archivedUspks = allProjectUspks.filter((u) => !!u.deletedAt);
-
-  const projectTechEvals = technicalEvaluations.filter(
-    (e) => e.projectId === projectId && activeUspks.some((u) => u.id === e.uspkId)
-  );
-
-  const allProjectSpks = spkContracts.filter((s) => s.projectId === projectId);
-  const activeSpks = allProjectSpks.filter((s) => !s.deletedAt);
-  const archivedSpks = allProjectSpks.filter((s) => !!s.deletedAt);
-  const projectServiceHandovers = serviceHandovers.filter(
-    (h) => h.projectId === projectId
-  );
-
-  const totalArchivedCount =
-    archivedPrs.length + archivedPos.length + archivedUspks.length + archivedSpks.length;
-
-  const totalPoValue = activePos.reduce((sum, p) => sum + (p.poValue || 0), 0);
-  const totalSpkValue = activeSpks.reduce((sum, s) => sum + (s.value || 0), 0);
 
   const handleTrackChange = (nextTrack: string) => {
     setActiveTrack(nextTrack);
@@ -1974,6 +2020,12 @@ function UnifiedProcurementHubContent() {
                                     <Button
                                       size="sm"
                                       variant="outline"
+                                      disabled={po.status !== "Released"}
+                                      title={
+                                        po.status !== "Released"
+                                          ? "GR hanya tersedia untuk PO berstatus Released"
+                                          : "Catat penerimaan barang (GR)"
+                                      }
                                       onClick={() => {
                                         setSelectedPoForGr(po);
                                         setGrDialogOpen(true);
@@ -1986,6 +2038,14 @@ function UnifiedProcurementHubContent() {
                                     <Button
                                       size="sm"
                                       variant="outline"
+                                      disabled={!!poHandover || po.status === "Draft" || po.status === "Cancelled"}
+                                      title={
+                                        poHandover
+                                          ? `BAST ${poHandover.handoverNumber} sudah tercatat untuk PO ini`
+                                          : po.status === "Draft" || po.status === "Cancelled"
+                                          ? "BAST hanya dapat dicatat untuk PO yang sudah Released/Closed"
+                                          : "Input BAST Barang"
+                                      }
                                       onClick={() => {
                                         setSelectedPoForHandover(po);
                                         setHandoverDialogOpen(true);
@@ -2021,19 +2081,25 @@ function UnifiedProcurementHubContent() {
                   Penilaian kualifikasi penawaran vendor sebelum PO diterbitkan.
                 </p>
               </div>
-              {canCreateProcurement && activePrs.length > 0 && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setSelectedPrForEval(activePrs[0]);
-                    setEvalDialogOpen(true);
-                  }}
-                  className="h-9 text-xs gap-1.5"
-                >
-                  <ClipboardCheck className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Catat Evaluasi Vendor
-                </Button>
-              )}
+              {canCreateProcurement && activePrs.length > 0 && (() => {
+                const targetPr =
+                  activePrs.find(
+                    (pr) => !projectVendorEvals.some((ve) => ve.prId === pr.id)
+                  ) || activePrs[0];
+                return (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setSelectedPrForEval(targetPr);
+                      setEvalDialogOpen(true);
+                    }}
+                    className="h-9 text-xs gap-1.5"
+                  >
+                    <ClipboardCheck className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Catat Evaluasi Vendor
+                  </Button>
+                );
+              })()}
             </CardHeader>
             <CardContent className="p-0">
               <CompactTable
@@ -2138,24 +2204,39 @@ function UnifiedProcurementHubContent() {
             </Card>
 
             <Card id="section-bast" className="border-line bg-surface overflow-hidden scroll-mt-20">
-              <CardHeader className="pb-3 border-b border-line-subtle flex flex-row items-center justify-between gap-2">
+              <CardHeader className="pb-3 border-b border-line-subtle flex flex-row flex-wrap items-center justify-between gap-2">
                 <CardTitle className="text-sm font-semibold text-ink-primary flex items-center gap-2">
                   <FileCheck className="w-4 h-4 text-status-info-text" strokeWidth={1.75} aria-hidden="true" />
                   Berita Acara Serah Terima ({projectHandovers.length})
                 </CardTitle>
-                {canEditProjects && activePos.length > 0 && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      setSelectedPoForHandover(activePos[0]);
-                      setHandoverDialogOpen(true);
-                    }}
-                    className="h-8 text-xs gap-1"
-                  >
-                    <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Catat BAST
-                  </Button>
-                )}
+                {canEditProjects && activePos.length > 0 && (() => {
+                  const eligiblePoForBast = activePos.find(
+                    (po) =>
+                      po.status !== "Draft" &&
+                      po.status !== "Cancelled" &&
+                      !projectHandovers.some((h) => h.poId === po.id)
+                  );
+                  return (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={!eligiblePoForBast}
+                      title={
+                        eligiblePoForBast
+                          ? `Catat BAST untuk ${eligiblePoForBast.poNumber}`
+                          : "Seluruh PO aktif sudah memiliki BAST atau masih berstatus Draft"
+                      }
+                      onClick={() => {
+                        if (!eligiblePoForBast) return;
+                        setSelectedPoForHandover(eligiblePoForBast);
+                        setHandoverDialogOpen(true);
+                      }}
+                      className="h-8 text-xs gap-1"
+                    >
+                      <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Catat BAST
+                    </Button>
+                  );
+                })()}
               </CardHeader>
               <CardContent className="p-0">
                 <CompactTable
@@ -2264,7 +2345,7 @@ function UnifiedProcurementHubContent() {
 
           {/* Tabel Evaluasi Teknis */}
           <Card id="section-tech-eval" className="border-line bg-surface overflow-hidden scroll-mt-20">
-            <CardHeader className="pb-3 border-b border-line-subtle flex flex-row items-center justify-between">
+            <CardHeader className="pb-3 border-b border-line-subtle flex flex-row flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle className="text-sm font-semibold text-ink-primary">
                   Riwayat Evaluasi Teknis Jasa ({projectTechEvals.length})
@@ -2273,19 +2354,25 @@ function UnifiedProcurementHubContent() {
                   Penilaian kelayakan teknis kontraktor sebelum kontrak SPK diterbitkan.
                 </p>
               </div>
-              {canCreateProcurement && activeUspks.length > 0 && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => {
-                    setSelectedUspkForEval(activeUspks[0]);
-                    setTechEvalDialogOpen(true);
-                  }}
-                  className="h-9 text-xs gap-1.5"
-                >
-                  <ClipboardCheck className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Catat Evaluasi Teknis
-                </Button>
-              )}
+              {canCreateProcurement && activeUspks.length > 0 && (() => {
+                const targetUspk =
+                  activeUspks.find(
+                    (u) => !projectTechEvals.some((te) => te.uspkId === u.id)
+                  ) || activeUspks[0];
+                return (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setSelectedUspkForEval(targetUspk);
+                      setTechEvalDialogOpen(true);
+                    }}
+                    className="h-9 text-xs gap-1.5"
+                  >
+                    <ClipboardCheck className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Catat Evaluasi Teknis
+                  </Button>
+                );
+              })()}
             </CardHeader>
             <CardContent className="p-0">
               <CompactTable
@@ -2303,7 +2390,7 @@ function UnifiedProcurementHubContent() {
 
           {/* Tabel Kontrak SPK */}
           <Card id="section-spk" className="border-line bg-surface overflow-hidden scroll-mt-20">
-            <CardHeader className="pb-3 border-b border-line-subtle flex flex-row items-center justify-between">
+            <CardHeader className="pb-3 border-b border-line-subtle flex flex-row flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle className="text-sm font-semibold text-ink-primary">
                   Surat Perintah Kerja (SPK) &amp; Realisasi Volume ({activeSpks.length})
@@ -2655,6 +2742,9 @@ function UnifiedProcurementHubContent() {
         <DialogContent scrollable className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">Ubah Purchase Requisition (PR)</DialogTitle>
+            <DialogDescription className="text-xs">
+              Perbarui detail Purchase Requisition, estimasi nilai, dan tautan dokumen referensi SAP.
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSavePrEdit} className="flex flex-col min-h-0 flex-1">
             <DialogBody className="space-y-3 text-xs">
@@ -2710,6 +2800,9 @@ function UnifiedProcurementHubContent() {
         <DialogContent scrollable className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">Ubah Purchase Order (PO)</DialogTitle>
+            <DialogDescription className="text-xs">
+              Perbarui nomor Purchase Order, rekanan vendor, nilai komitmen, dan target kedatangan barang.
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSavePoEdit} className="flex flex-col min-h-0 flex-1">
             <DialogBody className="space-y-3 text-xs">
@@ -2733,7 +2826,7 @@ function UnifiedProcurementHubContent() {
                   </Select>
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="font-semibold block mb-1">Tanggal PO</label>
                   <Input type="date" value={editPoDate} onChange={(e) => setEditPoDate(e.target.value)} className="h-9 text-xs font-mono" />
@@ -2765,10 +2858,13 @@ function UnifiedProcurementHubContent() {
         <DialogContent scrollable className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">Ubah BAST Barang</DialogTitle>
+            <DialogDescription className="text-xs">
+              Perbarui nomor berita acara serah terima barang, tanggal efektif, dan catatan penerimaan.
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveGoodsHandoverEdit} className="flex flex-col min-h-0 flex-1">
             <DialogBody className="space-y-3 text-xs">
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="font-semibold block mb-1">Nomor BAST</label>
                   <Input value={editGhNumber} onChange={(e) => setEditGhNumber(e.target.value)} className="h-9 text-xs font-mono" />
@@ -2819,6 +2915,9 @@ function UnifiedProcurementHubContent() {
         <DialogContent scrollable className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">Ubah Usulan SPK (USPK)</DialogTitle>
+            <DialogDescription className="text-xs">
+              Perbarui rincian usulan surat perintah kerja, nilai estimasi jasa, dan dokumen pendukung teknis.
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveUspkEdit} className="flex flex-col min-h-0 flex-1">
             <DialogBody className="space-y-3 text-xs">
@@ -2874,6 +2973,9 @@ function UnifiedProcurementHubContent() {
         <DialogContent scrollable className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">Ubah Kontrak SPK</DialogTitle>
+            <DialogDescription className="text-xs">
+              Perbarui nomor kontrak SPK, rekanan pelaksana jasa, nilai kontrak, dan jadwal pelaksanaan.
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveSpkEdit} className="flex flex-col min-h-0 flex-1">
             <DialogBody className="space-y-3 text-xs">

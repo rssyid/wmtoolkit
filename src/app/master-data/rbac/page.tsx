@@ -6,14 +6,10 @@ import {
   Shield,
   ShieldCheck,
   Users2,
-  Lock,
   Check,
   Minus,
   ChevronLeft,
   Search,
-  CheckCircle2,
-  Info,
-  SlidersHorizontal,
   UserCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -351,6 +347,7 @@ export default function MasterDataRbacPage() {
     loadError,
     refreshFromDatabase,
     tableDensity,
+    canManageSystem,
     updateMasterDataUser,
   } = useAppState();
 
@@ -431,10 +428,12 @@ export default function MasterDataRbacPage() {
         p.admin ? (
           <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-status-success-bg text-status-success-text border border-status-success-border">
             <Check className="w-3.5 h-3.5" strokeWidth={2.25} aria-hidden="true" />
+            <span className="sr-only">Diizinkan</span>
           </span>
         ) : (
           <span className="inline-flex items-center justify-center w-6 h-6 text-ink-muted">
             <Minus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <span className="sr-only">Tidak diizinkan</span>
           </span>
         ),
     },
@@ -447,10 +446,12 @@ export default function MasterDataRbacPage() {
         p.pic ? (
           <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-status-success-bg text-status-success-text border border-status-success-border">
             <Check className="w-3.5 h-3.5" strokeWidth={2.25} aria-hidden="true" />
+            <span className="sr-only">Diizinkan</span>
           </span>
         ) : (
           <span className="inline-flex items-center justify-center w-6 h-6 text-ink-muted">
             <Minus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <span className="sr-only">Tidak diizinkan</span>
           </span>
         ),
     },
@@ -463,10 +464,12 @@ export default function MasterDataRbacPage() {
         p.approver ? (
           <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-status-success-bg text-status-success-text border border-status-success-border">
             <Check className="w-3.5 h-3.5" strokeWidth={2.25} aria-hidden="true" />
+            <span className="sr-only">Diizinkan</span>
           </span>
         ) : (
           <span className="inline-flex items-center justify-center w-6 h-6 text-ink-muted">
             <Minus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <span className="sr-only">Tidak diizinkan</span>
           </span>
         ),
     },
@@ -482,10 +485,12 @@ export default function MasterDataRbacPage() {
             title="Read-Only"
           >
             <Check className="w-3.5 h-3.5" strokeWidth={2.25} aria-hidden="true" />
+            <span className="sr-only">Hanya Baca</span>
           </span>
         ) : (
           <span className="inline-flex items-center justify-center w-6 h-6 text-ink-muted">
             <Minus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <span className="sr-only">Tidak diizinkan</span>
           </span>
         ),
     },
@@ -532,9 +537,9 @@ export default function MasterDataRbacPage() {
           <Select
             value={currentRole}
             onValueChange={(val: SystemRole) => handleRoleChange(u, val)}
-            disabled={isUpdating || (Boolean(activeUserId) && u.id === activeUserId)}
+            disabled={!canManageSystem || isUpdating || (Boolean(activeUserId) && u.id === activeUserId)}
           >
-            <SelectTrigger className="h-7 w-[160px] text-xs font-mono">
+            <SelectTrigger aria-label={`Peran sistem untuk ${u.name}`} className="h-7 w-[160px] text-xs font-mono">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -570,11 +575,11 @@ export default function MasterDataRbacPage() {
         <div>
           <Link
             href="/master-data"
-            className="text-xs text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1 mb-1 transition-colors duration-150"
+            className="text-xs text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1 mb-1 transition-colors duration-150 rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
             <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Kembali ke Master Data
           </Link>
-          <h1 className="text-2xl font-bold tracking-tight text-ink-primary flex items-center gap-2">
+          <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary flex items-center gap-2">
             <Shield className="w-5 h-5 text-brand" strokeWidth={1.75} aria-hidden="true" />
             Manajemen Hak Akses &amp; Otoritas Peran (RBAC)
           </h1>
@@ -597,6 +602,12 @@ export default function MasterDataRbacPage() {
         </div>
       </div>
 
+      {!canManageSystem && (
+        <div role="status" className="rounded-lg border border-status-info-border bg-status-info-bg px-3.5 py-2.5 text-xs text-status-info-text">
+          Mode baca saja: hanya peran Admin yang dapat mengubah penetapan peran RBAC.
+        </div>
+      )}
+
       {/* 4 Role Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         {ROLES_INFO.map((r) => {
@@ -609,7 +620,7 @@ export default function MasterDataRbacPage() {
           return (
             <div
               key={r.role}
-              className={`rounded-lg border bg-surface p-3.5 space-y-2.5 shadow-card ${r.borderClass}`}
+              className={`rounded-lg border bg-surface p-3.5 space-y-2.5 ${r.borderClass}`}
             >
               <div className="flex items-center justify-between">
                 <Badge variant="outline" className={`text-[10px] font-mono font-bold px-2 py-0.5 border ${r.badgeClass}`}>
@@ -710,9 +721,10 @@ export default function MasterDataRbacPage() {
               </p>
             </div>
             <div className="relative w-full sm:w-72">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
               <Input
                 type="text"
+                aria-label="Cari personil, email, atau kebun"
                 placeholder="Cari personil, email, kebun..."
                 value={searchUser}
                 onChange={(e) => setSearchUser(e.target.value)}

@@ -829,12 +829,12 @@ export function WeeklyProgressDialog({
                         placeholder="Nama berkas atau unggah PDF"
                         className="h-8 text-xs bg-surface"
                       />
-                      <label className="h-8 px-2.5 rounded-md border border-line bg-surface hover:bg-surface-hover text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 text-ink-primary transition-colors duration-150 gap-1">
+                      <label className="h-8 px-2.5 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 text-ink-primary transition-colors duration-150 gap-1">
                         <UploadCloud className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
                         <span>PDF</span>
                         <input
                           type="file"
-                          className="hidden"
+                          className="sr-only"
                           accept="application/pdf"
                           onChange={handleReportUpload}
                           disabled={uploadingReport}
