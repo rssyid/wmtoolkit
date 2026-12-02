@@ -239,21 +239,34 @@ export default function AFCEApprovalTab() {
     {
       key: "action",
       header: "Tindakan",
-      accessor: (rec) => (
-        <StatusPill
-          status={rec.action}
-          tone={
-            rec.action === "Approve"
-              ? "success"
-              : rec.action === "Revise"
-              ? "warning"
-              : rec.action === "Reject"
-              ? "danger"
-              : "info"
-          }
-          size="sm"
-        />
-      ),
+      accessor: (rec) => {
+        const actionLabel =
+          rec.action === "Approve"
+            ? "Disetujui"
+            : rec.action === "Revise"
+            ? "Minta Revisi"
+            : rec.action === "Reject"
+            ? "Ditolak"
+            : rec.action === "Submit"
+            ? "Pengajuan"
+            : rec.action;
+        return (
+          <StatusPill
+            status={rec.action}
+            label={actionLabel}
+            tone={
+              rec.action === "Approve"
+                ? "success"
+                : rec.action === "Revise"
+                ? "warning"
+                : rec.action === "Reject"
+                ? "danger"
+                : "info"
+            }
+            size="sm"
+          />
+        );
+      },
     },
     {
       key: "date",
@@ -280,11 +293,6 @@ export default function AFCEApprovalTab() {
           {rec.sapDocNumber || afce.sapDocNumber || "-"}
         </span>
       ),
-    },
-    {
-      key: "status",
-      header: "Status",
-      accessor: (rec) => <StatusPill status={rec.newStatus} size="sm" />,
     },
   ];
 
