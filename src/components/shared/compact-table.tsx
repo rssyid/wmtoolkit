@@ -109,12 +109,12 @@ export function TaskRow({
   return (
     <div
       className={cn(
-        "group relative flex min-h-[38px] items-center justify-between gap-3 border-b border-line-subtle bg-surface px-3 py-1.5 transition-colors hover:bg-surface-hover",
+        "group relative flex flex-col gap-2 border-b border-line-subtle bg-surface px-3 py-2.5 transition-colors hover:bg-surface-hover sm:min-h-[38px] sm:flex-row sm:items-center sm:justify-between sm:gap-3 sm:py-1.5",
         isSelected && "bg-brand-subtle hover:bg-brand-subtle",
         className
       )}
     >
-      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+      <div className="flex items-center gap-2 min-w-0 flex-1">
         {code && (
           <span className="shrink-0 rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0.5 text-[11px] font-medium text-ink-secondary text-code-id">
             {code}
@@ -126,12 +126,12 @@ export function TaskRow({
             <button
               type="button"
               onClick={onClick}
-              className="truncate text-left text-[13px] font-medium text-ink-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+              className="min-w-0 max-w-full truncate text-left text-[13px] font-medium text-ink-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
             >
               {title}
             </button>
           ) : (
-            <span className="truncate text-[13px] font-medium text-ink-primary">{title}</span>
+            <span className="min-w-0 truncate text-[13px] font-medium text-ink-primary">{title}</span>
           )}
 
           {subtitle && (
@@ -142,18 +142,20 @@ export function TaskRow({
         </div>
       </div>
 
-      <div className="flex items-center gap-3 shrink-0">
-        {meta && (
-          <div className="hidden sm:flex items-center gap-2 text-xs text-ink-secondary tabular-nums">
-            {meta}
-          </div>
-        )}
+      <div className="flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:justify-end sm:gap-3 sm:shrink-0">
+        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
+          {meta && (
+            <div className="hidden sm:flex items-center gap-2 text-xs text-ink-secondary tabular-nums">
+              {meta}
+            </div>
+          )}
 
-        {priority && <PriorityFlag priority={priority} size="sm" />}
+          {priority && <PriorityFlag priority={priority} size="sm" />}
 
-        {status && <StatusPill status={status} size="sm" />}
+          {status && <StatusPill status={status} size="sm" />}
 
-        {assignees && <AvatarGroup users={assignees} max={3} size="xs" />}
+          {assignees && <AvatarGroup users={assignees} max={3} size="xs" />}
+        </div>
 
         {actions && <div className="relative z-10 flex items-center gap-1">{actions}</div>}
       </div>

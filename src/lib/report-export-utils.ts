@@ -363,7 +363,7 @@ export function exportWmSummaryToExcel(
     rows.push([
       group.categoryName.toUpperCase(),
       "",
-      group.subtotalUnitsDisplay !== "-" ? group.subtotalUnitsDisplay : "",
+      "",
       "",
       "",
       "",
@@ -374,13 +374,11 @@ export function exportWmSummaryToExcel(
       "",
       "",
     ]);
-    merges.push({ startRow: groupRowIdx, startCol: 0, endRow: groupRowIdx, endCol: 1 });
-    merges.push({ startRow: groupRowIdx, startCol: 3, endRow: groupRowIdx, endCol: 11 });
+    merges.push({ startRow: groupRowIdx, startCol: 0, endRow: groupRowIdx, endCol: 11 });
     for (let c = 0; c < 12; c++) {
       cellStyles[`${groupRowIdx}:${c}`] = XLSX_STYLES.GROUP_ROW;
     }
-    const groupUnitLines = Math.max(1, Math.ceil(group.subtotalUnitsDisplay.length / 16));
-    rowHeights[groupRowIdx] = Math.max(22, groupUnitLines * 15 + 6);
+    rowHeights[groupRowIdx] = 22;
 
     for (const row of group.rows) {
       const rIdx = rows.length;
@@ -434,38 +432,12 @@ export function exportWmSummaryToExcel(
     }
   }
 
-  // Baris TOTAL
-  const totalRowIdx = rows.length;
-  rows.push([
-    "TOTAL",
-    "",
-    report.grandTotalUnitsDisplay,
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-    "",
-  ]);
-  merges.push({ startRow: totalRowIdx, startCol: 0, endRow: totalRowIdx, endCol: 1 });
-  merges.push({ startRow: totalRowIdx, startCol: 3, endRow: totalRowIdx, endCol: 11 });
-  for (let c = 0; c < 12; c++) {
-    cellStyles[`${totalRowIdx}:${c}`] =
-      c <= 1 || c === 11 ? XLSX_STYLES.TOTAL_LEFT : XLSX_STYLES.TOTAL_CENTER;
-  }
-  const totalUnitLines = Math.max(1, Math.ceil(report.grandTotalUnitsDisplay.length / 16));
-  rowHeights[totalRowIdx] = Math.max(24, totalUnitLines * 15 + 8);
-
   const infoSheetRows: XlsxCellValue[][] = [
     ["WM-TOOLKIT - INFO EKSPOR SUMMARY PROJECT WM"],
     ["Judul Laporan", report.reportTitle],
     ["Pembaruan Data Terakhir", report.lastUpdateLabel],
     ["Jumlah Item Pembelian", report.totalItems],
     ["Jumlah Proyek Induk", report.totalProjects],
-    ["Total Qty / Satuan", report.grandTotalUnitsDisplay],
     ["Dicetak pada", printedDate],
     ["Dicetak oleh", `${meta.generatedBy} (${meta.generatedRole})`],
     ["Filter Aktif", filterText],

@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   Calendar,
   RefreshCw,
+  BookOpen,
 } from "lucide-react";
 import { KPICard } from "@/components/dashboard/kpi-card";
 import { UnifiedGantt } from "@/components/dashboard/unified-gantt";
@@ -80,9 +81,13 @@ function DashboardContent() {
   } = useAppState();
   const {
     hydrated: onboardingHydrated,
+    completedCount: onboardingCompletedCount,
+    totalSteps: onboardingTotalSteps,
     dashboardWidgetHidden,
     isAllCompleted: onboardingAllCompleted,
+    setDashboardWidgetHidden,
   } = useOnboarding();
+  const [showOnboardingBanner, setShowOnboardingBanner] = useState(false);
 
   useEffect(() => {
     setActiveTab(resolveTabParam(tabParam));
@@ -304,14 +309,36 @@ function DashboardContent() {
           </p>
         </div>
 
-        {canEditProjects && (
-          <div className="flex shrink-0 items-center gap-2">
-            <Button asChild size="default">
-              <Link href="/workspace/new">
-                <PlusCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                <span>Tambah Proyek Baru</span>
-              </Link>
-            </Button>
+        {((onboardingHydrated && !onboardingAllCompleted) || canEditProjects) && (
+          <div className="flex flex-wrap shrink-0 items-center gap-2">
+            {onboardingHydrated && !onboardingAllCompleted && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                aria-expanded={showOnboardingBanner}
+                onClick={() => {
+                  if (!showOnboardingBanner && dashboardWidgetHidden) {
+                    setDashboardWidgetHidden(false);
+                  }
+                  setShowOnboardingBanner((prev) => !prev);
+                }}
+                className="h-9 gap-1.5 text-xs tabular-nums"
+              >
+                <BookOpen className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>
+                  Panduan PIC ({onboardingCompletedCount}/{onboardingTotalSteps})
+                </span>
+              </Button>
+            )}
+            {canEditProjects && (
+              <Button asChild size="default">
+                <Link href="/workspace/new">
+                  <PlusCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                  <span>Tambah Proyek Baru</span>
+                </Link>
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -357,11 +384,17 @@ function DashboardContent() {
 
         {/* Tab 1: Ringkasan Operasional */}
         <TabsContent value="overview" className="mt-0 space-y-4">
-          <OnboardingChecklistBanner />
+          <OnboardingChecklistBanner
+            open={showOnboardingBanner}
+            onOpenChange={setShowOnboardingBanner}
+          />
 
           {/* Empty Workspace Notification Banner */}
           {activeProjects.length === 0 &&
-            (!onboardingHydrated || dashboardWidgetHidden || onboardingAllCompleted) && (
+            (!onboardingHydrated ||
+              dashboardWidgetHidden ||
+              onboardingAllCompleted ||
+              !showOnboardingBanner) && (
               <div className="flex flex-col justify-between gap-3 rounded-lg border border-dashed border-brand-border bg-brand-subtle/40 p-4 sm:flex-row sm:items-center">
                 <div className="flex items-center gap-3">
                   <div className="shrink-0 rounded-lg bg-brand-subtle p-2.5 text-brand-subtle-text">

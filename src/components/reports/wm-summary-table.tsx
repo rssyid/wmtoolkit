@@ -193,32 +193,33 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
               return (
                 <React.Fragment key={group.categoryName}>
                   <tr className="border-b border-line bg-brand-subtle/60">
-                    <td colSpan={2} className="px-3 py-2">
-                      <button
-                        type="button"
-                        onClick={() => toggleGroup(group.categoryName)}
-                        aria-expanded={!isCollapsed}
-                        className="inline-flex items-center gap-2 text-left text-xs font-bold uppercase tracking-wide text-brand-subtle-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-xs"
-                      >
-                        <ChevronDown
-                          className={cn(
-                            "h-3.5 w-3.5 shrink-0 transition-transform duration-150",
-                            isCollapsed && "-rotate-90"
-                          )}
-                          strokeWidth={1.75}
-                          aria-hidden="true"
-                        />
-                        <span>{group.categoryName}</span>
-                        <span className="rounded-xs border border-line bg-surface px-1.5 py-0.5 text-[10px] font-medium normal-case text-ink-secondary tabular-nums">
-                          {group.rows.length} item
-                        </span>
-                      </button>
-                    </td>
-                    <td className="px-2.5 py-2 text-center text-xs font-bold text-ink-primary tabular-nums">
-                      {group.subtotalUnitsDisplay}
-                    </td>
-                    <td colSpan={colSpanAll - 3} className="px-3 py-2 text-[11px] text-ink-muted">
-                      {isCollapsed ? "Klik untuk menampilkan daftar item pembelian" : ""}
+                    <td colSpan={colSpanAll} className="px-3 py-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => toggleGroup(group.categoryName)}
+                          aria-expanded={!isCollapsed}
+                          className="inline-flex items-center gap-2 text-left text-xs font-bold uppercase tracking-wide text-brand-subtle-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-xs"
+                        >
+                          <ChevronDown
+                            className={cn(
+                              "h-3.5 w-3.5 shrink-0 transition-transform duration-150",
+                              isCollapsed && "-rotate-90"
+                            )}
+                            strokeWidth={1.75}
+                            aria-hidden="true"
+                          />
+                          <span>{group.categoryName}</span>
+                          <span className="rounded-xs border border-line bg-surface px-1.5 py-0.5 text-[10px] font-medium normal-case text-ink-secondary tabular-nums">
+                            {group.rows.length} item
+                          </span>
+                        </button>
+                        {isCollapsed && (
+                          <span className="text-[11px] text-ink-muted">
+                            Klik untuk menampilkan daftar item pembelian
+                          </span>
+                        )}
+                      </div>
                     </td>
                   </tr>
 
@@ -407,20 +408,6 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
               );
             })}
           </tbody>
-
-          <tfoot>
-            <tr className="border-t-2 border-line bg-sidebar font-bold text-ink-primary">
-              <td colSpan={2} className="px-3 py-2.5 text-xs uppercase tracking-wide">
-                TOTAL
-              </td>
-              <td className="px-2.5 py-2.5 text-center text-xs tabular-nums">
-                {report.grandTotalUnitsDisplay}
-              </td>
-              <td colSpan={colSpanAll - 3} className="px-3 py-2.5 text-xs font-normal text-ink-secondary">
-                Akumulasi kuantitas per satuan dari seluruh item pembelian terfilter.
-              </td>
-            </tr>
-          </tfoot>
         </table>
       </div>
 
@@ -461,13 +448,9 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
             {report.groups.map((group) => (
               <React.Fragment key={`print-${group.categoryName}`}>
                 <tr className="print-wm-group">
-                  <td colSpan={2} className="px-2 py-1 uppercase">
+                  <td colSpan={12} className="px-2 py-1 uppercase">
                     {group.categoryName}
                   </td>
-                  <td className="px-1.5 py-1 text-center tabular-nums">
-                    {group.subtotalUnitsDisplay !== "-" ? group.subtotalUnitsDisplay : ""}
-                  </td>
-                  <td colSpan={9} />
                 </tr>
 
                 {group.rows.map((row) => {
@@ -536,18 +519,6 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
               </React.Fragment>
             ))}
           </tbody>
-
-          <tfoot>
-            <tr className="print-wm-total">
-              <td colSpan={2} className="px-2 py-1.5 uppercase">
-                TOTAL
-              </td>
-              <td className="px-1.5 py-1.5 text-center tabular-nums">
-                {report.grandTotalUnitsDisplay}
-              </td>
-              <td colSpan={9} />
-            </tr>
-          </tfoot>
         </table>
       </div>
     </section>

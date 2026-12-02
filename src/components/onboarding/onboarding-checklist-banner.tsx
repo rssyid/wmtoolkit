@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -17,8 +17,16 @@ import { useAppState } from "@/context/app-state-context";
 import { useOnboarding } from "@/context/onboarding-context";
 import { cn } from "@/lib/utils";
 
-export function OnboardingChecklistBanner() {
-  const { isLoading, projects } = useAppState();
+interface OnboardingChecklistBannerProps {
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+export function OnboardingChecklistBanner({
+  open,
+  onOpenChange,
+}: OnboardingChecklistBannerProps = {}) {
+  const { isLoading } = useAppState();
   const {
     hydrated,
     steps,
@@ -33,21 +41,14 @@ export function OnboardingChecklistBanner() {
     setDashboardWidgetHidden,
   } = useOnboarding();
 
-  const activeProjectsCount = projects.filter((p) => !p.deletedAt).length;
+  const [internalOpen, setInternalOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [hasInitializedExpanded, setHasInitializedExpanded] = useState(false);
 
-  useEffect(() => {
-    if (!hydrated || isLoading || hasInitializedExpanded) return;
-    setExpanded(activeProjectsCount === 0 || completedCount < 2);
-    setHasInitializedExpanded(true);
-  }, [
-    hydrated,
-    isLoading,
-    hasInitializedExpanded,
-    activeProjectsCount,
-    completedCount,
-  ]);
+  const isOpen = open ?? internalOpen;
+
+  if (!isOpen) {
+    return null;
+  }
 
   if (isLoading) {
     return (
@@ -164,7 +165,14 @@ export function OnboardingChecklistBanner() {
             type="button"
             variant="ghost"
             size="sm"
-            onClick={() => setDashboardWidgetHidden(true)}
+            onClick={() => {
+              setDashboardWidgetHidden(true);
+              if (onOpenChange) {
+                onOpenChange(false);
+              } else {
+                setInternalOpen(false);
+              }
+            }}
             className="h-10 gap-1.5 text-xs text-ink-secondary hover:text-ink-primary sm:h-8"
           >
             <EyeOff className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />

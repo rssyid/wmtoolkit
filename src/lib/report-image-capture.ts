@@ -39,7 +39,6 @@ const PADDING_BOTTOM = 20;
 const TITLE_HEIGHT = 34;
 const HEADER_HEIGHT = 44;
 const GROUP_HEIGHT = 30;
-const TOTAL_HEIGHT = 34;
 const FOOTER_HEIGHT = 26;
 const MIN_ROW_HEIGHT = 34;
 const LINE_HEIGHT = 16;
@@ -161,8 +160,6 @@ export async function renderWmSummaryToPngBlob(
 
   interface PreparedGroup {
     categoryName: string;
-    subtotalLines: string[];
-    hasSubtotal: boolean;
     groupHeight: number;
     rows: PreparedRow[];
   }
@@ -171,12 +168,7 @@ export async function renderWmSummaryToPngBlob(
   const preparedGroups: PreparedGroup[] = [];
 
   for (const group of report.groups) {
-    mCtx.font = `700 11.5px ${FONT_FAMILY}`;
-    const hasSubtotal = group.subtotalUnitsDisplay !== "-";
-    const subtotalLines = hasSubtotal
-      ? wrapTextLines(mCtx, group.subtotalUnitsDisplay, unitMaxWidth)
-      : [];
-    const groupHeight = Math.max(GROUP_HEIGHT, subtotalLines.length * 15 + 10);
+    const groupHeight = GROUP_HEIGHT;
     bodyHeight += groupHeight;
     const pRows: PreparedRow[] = [];
 
@@ -232,30 +224,16 @@ export async function renderWmSummaryToPngBlob(
 
     preparedGroups.push({
       categoryName: group.categoryName,
-      subtotalLines,
-      hasSubtotal,
       groupHeight,
       rows: pRows,
     });
   }
-
-  mCtx.font = `700 11.5px ${FONT_FAMILY}`;
-  const grandTotalLines = wrapTextLines(
-    mCtx,
-    report.grandTotalUnitsDisplay,
-    unitMaxWidth
-  );
-  const actualTotalHeight = Math.max(
-    TOTAL_HEIGHT,
-    grandTotalLines.length * 15 + 12
-  );
 
   const totalLogicalHeight =
     PADDING_TOP +
     TITLE_HEIGHT +
     HEADER_HEIGHT +
     bodyHeight +
-    actualTotalHeight +
     FOOTER_HEIGHT +
     PADDING_BOTTOM;
 
@@ -351,18 +329,6 @@ export async function renderWmSummaryToPngBlob(
       PADDING_X + CELL_PAD_X,
       cursorY + gh / 2
     );
-
-    if (group.hasSubtotal) {
-      const unitColX = PADDING_X + COLUMNS[0].width + COLUMNS[1].width;
-      ctx.font = `700 11.5px ${FONT_FAMILY}`;
-      ctx.textAlign = "center";
-      const totalSubH = group.subtotalLines.length * 15;
-      let sy = cursorY + (gh - totalSubH) / 2 + 7.5;
-      for (const line of group.subtotalLines) {
-        ctx.fillText(line, unitColX + COLUMNS[2].width / 2, sy);
-        sy += 15;
-      }
-    }
 
     cursorY += gh;
 
@@ -507,45 +473,6 @@ export async function renderWmSummaryToPngBlob(
       cursorY += rh;
     }
   }
-
-  // Baris TOTAL
-  ctx.fillStyle = "#f1f3f5";
-  ctx.fillRect(PADDING_X, cursorY, tableWidth, actualTotalHeight);
-  ctx.strokeStyle = "#76808f";
-  ctx.lineWidth = 1;
-  ctx.strokeRect(
-    PADDING_X + 0.5,
-    cursorY + 0.5,
-    tableWidth - 1,
-    actualTotalHeight - 1
-  );
-
-  const unitStartX = PADDING_X + COLUMNS[0].width + COLUMNS[1].width;
-  const unitEndX = unitStartX + COLUMNS[2].width;
-  ctx.beginPath();
-  ctx.moveTo(unitStartX + 0.5, cursorY);
-  ctx.lineTo(unitStartX + 0.5, cursorY + actualTotalHeight);
-  ctx.moveTo(unitEndX + 0.5, cursorY);
-  ctx.lineTo(unitEndX + 0.5, cursorY + actualTotalHeight);
-  ctx.stroke();
-
-  ctx.fillStyle = "#111827";
-  ctx.font = `700 13px ${FONT_FAMILY}`;
-  ctx.textAlign = "left";
-  ctx.fillText("TOTAL", PADDING_X + CELL_PAD_X, cursorY + actualTotalHeight / 2);
-
-  ctx.font = `700 11.5px ${FONT_FAMILY}`;
-  ctx.textAlign = "center";
-  {
-    const totalValH = grandTotalLines.length * 15;
-    let ty = cursorY + (actualTotalHeight - totalValH) / 2 + 7.5;
-    for (const tLine of grandTotalLines) {
-      ctx.fillText(tLine, unitStartX + COLUMNS[2].width / 2, ty);
-      ty += 15;
-    }
-  }
-
-  cursorY += actualTotalHeight;
 
   // Footer Metadata
   const filterNote =

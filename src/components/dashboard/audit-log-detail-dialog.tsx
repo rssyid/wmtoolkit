@@ -55,18 +55,18 @@ export function AuditLogDetailDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto border-line bg-surface-elevated text-ink-primary">
-        <DialogHeader className="border-b border-line-subtle pb-3">
-          <div className="flex flex-wrap items-center justify-between gap-3 pr-8">
-            <div className="flex items-center gap-2.5">
-              <div className="rounded-md bg-brand-subtle p-1.5 text-brand-subtle-text">
+      <DialogContent className="max-h-[90dvh] w-[calc(100vw-1.5rem)] max-w-3xl overflow-x-hidden overflow-y-auto border-line bg-surface-elevated text-ink-primary">
+        <DialogHeader className="min-w-0 border-b border-line-subtle pb-3">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-3 pr-8">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <div className="shrink-0 rounded-md bg-brand-subtle p-1.5 text-brand-subtle-text">
                 <ShieldCheck className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <DialogTitle className="text-base font-semibold text-ink-primary">
                   Rincian Jejak Audit Sistem
                 </DialogTitle>
-                <DialogDescription className="font-mono text-xs text-ink-secondary tabular-nums">
+                <DialogDescription className="break-all font-mono text-xs text-ink-secondary tabular-nums">
                   ID: {log.id} / Tercatat Immutable
                 </DialogDescription>
               </div>
@@ -87,8 +87,8 @@ export function AuditLogDetailDialog({
         </DialogHeader>
 
         {/* Metadata Header Grid */}
-        <div className="grid grid-cols-1 gap-3 rounded-lg border border-line-subtle bg-sidebar p-3 text-xs sm:grid-cols-2 md:grid-cols-4">
-          <div className="space-y-0.5">
+        <div className="grid min-w-0 grid-cols-1 gap-3 rounded-lg border border-line-subtle bg-sidebar p-3 text-xs sm:grid-cols-2 md:grid-cols-4">
+          <div className="min-w-0 space-y-0.5">
             <span className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
               <User className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
               <span>Pelaku / Pengguna</span>
@@ -99,18 +99,18 @@ export function AuditLogDetailDialog({
             </p>
           </div>
 
-          <div className="space-y-0.5">
+          <div className="min-w-0 space-y-0.5">
             <span className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
               <Globe className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
               <span>Alamat IP Origin</span>
             </span>
-            <p className="font-mono font-medium text-ink-primary tabular-nums">
+            <p className="break-all font-mono font-medium text-ink-primary tabular-nums">
               {log.ipAddress}
             </p>
             <p className="text-[11px] text-ink-secondary">Jaringan Intranet Kebun</p>
           </div>
 
-          <div className="space-y-0.5">
+          <div className="min-w-0 space-y-0.5">
             <span className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
               <Clock className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
               <span>Waktu Transaksi</span>
@@ -123,7 +123,7 @@ export function AuditLogDetailDialog({
             </p>
           </div>
 
-          <div className="space-y-0.5">
+          <div className="min-w-0 space-y-0.5">
             <span className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
               <Layers className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
               <span>Entitas Target</span>
@@ -134,7 +134,7 @@ export function AuditLogDetailDialog({
             >
               {log.entityTitle || log.entityId}
             </p>
-            <p className="font-mono text-[11px] text-ink-secondary tabular-nums">
+            <p className="break-all font-mono text-[11px] text-ink-secondary tabular-nums">
               {log.entityId}
             </p>
           </div>
@@ -142,17 +142,17 @@ export function AuditLogDetailDialog({
 
         {/* Operational Notes */}
         {log.notes && (
-          <div className="rounded-md border border-line-subtle bg-sidebar p-3 text-xs">
+          <div className="min-w-0 rounded-md border border-line-subtle bg-sidebar p-3 text-xs">
             <span className="mb-0.5 block font-semibold text-ink-primary">
               Catatan Operasional:
             </span>
-            <p className="italic text-ink-secondary">&ldquo;{log.notes}&rdquo;</p>
+            <p className="break-words italic text-ink-secondary">&ldquo;{log.notes}&rdquo;</p>
           </div>
         )}
 
         {/* Side-by-Side Diff Inspector */}
-        <div className="mt-1 space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-1 min-w-0 space-y-2">
+          <div className="flex min-w-0 flex-wrap items-center justify-between gap-2">
             <span className="flex items-center gap-1.5 text-xs font-semibold text-ink-primary">
               <FileCode className="h-4 w-4 text-brand" strokeWidth={1.75} aria-hidden="true" />
               <span>Perbandingan Snapshot Data (Before vs After JSON Diff)</span>
@@ -162,18 +162,18 @@ export function AuditLogDetailDialog({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <div className="grid min-w-0 grid-cols-1 gap-3 md:grid-cols-2">
             {/* Before Data Panel */}
-            <div className="flex flex-col overflow-hidden rounded-md border border-status-danger-border bg-surface">
+            <div className="flex min-w-0 flex-col overflow-hidden rounded-md border border-status-danger-border bg-surface">
               <div className="flex items-center justify-between border-b border-status-danger-border bg-status-danger-bg px-3 py-1.5 text-xs font-semibold text-status-danger-text">
                 <span>SEBELUM PERUBAHAN (BEFORE)</span>
                 <span className="font-mono text-[11px] tabular-nums">
                   {log.beforeData ? `${Object.keys(log.beforeData).length} Field` : "Initial"}
                 </span>
               </div>
-              <div className="flex-1 overflow-x-auto p-3 font-mono text-[11px] leading-relaxed">
+              <div className="min-w-0 flex-1 overflow-x-hidden p-3 font-mono text-[11px] leading-relaxed">
                 {log.beforeData ? (
-                  <pre className="whitespace-pre-wrap break-all text-ink-primary">
+                  <pre className="m-0 w-full max-w-full whitespace-pre-wrap break-all [overflow-wrap:anywhere] text-ink-primary">
                     {JSON.stringify(log.beforeData, null, 2)}
                   </pre>
                 ) : (
@@ -186,16 +186,16 @@ export function AuditLogDetailDialog({
             </div>
 
             {/* After Data Panel */}
-            <div className="flex flex-col overflow-hidden rounded-md border border-status-success-border bg-surface">
+            <div className="flex min-w-0 flex-col overflow-hidden rounded-md border border-status-success-border bg-surface">
               <div className="flex items-center justify-between border-b border-status-success-border bg-status-success-bg px-3 py-1.5 text-xs font-semibold text-status-success-text">
                 <span>SESUDAH PERUBAHAN (AFTER)</span>
                 <span className="font-mono text-[11px] tabular-nums">
                   {log.afterData ? `${Object.keys(log.afterData).length} Field` : "Deleted"}
                 </span>
               </div>
-              <div className="flex-1 overflow-x-auto p-3 font-mono text-[11px] leading-relaxed">
+              <div className="min-w-0 flex-1 overflow-x-hidden p-3 font-mono text-[11px] leading-relaxed">
                 {log.afterData ? (
-                  <pre className="whitespace-pre-wrap break-all text-ink-primary">
+                  <pre className="m-0 w-full max-w-full whitespace-pre-wrap break-all [overflow-wrap:anywhere] text-ink-primary">
                     {JSON.stringify(log.afterData, null, 2)}
                   </pre>
                 ) : (
@@ -210,12 +210,12 @@ export function AuditLogDetailDialog({
         </div>
 
         {/* Technical Signature */}
-        <div className="flex items-center gap-2 border-t border-line-subtle pt-2 text-[11px] text-ink-muted">
+        <div className="flex min-w-0 items-center gap-2 border-t border-line-subtle pt-2 text-[11px] text-ink-muted">
           <Terminal className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-          <span className="truncate">Client: {log.userAgent || "Desktop Browser Intranet"}</span>
+          <span className="min-w-0 flex-1 truncate">Client: {log.userAgent || "Desktop Browser Intranet"}</span>
         </div>
 
-        <DialogFooter className="border-t border-line-subtle pt-2">
+        <DialogFooter className="min-w-0 border-t border-line-subtle pt-2">
           <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
             Tutup
           </Button>
