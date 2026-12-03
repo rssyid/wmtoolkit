@@ -46,6 +46,7 @@ import { PRRecordDialog } from "@/components/procurement/pr-record-dialog";
 import { POCreateDialog } from "@/components/procurement/po-create-dialog";
 import { DailyProgressDialog } from "@/components/progress/daily-progress-dialog";
 import { CollaborationDrawer } from "@/components/workspace/collaboration-drawer";
+import { ApprovalSheetDownloadButton } from "@/components/workspace/approval-sheet-download-button";
 import { ProjectStatus, MonthlyRiskStatus } from "@/types";
 import { toast } from "sonner";
 
@@ -78,6 +79,7 @@ export default function ProjectDetailLayout({
     hardDeleteProject,
     comments,
     attachments,
+    userProfile,
   } = useAppState();
 
   const project = projects.find((p) => p.id === projectId);
@@ -564,6 +566,14 @@ export default function ProjectDetailLayout({
                 )}
               </>
             )}
+
+            <ApprovalSheetDownloadButton
+              project={project}
+              afce={afce}
+              generatedBy={userProfile?.fullName}
+              align="end"
+              className="h-11 sm:h-9 text-xs"
+            />
 
             <Button
               size="sm"

@@ -88,6 +88,7 @@ export interface TaskRowProps {
   assignees?: AvatarGroupItem[];
   meta?: React.ReactNode;
   actions?: React.ReactNode;
+  actionsClassName?: string;
   onClick?: () => void;
   isSelected?: boolean;
   className?: string;
@@ -102,6 +103,7 @@ export function TaskRow({
   assignees,
   meta,
   actions,
+  actionsClassName,
   onClick,
   isSelected = false,
   className,
@@ -116,7 +118,7 @@ export function TaskRow({
     >
       <div className="flex items-center gap-2 min-w-0 flex-1">
         {code && (
-          <span className="shrink-0 rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0.5 text-[11px] font-medium text-ink-secondary text-code-id">
+          <span className="shrink-0 rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0.5 text-[11px] font-medium text-ink-secondary text-code-id sm:w-[104px] sm:text-center">
             {code}
           </span>
         )}
@@ -126,7 +128,7 @@ export function TaskRow({
             <button
               type="button"
               onClick={onClick}
-              className="min-w-0 max-w-full truncate text-left text-[13px] font-medium text-ink-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
+              className="min-w-0 max-w-full cursor-pointer truncate text-left text-[13px] font-medium text-ink-primary after:absolute after:inset-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--focus-ring)]"
             >
               {title}
             </button>
@@ -135,7 +137,7 @@ export function TaskRow({
           )}
 
           {subtitle && (
-            <span className="hidden md:inline truncate text-xs text-ink-muted">
+            <span className="hidden 2xl:inline max-w-[200px] truncate text-xs text-ink-muted">
               {subtitle}
             </span>
           )}
@@ -143,21 +145,42 @@ export function TaskRow({
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 sm:flex-nowrap sm:justify-end sm:gap-3 sm:shrink-0">
-        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
-          {meta && (
-            <div className="hidden sm:flex items-center gap-2 text-xs text-ink-secondary tabular-nums">
-              {meta}
+        <div className="flex flex-wrap items-center gap-2 sm:contents">
+          {meta}
+
+          {priority && (
+            <div className="flex items-center sm:w-[68px] sm:shrink-0">
+              <PriorityFlag priority={priority} size="sm" />
             </div>
           )}
 
-          {priority && <PriorityFlag priority={priority} size="sm" />}
+          {status && (
+            <div className="flex items-center sm:w-[106px] sm:shrink-0">
+              <StatusPill status={status} size="sm" />
+            </div>
+          )}
 
-          {status && <StatusPill status={status} size="sm" />}
-
-          {assignees && <AvatarGroup users={assignees} max={3} size="xs" />}
+          {assignees !== undefined && (
+            <div className="flex items-center sm:w-[32px] sm:justify-center sm:shrink-0">
+              {assignees.length > 0 ? (
+                <AvatarGroup users={assignees} max={3} size="xs" />
+              ) : (
+                <span className="text-xs text-ink-muted">-</span>
+              )}
+            </div>
+          )}
         </div>
 
-        {actions && <div className="relative z-10 flex items-center gap-1">{actions}</div>}
+        {actions && (
+          <div
+            className={cn(
+              "relative z-10 flex items-center justify-end gap-1 sm:shrink-0",
+              actionsClassName
+            )}
+          >
+            {actions}
+          </div>
+        )}
       </div>
     </div>
   );

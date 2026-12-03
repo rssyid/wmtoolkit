@@ -66,6 +66,7 @@ import { CurrencyText } from "@/components/shared/currency-text";
 import { EmptyState } from "@/components/shared/empty-state";
 import { UnifiedGantt } from "@/components/dashboard/unified-gantt";
 import { WorkspaceProgressTab } from "@/components/workspace/workspace-progress-tab";
+import { ApprovalSheetDownloadButton } from "@/components/workspace/approval-sheet-download-button";
 import { useAppState } from "@/context/app-state-context";
 import { formatIDDate, formatIDR, isProjectDelayed, cn } from "@/lib/utils";
 import { Project, WorkItem, AFCEDocument, ProjectStatus, AppUser } from "@/types";
@@ -120,12 +121,14 @@ function ProjectPreviewDrawer({
   project,
   afceDoc,
   users,
+  generatedBy,
   open,
   onOpenChange,
 }: {
   project: Project | null;
   afceDoc?: AFCEDocument;
   users: AppUser[];
+  generatedBy?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -166,6 +169,15 @@ function ProjectPreviewDrawer({
       status={<StatusPill status={project.status} size="sm" />}
       footer={
         <>
+          <ApprovalSheetDownloadButton
+            project={project}
+            afce={afceDoc}
+            generatedBy={generatedBy}
+            size="sm"
+            compactLabel
+            align="end"
+            className="h-10 sm:h-7 text-xs"
+          />
           <Button asChild variant="outline" size="sm">
             <Link href={`/workspace/${project.id}/execution?tab=work-items`}>
               <ListTodo className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -390,6 +402,7 @@ function WorkspaceContent() {
     emptyRecycleBin,
     canEditProjects,
     canManageSystem,
+    userProfile,
   } = useAppState();
 
   const initialTabParam = searchParams?.get("tab");
@@ -1832,9 +1845,34 @@ function WorkspaceContent() {
               })}
             </div>
           ) : (
-            /* List View: TaskGroupHeader + TaskRow (38px) + SlideOverDrawer preview */
+            /* List View: Header Kolom + TaskGroupHeader + TaskRow (38px) + SlideOverDrawer preview */
             <div className="overflow-hidden rounded-lg border border-line bg-surface">
-              {groupedPaginatedProjects.map((group) => {
+              <div
+                aria-hidden="true"
+                className="hidden sm:flex h-8 items-center justify-between gap-3 border-b border-line bg-sidebar px-3 text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted"
+              >
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                  <span className="w-[104px] shrink-0 text-center">Kode</span>
+                  <span className="min-w-0 flex-1">Proyek</span>
+                </div>
+                <div className="flex items-center justify-end gap-3 shrink-0">
+                  <span className="hidden xl:block w-[116px] shrink-0">Progres</span>
+                  <span className="hidden md:block w-[136px] shrink-0 text-right">Anggaran AFCE</span>
+                  <span className="hidden lg:block w-[104px] shrink-0 text-right">Jadwal / EWS</span>
+                  <span className="w-[68px] shrink-0">Urgensi</span>
+                  <span className="w-[106px] shrink-0">Status</span>
+                  <span className="w-[32px] shrink-0 text-center">PIC</span>
+                  <span
+                    className={cn(
+                      "shrink-0 text-right",
+                      canEditProjects ? "w-[96px]" : "w-[64px]"
+                    )}
+                  >
+                    Aksi
+                  </span>
+                </div>
+              </div>
+              {groupedPaginatedProjects.map((group, groupIdx) => {
                 const isCollapsed = !!collapsedGroups[group.status];
                 return (
                   <div key={group.status}>
@@ -1844,6 +1882,7 @@ function WorkspaceContent() {
                       count={group.items.length}
                       collapsed={isCollapsed}
                       onToggleCollapse={() => toggleGroup(group.status)}
+                      className={groupIdx === 0 ? "border-t-0" : undefined}
                       rightSlot={
                         <CurrencyText
                           value={group.totalAfce}
@@ -1877,9 +1916,10 @@ function WorkspaceContent() {
                             isSelected={previewProjectId === p.id}
                             onClick={() => setPreviewProjectId(p.id)}
                             className={tableDensity === "comfortable" ? "min-h-[44px]" : undefined}
+                            actionsClassName={canEditProjects ? "sm:w-[96px]" : "sm:w-[64px]"}
                             meta={
-                              <div className="flex items-center gap-3">
-                                <div className="hidden xl:flex items-center gap-1.5 w-24">
+                              <>
+                                <div className="hidden xl:flex items-center gap-2 w-[116px] shrink-0 tabular-nums">
                                   <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-active">
                                     <div
                                       className="h-full bg-brand"
@@ -1888,43 +1928,47 @@ function WorkspaceContent() {
                                       }}
                                     />
                                   </div>
-                                  <span className="font-mono text-[11px] font-semibold text-ink-primary w-8 text-right">
+                                  <span className="font-mono text-[11px] font-semibold text-ink-primary w-9 text-right shrink-0">
                                     {p.progress}%
                                   </span>
                                 </div>
-                                <CurrencyText
-                                  value={p.afceValue}
-                                  className="hidden md:inline text-xs font-medium text-ink-primary"
-                                />
-                                <span
-                                  className={cn(
-                                    "hidden lg:inline-flex items-center gap-1 text-[11px]",
-                                    isDelayed
-                                      ? "font-semibold text-status-danger-text"
-                                      : "text-ink-muted"
-                                  )}
-                                >
-                                  {isDelayed ? (
-                                    <>
-                                      <AlertTriangle
-                                        className="h-3 w-3"
-                                        strokeWidth={1.75}
-                                        aria-hidden="true"
-                                      />
-                                      <span>+{p.scheduleVarianceDays} hr</span>
-                                    </>
-                                  ) : (
-                                    <>
-                                      <CheckCircle2
-                                        className="h-3 w-3 text-status-success-text"
-                                        strokeWidth={1.75}
-                                        aria-hidden="true"
-                                      />
-                                      <span>{formatIDDate(p.targetEndDate)}</span>
-                                    </>
-                                  )}
-                                </span>
-                              </div>
+                                <div className="hidden md:flex items-center justify-end w-[136px] shrink-0">
+                                  <CurrencyText
+                                    value={p.afceValue}
+                                    className="text-xs font-medium text-ink-primary whitespace-nowrap"
+                                  />
+                                </div>
+                                <div className="hidden lg:flex items-center justify-end w-[104px] shrink-0 tabular-nums">
+                                  <span
+                                    className={cn(
+                                      "inline-flex items-center gap-1 text-[11px] whitespace-nowrap",
+                                      isDelayed
+                                        ? "font-semibold text-status-danger-text"
+                                        : "text-ink-muted"
+                                    )}
+                                  >
+                                    {isDelayed ? (
+                                      <>
+                                        <AlertTriangle
+                                          className="h-3 w-3 shrink-0"
+                                          strokeWidth={1.75}
+                                          aria-hidden="true"
+                                        />
+                                        <span>+{p.scheduleVarianceDays} hr</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <CheckCircle2
+                                          className="h-3 w-3 shrink-0 text-status-success-text"
+                                          strokeWidth={1.75}
+                                          aria-hidden="true"
+                                        />
+                                        <span>{formatIDDate(p.targetEndDate)}</span>
+                                      </>
+                                    )}
+                                  </span>
+                                </div>
+                              </>
                             }
                             actions={
                               <div className="flex items-center gap-1">
@@ -2023,6 +2067,7 @@ function WorkspaceContent() {
         project={previewProject}
         afceDoc={previewAfceDoc}
         users={users}
+        generatedBy={userProfile?.fullName}
         open={Boolean(previewProject)}
         onOpenChange={(open) => {
           if (!open) setPreviewProjectId(null);
