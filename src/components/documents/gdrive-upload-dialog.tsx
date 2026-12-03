@@ -23,6 +23,8 @@ import {
 import { Progress } from "@/components/ui/progress";
 import { useAppState } from "@/context/app-state-context";
 import { ProjectAttachment } from "@/types";
+import { uploadFileToApi } from "@/lib/upload-client";
+import { validateUploadFileMeta } from "@/lib/upload-validation";
 import { toast } from "sonner";
 
 interface GDriveUploadDialogProps {
@@ -68,8 +70,13 @@ export function GDriveUploadDialog({
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > MAX_UPLOAD_BYTES) {
-      toast.error("Ukuran berkas melebihi batas maksimal 15 MB.");
+    const validation = validateUploadFileMeta({
+      fileName: file.name,
+      mimeType: file.type,
+      size: file.size,
+    });
+    if (!validation.valid) {
+      toast.error(validation.error);
       e.target.value = "";
       return;
     }
@@ -80,6 +87,7 @@ export function GDriveUploadDialog({
     setFileSize(
       sizeKb >= 1024 ? `${(sizeKb / 1024).toFixed(2)} MB` : `${Math.max(1, Math.round(sizeKb))} KB`
     );
+    e.target.value = "";
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -99,25 +107,19 @@ export function GDriveUploadDialog({
     setUploadProgress(25);
 
     try {
-      const formData = new FormData();
-      formData.append("file", selectedFile);
-      formData.append("projectId", projectId);
-
       setUploadProgress(55);
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
+      const result = await uploadFileToApi({
+        file: selectedFile,
+        projectId,
       });
 
       setUploadProgress(85);
-      const json = await res.json();
-
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || "Gagal mengunggah berkas ke Google Drive.");
+      if (!result.ok) {
+        throw new Error(result.error);
       }
 
       setUploadProgress(100);
-      const uploadedData = json.data;
+      const uploadedData = result.data;
 
       const newAttachmentData: Omit<ProjectAttachment, "id" | "uploadedAt"> = {
         projectId,
@@ -140,7 +142,7 @@ export function GDriveUploadDialog({
           throw new Error("Berkas terunggah, namun gagal mencatat metadata lampiran.");
         }
         toast.success(
-          `Dokumen berhasil diunggah ke folder Google Drive: ${
+          `Dokumen berhasil diunggah ke penyimpanan proyek: ${
             uploadedData.folderName || project?.name || "Proyek"
           }.`
         );
@@ -172,7 +174,7 @@ export function GDriveUploadDialog({
               <UploadCloud className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <DialogTitle className="text-base">Unggah Berkas ke Google Drive</DialogTitle>
+              <DialogTitle className="text-base">Unggah Dokumen ke Cloud Storage</DialogTitle>
               <DialogDescription className="text-xs truncate">
                 Direktori tujuan:{" "}
                 <span className="font-mono tabular-nums text-brand-subtle-text font-semibold">
@@ -189,7 +191,7 @@ export function GDriveUploadDialog({
               <input
                 type="file"
                 aria-label="Pilih berkas untuk diunggah"
-                accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.csv,.docx,.doc,.dwg"
+                accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.csv,.docx,.doc,.txt,.dwg"
                 onChange={handleFileSelect}
                 className="absolute inset-0 opacity-0 cursor-pointer"
               />
@@ -267,7 +269,7 @@ export function GDriveUploadDialog({
                 <div className="flex items-center justify-between text-[11px] text-ink-muted">
                   <span className="flex items-center gap-1.5 font-medium text-ink-primary">
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-brand" strokeWidth={1.75} aria-hidden="true" />
-                    Mengunggah ke Google Drive...
+                    Mengunggah berkas ke Cloud Storage...
                   </span>
                   <span className="font-mono tabular-nums">{uploadProgress}%</span>
                 </div>
@@ -278,7 +280,7 @@ export function GDriveUploadDialog({
             <div className="rounded-md border border-line-subtle px-3 py-2 bg-sidebar flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-brand-subtle-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <div className="text-[11px] text-ink-secondary">
-                Memerlukan konfigurasi kredensial Google Drive server yang aktif (maks. 15 MB).
+                Berkas disimpan aman di penyimpanan cloud proyek (Cloudflare R2 / Google Drive, maks. 15 MB).
               </div>
             </div>
           </DialogBody>

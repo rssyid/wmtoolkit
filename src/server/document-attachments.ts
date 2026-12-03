@@ -1,5 +1,5 @@
 import { db } from "@/server/db";
-import { extractGoogleDriveFileId } from "@/server/google-drive";
+import { extractStorageFileId, isGoogleDriveUrl } from "@/lib/storage-utils";
 import { isSafeHttpOrInternalUrl } from "@/server/schemas";
 
 type TxClient = Parameters<Parameters<typeof db.$transaction>[0]>[0];
@@ -8,6 +8,13 @@ function extractFileNameFromAttachment(value: string, fallback: string): string 
   const trimmed = value.trim();
   if (!trimmed) return fallback;
   if (trimmed.startsWith("/api/files/")) {
+    try {
+      const url = new URL(trimmed, "http://localhost");
+      const qName = url.searchParams.get("filename") || url.searchParams.get("name");
+      if (qName) return qName;
+    } catch {
+      // Abaikan jika URL internal tidak memiliki parameter nama
+    }
     return fallback;
   }
   if (trimmed.startsWith("https://")) {
@@ -46,7 +53,7 @@ export async function syncDocumentAttachmentTx(
     return;
   }
 
-  const driveId = extractGoogleDriveFileId(raw);
+  const driveId = extractStorageFileId(raw);
   const existing = await tx.projectAttachment.findFirst({
     where: {
       projectId: params.projectId,
@@ -60,9 +67,10 @@ export async function syncDocumentAttachmentTx(
 
   if (existing) return;
 
-  const source = raw.includes("drive.google.com") && !raw.startsWith("/api/files/")
-    ? "GOOGLE_DRIVE_LINK"
-    : "UPLOAD";
+  const source =
+    isGoogleDriveUrl(raw) && !raw.startsWith("/api/files/")
+      ? "GOOGLE_DRIVE_LINK"
+      : "UPLOAD";
   const fallbackName =
     params.fileNameFallback ||
     (params.docNumber ? `${params.category} - ${params.docNumber}` : params.category);
@@ -88,7 +96,7 @@ export async function syncDocumentAttachmentTx(
  * untuk mencegah akses lintas berkas (IDOR) ke file di luar sistem.
  */
 export async function isRegisteredDriveFile(fileId: string): Promise<boolean> {
-  const cleanId = extractGoogleDriveFileId(fileId) || fileId.trim();
+  const cleanId = extractStorageFileId(fileId) || fileId.trim();
   if (!cleanId) return false;
 
   const att = await db.projectAttachment.findFirst({

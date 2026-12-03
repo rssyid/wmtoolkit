@@ -1,14 +1,15 @@
+import "dotenv/config";
 import { google } from "googleapis";
 import * as http from "http";
 import * as url from "url";
 
 /**
  * Script pembantu untuk mendapatkan GOOGLE_REFRESH_TOKEN untuk akun personal (@gmail.com)
- * Jalankan: pnpm tsx scripts/get-google-refresh-token.ts [CLIENT_ID] [CLIENT_SECRET]
+ * Jalankan: pnpm exec tsx scripts/get-google-refresh-token.ts [CLIENT_ID] [CLIENT_SECRET]
  */
 async function main() {
-  const clientId = process.argv[2] || process.env.GOOGLE_CLIENT_ID;
-  const clientSecret = process.argv[3] || process.env.GOOGLE_CLIENT_SECRET;
+  const clientId = (process.argv[2] || process.env.GOOGLE_CLIENT_ID || "").trim();
+  const clientSecret = (process.argv[3] || process.env.GOOGLE_CLIENT_SECRET || "").trim();
 
   if (!clientId || !clientSecret) {
     console.log("=================================================================");
@@ -16,8 +17,11 @@ async function main() {
     console.log("=================================================================");
     console.log("1. Buat OAuth 2.0 Client ID bertipe 'Web application' di Google Cloud Console:");
     console.log("   - Authorized redirect URIs: http://localhost:3099/oauth2callback");
-    console.log("2. Jalankan perintah:");
-    console.log("   pnpm tsx scripts/get-google-refresh-token.ts <CLIENT_ID> <CLIENT_SECRET>");
+    console.log("2. Pastikan OAuth Consent Screen sudah diubah ke 'In production' (Publish App)");
+    console.log("   agar refresh token tidak kedaluwarsa otomatis setelah 7 hari.");
+    console.log("3. Jalankan perintah:");
+    console.log("   pnpm exec tsx scripts/get-google-refresh-token.ts <CLIENT_ID> <CLIENT_SECRET>");
+    console.log("   (atau isi GOOGLE_CLIENT_ID & GOOGLE_CLIENT_SECRET di .env lalu jalankan tanpa argumen)");
     console.log("=================================================================\n");
     return;
   }
@@ -39,6 +43,8 @@ async function main() {
     scope: ["https://www.googleapis.com/auth/drive"],
   });
 
+  console.log("[INFO] Pastikan status OAuth consent screen di Google Cloud Console adalah 'In production' (Publish App)");
+  console.log("       agar refresh token tidak hangus setelah 7 hari.\n");
   console.log("Buka URL berikut di browser Anda untuk memberikan izin akses Google Drive:\n");
   console.log(authUrl + "\n");
   console.log("Menunggu otorisasi di browser (localhost:3099)...");
@@ -69,6 +75,20 @@ async function main() {
           try {
             const { tokens } = await oauth2Client.getToken(code);
 
+            if (!tokens.refresh_token) {
+              res.writeHead(400, { "Content-Type": "text/html; charset=utf-8" });
+              res.end(
+                "<h1>Refresh Token Tidak Dikembalikan</h1><p>Cabut izin aplikasi di https://myaccount.google.com/permissions lalu ulangi skrip.</p>"
+              );
+              console.error("[FAIL] Google tidak mengembalikan refresh_token baru.");
+              console.error(
+                "[INFO] Cabut akses aplikasi WM-Toolkit di https://myaccount.google.com/permissions lalu jalankan ulang skrip ini."
+              );
+              server.close();
+              process.exit(1);
+              return;
+            }
+
             res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
             res.end("<h1>Otorisasi Berhasil!</h1><p>Anda dapat menutup tab ini dan kembali ke terminal Anda.</p>");
 
@@ -79,7 +99,7 @@ async function main() {
             console.log(`GOOGLE_CLIENT_SECRET="${clientSecret}"`);
             console.log(`GOOGLE_REFRESH_TOKEN="${tokens.refresh_token}"`);
             console.log("========================================================");
-            console.log("Salin ketiga baris di atas ke file .env Anda!\n");
+            console.log("Salin ketiga baris di atas ke file .env lokal dan Vercel Environment Variables!\n");
 
             server.close();
             process.exit(0);

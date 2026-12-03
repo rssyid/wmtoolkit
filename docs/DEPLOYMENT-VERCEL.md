@@ -49,7 +49,16 @@ Tambahkan variabel berikut pada **Project Settings > Environment Variables** unt
 | `NEXTAUTH_URL` | URL domain produksi aplikasi (Set pada environment **Production** saja) | `https://wmtoolkit.vercel.app` (URL Preview `*.vercel.app` didukung otomatis oleh `trustHost: true` di `src/auth.config.ts`) |
 | `DEFAULT_USER_PASSWORD` | Password awal saat Admin membuat pengguna baru atau reset password | Ganti dengan kata sandi kuat khusus produksi |
 
-### C. Integrasi Google Drive API (Opsional - Pilih Salah Satu Mode)
+### C. Penyimpanan Berkas Cloud (Cloudflare R2 - Rekomendasi Utama)
+
+Tambahkan 4 variabel berikut untuk mengaktifkan unggah berkas hingga 15 MB langsung ke bucket **Cloudflare R2** (lihat [docs/CLOUDFLARE-R2-SETUP.md](CLOUDFLARE-R2-SETUP.md)):
+
+- `R2_ACCOUNT_ID`
+- `R2_ACCESS_KEY_ID`
+- `R2_SECRET_ACCESS_KEY`
+- `R2_BUCKET_NAME`
+
+### D. Integrasi Google Drive API (Opsional - Alternatif / Tautan Lama)
 
 - **Pilihan A (OAuth 2.0 User Delegation - Akun Pribadi/Workspace):**
   - `GOOGLE_CLIENT_ID`
@@ -87,9 +96,9 @@ pnpm run db:seed
 1. **Vercel Cron Job (`/api/cron/check-deadlines`):**
    - Berkas `vercel.json` menjadwalkan pemeriksaan keterlambatan proyek dan pengingat tenggat H-3/H-1 setiap hari pukul `01:00 UTC` (`08:00 WIB`) dengan ekspresi `0 1 * * *` (kompatibel paket Vercel Hobby maupun Pro).
    - Vercel otomatis menyertakan header `Authorization: Bearer <CRON_SECRET>` apabila variabel `CRON_SECRET` sudah disetel di Environment Variables.
-2. **Batas Ukuran Upload Serverless (4,5 MB):**
-   - Endpoint `/api/upload` pada kode aplikasi memiliki batas validasi 15 MB, namun platform **Vercel Serverless Functions** memiliki batas keras ukuran payload HTTP request body sebesar **4,5 MB**.
-   - Berkas lampiran berukuran di atas **4,5 MB** yang diunggah melalui `/api/upload` akan ditolak oleh Vercel dengan status `413 FUNCTION_PAYLOAD_TOO_LARGE`. Untuk dokumen berukuran besar (> 4,5 MB), unggah berkas langsung ke Google Drive lalu tempel tautannya pada form lampiran proyek.
+2. **Batas Ukuran Upload Serverless (4,5 MB) vs Cloudflare R2 Presigned Upload (15 MB):**
+   - Jika menggunakan **Cloudflare R2** dengan CORS Policy aktif (lihat [docs/CLOUDFLARE-R2-SETUP.md](CLOUDFLARE-R2-SETUP.md)), berkas diunggah langsung dari browser ke R2 melalui `/api/upload/presign` sehingga **mendukung hingga 15 MB** tanpa terkena batas payload Vercel.
+   - Jika menggunakan jalur server proxy `/api/upload` (misal Google Drive atau fallback tanpa CORS R2), **Vercel Serverless Functions** membatasi ukuran payload HTTP request body sebesar **4,5 MB** (di atas 4,5 MB ditolak `413 FUNCTION_PAYLOAD_TOO_LARGE`).
 
 ---
 

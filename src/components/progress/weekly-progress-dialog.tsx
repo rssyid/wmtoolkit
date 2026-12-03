@@ -32,6 +32,7 @@ import {
   resolveWorkItemVolumeTarget,
 } from "@/lib/work-item-progress-utils";
 import { Project, WeeklyProgressRecord } from "@/types";
+import { uploadFileToApi } from "@/lib/upload-client";
 import { toast } from "sonner";
 import {
   TrendingUp,
@@ -200,30 +201,21 @@ export function WeeklyProgressDialog({
 
     setUploadingReport(true);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("projectId", project.id);
-
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || "Gagal mengunggah laporan mingguan");
+      const result = await uploadFileToApi({ file, projectId: project.id });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
       }
 
-      setReportName(json.data.fileName);
+      setReportName(result.data.fileName);
       setReportUrl(
-        json.data.webViewLink ||
-          (json.data.fileId ? `/api/files/${json.data.fileId}/download` : "")
+        result.data.webViewLink ||
+          (result.data.fileId ? `/api/files/${result.data.fileId}/download` : "")
       );
-      toast.success(`Laporan "${json.data.fileName}" berhasil diunggah ke Google Drive.`);
-    } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Gagal mengunggah laporan");
+      toast.success(`Laporan "${result.data.fileName}" berhasil diunggah ke Google Drive.`);
     } finally {
       setUploadingReport(false);
+      e.target.value = "";
     }
   };
 

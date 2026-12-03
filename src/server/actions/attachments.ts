@@ -5,7 +5,7 @@ import { requireAuth, requireRole } from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
 import { formatActionError } from "@/server/errors";
 import { AddAttachmentSchema } from "@/server/schemas";
-import { deleteFileFromGoogleDrive } from "@/server/google-drive";
+import { deleteFileFromStorage } from "@/server/storage";
 import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
 
 export async function addAttachmentAction(rawInput: unknown) {
@@ -87,7 +87,7 @@ export async function deleteAttachmentAction(attachmentId: string) {
     });
 
     if (existing.source === "UPLOAD" && existing.googleDriveFileId) {
-      await deleteFileFromGoogleDrive(existing.googleDriveFileId);
+      await deleteFileFromStorage(existing.googleDriveFileId);
     }
 
     await recordServerAuditLog({

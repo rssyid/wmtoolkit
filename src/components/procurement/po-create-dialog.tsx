@@ -20,6 +20,7 @@ import { ShoppingCart, Plus, Trash2, Check, AlertCircle, AlertTriangle, Loader2,
 import { formatIDR } from "@/lib/utils";
 import { generateNextDocNumber } from "@/lib/doc-number-utils";
 import { computeProjectBudgetSummary } from "@/components/shared/afce-budget-bar";
+import { uploadFileToApi } from "@/lib/upload-client";
 
 interface POCreateDialogProps {
   open: boolean;
@@ -115,24 +116,19 @@ export function POCreateDialog({
     if (!file) return;
     setUploadingAttachment(true);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("projectId", project.id);
-      const res = await fetch("/api/upload", { method: "POST", body: formData });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        toast.error(json.error || "Gagal mengunggah lampiran PO ke Google Drive.");
+      const result = await uploadFileToApi({ file, projectId: project.id });
+      if (!result.ok) {
+        toast.error(result.error);
         return;
       }
       setAttachmentName(
-        json.data.webViewLink ||
-          (json.data.fileId ? `/api/files/${json.data.fileId}/download` : json.data.fileName)
+        result.data.webViewLink ||
+          (result.data.fileId ? `/api/files/${result.data.fileId}/download` : result.data.fileName)
       );
-      toast.success(`Lampiran "${json.data.fileName}" berhasil diunggah.`);
-    } catch {
-      toast.error("Gagal mengunggah lampiran PO.");
+      toast.success(`Lampiran "${result.data.fileName}" berhasil diunggah.`);
     } finally {
       setUploadingAttachment(false);
+      e.target.value = "";
     }
   };
 

@@ -18,6 +18,8 @@ import {
 } from "@/server/schemas";
 import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
 import { getOrCreateGoogleDriveFolder } from "@/server/google-drive";
+import { sanitizeR2Segment } from "@/server/cloudflare-r2";
+import { getActiveStorageProvider } from "@/server/storage";
 import { recalculateProjectProgressTx } from "@/server/work-item-progress";
 import { syncDocumentAttachmentTx } from "@/server/document-attachments";
 import { createTargetedNotificationsTx } from "@/server/notifications";
@@ -1159,6 +1161,7 @@ export async function reviseScheduleAction(projectId: string, rawInput: unknown)
 
 export async function getProjectDriveFolderAction(projectId: string): Promise<{
   success: boolean;
+  provider?: "r2" | "google_drive";
   folderId?: string;
   folderName?: string;
   webViewLink?: string;
@@ -1175,6 +1178,24 @@ export async function getProjectDriveFolderAction(projectId: string): Promise<{
       return { success: false, message: "Proyek tidak ditemukan." };
     }
 
+    const provider = getActiveStorageProvider();
+    if (provider === "r2") {
+      const r2Prefix = `projects/${sanitizeR2Segment(project.projectCode)}`;
+      return {
+        success: true,
+        provider: "r2",
+        folderName: r2Prefix,
+        message: `Berkas proyek tersimpan aman di Cloudflare R2 pada direktori ${r2Prefix}.`,
+      };
+    }
+
+    if (!provider) {
+      return {
+        success: false,
+        message: "Penyimpanan berkas cloud belum dikonfigurasi pada server.",
+      };
+    }
+
     const folderName = `[${project.projectCode}] ${project.name}`.trim();
     const folderInfo = await getOrCreateGoogleDriveFolder({
       folderName,
@@ -1183,15 +1204,16 @@ export async function getProjectDriveFolderAction(projectId: string): Promise<{
 
     return {
       success: true,
+      provider: "google_drive",
       folderId: folderInfo.id,
       folderName: folderInfo.name,
       webViewLink: folderInfo.webViewLink,
     };
   } catch (error: unknown) {
-    console.error(`Gagal mendapatkan folder Drive untuk proyek ${projectId}:`, error);
+    console.error(`Gagal mendapatkan folder penyimpanan untuk proyek ${projectId}:`, error);
     return {
       success: false,
-      message: formatActionError(error, "Gagal mengakses folder Google Drive."),
+      message: formatActionError(error, "Gagal mengakses folder penyimpanan cloud."),
     };
   }
 }

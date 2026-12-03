@@ -41,6 +41,7 @@ import { useAppState } from "@/context/app-state-context";
 import { ProjectAttachment } from "@/types";
 import { formatIDDate } from "@/lib/utils";
 import { getProjectDriveFolderAction } from "@/server/actions/projects";
+import { isR2FileId } from "@/lib/storage-utils";
 import { toast } from "sonner";
 
 export default function DocumentsTab() {
@@ -64,11 +65,13 @@ export default function DocumentsTab() {
       const res = await getProjectDriveFolderAction(projectId);
       if (res.success && res.webViewLink) {
         window.open(res.webViewLink, "_blank", "noopener,noreferrer");
+      } else if (res.success && res.provider === "r2") {
+        toast.info(res.message || "Berkas proyek tersimpan terpusat di Cloudflare R2.");
       } else {
-        toast.error(res.message || "Gagal membuka folder Google Drive.");
+        toast.error(res.message || "Gagal membuka direktori penyimpanan cloud.");
       }
     } catch {
-      toast.error("Terjadi kesalahan saat mengakses folder Google Drive.");
+      toast.error("Terjadi kesalahan saat mengakses direktori penyimpanan cloud.");
     } finally {
       setOpeningDriveFolder(false);
     }
@@ -183,18 +186,23 @@ export default function DocumentsTab() {
       align: "right",
       accessor: (att) => {
         const canRemove = canEditProjects || att.uploadedBy === userProfile.fullName;
+        const isDriveItem =
+          att.source === "GOOGLE_DRIVE_LINK" ||
+          (!isR2FileId(att.googleDriveFileId) && att.fileUrl.includes("drive.google.com"));
         return (
           <div className="flex items-center justify-end gap-1.5">
-            <a
-              href={att.fileUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center h-8 px-2.5 rounded-md text-xs gap-1 text-status-info-text border border-status-info-border bg-status-info-bg hover:opacity-90 font-medium transition-colors duration-150"
-            >
-              <Cloud className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Drive</span>
-              <ExternalLink className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
-            </a>
+            {att.fileUrl && (
+              <a
+                href={att.fileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center h-8 px-2.5 rounded-md text-xs gap-1 text-status-info-text border border-status-info-border bg-status-info-bg hover:opacity-90 font-medium transition-colors duration-150"
+              >
+                <Cloud className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>{isDriveItem ? "Drive" : "Buka"}</span>
+                <ExternalLink className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
+              </a>
+            )}
 
             <AttachmentPreview
               filename={att.fileName}

@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  downloadFileFromGoogleDrive,
-  extractGoogleDriveFileId,
-  isGoogleDriveConfigured,
-} from "@/server/google-drive";
+  downloadFileFromStorage,
+  extractStorageFileId,
+  isStorageConfigured,
+} from "@/server/storage";
 import { getCurrentUser } from "@/server/auth-guard";
 import { isRegisteredDriveFile } from "@/server/document-attachments";
 import { Readable } from "stream";
@@ -24,11 +24,11 @@ export async function GET(
       );
     }
 
-    if (!isGoogleDriveConfigured()) {
+    if (!isStorageConfigured()) {
       return NextResponse.json(
         {
           success: false,
-          error: "Integrasi Google Drive belum dikonfigurasi pada server.",
+          error: "Penyimpanan berkas cloud belum dikonfigurasi pada server.",
         },
         { status: 503 }
       );
@@ -37,7 +37,7 @@ export async function GET(
     const { fileId: rawFileId } = await context.params;
     const url = new URL(req.url);
     const requestedName = url.searchParams.get("name") || url.searchParams.get("filename");
-    const cleanFileId = extractGoogleDriveFileId(rawFileId) || rawFileId;
+    const cleanFileId = extractStorageFileId(rawFileId) || rawFileId;
 
     const isAllowed = await isRegisteredDriveFile(cleanFileId);
     if (!isAllowed) {
@@ -50,12 +50,12 @@ export async function GET(
       );
     }
 
-    const driveFile = await downloadFileFromGoogleDrive(cleanFileId);
+    const driveFile = await downloadFileFromStorage(cleanFileId);
     if (!driveFile) {
       return NextResponse.json(
         {
           success: false,
-          error: "Berkas tidak ditemukan di Google Drive atau ID berkas tidak valid.",
+          error: "Berkas tidak ditemukan di penyimpanan cloud atau ID berkas tidak valid.",
         },
         { status: 404 }
       );
@@ -70,6 +70,7 @@ export async function GET(
         "Content-Type": driveFile.mimeType || "application/octet-stream",
         "Content-Disposition": `attachment; filename="${encodeURIComponent(fileName)}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
         ...(driveFile.size ? { "Content-Length": String(driveFile.size) } : {}),
+        "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store",
       },
     });

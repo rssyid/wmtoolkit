@@ -27,6 +27,7 @@ import { FileCheck2, Calendar, UploadCloud, AlertCircle, AlertTriangle, Loader2 
 import { formatIDR } from "@/lib/utils";
 import { generateNextDocNumber } from "@/lib/doc-number-utils";
 import { computeProjectBudgetSummary } from "@/components/shared/afce-budget-bar";
+import { uploadFileToApi } from "@/lib/upload-client";
 
 interface SPKCreateDialogProps {
   open: boolean;
@@ -159,29 +160,20 @@ export function SPKCreateDialog({
 
     setUploadingAttachment(true);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("projectId", project.id);
-
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        toast.error(json.error || "Gagal mengunggah dokumen SPK ke Google Drive.");
+      const result = await uploadFileToApi({ file, projectId: project.id });
+      if (!result.ok) {
+        toast.error(result.error);
         return;
       }
 
       setAttachmentName(
-        json.data.webViewLink ||
-          (json.data.fileId ? `/api/files/${json.data.fileId}/download` : json.data.fileName)
+        result.data.webViewLink ||
+          (result.data.fileId ? `/api/files/${result.data.fileId}/download` : result.data.fileName)
       );
-      toast.success(`Berkas "${json.data.fileName}" berhasil diunggah ke Google Drive.`);
-    } catch {
-      toast.error("Gagal terhubung ke server saat mengunggah berkas.");
+      toast.success(`Berkas "${result.data.fileName}" berhasil diunggah ke Google Drive.`);
     } finally {
       setUploadingAttachment(false);
+      e.target.value = "";
     }
   };
 

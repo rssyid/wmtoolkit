@@ -1,36 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
-import { uploadFileToGoogleDrive, getOrCreateGoogleDriveFolder, isGoogleDriveConfigured } from "@/server/google-drive";
+import {
+  uploadFileToGoogleDrive,
+  getOrCreateGoogleDriveFolder,
+  resolveGoogleDriveFolderId,
+  GoogleDriveError,
+} from "@/server/google-drive";
+import { CloudflareR2Error, uploadBufferToR2 } from "@/server/cloudflare-r2";
+import { getActiveStorageProvider, isStorageConfigured } from "@/server/storage";
 import { db } from "@/server/db";
 import { getCurrentUser } from "@/server/auth-guard";
+import { validateUploadFileMeta } from "@/lib/upload-validation";
 
 export const maxDuration = 60;
-
-const ALLOWED_EXTENSIONS = new Set([
-  "pdf",
-  "png",
-  "jpg",
-  "jpeg",
-  "webp",
-  "doc",
-  "docx",
-  "xls",
-  "xlsx",
-  "csv",
-  "txt",
-]);
-
-const ALLOWED_MIME_PREFIXES = [
-  "application/pdf",
-  "image/png",
-  "image/jpeg",
-  "image/webp",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.ms-excel",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  "text/csv",
-  "text/plain",
-];
 
 export async function POST(req: NextRequest) {
   try {
@@ -49,11 +30,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!isGoogleDriveConfigured()) {
+    if (!isStorageConfigured()) {
       return NextResponse.json(
         {
           success: false,
-          error: "Integrasi Google Drive belum dikonfigurasi pada server. Hubungi administrator.",
+          error: "Penyimpanan berkas cloud belum dikonfigurasi pada server. Hubungi administrator.",
         },
         { status: 503 }
       );
@@ -70,26 +51,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const ext = file.name.split(".").pop()?.toLowerCase() || "";
-    const mimeAllowed =
-      !file.type ||
-      ALLOWED_MIME_PREFIXES.includes(file.type) ||
-      file.type === "application/octet-stream";
-
-    if (!ALLOWED_EXTENSIONS.has(ext) || !mimeAllowed) {
+    const validation = validateUploadFileMeta({
+      fileName: file.name,
+      mimeType: file.type,
+      size: file.size,
+    });
+    if (!validation.valid) {
       return NextResponse.json(
-        {
-          success: false,
-          error: "Tipe berkas tidak diizinkan. Gunakan PDF, gambar (PNG/JPG/WebP), Word, Excel, CSV, atau TXT.",
-        },
-        { status: 400 }
-      );
-    }
-
-    const MAX_FILE_SIZE = 15 * 1024 * 1024;
-    if (file.size > MAX_FILE_SIZE) {
-      return NextResponse.json(
-        { success: false, error: "Ukuran berkas melebihi batas maksimum 15 MB." },
+        { success: false, error: validation.error },
         { status: 400 }
       );
     }
@@ -97,7 +66,35 @@ export async function POST(req: NextRequest) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    let targetFolderId: string | undefined = process.env.GOOGLE_DRIVE_FOLDER_ID;
+    const provider = getActiveStorageProvider();
+
+    if (provider === "r2") {
+      let projectCode: string | undefined;
+      if (projectId) {
+        const project = await db.project.findUnique({
+          where: { id: projectId },
+          select: { projectCode: true },
+        });
+        projectCode = project?.projectCode;
+      }
+
+      const uploadResult = await uploadBufferToR2({
+        buffer,
+        fileName: file.name,
+        mimeType: file.type || "application/octet-stream",
+        projectCode,
+      });
+
+      return NextResponse.json({
+        success: true,
+        data: {
+          ...uploadResult,
+          uploaderName: user.name,
+        },
+      });
+    }
+
+    let targetFolderId: string | undefined = resolveGoogleDriveFolderId();
     let projectFolderName: string | undefined;
     let projectFolderViewLink: string | undefined;
 
@@ -136,8 +133,12 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Gagal mengunggah berkas ke Google Drive.";
-    console.error("Kesalahan API Upload Google Drive:", error);
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    const message = error instanceof Error ? error.message : "Gagal mengunggah berkas ke penyimpanan cloud.";
+    const status =
+      error instanceof CloudflareR2Error || error instanceof GoogleDriveError
+        ? error.statusCode
+        : 500;
+    console.error("Kesalahan API Upload Cloud:", error);
+    return NextResponse.json({ success: false, error: message }, { status });
   }
 }

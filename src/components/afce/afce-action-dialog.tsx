@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAppState } from "@/context/app-state-context";
 import { AFCEApprovalLevelItem, AFCEDocument } from "@/types";
 import { formatIDDate } from "@/lib/utils";
+import { uploadFileToApi } from "@/lib/upload-client";
 import { toast } from "sonner";
 import { ShieldCheck, Calendar, AlertTriangle, FileText, CheckCircle2, UploadCloud, Loader2 } from "lucide-react";
 
@@ -65,29 +66,20 @@ export function AFCEActionDialog({
 
     setUploadingEvidence(true);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("projectId", afce.projectId);
-
-      const res = await fetch("/api/upload", {
-        method: "POST",
-        body: formData,
-      });
-
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        throw new Error(json.error || "Gagal mengunggah berkas");
+      const result = await uploadFileToApi({ file, projectId: afce.projectId });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
       }
 
       setSapEvidenceUrl(
-        json.data.webViewLink ||
-          (json.data.fileId ? `/api/files/${json.data.fileId}/download` : json.data.fileName)
+        result.data.webViewLink ||
+          (result.data.fileId ? `/api/files/${result.data.fileId}/download` : result.data.fileName)
       );
-      toast.success(`Berkas "${json.data.fileName}" berhasil diunggah langsung ke Google Drive!`);
-    } catch (err: any) {
-      toast.error(err.message || "Gagal mengunggah berkas ke Google Drive");
+      toast.success(`Berkas "${result.data.fileName}" berhasil diunggah langsung ke Google Drive!`);
     } finally {
       setUploadingEvidence(false);
+      e.target.value = "";
     }
   };
 

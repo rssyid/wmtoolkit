@@ -22,6 +22,7 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
+import { extractStorageFileId, isR2FileId } from "@/lib/storage-utils";
 
 export interface AttachmentPreviewProps {
   filename?: string;
@@ -38,23 +39,6 @@ export interface AttachmentPreviewProps {
   docNumber?: string;
   variant?: "badge" | "button" | "icon";
   className?: string;
-}
-
-function extractFileId(urlOrId?: string | null): string | null {
-  if (!urlOrId) return null;
-  const str = urlOrId.trim();
-
-  if (/^[a-zA-Z0-9_-]{25,50}$/.test(str)) {
-    return str;
-  }
-
-  const fileDMatch = str.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
-  if (fileDMatch?.[1]) return fileDMatch[1];
-
-  const idParamMatch = str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-  if (idParamMatch?.[1]) return idParamMatch[1];
-
-  return null;
 }
 
 export function AttachmentPreview({
@@ -83,11 +67,17 @@ export function AttachmentPreview({
     }
   }, [open, filename, fileUrl, fileId]);
 
-  const cleanFileId = fileId || extractFileId(fileUrl) || "";
+  const cleanFileId = fileId || extractStorageFileId(fileUrl) || "";
+  const isR2 = isR2FileId(cleanFileId);
   const isImage =
     mimeType?.startsWith("image/") ||
     /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(filename) ||
     Boolean(fileUrl && /\.(jpg|jpeg|png|webp|gif|svg)$/i.test(fileUrl));
+  const isPdf = mimeType === "application/pdf" || /\.pdf$/i.test(filename);
+  const isPlainText =
+    mimeType === "text/plain" ||
+    mimeType === "text/csv" ||
+    /\.(txt|csv)$/i.test(filename);
   const isCad = /\.dwg$/i.test(filename);
   const isExcel = /\.(xlsx|xls|csv)$/i.test(filename);
 
@@ -96,15 +86,24 @@ export function AttachmentPreview({
       ? fileUrl
       : undefined;
 
-  const driveViewUrl =
-    safeExternalUrl ||
-    (cleanFileId ? `https://drive.google.com/file/d/${cleanFileId}/view` : undefined);
-  const driveEmbedPreviewUrl = cleanFileId
-    ? `https://drive.google.com/file/d/${cleanFileId}/preview`
-    : undefined;
   const directApiPreviewUrl = cleanFileId
     ? `/api/files/${encodeURIComponent(cleanFileId)}/preview?name=${encodeURIComponent(filename)}`
     : safeExternalUrl;
+  const driveViewUrl = isR2
+    ? directApiPreviewUrl
+    : safeExternalUrl ||
+      (cleanFileId ? `https://drive.google.com/file/d/${cleanFileId}/view` : undefined);
+  const driveEmbedPreviewUrl =
+    cleanFileId && !isR2
+      ? `https://drive.google.com/file/d/${cleanFileId}/preview`
+      : undefined;
+  const r2InlinePreviewUrl =
+    isR2 && (isPdf || isPlainText) ? directApiPreviewUrl : undefined;
+  const sourceLabel = isR2
+    ? "Cloudflare R2"
+    : cleanFileId
+      ? "Google Drive"
+      : "Lampiran";
   const downloadApiUrl = cleanFileId
     ? `/api/files/${encodeURIComponent(cleanFileId)}/download?name=${encodeURIComponent(filename)}`
     : safeExternalUrl;
@@ -236,7 +235,7 @@ export function AttachmentPreview({
                 Sumber
               </span>
               <span className="font-medium text-brand-subtle-text flex items-center gap-1">
-                <Cloud className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" /> {cleanFileId ? "Google Drive" : "Lampiran"}
+                <Cloud className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" /> {sourceLabel}
               </span>
             </div>
           </div>
@@ -273,6 +272,21 @@ export function AttachmentPreview({
                 <p className="text-xs text-ink-secondary">
                   Berkas gambar tidak dapat ditampilkan langsung di pratinjau. Gunakan tombol Unduh atau buka tautan sumber.
                 </p>
+              </div>
+            ) : r2InlinePreviewUrl ? (
+              <div className="w-full h-full relative">
+                {loadingMedia && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-surface text-ink-secondary gap-2 z-10">
+                    <Loader2 className="w-6 h-6 animate-spin text-brand" strokeWidth={1.75} aria-hidden="true" />
+                    <span className="text-xs">Memuat pratinjau dokumen...</span>
+                  </div>
+                )}
+                <iframe
+                  src={r2InlinePreviewUrl}
+                  className="w-full h-full min-h-[360px] border-0 rounded"
+                  title={filename}
+                  onLoad={() => setLoadingMedia(false)}
+                />
               </div>
             ) : driveEmbedPreviewUrl ? (
               <div className="w-full h-full relative">
@@ -311,7 +325,11 @@ export function AttachmentPreview({
             <div className="text-[11px] text-ink-muted flex items-center gap-1.5 w-full sm:w-auto">
               <CheckCircle2 className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
               <span>
-                {cleanFileId ? "Terhubung dengan Google Drive" : "Metadata lampiran tercatat"}
+                {isR2
+                  ? "Tersimpan aman di Cloudflare R2"
+                  : cleanFileId
+                    ? "Terhubung dengan Google Drive"
+                    : "Metadata lampiran tercatat"}
               </span>
             </div>
 

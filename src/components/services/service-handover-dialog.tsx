@@ -23,6 +23,7 @@ import {
 import { useAppState } from "@/context/app-state-context";
 import { generateNextDocNumber } from "@/lib/doc-number-utils";
 import { Project, ServiceHandover, ServiceHandoverType, SPKContract } from "@/types";
+import { uploadFileToApi } from "@/lib/upload-client";
 import { toast } from "sonner";
 import { CheckCircle2, ClipboardCheck, Loader2, UploadCloud } from "lucide-react";
 
@@ -138,26 +139,20 @@ export function ServiceHandoverDialog({
 
     setUploadingAttachment(true);
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      formData.append("projectId", project.id);
-
-      const res = await fetch("/api/upload", { method: "POST", body: formData });
-      const json = await res.json();
-      if (!res.ok || !json.success) {
-        toast.error(json.error || "Gagal mengunggah dokumen BAST Jasa ke Google Drive.");
+      const result = await uploadFileToApi({ file, projectId: project.id });
+      if (!result.ok) {
+        toast.error(result.error);
         return;
       }
 
       setAttachmentName(
-        json.data.webViewLink ||
-          (json.data.fileId ? `/api/files/${json.data.fileId}/download` : json.data.fileName)
+        result.data.webViewLink ||
+          (result.data.fileId ? `/api/files/${result.data.fileId}/download` : result.data.fileName)
       );
-      toast.success(`Lampiran "${json.data.fileName}" berhasil diunggah.`);
-    } catch {
-      toast.error("Gagal mengunggah lampiran BAST Jasa.");
+      toast.success(`Lampiran "${result.data.fileName}" berhasil diunggah.`);
     } finally {
       setUploadingAttachment(false);
+      e.target.value = "";
     }
   };
 

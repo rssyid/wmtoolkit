@@ -109,23 +109,29 @@ GOOGLE_DRIVE_FOLDER_ID="1A2b3C4d5E6f7G8h9I0jKLMNOPQRSTUVWXYZ"
 Untuk memverifikasi apakah akun Service Account Anda sudah dapat terhubung dan memiliki izin menulis ke folder Google Drive, jalankan perintah berikut di terminal:
 
 ```bash
-pnpm tsx scripts/test-google-drive.ts
+pnpm exec tsx scripts/test-google-drive.ts
 ```
 
 Skrip akan memeriksa:
-- Ketersediaan environment variables
-- Akses autentikasi ke Google Drive API
-- Kemampuan membuat berkas pengujian di folder target dan menghapusnya kembali.
+- Ketersediaan environment variables dan mode autentikasi aktif
+- Validitas autentikasi akun serta izin baca/tulis pada folder target (`GOOGLE_DRIVE_FOLDER_ID`)
+- Kemampuan mengunggah berkas pengujian sementara dan menghapusnya kembali secara otomatis.
 
 ---
 
 ## 4. Alternatif Akun Pribadi (@gmail.com): OAuth 2.0 Refresh Token
 
-Jika Anda tidak menggunakan Google Workspace perusahaan dan menggunakan akun pribadi `@gmail.com`, Google mewajibkan penggunaan **OAuth 2.0** agar berkas yang diunggah menggunakan kuota 15 GB akun pribadi Anda:
+> [!WARNING]
+> **Kebijakan Kedaluwarsa 7 Hari pada Mode Testing:**
+> Aplikasi Google Cloud OAuth 2.0 dengan tipe **External** yang masih berstatus **Testing** memiliki **masa berlaku Refresh Token hanya 7 hari**. Setelah 7 hari, unggahan akan gagal dengan galat `invalid_grant`.
+> **Solusi Wajib:** Klik **PUBLISH APP** pada menu **OAuth consent screen** agar status menjadi **In production**. Untuk pemakaian pribadi/internal, Anda tidak perlu mengajukan verifikasi Google: saat proses izin di browser muncul peringatan *"Google hasn't verified this app"*, klik **Advanced** > **Go to WM-Toolkit (unsafe)** > **Continue**.
+
+Jika Anda tidak menggunakan Google Workspace perusahaan dan menggunakan akun pribadi `@gmail.com`, gunakan **OAuth 2.0** agar berkas yang diunggah menggunakan kuota akun pribadi Anda:
 
 1. Di **Google Cloud Console** > **APIs & Services** > **OAuth consent screen**:
    - Pilih **External** > Masukkan App name (misal: `WM-Toolkit`) & email Anda.
    - Pada tab **Test users**, tambahkan email `@gmail.com` Anda.
+   - Pada tab **Audience** (atau halaman ringkasan OAuth consent screen), klik **PUBLISH APP** untuk mengubah status menjadi **In production** agar token tidak kedaluwarsa tiap 7 hari.
 2. Di **APIs & Services** > **Credentials**:
    - Klik **+ CREATE CREDENTIALS** > **OAuth client ID**.
    - Application type: **Web application**.
@@ -133,13 +139,26 @@ Jika Anda tidak menggunakan Google Workspace perusahaan dan menggunakan akun pri
    - Klik **Create** dan salin **Client ID** serta **Client Secret**.
 3. Jalankan skrip generator otomatis di terminal:
    ```bash
-   pnpm tsx scripts/get-google-refresh-token.ts <CLIENT_ID> <CLIENT_SECRET>
+   pnpm exec tsx scripts/get-google-refresh-token.ts <CLIENT_ID> <CLIENT_SECRET>
    ```
-4. Buka tautan yang muncul di browser, klik izinkan (Allow), dan skrip akan secara otomatis menampilkan `GOOGLE_REFRESH_TOKEN` di terminal.
-5. Simpan di file `.env`:
+   *(Jika `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` sudah terisi di `.env`, Anda dapat menjalankan `pnpm exec tsx scripts/get-google-refresh-token.ts` tanpa argumen.)*
+4. Buka tautan yang muncul di browser, login dengan akun Google Drive tujuan, klik izinkan (Allow), dan skrip akan menampilkan `GOOGLE_REFRESH_TOKEN` di terminal.
+5. Simpan di file `.env` lokal dan di **Vercel Project Settings > Environment Variables** (lalu redeploy Vercel):
    ```env
    GOOGLE_CLIENT_ID="xxx.apps.googleusercontent.com"
    GOOGLE_CLIENT_SECRET="GOCSPX-xxx"
    GOOGLE_REFRESH_TOKEN="1//xxx"
    GOOGLE_DRIVE_FOLDER_ID="xxx"
    ```
+
+---
+
+## 5. Troubleshooting Umum
+
+| Gejala / Galat | Penyebab Utama | Langkah Penyelesaian |
+| --- | --- | --- |
+| `invalid_grant` (HTTP 400 / 503) | `GOOGLE_REFRESH_TOKEN` kedaluwarsa (mode **Testing** 7 hari), dicabut, atau sandi akun Google diubah | Ubah OAuth Consent Screen ke **In production**, jalankan ulang `pnpm exec tsx scripts/get-google-refresh-token.ts`, lalu perbarui `GOOGLE_REFRESH_TOKEN` di `.env` dan Vercel (kemudian redeploy) |
+| `404 File not found` | `GOOGLE_DRIVE_FOLDER_ID` salah, berada di Trash, atau belum dibagikan ke akun Drive terkonfigurasi | Pastikan `GOOGLE_DRIVE_FOLDER_ID` berisi ID folder yang valid dan akun OAuth/Service Account punya akses Editor ke folder tersebut |
+| `403` / `accessNotConfigured` | Google Drive API belum diaktifkan di Google Cloud Console atau izin folder kurang | Aktifkan **Google Drive API** di menu **APIs & Services > Library** dan pastikan izin folder minimal **Editor** |
+| `Service Accounts do not have storage quota` | Service Account diarahkan ke folder "Drive Saya" (akun pribadi) | Gunakan **Shared Drive** (Google Workspace) atau beralih ke mode **OAuth 2.0** (Bagian 4) |
+| HTTP `413` di Vercel | Ukuran berkas melebihi batas payload Serverless Function Vercel (4,5 MB) | Kompres berkas di bawah 4,5 MB, atau unggah langsung ke Google Drive lalu tempel tautannya lewat tombol **Tautkan Google Drive** |
