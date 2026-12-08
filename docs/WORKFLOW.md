@@ -41,5 +41,15 @@ User isi realisasi per level: nama, jabatan, tanggal, aksi, catatan, bukti SAP.
 | Tugas baru | PIC | NEW_TASK |
 | Mendekati deadline (H-3, H-1) | PIC | DEADLINE_REMINDER |
 
-## Soft Delete
-projects, afce, PR, PO, USPK, SPK punya deleted_at; delete = set deleted_at; ada restore.
+## Soft Delete & Aturan Pemulihan
+- `projects`, `afce`, `purchase_requisitions`, `purchase_orders`, `uspk`, dan `spk` memiliki `deletedAt`; penghapusan reguler memindahkan ke Recycle Bin tanpa menghilangkan jejak audit.
+- Pemulihan dokumen anak (AFCE, PR, PO, USPK, SPK) mewajibkan proyek induk aktif dan dokumen referensi induk (`PR` untuk `PO`, `USPK` untuk `SPK`) sudah dipulihkan, serta menjaga invarian `1 USPK : 1 SPK` aktif dan maksimal 1 AFCE aktif non-rejected per proyek.
+
+## Otorisasi & Guardrails Workflow Server-Side
+- **Akses PT/Company:** Akun non-Admin (`PIC`, `APPROVER`, `VIEWER`) hanya dapat mengakses proyek milik PT/Perusahaan pada `assignedCompanyIds`.
+- **Kepemilikan PIC:** PIC hanya dapat memutasi dokumen pada proyek miliknya (`picId` / `createdById`), sedangkan proyek milik PIC lain dalam PT yang sama berstatus baca + komentar.
+- **Urutan Tahapan Wajib:**
+  - PR & USPK tidak dapat dibuat sebelum proyek memiliki dokumen AFCE berstatus `Approved`.
+  - PO tidak dapat diterbitkan sebelum PR berstatus `Released` dan memiliki Evaluasi Rekanan `RECOMMENDED`.
+  - SPK tidak dapat diterbitkan sebelum USPK berstatus `APPROVED` atau memiliki Evaluasi Teknis `RECOMMENDED` (dan belum ada SPK aktif lain untuk USPK tersebut).
+  - BAST Barang berstatus `COMPLETED` mewajibkan minimal 1 pencatatan Goods Receipt (GR) terlebih dahulu.

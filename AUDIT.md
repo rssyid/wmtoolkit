@@ -256,3 +256,23 @@ Tahap 4: Cloud Storage, Cron & Standar UI (Selesai)
 ├── Endpoint Cron /api/cron/check-deadlines untuk EWS keterlambatan
 └── Standar antislop, kontras WCAG AA (light & dark), dan zero AI-slop
 ```
+
+---
+
+## 9. Pembaruan Pasca-Audit: Remediasi Fase 1 sampai Fase 4 (Desember 2026)
+
+Seluruh temuan prioritas audit lanjutan telah ditangani secara bertahap tanpa perubahan destruktif pada skema database:
+
+1. **Fase 1 (P0 - Keamanan, RBAC, & Workflow Guardrails):**
+   - Menambahkan pembatasan akses per PT/Perusahaan (`User.assignedCompanyIds`, fail-closed untuk non-Admin) serta isolasi mutasi PIC agar hanya dapat mengelola proyek miliknya sendiri; `VIEWER` diberi izin komentar terbatas dalam PT.
+   - Memperkeras upload & storage (`/api/upload`, `/api/upload/presign`, `/api/files/[fileId]/*`) dengan validasi ekstensi-MIME + magic bytes, penandatanganan R2 terbatas `content-type`, penolakan path traversal, serta otorisasi unduhan per PT.
+   - Menutup celah bypass alur kerja (PR/PO/USPK/SPK/GR/BAST/AFCE), mengisolasi Audit Log khusus `ADMIN`, mengaktifkan Security Headers global di `next.config.ts`, sesi JWT 8 jam, proteksi `CRON_SECRET` timing-safe, dan membuang penghapusan `auditLog` di skrip maintenance.
+2. **Fase 2 (P1 - Konkurensi, Integritas Data, Bug UI, & Ekspor):**
+   - Mengamankan titik rawan race condition dengan `SELECT ... FOR UPDATE` (`afce.ts`, `procurement.ts`, `progress.ts`, `projects.ts`), menutup kebocoran soft-delete di `initial-state.ts` serta aksi pemulihan, dan menyatukan simpan `WmSummaryEditDrawer` ke transaksi tunggal (`saveWmSummaryRowAction`).
+   - Memperbaiki sinkronisasi timezone kalender WIB (`formatIDDate`, `formatWibDateStamp`, `toCalendarDateKey`), mapping status `"Need Revision"`, sinkronisasi query param `/workspace`, tampilan error gagal muat proyek (`loadError`), guard double-submit, proteksi CSV Formula Injection, XML control character stripping XLSX, serta keutuhan ekspor PDF/DOCX/PNG.
+3. **Fase 3 (P2 - Performa, Skalabilitas, & Optimasi Bundel):**
+   - Menambahkan pelindung balapan refresh (`refreshSeqRef`) dan sinkronisasi multi-tab (`BroadcastChannel` + `localStorage`) pada `AppStateContext`.
+   - Mengoptimalkan `buildWmSummaryReport` ke kompleksitas `O(N+M)`, mengganti gridline berulang pada `UnifiedGantt` menjadi 1 overlay grid bersama, mememoisasi serta membatasi hasil `GlobalSearch`, memisahkan komponen `SCurveChart`, menerapkan `next/dynamic` pada Recharts dan `UnifiedGantt`, memperbaiki cursor chart pada Dark Mode, serta menambah skeleton `loading.tsx` per rute utama.
+4. **Fase 4 (P3 - CI Pipeline, Kebersihan Dependensi, Pengujian, & Dokumentasi):**
+   - Menghapus `puppeteer-core` yang tidak terpakai, menambah skrip `pnpm typecheck`, membangun `.github/workflows/ci.yml` (`typecheck`, `lint`, `test`, `build`), menambah cakupan uji skema/error/RBAC, dan menyinkronkan `CONTEXT.md`, `docs/ARCHITECTURE.md`, `docs/WORKFLOW.md`, serta `AUDIT.md`.
+   - Catatan lanjutan: migrasi DDL opsional pada skema Prisma (konversi `Float -> Decimal`, pengetatan FK, dan partial unique index) dicadangkan untuk dievaluasi secara terpisah dengan inspeksi data produksi sebelum eksekusi.
