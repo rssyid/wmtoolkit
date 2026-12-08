@@ -205,6 +205,8 @@ model Project {
   attachments          ProjectAttachment[]
 
   @@index([deletedAt, projectCode])
+  @@index([companyId, deletedAt])
+  @@index([locationId])
   @@index([picId])
   @@index([status])
   @@map("projects")
@@ -394,6 +396,7 @@ model PurchaseRequisition {
 
   @@index([projectId, deletedAt])
   @@index([afceId])
+  @@index([workItemId])
   @@map("purchase_requisitions")
 }
 
@@ -454,6 +457,7 @@ model PurchaseOrder {
 
   @@index([projectId, deletedAt])
   @@index([prId])
+  @@index([workItemId])
   @@map("purchase_orders")
 }
 
@@ -498,6 +502,7 @@ model GoodsReceipt {
   createdAt            DateTime               @default(now())
 
   @@index([poId])
+  @@index([itemId])
   @@map("goods_receipts")
 }
 
@@ -562,6 +567,7 @@ model Uspk {
 
   @@index([projectId, deletedAt])
   @@index([afceId])
+  @@index([workItemId])
   @@map("uspk")
 }
 
@@ -621,6 +627,7 @@ model Spk {
 
   @@index([projectId, deletedAt])
   @@index([uspkId])
+  @@index([workItemId])
   @@map("spk")
 }
 
@@ -689,6 +696,7 @@ model ProgressLog {
   recordedAt           DateTime               @default(now())
 
   @@index([periodType, logDate(sort: Desc)])
+  @@index([projectId, workItemId, periodType, logDate])
   @@index([projectId])
   @@index([workItemId])
   @@map("progress_logs")
@@ -736,6 +744,7 @@ model ProjectAttachment {
 
   @@index([projectId])
   @@index([commentId])
+  @@index([googleDriveFileId])
   @@map("attachments")
 }
 
@@ -756,6 +765,7 @@ model Notification {
   createdAt            DateTime               @default(now())
 
   @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, isRead])
   @@map("notifications")
 }
 
