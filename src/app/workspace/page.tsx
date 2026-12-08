@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo, useEffect, Suspense } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -64,8 +65,25 @@ import {
 import { SlideOverDrawer } from "@/components/shared/slide-over-drawer";
 import { CurrencyText } from "@/components/shared/currency-text";
 import { EmptyState } from "@/components/shared/empty-state";
-import { UnifiedGantt } from "@/components/dashboard/unified-gantt";
 import { WorkspaceProgressTab } from "@/components/workspace/workspace-progress-tab";
+
+const UnifiedGantt = dynamic(
+  () =>
+    import("@/components/dashboard/unified-gantt").then((m) => m.UnifiedGantt),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        role="status"
+        aria-label="Memuat timeline Gantt"
+        className="h-72 w-full rounded-lg border border-line bg-surface p-4 space-y-3"
+      >
+        <div className="h-5 w-56 rounded bg-surface-active animate-pulse" />
+        <div className="h-48 w-full rounded bg-surface-hover animate-pulse" />
+      </div>
+    ),
+  }
+);
 import { ApprovalSheetDownloadButton } from "@/components/workspace/approval-sheet-download-button";
 import { useAppState } from "@/context/app-state-context";
 import { formatIDDate, formatIDR, isProjectDelayed, cn } from "@/lib/utils";

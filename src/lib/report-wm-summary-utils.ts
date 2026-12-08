@@ -416,18 +416,30 @@ export function buildWmSummaryReport(
     activeSpksByProject.set(spk.projectId, list);
   }
 
-  const dailyByProject = new Map<string, DailyProgressRecord[]>();
-  for (const d of dailyProgress) {
-    const list = dailyByProject.get(d.projectId) || [];
-    list.push(d);
-    dailyByProject.set(d.projectId, list);
+  const grsByPoId = new Map<string, GoodsReceipt[]>();
+  for (const gr of grs) {
+    if (!gr.poId) continue;
+    const list = grsByPoId.get(gr.poId) || [];
+    list.push(gr);
+    grsByPoId.set(gr.poId, list);
   }
 
-  const weeklyByProject = new Map<string, WeeklyProgressRecord[]>();
+  const dailyByProjectWorkItem = new Map<string, DailyProgressRecord[]>();
+  for (const d of dailyProgress) {
+    if (!d.projectId || !d.workItemId) continue;
+    const key = `${d.projectId}:${d.workItemId}`;
+    const list = dailyByProjectWorkItem.get(key) || [];
+    list.push(d);
+    dailyByProjectWorkItem.set(key, list);
+  }
+
+  const weeklyByProjectWorkItem = new Map<string, WeeklyProgressRecord[]>();
   for (const w of weeklyProgress) {
-    const list = weeklyByProject.get(w.projectId) || [];
+    if (!w.projectId || !w.workItemId) continue;
+    const key = `${w.projectId}:${w.workItemId}`;
+    const list = weeklyByProjectWorkItem.get(key) || [];
     list.push(w);
-    weeklyByProject.set(w.projectId, list);
+    weeklyByProjectWorkItem.set(key, list);
   }
 
   const groupedMap = new Map<string, WmSummaryRow[]>();
@@ -484,9 +496,6 @@ export function buildWmSummaryReport(
     const fallbackPoDeadlineDate = projectPoDeadline || wbsTenderEndDate || null;
     const projectMatDeadline = normalizeDateKey(p.materialDeadlineDate) || null;
 
-    const projectDaily = dailyByProject.get(p.id) || [];
-    const projectWeekly = weeklyByProject.get(p.id) || [];
-
     for (const wi of purchaseItems) {
       const linkedPrs = projectPrs.filter(
         (pr) => pr.workItemId === wi.id || (purchaseItems.length === 1 && !pr.workItemId)
@@ -541,8 +550,8 @@ export function buildWmSummaryReport(
         text: string;
         source: "progress";
       }> = [];
-      for (const d of projectDaily) {
-        if (d.workItemId !== wi.id) continue;
+      const wiDailyLogs = dailyByProjectWorkItem.get(`${p.id}:${wi.id}`) || [];
+      for (const d of wiDailyLogs) {
         const text = (d.notes || "").trim();
         if (!text) continue;
         progressRemarkCandidates.push({
@@ -551,8 +560,8 @@ export function buildWmSummaryReport(
           source: "progress",
         });
       }
-      for (const w of projectWeekly) {
-        if (w.workItemId !== wi.id) continue;
+      const wiWeeklyLogs = weeklyByProjectWorkItem.get(`${p.id}:${wi.id}`) || [];
+      for (const w of wiWeeklyLogs) {
         const text = (w.notes || "").trim();
         if (!text) continue;
         progressRemarkCandidates.push({
@@ -575,15 +584,18 @@ export function buildWmSummaryReport(
           source: "gr" | "progress";
         }> = [...progressRemarkCandidates];
 
-        for (const gr of grs) {
-          if (!poIds.has(gr.poId)) continue;
-          const text = (gr.notes || "").trim();
-          if (!text) continue;
-          candidates.push({
-            date: normalizeDateKey(gr.receiptDate),
-            text,
-            source: "gr",
-          });
+        for (const poId of poIds) {
+          const poGrs = grsByPoId.get(poId);
+          if (!poGrs) continue;
+          for (const gr of poGrs) {
+            const text = (gr.notes || "").trim();
+            if (!text) continue;
+            candidates.push({
+              date: normalizeDateKey(gr.receiptDate),
+              text,
+              source: "gr",
+            });
+          }
         }
 
         candidates.sort((a, b) => b.date.localeCompare(a.date));

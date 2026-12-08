@@ -544,6 +544,8 @@ interface AppStateContextType {
 const AppStateContext = createContext<AppStateContextType | undefined>(undefined);
 
 const STORAGE_KEY = "wm_toolkit_prefs_v2";
+const SYNC_CHANNEL_NAME = "wm-toolkit-state-sync";
+const SYNC_STORAGE_KEY = "wm_toolkit_sync_ping";
 
 function formatErrorMessage(err: unknown, fallback: string): string {
   return err instanceof Error && err.message ? err.message : fallback;
@@ -577,6 +579,9 @@ export function AppStateProvider({
     hasInitialData ? (initialState?.activeUserProfile?.username ?? null) : null
   );
   const inFlightFetchRef = useRef(false);
+  const refreshSeqRef = useRef(0);
+  const syncChannelRef = useRef<BroadcastChannel | null>(null);
+  const pendingRemoteRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [tableDensity, setTableDensity] = useState<"comfortable" | "compact">("comfortable");
 
@@ -729,25 +734,106 @@ export function AppStateProvider({
     }
   }, []);
 
-  const refreshFromDatabase = useCallback(async () => {
-    if (sessionStatus !== "authenticated") return;
-    try {
-      const res = await getInitialAppStateAction();
-      if (res.success && res.data) {
-        applyDbData(
-          res.data as unknown as Record<string, unknown>,
-          res.activeUserProfile as UserProfile | undefined
-        );
-        setLoadError(null);
-      } else if (!res.success) {
-        setLoadError(res.error || "Gagal memuat data aplikasi dari server.");
+  const refreshFromDatabaseInternal = useCallback(
+    async (options?: { broadcast?: boolean }) => {
+      if (sessionStatus !== "authenticated") return;
+      const seq = ++refreshSeqRef.current;
+      try {
+        const res = await getInitialAppStateAction();
+        if (seq !== refreshSeqRef.current) return;
+        if (res.success && res.data) {
+          applyDbData(
+            res.data as unknown as Record<string, unknown>,
+            res.activeUserProfile as UserProfile | undefined
+          );
+          setLoadError(null);
+          if (options?.broadcast !== false) {
+            try {
+              syncChannelRef.current?.postMessage({
+                type: "STATE_UPDATED",
+                ts: Date.now(),
+              });
+            } catch {
+              // Abaikan jika BroadcastChannel tidak mendukung postMessage
+            }
+            try {
+              if (typeof window !== "undefined") {
+                window.localStorage.setItem(SYNC_STORAGE_KEY, String(Date.now()));
+              }
+            } catch {
+              // Abaikan jika localStorage tidak tersedia
+            }
+          }
+        } else if (!res.success) {
+          setLoadError(res.error || "Gagal memuat data aplikasi dari server.");
+        }
+      } catch (err) {
+        if (seq !== refreshSeqRef.current) return;
+        const msg = formatErrorMessage(err, "Gagal menyegarkan data dari database.");
+        setLoadError(msg);
+        console.warn("Gagal menyegarkan data dari database:", err);
       }
-    } catch (err) {
-      const msg = formatErrorMessage(err, "Gagal menyegarkan data dari database.");
-      setLoadError(msg);
-      console.warn("Gagal menyegarkan data dari database:", err);
+    },
+    [applyDbData, sessionStatus]
+  );
+
+  const refreshFromDatabase = useCallback(
+    () => refreshFromDatabaseInternal({ broadcast: true }),
+    [refreshFromDatabaseInternal]
+  );
+
+  useEffect(() => {
+    if (sessionStatus !== "authenticated" || typeof window === "undefined") {
+      return;
     }
-  }, [applyDbData, sessionStatus]);
+
+    const scheduleRemoteRefresh = () => {
+      if (pendingRemoteRefreshTimerRef.current) {
+        clearTimeout(pendingRemoteRefreshTimerRef.current);
+      }
+      pendingRemoteRefreshTimerRef.current = setTimeout(() => {
+        pendingRemoteRefreshTimerRef.current = null;
+        void refreshFromDatabaseInternal({ broadcast: false });
+      }, 300);
+    };
+
+    let channel: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== "undefined") {
+      try {
+        channel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+        syncChannelRef.current = channel;
+        channel.onmessage = (event: MessageEvent) => {
+          if (event.data && event.data.type === "STATE_UPDATED") {
+            scheduleRemoteRefresh();
+          }
+        };
+      } catch {
+        channel = null;
+        syncChannelRef.current = null;
+      }
+    }
+
+    const handleStorageSync = (event: StorageEvent) => {
+      if (event.key === SYNC_STORAGE_KEY && event.newValue) {
+        scheduleRemoteRefresh();
+      }
+    };
+    window.addEventListener("storage", handleStorageSync);
+
+    return () => {
+      window.removeEventListener("storage", handleStorageSync);
+      if (pendingRemoteRefreshTimerRef.current) {
+        clearTimeout(pendingRemoteRefreshTimerRef.current);
+        pendingRemoteRefreshTimerRef.current = null;
+      }
+      if (channel) {
+        channel.close();
+      }
+      if (syncChannelRef.current === channel) {
+        syncChannelRef.current = null;
+      }
+    };
+  }, [sessionStatus, refreshFromDatabaseInternal]);
 
   // Baca preferensi tampilan lokal dan bersihkan kunci cache usang
   useEffect(() => {

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useMemo, Suspense } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
@@ -16,8 +17,25 @@ import {
   BookOpen,
 } from "lucide-react";
 import { KPICard } from "@/components/dashboard/kpi-card";
-import { UnifiedGantt } from "@/components/dashboard/unified-gantt";
 import { DashboardWidgets } from "@/components/dashboard/dashboard-widgets";
+
+const UnifiedGantt = dynamic(
+  () =>
+    import("@/components/dashboard/unified-gantt").then((m) => m.UnifiedGantt),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        role="status"
+        aria-label="Memuat timeline Gantt"
+        className="h-72 w-full rounded-lg border border-line bg-surface p-4 space-y-3"
+      >
+        <div className="h-5 w-56 rounded bg-surface-active animate-pulse" />
+        <div className="h-48 w-full rounded bg-surface-hover animate-pulse" />
+      </div>
+    ),
+  }
+);
 import { AuditLogViewer } from "@/components/dashboard/audit-log-viewer";
 import {
   DashboardFilterBar,

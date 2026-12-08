@@ -898,4 +898,121 @@ describe("report-wm-summary-utils", () => {
 
     assert.equal(report.grandTotalUnitsDisplay, "1 Tongkang, 100 Sak");
   });
+
+  it("memilih remark terbaru per PO dari indeks GR, log harian, dan log mingguan tanpa bocor antar PO", () => {
+    const wi = makeWorkItem({
+      id: "wi-idx",
+      projectId: "prj-1",
+      name: "Pipa HDPE 12 Inci",
+    });
+    const project = makeProject({
+      id: "prj-1",
+      workItems: [wi],
+    });
+    const pos: PurchaseOrder[] = [
+      {
+        id: "po-a",
+        poNumber: "PO-A",
+        relatedPrId: "",
+        relatedPrNumber: "",
+        projectId: "prj-1",
+        projectCode: "PRJ-001",
+        workItemId: "wi-idx",
+        supplierId: "sup-1",
+        supplierName: "PT A",
+        poDate: "2026-11-01",
+        releaseDate: "2026-11-01",
+        poValue: 10_000_000,
+        status: "Released",
+        items: [],
+        receiptProgressPercent: 50,
+      },
+      {
+        id: "po-b",
+        poNumber: "PO-B",
+        relatedPrId: "",
+        relatedPrNumber: "",
+        projectId: "prj-1",
+        projectCode: "PRJ-001",
+        workItemId: "wi-idx",
+        supplierId: "sup-2",
+        supplierName: "PT B",
+        poDate: "2026-11-02",
+        releaseDate: "2026-11-02",
+        poValue: 20_000_000,
+        status: "Released",
+        items: [],
+        receiptProgressPercent: 20,
+      },
+    ];
+    const grs: GoodsReceipt[] = [
+      {
+        id: "gr-a-old",
+        grNumber: "GR-A1",
+        poId: "po-a",
+        poNumber: "PO-A",
+        receiptDate: "2026-11-10",
+        itemId: "",
+        materialName: "Pipa",
+        receivedVolume: 5,
+        unit: "Btg",
+        notes: "GR lama PO-A",
+        recordedBy: "Gudang",
+      },
+      {
+        id: "gr-a-new",
+        grNumber: "GR-A2",
+        poId: "po-a",
+        poNumber: "PO-A",
+        receiptDate: "2026-11-28",
+        itemId: "",
+        materialName: "Pipa",
+        receivedVolume: 5,
+        unit: "Btg",
+        notes: "GR terbaru PO-A",
+        recordedBy: "Gudang",
+      },
+      {
+        id: "gr-b-old",
+        grNumber: "GR-B1",
+        poId: "po-b",
+        poNumber: "PO-B",
+        receiptDate: "2026-11-12",
+        itemId: "",
+        materialName: "Pipa",
+        receivedVolume: 2,
+        unit: "Btg",
+        notes: "GR lama PO-B",
+        recordedBy: "Gudang",
+      },
+    ];
+    const dailyProgress: DailyProgressRecord[] = [
+      {
+        id: "dp-newer",
+        projectId: "prj-1",
+        workItemId: "wi-idx",
+        workItemName: wi.name,
+        date: "2026-11-25",
+        activity: "Cek kedatangan",
+        progressPercent: 40,
+        weather: "Cerah",
+        notes: "Catatan progres WBS 25/11",
+        recordedAt: "2026-11-25T10:00:00Z",
+      },
+    ];
+
+    const report = buildWmSummaryReport(
+      emptyInput({ projects: [project], pos, grs, dailyProgress }),
+      DEFAULT_PORTFOLIO_FILTER,
+      "2026-11-30"
+    );
+
+    assert.equal(report.totalItems, 2);
+    const rowA = report.groups[0].rows.find((r) => r.poId === "po-a")!;
+    const rowB = report.groups[0].rows.find((r) => r.poId === "po-b")!;
+    assert.equal(rowA.remarks, "GR terbaru PO-A");
+    assert.equal(rowA.remarksSource, "gr");
+    assert.equal(rowB.remarks, "Catatan progres WBS 25/11");
+    assert.equal(rowB.remarksSource, "progress");
+  });
 });

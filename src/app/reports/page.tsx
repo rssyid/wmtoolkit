@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -47,10 +48,29 @@ import {
 } from "@/lib/report-image-capture";
 import { PortfolioFilterBar } from "@/components/reports/portfolio-filter-bar";
 import { PortfolioExecutiveSummary } from "@/components/reports/portfolio-executive-summary";
-import { PortfolioCharts } from "@/components/reports/portfolio-charts";
 import { PortfolioDetailTable } from "@/components/reports/portfolio-detail-table";
 import { WmSummaryTable } from "@/components/reports/wm-summary-table";
 import { WmSummaryEditDrawer } from "@/components/reports/wm-summary-edit-drawer";
+
+const PortfolioCharts = dynamic(
+  () =>
+    import("@/components/reports/portfolio-charts").then(
+      (m) => m.PortfolioCharts
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        role="status"
+        aria-label="Memuat grafik portofolio"
+        className="grid grid-cols-1 gap-4 lg:grid-cols-12"
+      >
+        <div className="h-80 rounded-lg border border-line bg-surface p-4 lg:col-span-7 animate-pulse" />
+        <div className="h-80 rounded-lg border border-line bg-surface p-4 lg:col-span-5 animate-pulse" />
+      </div>
+    ),
+  }
+);
 
 type ReportsTab = "portfolio" | "wm-summary";
 

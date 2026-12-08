@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useDeferredValue, useEffect, useState, useMemo } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import {
   CommandDialog,
@@ -52,9 +52,18 @@ interface NavigationMenuItem {
   keywords: string[];
 }
 
+const MAX_SEARCH_RESULTS = 12;
+
+function matchesMultiTerm(haystack: string, terms: string[]): boolean {
+  if (terms.length === 0) return true;
+  const normalized = haystack.toLowerCase();
+  return terms.every((term) => normalized.includes(term));
+}
+
 export function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const deferredSearch = useDeferredValue(search);
   const router = useRouter();
   const pathname = usePathname() || "";
 
@@ -110,7 +119,7 @@ export function GlobalSearch() {
   }, [currentProjectId, projects]);
 
   // Daftar menu navigasi utama aplikasi
-  const mainNavigationItems: NavigationMenuItem[] = [
+  const mainNavigationItems: NavigationMenuItem[] = useMemo(() => [
     {
       id: "menu-dashboard",
       title: "Dashboard",
@@ -178,10 +187,10 @@ export function GlobalSearch() {
       category: "main",
       keywords: ["pengaturan", "settings", "profil", "akun", "backup", "restore", "konfigurasi", "tema"],
     },
-  ];
+  ], [canEditProjects]);
 
   // Daftar seluruh sub-menu Master Data
-  const masterDataItems: NavigationMenuItem[] = [
+  const masterDataItems: NavigationMenuItem[] = useMemo(() => [
     {
       id: "menu-master-hub",
       title: "Master Data Hub",
@@ -272,7 +281,7 @@ export function GlobalSearch() {
       category: "master",
       keywords: ["matriks approval", "approval afce", "persetujuan", "tier", "limit", "wewenang", "hierarki approval"],
     },
-  ];
+  ], []);
 
   // Sub-menu kontekstual jika sedang berada di dalam halaman proyek tertentu
   const contextualProjectItems: NavigationMenuItem[] = useMemo(() => {
@@ -363,29 +372,190 @@ export function GlobalSearch() {
     ];
   }, [currentProject]);
 
-  // Proyek aktif (tidak di Recycle Bin)
-  const activeProjects = useMemo(() => {
-    return projects.filter((p) => !p.deletedAt);
-  }, [projects]);
+  const searchResults = useMemo(() => {
+    if (!open) {
+      return {
+        isSearching: false,
+        contextual: [] as NavigationMenuItem[],
+        mainNav: [] as NavigationMenuItem[],
+        projects: [] as typeof projects,
+        projectsTotalMatched: 0,
+        afces: [] as typeof afces,
+        afcesTotalMatched: 0,
+        prs: [] as typeof prs,
+        prsTotalMatched: 0,
+        pos: [] as typeof pos,
+        posTotalMatched: 0,
+        spks: [] as typeof spkContracts,
+        spksTotalMatched: 0,
+        uspks: [] as typeof uspks,
+        uspksTotalMatched: 0,
+        masterNav: [] as NavigationMenuItem[],
+        materials: [] as typeof materials,
+        materialsTotalMatched: 0,
+        suppliers: [] as typeof suppliers,
+        suppliersTotalMatched: 0,
+      };
+    }
 
-  // Proyek terbaru saat search kosong
-  const recentProjects = useMemo(() => {
-    return activeProjects.slice(0, 5);
-  }, [activeProjects]);
+    const trimmed = deferredSearch.trim().toLowerCase();
+    const terms = trimmed ? trimmed.split(/\s+/).filter(Boolean) : [];
+    const searching = terms.length > 0;
 
-  const isSearching = search.trim().length > 0;
+    const contextual = searching
+      ? contextualProjectItems.filter((item) =>
+          matchesMultiTerm(
+            `${item.title} ${item.subtitle} ${item.keywords.join(" ")}`,
+            terms
+          )
+        )
+      : contextualProjectItems;
 
-  // Custom filter multi-term matching (tidak sensitif urutan kata)
-  const customFilter = (value: string, searchInput: string, keywords?: string[]) => {
-    const query = searchInput.trim().toLowerCase();
-    if (!query) return 1;
+    const mainNav = searching
+      ? mainNavigationItems.filter((item) =>
+          matchesMultiTerm(
+            `${item.title} ${item.subtitle} ${item.keywords.join(" ")}`,
+            terms
+          )
+        )
+      : mainNavigationItems;
 
-    const target = `${value} ${keywords?.join(" ") || ""}`.toLowerCase();
-    const searchTerms = query.split(/\s+/).filter(Boolean);
+    const activeProjectsList = projects.filter((p) => !p.deletedAt);
+    const projectPool = searching
+      ? canManageSystem
+        ? projects
+        : activeProjectsList
+      : activeProjectsList;
+    const matchedProjects = searching
+      ? projectPool.filter((p) =>
+          matchesMultiTerm(
+            `${p.code} ${p.name} ${p.locationName || ""} ${p.locationNames?.join(" ") || ""} ${p.companyName || ""} ${p.regionName || ""} ${p.projectCategoryName || ""} ${p.projectType || ""} ${p.status} proyek workspace ${p.deletedAt ? "recycle bin terhapus" : ""}`,
+            terms
+          )
+        )
+      : projectPool;
 
-    const matchesAll = searchTerms.every((term) => target.includes(term));
-    return matchesAll ? 1 : 0;
-  };
+    const activeAfces = afces.filter((a) => !a.deletedAt);
+    const matchedAfces = searching
+      ? activeAfces.filter((a) =>
+          matchesMultiTerm(
+            `${a.afceNumber} ${a.projectName} ${a.status} ${a.currentApproverRole || ""} afce otorisasi belanja`,
+            terms
+          )
+        )
+      : activeAfces;
+
+    const activePrs = prs.filter((pr) => !pr.deletedAt);
+    const matchedPrs = searching
+      ? activePrs.filter((pr) =>
+          matchesMultiTerm(
+            `${pr.prNumber} ${pr.projectCode} ${pr.workItemName || ""} ${pr.sapPrNumber || ""} ${pr.status} pr purchase requisition pengadaan barang`,
+            terms
+          )
+        )
+      : activePrs;
+
+    const activePos = pos.filter((po) => !po.deletedAt);
+    const matchedPos = searching
+      ? activePos.filter((po) =>
+          matchesMultiTerm(
+            `${po.poNumber} ${po.projectCode} ${po.supplierName || ""} ${po.relatedPrNumber || ""} ${po.status} po purchase order pesanan barang logistik`,
+            terms
+          )
+        )
+      : activePos;
+
+    const activeSpks = spkContracts.filter((s) => !s.deletedAt);
+    const matchedSpks = searching
+      ? activeSpks.filter((spk) =>
+          matchesMultiTerm(
+            `${spk.spkNumber} ${spk.projectCode} ${spk.vendorName || ""} ${spk.workItemName || ""} ${spk.status} spk surat perintah kerja kontrak jasa pemborong`,
+            terms
+          )
+        )
+      : activeSpks;
+
+    const activeUspks = uspks.filter((u) => !u.deletedAt);
+    const matchedUspks = searching
+      ? activeUspks.filter((u) =>
+          matchesMultiTerm(
+            `${u.uspkNumber} ${u.projectCode} ${u.vendorName || ""} ${u.scope || ""} ${u.status} uspk usulan surat perintah kerja`,
+            terms
+          )
+        )
+      : [];
+
+    const masterNav = canManageSystem
+      ? searching
+        ? masterDataItems.filter((item) =>
+            matchesMultiTerm(
+              `${item.title} ${item.subtitle} ${item.keywords.join(" ")}`,
+              terms
+            )
+          )
+        : masterDataItems.slice(0, 5)
+      : [];
+
+    const matchedMaterials =
+      canManageSystem && searching
+        ? materials.filter((m) =>
+            matchesMultiTerm(
+              `${m.sapCode} ${m.name} ${m.category || ""} ${m.unit || ""} material sap barang katalog`,
+              terms
+            )
+          )
+        : [];
+
+    const matchedSuppliers =
+      canManageSystem && searching
+        ? suppliers.filter((s) =>
+            matchesMultiTerm(
+              `${s.code} ${s.name} ${s.category || ""} ${s.contactPerson || ""} supplier vendor rekanan kontraktor mitra`,
+              terms
+            )
+          )
+        : [];
+
+    return {
+      isSearching: searching,
+      contextual,
+      mainNav,
+      projects: matchedProjects.slice(0, searching ? MAX_SEARCH_RESULTS : 5),
+      projectsTotalMatched: matchedProjects.length,
+      afces: matchedAfces.slice(0, searching ? MAX_SEARCH_RESULTS : 3),
+      afcesTotalMatched: matchedAfces.length,
+      prs: matchedPrs.slice(0, searching ? MAX_SEARCH_RESULTS : 3),
+      prsTotalMatched: matchedPrs.length,
+      pos: matchedPos.slice(0, searching ? MAX_SEARCH_RESULTS : 3),
+      posTotalMatched: matchedPos.length,
+      spks: matchedSpks.slice(0, searching ? MAX_SEARCH_RESULTS : 3),
+      spksTotalMatched: matchedSpks.length,
+      uspks: matchedUspks.slice(0, MAX_SEARCH_RESULTS),
+      uspksTotalMatched: matchedUspks.length,
+      masterNav,
+      materials: matchedMaterials.slice(0, MAX_SEARCH_RESULTS),
+      materialsTotalMatched: matchedMaterials.length,
+      suppliers: matchedSuppliers.slice(0, MAX_SEARCH_RESULTS),
+      suppliersTotalMatched: matchedSuppliers.length,
+    };
+  }, [
+    open,
+    deferredSearch,
+    contextualProjectItems,
+    mainNavigationItems,
+    masterDataItems,
+    projects,
+    afces,
+    prs,
+    pos,
+    spkContracts,
+    uspks,
+    materials,
+    suppliers,
+    canManageSystem,
+  ]);
+
+  const isSearching = searchResults.isSearching;
 
   return (
     <>
@@ -411,7 +581,7 @@ export function GlobalSearch() {
         </kbd>
       </button>
 
-      <CommandDialog open={open} onOpenChange={handleOpenChange} filter={customFilter}>
+      <CommandDialog open={open} onOpenChange={handleOpenChange} shouldFilter={false}>
         <CommandInput
           placeholder="Ketik nama menu, kode proyek, kebun, AFCE, PR, PO, SPK..."
           value={search}
@@ -443,16 +613,15 @@ export function GlobalSearch() {
           )}
 
           {/* 1. Navigasi Kontekstual Jika Berada di Dalam Halaman Proyek */}
-          {currentProject && contextualProjectItems.length > 0 && (
+          {currentProject && searchResults.contextual.length > 0 && (
             <>
               <CommandGroup heading={`Navigasi Proyek: ${currentProject.code}`}>
-                {contextualProjectItems.map((item) => {
+                {searchResults.contextual.map((item) => {
                   const Icon = item.icon;
                   return (
                     <CommandItem
                       key={item.id}
-                      value={`${item.id} ${item.title} ${item.subtitle} ${item.keywords.join(" ")}`}
-                      keywords={item.keywords}
+                      value={item.id}
                       onSelect={() => handleSelect(item.path)}
                       className="flex items-center justify-between gap-2 py-2"
                     >
@@ -483,15 +652,15 @@ export function GlobalSearch() {
           )}
 
           {/* 2. Menu Navigasi Utama Aplikasi */}
-          <CommandGroup heading="Menu & Halaman Utama">
-            {mainNavigationItems.map((item) => {
-              const Icon = item.icon;
-              return (
-                <CommandItem
-                  key={item.id}
-                  value={`${item.id} ${item.title} ${item.subtitle} ${item.keywords.join(" ")}`}
-                  keywords={item.keywords}
-                  onSelect={() => handleSelect(item.path)}
+          {searchResults.mainNav.length > 0 && (
+            <CommandGroup heading="Menu & Halaman Utama">
+              {searchResults.mainNav.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <CommandItem
+                    key={item.id}
+                    value={item.id}
+                    onSelect={() => handleSelect(item.path)}
                   className="flex items-center justify-between gap-2 py-2"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
@@ -513,215 +682,231 @@ export function GlobalSearch() {
                 </CommandItem>
               );
             })}
-          </CommandGroup>
-
-          <CommandSeparator />
+            </CommandGroup>
+          )}
 
           {/* 3. Proyek & Workspace */}
-          <CommandGroup
-            heading={
-              isSearching
-                ? `Proyek & Workspace (${(canManageSystem ? projects : activeProjects).length} Total)`
-                : "Proyek Aktif Terbaru"
-            }
-          >
-            {(isSearching
-              ? canManageSystem
-                ? projects
-                : activeProjects
-              : recentProjects
-            ).map((p) => {
-              const isRecycleBin = Boolean(p.deletedAt);
-              return (
-                <CommandItem
-                  key={p.id}
-                  value={`project-${p.id} ${p.code} ${p.name} ${p.locationName || ""} ${p.locationNames?.join(" ") || ""} ${p.companyName || ""} ${p.regionName || ""} ${p.projectCategoryName || ""} ${p.projectType || ""} ${p.status} proyek workspace ${isRecycleBin ? "recycle bin terhapus" : ""}`}
-                  keywords={[p.code, p.name, p.locationName || "", p.status, "proyek", "workspace"]}
-                  onSelect={() => handleSelect(`/workspace/${p.id}`)}
-                  className="flex items-center justify-between gap-2 py-2"
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="shrink-0 rounded-md bg-brand-subtle p-1.5 text-brand-subtle-text">
-                      <FolderGit2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                    </div>
-                    <div className="flex min-w-0 flex-col">
-                      <div className="flex items-center gap-2">
-                        <span className="truncate text-xs font-medium text-ink-primary">
-                          <span className="font-mono tabular-nums">{p.code}</span> - {p.name}
-                        </span>
-                        {isRecycleBin && (
-                          <StatusPill
-                            tone="danger"
-                            label="Recycle Bin"
-                            size="sm"
-                            showDot={false}
-                            className="shrink-0"
-                          />
-                        )}
+          {searchResults.projects.length > 0 && (
+            <>
+              <CommandSeparator />
+              <CommandGroup
+                heading={
+                  isSearching
+                    ? searchResults.projectsTotalMatched > searchResults.projects.length
+                      ? `Proyek & Workspace (${searchResults.projects.length} dari ${searchResults.projectsTotalMatched} cocok)`
+                      : `Proyek & Workspace (${searchResults.projectsTotalMatched} cocok)`
+                    : "Proyek Aktif Terbaru"
+                }
+              >
+                {searchResults.projects.map((p) => {
+                  const isRecycleBin = Boolean(p.deletedAt);
+                  return (
+                    <CommandItem
+                      key={p.id}
+                      value={`project-${p.id}`}
+                      onSelect={() => handleSelect(`/workspace/${p.id}`)}
+                      className="flex items-center justify-between gap-2 py-2"
+                    >
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <div className="shrink-0 rounded-md bg-brand-subtle p-1.5 text-brand-subtle-text">
+                          <FolderGit2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                        </div>
+                        <div className="flex min-w-0 flex-col">
+                          <div className="flex items-center gap-2">
+                            <span className="truncate text-xs font-medium text-ink-primary">
+                              <span className="font-mono tabular-nums">{p.code}</span> - {p.name}
+                            </span>
+                            {isRecycleBin && (
+                              <StatusPill
+                                tone="danger"
+                                label="Recycle Bin"
+                                size="sm"
+                                showDot={false}
+                                className="shrink-0"
+                              />
+                            )}
+                          </div>
+                          <span className="truncate text-[11px] text-ink-secondary tabular-nums">
+                            {p.locationName || "Tanpa Lokasi"} /{" "}
+                            {p.companyName ? `${p.companyName} / ` : ""}Progres: {p.progress}%
+                          </span>
+                        </div>
                       </div>
-                      <span className="truncate text-[11px] text-ink-secondary tabular-nums">
-                        {p.locationName || "Tanpa Lokasi"} /{" "}
-                        {p.companyName ? `${p.companyName} / ` : ""}Progres: {p.progress}%
-                      </span>
-                    </div>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <StatusPill status={p.status} size="sm" />
-                  </div>
-                </CommandItem>
-              );
-            })}
-          </CommandGroup>
-
-          <CommandSeparator />
+                      <div className="flex shrink-0 items-center gap-1.5">
+                        <StatusPill status={p.status} size="sm" />
+                      </div>
+                    </CommandItem>
+                  );
+                })}
+              </CommandGroup>
+            </>
+          )}
 
           {/* 4. Dokumen Otorisasi AFCE */}
-          <CommandGroup heading="Dokumen Otorisasi AFCE">
-            {(isSearching
-              ? afces.filter((a) => !a.deletedAt)
-              : afces.filter((a) => !a.deletedAt).slice(0, 3)
-            ).map((a) => (
-              <CommandItem
-                key={a.id}
-                value={`afce-${a.id} ${a.afceNumber} ${a.projectName} ${a.status} ${a.currentApproverRole || ""} afce otorisasi belanja`}
-                keywords={[a.afceNumber, a.projectName, a.status, "afce"]}
-                onSelect={() => handleSelect(`/workspace/${a.projectId}/afce`)}
-                className="flex items-center justify-between gap-2 py-2"
+          {searchResults.afces.length > 0 && (
+            <>
+              <CommandSeparator />
+              <CommandGroup
+                heading={
+                  isSearching && searchResults.afcesTotalMatched > searchResults.afces.length
+                    ? `Dokumen Otorisasi AFCE (${searchResults.afces.length} dari ${searchResults.afcesTotalMatched} cocok)`
+                    : "Dokumen Otorisasi AFCE"
+                }
               >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="shrink-0 rounded-md bg-status-warning-bg p-1.5 text-status-warning-text">
-                    <FileText className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                  </div>
-                  <div className="flex min-w-0 flex-col">
-                    <span className="truncate text-xs font-medium text-ink-primary">
-                      <span className="font-mono tabular-nums">{a.afceNumber}</span> /{" "}
-                      {a.projectName}
-                    </span>
-                    <span className="truncate text-[11px] text-ink-secondary">
-                      Approver: {a.currentApproverRole || "Selesai"} / Status: {a.status}
-                    </span>
-                  </div>
-                </div>
-                <StatusPill status={a.status} size="sm" className="shrink-0" />
-              </CommandItem>
-            ))}
-          </CommandGroup>
-
-          <CommandSeparator />
+                {searchResults.afces.map((a) => (
+                  <CommandItem
+                    key={a.id}
+                    value={`afce-${a.id}`}
+                    onSelect={() => handleSelect(`/workspace/${a.projectId}/afce`)}
+                    className="flex items-center justify-between gap-2 py-2"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="shrink-0 rounded-md bg-status-warning-bg p-1.5 text-status-warning-text">
+                        <FileText className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      </div>
+                      <div className="flex min-w-0 flex-col">
+                        <span className="truncate text-xs font-medium text-ink-primary">
+                          <span className="font-mono tabular-nums">{a.afceNumber}</span> /{" "}
+                          {a.projectName}
+                        </span>
+                        <span className="truncate text-[11px] text-ink-secondary">
+                          Approver: {a.currentApproverRole || "Selesai"} / Status: {a.status}
+                        </span>
+                      </div>
+                    </div>
+                    <StatusPill status={a.status} size="sm" className="shrink-0" />
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </>
+          )}
 
           {/* 5. Pengadaan Barang: Purchase Requisition (PR) */}
-          <CommandGroup heading="Purchase Requisition (PR)">
-            {(isSearching
-              ? prs.filter((pr) => !pr.deletedAt)
-              : prs.filter((pr) => !pr.deletedAt).slice(0, 3)
-            ).map((pr) => (
-              <CommandItem
-                key={pr.id}
-                value={`pr-${pr.id} ${pr.prNumber} ${pr.projectCode} ${pr.workItemName || ""} ${pr.sapPrNumber || ""} ${pr.status} pr purchase requisition pengadaan barang`}
-                keywords={[pr.prNumber, pr.projectCode, pr.status, "pr"]}
-                onSelect={() => handleSelect(`/workspace/${pr.projectId}/procurement?track=barang`)}
-                className="flex items-center justify-between gap-2 py-2"
+          {searchResults.prs.length > 0 && (
+            <>
+              <CommandSeparator />
+              <CommandGroup
+                heading={
+                  isSearching && searchResults.prsTotalMatched > searchResults.prs.length
+                    ? `Purchase Requisition (PR) (${searchResults.prs.length} dari ${searchResults.prsTotalMatched} cocok)`
+                    : "Purchase Requisition (PR)"
+                }
               >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="shrink-0 rounded-md bg-status-info-bg p-1.5 text-status-info-text">
-                    <FileSpreadsheet
-                      className="h-4 w-4"
-                      strokeWidth={1.75}
-                      aria-hidden="true"
-                    />
-                  </div>
-                  <div className="flex min-w-0 flex-col">
-                    <span className="truncate text-xs font-medium text-ink-primary font-mono tabular-nums">
-                      {pr.prNumber} / {pr.projectCode}
-                    </span>
-                    <span className="truncate text-[11px] text-ink-secondary">
-                      {pr.workItemName || "Pengadaan Material"} / SAP PR:{" "}
-                      <span className="font-mono tabular-nums">{pr.sapPrNumber || "-"}</span>
-                    </span>
-                  </div>
-                </div>
-                <StatusPill status={pr.status} size="sm" className="shrink-0" />
-              </CommandItem>
-            ))}
-          </CommandGroup>
-
-          <CommandSeparator />
+                {searchResults.prs.map((pr) => (
+                  <CommandItem
+                    key={pr.id}
+                    value={`pr-${pr.id}`}
+                    onSelect={() => handleSelect(`/workspace/${pr.projectId}/procurement?track=barang`)}
+                    className="flex items-center justify-between gap-2 py-2"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="shrink-0 rounded-md bg-status-info-bg p-1.5 text-status-info-text">
+                        <FileSpreadsheet
+                          className="h-4 w-4"
+                          strokeWidth={1.75}
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <div className="flex min-w-0 flex-col">
+                        <span className="truncate text-xs font-medium text-ink-primary font-mono tabular-nums">
+                          {pr.prNumber} / {pr.projectCode}
+                        </span>
+                        <span className="truncate text-[11px] text-ink-secondary">
+                          {pr.workItemName || "Pengadaan Material"} / SAP PR:{" "}
+                          <span className="font-mono tabular-nums">{pr.sapPrNumber || "-"}</span>
+                        </span>
+                      </div>
+                    </div>
+                    <StatusPill status={pr.status} size="sm" className="shrink-0" />
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </>
+          )}
 
           {/* 6. Pengadaan Barang: Purchase Order (PO) */}
-          <CommandGroup heading="Purchase Order (PO)">
-            {(isSearching
-              ? pos.filter((po) => !po.deletedAt)
-              : pos.filter((po) => !po.deletedAt).slice(0, 3)
-            ).map((po) => (
-              <CommandItem
-                key={po.id}
-                value={`po-${po.id} ${po.poNumber} ${po.projectCode} ${po.supplierName || ""} ${po.relatedPrNumber || ""} ${po.status} po purchase order pesanan barang logistik`}
-                keywords={[po.poNumber, po.supplierName || "", po.projectCode, po.status, "po"]}
-                onSelect={() => handleSelect(`/workspace/${po.projectId}/procurement?track=barang`)}
-                className="flex items-center justify-between gap-2 py-2"
+          {searchResults.pos.length > 0 && (
+            <>
+              <CommandSeparator />
+              <CommandGroup
+                heading={
+                  isSearching && searchResults.posTotalMatched > searchResults.pos.length
+                    ? `Purchase Order (PO) (${searchResults.pos.length} dari ${searchResults.posTotalMatched} cocok)`
+                    : "Purchase Order (PO)"
+                }
               >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="shrink-0 rounded-md bg-status-info-bg p-1.5 text-status-info-text">
-                    <ShoppingCart className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                  </div>
-                  <div className="flex min-w-0 flex-col">
-                    <span className="truncate text-xs font-medium text-ink-primary">
-                      <span className="font-mono tabular-nums">{po.poNumber}</span> /{" "}
-                      {po.supplierName || "Vendor"}
-                    </span>
-                    <span className="truncate text-[11px] text-ink-secondary tabular-nums">
-                      Proyek: <span className="font-mono">{po.projectCode}</span> / Penerimaan:{" "}
-                      {po.receiptProgressPercent}% / Status: {po.status}
-                    </span>
-                  </div>
-                </div>
-                <StatusPill status={po.status} size="sm" className="shrink-0" />
-              </CommandItem>
-            ))}
-          </CommandGroup>
-
-          <CommandSeparator />
+                {searchResults.pos.map((po) => (
+                  <CommandItem
+                    key={po.id}
+                    value={`po-${po.id}`}
+                    onSelect={() => handleSelect(`/workspace/${po.projectId}/procurement?track=barang`)}
+                    className="flex items-center justify-between gap-2 py-2"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="shrink-0 rounded-md bg-status-info-bg p-1.5 text-status-info-text">
+                        <ShoppingCart className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      </div>
+                      <div className="flex min-w-0 flex-col">
+                        <span className="truncate text-xs font-medium text-ink-primary">
+                          <span className="font-mono tabular-nums">{po.poNumber}</span> /{" "}
+                          {po.supplierName || "Vendor"}
+                        </span>
+                        <span className="truncate text-[11px] text-ink-secondary tabular-nums">
+                          Proyek: <span className="font-mono">{po.projectCode}</span> / Penerimaan:{" "}
+                          {po.receiptProgressPercent}% / Status: {po.status}
+                        </span>
+                      </div>
+                    </div>
+                    <StatusPill status={po.status} size="sm" className="shrink-0" />
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            </>
+          )}
 
           {/* 7. Kontrak Jasa: Surat Perintah Kerja (SPK) & USPK */}
-          <CommandGroup heading="Kontrak Jasa & Pemborong (SPK / USPK)">
-            {(isSearching
-              ? spkContracts.filter((s) => !s.deletedAt)
-              : spkContracts.filter((s) => !s.deletedAt).slice(0, 3)
-            ).map((spk) => (
-              <CommandItem
-                key={spk.id}
-                value={`spk-${spk.id} ${spk.spkNumber} ${spk.projectCode} ${spk.vendorName || ""} ${spk.workItemName || ""} ${spk.status} spk surat perintah kerja kontrak jasa pemborong`}
-                keywords={[spk.spkNumber, spk.vendorName || "", spk.projectCode, spk.status, "spk"]}
-                onSelect={() => handleSelect(`/workspace/${spk.projectId}/procurement?track=jasa`)}
-                className="flex items-center justify-between gap-2 py-2"
+          {(searchResults.spks.length > 0 || searchResults.uspks.length > 0) && (
+            <>
+              <CommandSeparator />
+              <CommandGroup
+                heading={
+                  isSearching &&
+                  (searchResults.spksTotalMatched > searchResults.spks.length ||
+                    searchResults.uspksTotalMatched > searchResults.uspks.length)
+                    ? `Kontrak Jasa & Pemborong (${searchResults.spks.length + searchResults.uspks.length} dari ${searchResults.spksTotalMatched + searchResults.uspksTotalMatched} cocok)`
+                    : "Kontrak Jasa & Pemborong (SPK / USPK)"
+                }
               >
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="shrink-0 rounded-md bg-status-info-bg p-1.5 text-status-info-text">
-                    <FileCheck2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                  </div>
-                  <div className="flex min-w-0 flex-col">
-                    <span className="truncate text-xs font-medium text-ink-primary">
-                      <span className="font-mono tabular-nums">{spk.spkNumber}</span> /{" "}
-                      {spk.vendorName || "Kontraktor"}
-                    </span>
-                    <span className="truncate text-[11px] text-ink-secondary">
-                      Proyek: <span className="font-mono tabular-nums">{spk.projectCode}</span> /{" "}
-                      {spk.workItemName || "Pekerjaan Jasa"} / Status: {spk.status}
-                    </span>
-                  </div>
-                </div>
-                <StatusPill status={spk.status} size="sm" className="shrink-0" />
-              </CommandItem>
-            ))}
+                {searchResults.spks.map((spk) => (
+                  <CommandItem
+                    key={spk.id}
+                    value={`spk-${spk.id}`}
+                    onSelect={() => handleSelect(`/workspace/${spk.projectId}/procurement?track=jasa`)}
+                    className="flex items-center justify-between gap-2 py-2"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <div className="shrink-0 rounded-md bg-status-info-bg p-1.5 text-status-info-text">
+                        <FileCheck2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+                      </div>
+                      <div className="flex min-w-0 flex-col">
+                        <span className="truncate text-xs font-medium text-ink-primary">
+                          <span className="font-mono tabular-nums">{spk.spkNumber}</span> /{" "}
+                          {spk.vendorName || "Kontraktor"}
+                        </span>
+                        <span className="truncate text-[11px] text-ink-secondary">
+                          Proyek: <span className="font-mono tabular-nums">{spk.projectCode}</span> /{" "}
+                          {spk.workItemName || "Pekerjaan Jasa"} / Status: {spk.status}
+                        </span>
+                      </div>
+                    </div>
+                    <StatusPill status={spk.status} size="sm" className="shrink-0" />
+                  </CommandItem>
+                ))}
 
-            {isSearching &&
-              uspks
-                .filter((u) => !u.deletedAt)
-                .map((u) => (
+                {searchResults.uspks.map((u) => (
                   <CommandItem
                     key={u.id}
-                    value={`uspk-${u.id} ${u.uspkNumber} ${u.projectCode} ${u.vendorName || ""} ${u.scope || ""} ${u.status} uspk usulan surat perintah kerja`}
-                    keywords={[u.uspkNumber, u.projectCode, u.vendorName || "", u.status, "uspk"]}
+                    value={`uspk-${u.id}`}
                     onSelect={() => handleSelect(`/workspace/${u.projectId}/procurement?track=jasa`)}
                     className="flex items-center justify-between gap-2 py-2"
                   >
@@ -747,21 +932,22 @@ export function GlobalSearch() {
                     <StatusPill status={u.status} size="sm" className="shrink-0" />
                   </CommandItem>
                 ))}
-          </CommandGroup>
+              </CommandGroup>
+            </>
+          )}
 
-          {canManageSystem && (
+          {canManageSystem && searchResults.masterNav.length > 0 && (
             <>
               <CommandSeparator />
 
               {/* 8. Seluruh Modul Master Data */}
               <CommandGroup heading="Master Data & Konfigurasi">
-                {(isSearching ? masterDataItems : masterDataItems.slice(0, 5)).map((item) => {
+                {searchResults.masterNav.map((item) => {
                   const Icon = item.icon;
                   return (
                     <CommandItem
                       key={item.id}
-                      value={`${item.id} ${item.title} ${item.subtitle} ${item.keywords.join(" ")}`}
-                      keywords={item.keywords}
+                      value={item.id}
                       onSelect={() => handleSelect(item.path)}
                       className="flex items-center justify-between gap-2 py-2"
                     >
@@ -789,16 +975,21 @@ export function GlobalSearch() {
           )}
 
           {/* 9. Entitas Master Data Spesifik (Material SAP & Rekanan Vendor saat mencari) */}
-          {canManageSystem && isSearching && (
+          {canManageSystem && searchResults.materials.length > 0 && (
             <>
               <CommandSeparator />
 
-              <CommandGroup heading="Katalog Material SAP">
-                {materials.map((m) => (
+              <CommandGroup
+                heading={
+                  searchResults.materialsTotalMatched > searchResults.materials.length
+                    ? `Katalog Material SAP (${searchResults.materials.length} dari ${searchResults.materialsTotalMatched} cocok)`
+                    : "Katalog Material SAP"
+                }
+              >
+                {searchResults.materials.map((m) => (
                   <CommandItem
                     key={m.id}
-                    value={`material-${m.id} ${m.sapCode} ${m.name} ${m.category || ""} ${m.unit || ""} material sap barang katalog`}
-                    keywords={[m.sapCode, m.name, m.category || "", "material", "sap"]}
+                    value={`material-${m.id}`}
                     onSelect={() => handleSelect("/master-data/materials")}
                     className="flex items-center justify-between gap-2 py-2"
                   >
@@ -821,15 +1012,24 @@ export function GlobalSearch() {
                   </CommandItem>
                 ))}
               </CommandGroup>
+            </>
+          )}
 
+          {canManageSystem && searchResults.suppliers.length > 0 && (
+            <>
               <CommandSeparator />
 
-              <CommandGroup heading="Supplier & Rekanan Vendor">
-                {suppliers.map((s) => (
+              <CommandGroup
+                heading={
+                  searchResults.suppliersTotalMatched > searchResults.suppliers.length
+                    ? `Supplier & Rekanan Vendor (${searchResults.suppliers.length} dari ${searchResults.suppliersTotalMatched} cocok)`
+                    : "Supplier & Rekanan Vendor"
+                }
+              >
+                {searchResults.suppliers.map((s) => (
                   <CommandItem
                     key={s.id}
-                    value={`supplier-${s.id} ${s.code} ${s.name} ${s.category || ""} ${s.contactPerson || ""} supplier vendor rekanan kontraktor mitra`}
-                    keywords={[s.code, s.name, s.category || "", s.contactPerson || "", "supplier", "vendor"]}
+                    value={`supplier-${s.id}`}
                     onSelect={() => handleSelect("/master-data/suppliers")}
                     className="flex items-center justify-between gap-2 py-2"
                   >

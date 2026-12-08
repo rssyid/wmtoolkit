@@ -108,6 +108,7 @@ export function PortfolioCharts({
                   width={74}
                 />
                 <Tooltip
+                  cursor={{ fill: "var(--bg-surface-hover)", opacity: 0.7 }}
                   formatter={(value) => formatIDR(Number(value || 0))}
                   labelFormatter={(_, payload) => {
                     const item = payload?.[0]?.payload as
@@ -191,6 +192,7 @@ export function PortfolioCharts({
                 tickLine={false}
               />
               <Tooltip
+                cursor={{ fill: "var(--bg-surface-hover)", opacity: 0.7 }}
                 formatter={(value) => [`${value} proyek`, "Jumlah"]}
                 contentStyle={{
                   backgroundColor: "var(--bg-elevated)",

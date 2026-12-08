@@ -72,12 +72,13 @@ function getQuarterLabel(date: Date): string {
 }
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const MAX_TIMELINE_WEEKS = 260;
 const LABEL_COL_WIDTH = 260;
 const COL_MIN_WIDTH_WEEKLY = 48;
 const COL_MIN_WIDTH_MONTHLY = 20;
 const COL_MIN_WIDTH_QUARTERLY = 11;
 
-export function UnifiedGantt({ projects }: UnifiedGanttProps) {
+export const UnifiedGantt = React.memo(function UnifiedGantt({ projects }: UnifiedGanttProps) {
   const [isMounted, setIsMounted] = useState(false);
   const [filter, setFilter] = useState<GanttFilter>("All");
   const [zoom, setZoom] = useState<GanttZoom>("Weekly");
@@ -92,12 +93,14 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
     setExpandedProjects((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const filteredProjects = projects.filter((p) => {
-    if (filter === "Running") return p.status === "In Progress";
-    if (filter === "Delayed") return isProjectDelayed(p);
-    if (filter === "Pending Approval") return p.afceStatus === "Pending Approval";
-    return true;
-  });
+  const filteredProjects = useMemo(() => {
+    return projects.filter((p) => {
+      if (filter === "Running") return p.status === "In Progress";
+      if (filter === "Delayed") return isProjectDelayed(p);
+      if (filter === "Pending Approval") return p.afceStatus === "Pending Approval";
+      return true;
+    });
+  }, [projects, filter]);
 
   const { weekColumns, monthGroups, quarterGroups, timelineStartMs, timelineEndMs } = useMemo(() => {
     let earliest = Infinity;
@@ -132,7 +135,7 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
     const cols: WeekColumn[] = [];
     let current = new Date(paddedStart);
     let weekIndex = 0;
-    while (current <= paddedEnd) {
+    while (current <= paddedEnd && weekIndex < MAX_TIMELINE_WEEKS) {
       cols.push({
         index: weekIndex,
         key: `W${weekIndex + 1}`,
@@ -174,12 +177,20 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
       colSpan: q.count,
     }));
 
+    const effectiveEndMs =
+      cols.length > 0
+        ? Math.min(
+            paddedEnd.getTime(),
+            cols[cols.length - 1].startDate.getTime() + WEEK_MS
+          )
+        : paddedEnd.getTime();
+
     return {
       weekColumns: cols,
       monthGroups: mGroups,
       quarterGroups: qGroups,
       timelineStartMs: paddedStart.getTime(),
-      timelineEndMs: paddedEnd.getTime(),
+      timelineEndMs: effectiveEndMs,
     };
   }, [projects]);
 
@@ -400,8 +411,44 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
                 </div>
               )}
 
-              {/* Timeline Rows */}
-              <div className="relative divide-y divide-line-subtle">
+              {/* Timeline Rows + Single Shared Grid Overlay */}
+              <div className="relative divide-y divide-line-subtle bg-surface">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 grid"
+                  style={{ gridTemplateColumns: gridTemplate }}
+                >
+                  <div className="sm:sticky sm:left-0 border-r border-line" />
+                  <div
+                    className="relative flex h-full"
+                    style={{ gridColumn: "2 / -1" }}
+                  >
+                    <div className="absolute inset-0 z-[5] flex">
+                      {weekColumns.map((col) => {
+                        const isCurrentWeek =
+                          isMounted &&
+                          nowMs >= col.startDate.getTime() &&
+                          nowMs < col.startDate.getTime() + WEEK_MS;
+                        return (
+                          <div
+                            key={col.key}
+                            className={cn(
+                              "flex-1 border-r border-line-subtle/50",
+                              isCurrentWeek && "bg-status-danger-bg/35"
+                            )}
+                          />
+                        );
+                      })}
+                    </div>
+                    {todayPosition !== null && (
+                      <div
+                        className="absolute bottom-0 top-0 z-[12] w-0.5 bg-status-danger-dot"
+                        style={{ left: `${todayPosition}%` }}
+                      />
+                    )}
+                  </div>
+                </div>
+
                 {filteredProjects.map((project) => {
                   const isExpanded = !!expandedProjects[project.id];
                   const hasRevision = project.revisions.length > 0;
@@ -426,10 +473,10 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
                     <React.Fragment key={project.id}>
                       {/* Project Row */}
                       <div
-                        className="grid items-center bg-surface font-medium transition-colors hover:bg-surface-hover"
+                        className="group grid items-center font-medium transition-colors hover:bg-surface-hover/70"
                         style={{ gridTemplateColumns: gridTemplate }}
                       >
-                        <div className="sm:sticky sm:left-0 z-20 flex items-center gap-1.5 truncate border-r border-line bg-surface py-2.5 pl-3 pr-2">
+                        <div className="sm:sticky sm:left-0 z-20 flex items-center gap-1.5 truncate border-r border-line bg-surface py-2.5 pl-3 pr-2 transition-colors group-hover:bg-surface-hover">
                           <button
                             type="button"
                             onClick={() => toggleExpand(project.id)}
@@ -461,37 +508,12 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
                           className="relative flex h-8 items-center"
                           style={{ gridColumn: `2 / -1` }}
                         >
-                          <div className="absolute inset-0 flex">
-                            {weekColumns.map((col) => {
-                              const isCurrentWeek =
-                                isMounted &&
-                                nowMs >= col.startDate.getTime() &&
-                                nowMs < col.startDate.getTime() + WEEK_MS;
-                              return (
-                                <div
-                                  key={col.key}
-                                  className={cn(
-                                    "flex-1 border-r border-line-subtle/60",
-                                    isCurrentWeek && "bg-status-danger-bg/40"
-                                  )}
-                                />
-                              );
-                            })}
-                          </div>
-
-                          {todayPosition !== null && (
-                            <div
-                              className="pointer-events-none absolute bottom-0 top-0 z-10 w-0.5 bg-status-danger-dot"
-                              style={{ left: `${todayPosition}%` }}
-                            />
-                          )}
-
                           <Tooltip delayDuration={150}>
                             <TooltipTrigger asChild>
                               <button
                                 type="button"
                                 aria-label={`Proyek ${project.name}: progres ${project.progress}%, baseline ${formatIDDate(project.baselineStartDate)} sampai ${formatIDDate(project.baselineEndDate)}`}
-                                className="absolute flex h-5 cursor-pointer items-center overflow-hidden rounded-sm border border-line bg-surface-active text-left transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                className="absolute z-10 flex h-5 cursor-pointer items-center overflow-hidden rounded-sm border border-line bg-surface-active text-left transition-colors hover:border-line-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                                 style={{
                                   left: `${fullBar.left}%`,
                                   width: `${fullBar.width}%`,
@@ -562,7 +584,7 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
 
                           {project.progress > 0 && fullBar.width < 6 && (
                             <span
-                              className="absolute whitespace-nowrap font-mono text-[10px] font-bold text-ink-secondary tabular-nums"
+                              className="absolute z-10 whitespace-nowrap font-mono text-[10px] font-bold text-ink-secondary tabular-nums"
                               style={{ left: `${fullBar.left + fullBar.width + 0.5}%` }}
                             >
                               {project.progress}%
@@ -608,28 +630,12 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
                                 className="relative flex h-6 items-center"
                                 style={{ gridColumn: `2 / -1` }}
                               >
-                                <div className="absolute inset-0 flex">
-                                  {weekColumns.map((col) => (
-                                    <div
-                                      key={col.key}
-                                      className="flex-1 border-r border-line-subtle/40"
-                                    />
-                                  ))}
-                                </div>
-
-                                {todayPosition !== null && (
-                                  <div
-                                    className="pointer-events-none absolute bottom-0 top-0 z-10 w-0.5 bg-status-danger-dot/60"
-                                    style={{ left: `${todayPosition}%` }}
-                                  />
-                                )}
-
                                 <Tooltip delayDuration={150}>
                                   <TooltipTrigger asChild>
                                     <button
                                       type="button"
                                       aria-label={`Item pekerjaan ${wi.name}: bobot ${wi.weight}%, progres ${wi.progress}%`}
-                                      className="absolute flex h-4 cursor-pointer items-center overflow-hidden rounded-xs bg-surface-active text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                                      className="absolute z-10 flex h-4 cursor-pointer items-center overflow-hidden rounded-xs bg-surface-active text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                                       style={{
                                         left: `${wiBar.left}%`,
                                         width: `${wiBar.width}%`,
@@ -675,4 +681,4 @@ export function UnifiedGantt({ projects }: UnifiedGanttProps) {
       )}
     </div>
   );
-}
+});

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { Suspense, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import {
@@ -24,17 +25,21 @@ import {
   RotateCcw,
   X,
 } from "lucide-react";
-import {
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip as RechartsTooltip,
-  Legend,
-} from "recharts";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+
+const SCurveChart = dynamic(
+  () => import("@/components/progress/scurve-chart").then((m) => m.SCurveChart),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        role="status"
+        aria-label="Memuat grafik Kurva S"
+        className="h-64 w-full rounded-md border border-line-subtle bg-surface-active/60 animate-pulse"
+      />
+    ),
+  }
+);
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -1422,53 +1427,10 @@ function UnifiedExecutionHubContent() {
                     description="Tambahkan item pekerjaan fisik beserta rentang tanggal pelaksanaan pada tab Item Pekerjaan WBS untuk menampilkan Kurva S otomatis."
                   />
                 ) : (
-                  <div className="h-64 w-full">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <LineChart data={chartData}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border-subtle)" />
-                        <XAxis
-                          dataKey="week"
-                          tick={{ fontSize: 11, fill: "var(--text-secondary)" }}
-                          axisLine={{ stroke: "var(--border-default)" }}
-                        />
-                        <YAxis
-                          unit="%"
-                          domain={[0, 100]}
-                          tick={{ fontSize: 11, fill: "var(--text-secondary)" }}
-                          axisLine={{ stroke: "var(--border-default)" }}
-                        />
-                        <RechartsTooltip
-                          contentStyle={{
-                            backgroundColor: "var(--bg-elevated)",
-                            borderColor: "var(--border-default)",
-                            color: "var(--text-primary)",
-                            fontSize: "12px",
-                            borderRadius: "6px",
-                          }}
-                        />
-                        <Legend wrapperStyle={{ fontSize: "11px" }} />
-                        <Line
-                          type="monotone"
-                          dataKey="plan"
-                          name="Rencana Baseline (%)"
-                          stroke="var(--text-muted)"
-                          strokeDasharray="4 4"
-                          strokeWidth={2}
-                          dot={false}
-                          isAnimationActive={!prefersReducedMotion}
-                        />
-                        <Line
-                          type="monotone"
-                          dataKey="actual"
-                          name="Realisasi Aktual (%)"
-                          stroke="var(--accent-primary)"
-                          strokeWidth={2.5}
-                          dot={{ r: 3 }}
-                          isAnimationActive={!prefersReducedMotion}
-                        />
-                      </LineChart>
-                    </ResponsiveContainer>
-                  </div>
+                  <SCurveChart
+                    data={chartData}
+                    prefersReducedMotion={prefersReducedMotion}
+                  />
                 )}
               </CardContent>
             </Card>
