@@ -1,5 +1,13 @@
 import { ZodError } from "zod";
 
+/** Galat validasi bisnis yang pesannya aman ditampilkan langsung ke pengguna. */
+export class UserFacingError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "UserFacingError";
+  }
+}
+
 /** Mengubah galat apa pun menjadi pesan Bahasa Indonesia yang aman ditampilkan ke pengguna. */
 export function formatActionError(err: unknown, fallback = "Terjadi kesalahan pada server."): string {
   if (err instanceof ZodError) {
@@ -7,6 +15,9 @@ export function formatActionError(err: unknown, fallback = "Terjadi kesalahan pa
     if (!first) return "Data yang dikirim tidak valid.";
     const field = first.path.length > 0 ? `${first.path.join(".")}: ` : "";
     return `${field}${first.message}`;
+  }
+  if (err instanceof UserFacingError) {
+    return err.message || fallback;
   }
   if (err instanceof Error) {
     if (err.message.startsWith("UNAUTHORIZED") || err.message.startsWith("FORBIDDEN")) {
@@ -24,8 +35,7 @@ export function formatActionError(err: unknown, fallback = "Terjadi kesalahan pa
         : "Referensi data terkait tidak ditemukan atau tidak valid.";
     }
     if (code === "P2025") return "Data tidak ditemukan.";
-    if (code?.startsWith("P")) return fallback;
-    return err.message || fallback;
+    return fallback;
   }
   return fallback;
 }

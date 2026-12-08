@@ -49,8 +49,18 @@ export function CollaborationDrawer({
   project,
   defaultTab = "comments",
 }: CollaborationDrawerProps) {
-  const { comments, attachments, deleteAttachment, auditLogs, isViewerOnly, canEditProjects } =
-    useAppState();
+  const {
+    comments,
+    attachments,
+    deleteAttachment,
+    auditLogs,
+    canManageProject,
+    canApproveProject,
+    canManageSystem,
+    userProfile,
+  } = useAppState();
+  const canEditProjects = canManageProject(project);
+  const canUploadAttachments = canApproveProject(project);
 
   const [activeTab, setActiveTab] = useState<string>(defaultTab);
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
@@ -105,10 +115,12 @@ export function CollaborationDrawer({
                   <Paperclip className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                   <span>Berkas ({projectAttachments.length})</span>
                 </TabsTrigger>
-                <TabsTrigger variant="view-switcher" value="audit" className="gap-1.5">
-                  <History className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  <span>Audit Trail</span>
-                </TabsTrigger>
+                {canManageSystem && (
+                  <TabsTrigger variant="view-switcher" value="audit" className="gap-1.5">
+                    <History className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                    <span>Audit Trail</span>
+                  </TabsTrigger>
+                )}
               </TabsList>
             </div>
 
@@ -117,11 +129,9 @@ export function CollaborationDrawer({
               value="comments"
               className="flex-1 flex flex-col min-h-0 p-4 space-y-4 m-0"
             >
-              {!isViewerOnly && (
-                <div className="border border-line rounded-lg p-3 bg-surface">
-                  <CommentForm projectId={project.id} />
-                </div>
-              )}
+              <div className="border border-line rounded-lg p-3 bg-surface">
+                <CommentForm projectId={project.id} />
+              </div>
               <div className="flex-1 space-y-3">
                 <p className="text-xs font-semibold text-ink-secondary uppercase tracking-wider">
                   Riwayat Komentar ({projectComments.length})
@@ -146,7 +156,7 @@ export function CollaborationDrawer({
                     className="h-8 pl-8 text-xs"
                   />
                 </div>
-                {canEditProjects && (
+                {canUploadAttachments && (
                   <div className="flex items-center gap-1.5 shrink-0">
                     <Button
                       size="sm"
@@ -211,7 +221,8 @@ export function CollaborationDrawer({
                         </div>
                       </div>
 
-                      {canEditProjects && (
+                      {(canManageSystem ||
+                        (canUploadAttachments && att.uploadedBy === userProfile.fullName)) && (
                         <Button
                           size="sm"
                           variant="ghost"
@@ -231,10 +242,11 @@ export function CollaborationDrawer({
             </TabsContent>
 
             {/* TAB 3: AUDIT TRAIL */}
-            <TabsContent
-              value="audit"
-              className="flex-1 flex flex-col min-h-0 p-4 space-y-3 m-0"
-            >
+            {canManageSystem && (
+              <TabsContent
+                value="audit"
+                className="flex-1 flex flex-col min-h-0 p-4 space-y-3 m-0"
+              >
               <div className="space-y-2">
                 <span className="text-xs font-semibold text-ink-secondary uppercase tracking-wider block">
                   Aktivitas &amp; Perubahan Terakhir
@@ -270,7 +282,8 @@ export function CollaborationDrawer({
                   ))
                 )}
               </div>
-            </TabsContent>
+              </TabsContent>
+            )}
           </Tabs>
         </div>
       </SlideOverDrawer>

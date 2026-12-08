@@ -107,6 +107,7 @@ export interface Project {
   description: string;
   picId?: string;
   picName?: string;
+  createdById?: string;
   afceNumber: string;
   afceValue: number;
   afceStatus: AFCEStatus;
@@ -565,6 +566,7 @@ export interface AppUser {
   systemRole?: SystemRole;
   jabatan?: string;
   estateName?: string;
+  assignedCompanyIds?: string[];
   bio?: string;
   timeZone?: "WIB" | "WITA" | "WIT" | string;
   avatarUrl?: string;
@@ -708,6 +710,7 @@ export interface UserProfile {
   systemRole: SystemRole;
   timeZone: "WIB" | "WITA" | "WIT";
   selectedLocation: string;
+  assignedCompanyIds?: string[];
   bio: string;
   avatarUrl?: string;
   onboardingState?: OnboardingState | null;

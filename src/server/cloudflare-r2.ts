@@ -67,6 +67,9 @@ export function decodeR2FileId(fileId: string): string | null {
     if (decoded.startsWith("/") || decoded.includes("\\") || decoded.includes("\0")) {
       return null;
     }
+    if (!decoded.startsWith("projects/")) {
+      return null;
+    }
     const segments = decoded.split("/");
     if (segments.some((seg) => !seg || seg === "." || seg === "..")) {
       return null;
@@ -264,7 +267,10 @@ export async function createR2PresignedUpload(params: {
       ContentLength: params.size,
     });
 
-    const uploadUrl = await getSignedUrl(client, command, { expiresIn: 300 });
+    const uploadUrl = await getSignedUrl(client, command, {
+      expiresIn: 300,
+      signableHeaders: new Set(["content-type"]),
+    });
     const encodedId = encodeURIComponent(fileId);
     const encodedName = encodeURIComponent(params.fileName);
 

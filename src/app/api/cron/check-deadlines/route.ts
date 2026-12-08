@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/server/db";
 import { getCurrentUser } from "@/server/auth-guard";
@@ -257,25 +258,27 @@ async function runDeadlineCheck() {
   };
 }
 
-async function authorizeCronOrAdmin(req: NextRequest) {
+function isValidBearerSecret(authHeader: string | null, secret: string | undefined): boolean {
+  if (!secret || !authHeader) return false;
+  const expected = Buffer.from(`Bearer ${secret}`, "utf8");
+  const actual = Buffer.from(authHeader, "utf8");
+  if (expected.length !== actual.length) return false;
+  return timingSafeEqual(expected, actual);
+}
+
+async function authorizeCronRequest(req: NextRequest, allowAdminSession: boolean) {
   const cronSecret = process.env.CRON_SECRET;
   const authHeader = req.headers.get("authorization");
 
-  if (cronSecret && authHeader === `Bearer ${cronSecret}`) {
+  if (isValidBearerSecret(authHeader, cronSecret)) {
     return { ok: true as const };
   }
 
-  const user = await getCurrentUser();
-  if (user && user.role === "ADMIN") {
-    return { ok: true as const };
-  }
-
-  if (!cronSecret && !user) {
-    return {
-      ok: false as const,
-      status: 503,
-      error: "CRON_SECRET belum dikonfigurasi dan tidak ada sesi administrator aktif.",
-    };
+  if (allowAdminSession) {
+    const user = await getCurrentUser();
+    if (user && user.role === "ADMIN") {
+      return { ok: true as const };
+    }
   }
 
   return {
@@ -287,7 +290,8 @@ async function authorizeCronOrAdmin(req: NextRequest) {
 
 export async function GET(req: NextRequest) {
   try {
-    const authResult = await authorizeCronOrAdmin(req);
+    // GET hanya menerima Bearer CRON_SECRET (Vercel Cron) untuk mencegah CSRF via sesi browser.
+    const authResult = await authorizeCronRequest(req, false);
     if (!authResult.ok) {
       return NextResponse.json(
         { success: false, error: authResult.error },
@@ -297,12 +301,30 @@ export async function GET(req: NextRequest) {
     const data = await runDeadlineCheck();
     return NextResponse.json({ success: true, ...data });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Gagal memproses pemeriksaan cron.";
     console.error("Kesalahan Cron check-deadlines:", error);
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: "Gagal memproses pemeriksaan jadwal dan tenggat waktu." },
+      { status: 500 }
+    );
   }
 }
 
 export async function POST(req: NextRequest) {
-  return GET(req);
+  try {
+    const authResult = await authorizeCronRequest(req, true);
+    if (!authResult.ok) {
+      return NextResponse.json(
+        { success: false, error: authResult.error },
+        { status: authResult.status }
+      );
+    }
+    const data = await runDeadlineCheck();
+    return NextResponse.json({ success: true, ...data });
+  } catch (error: unknown) {
+    console.error("Kesalahan Cron check-deadlines (POST):", error);
+    return NextResponse.json(
+      { success: false, error: "Gagal memproses pemeriksaan jadwal dan tenggat waktu." },
+      { status: 500 }
+    );
+  }
 }

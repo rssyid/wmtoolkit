@@ -47,9 +47,19 @@ import { toast } from "sonner";
 export default function DocumentsTab() {
   const params = useParams();
   const projectId = params?.projectId as string;
-  const { projects, attachments, deleteAttachment, canEditProjects, userProfile } = useAppState();
+  const {
+    projects,
+    attachments,
+    deleteAttachment,
+    canManageProject,
+    canApproveProject,
+    canManageSystem,
+    userProfile,
+  } = useAppState();
 
   const project = projects.find((p) => p.id === projectId);
+  const canEditProjects = canManageProject(project);
+  const canUploadDocs = canApproveProject(project);
 
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
@@ -185,7 +195,8 @@ export default function DocumentsTab() {
       header: "Aksi",
       align: "right",
       accessor: (att) => {
-        const canRemove = canEditProjects || att.uploadedBy === userProfile.fullName;
+        const canRemove =
+          canManageSystem || (canUploadDocs && att.uploadedBy === userProfile.fullName);
         const isDriveItem =
           att.source === "GOOGLE_DRIVE_LINK" ||
           (!isR2FileId(att.googleDriveFileId) && att.fileUrl.includes("drive.google.com"));
@@ -359,7 +370,7 @@ export default function DocumentsTab() {
               <ExternalLink className="w-3 h-3 opacity-70" strokeWidth={1.75} aria-hidden="true" />
             </Button>
 
-            {canEditProjects && (
+            {canUploadDocs && (
               <>
                 <Button
                   size="sm"

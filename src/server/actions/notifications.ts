@@ -1,14 +1,14 @@
 "use server";
 
 import { db } from "@/server/db";
-import { requireAuth } from "@/server/auth-guard";
+import { requireAuth, requireRole } from "@/server/auth-guard";
 import { formatActionError } from "@/server/errors";
 import { CreateNotificationSchema, UpdateNotificationSettingSchema } from "@/server/schemas";
 import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
 
 export async function createNotificationAction(rawInput: unknown) {
   try {
-    const user = await requireAuth();
+    const user = await requireRole(["ADMIN"]);
     const parsed = CreateNotificationSchema.parse(rawInput);
 
     const targetUserId = user.role === "ADMIN" && parsed.userId ? parsed.userId : user.id;

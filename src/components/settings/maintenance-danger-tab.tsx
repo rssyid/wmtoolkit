@@ -509,7 +509,7 @@ export function MaintenanceDangerTab() {
               Konfirmasi Reset Basis Data Produksi
             </DialogTitle>
             <DialogDescription className="text-xs text-ink-secondary pt-2">
-              Tindakan ini akan mengosongkan seluruh proyek, AFCE, PR, PO, GR, USPK, SPK, progres fisik, komentar, lampiran, dan log audit sebelumnya. Tindakan ini <strong>tidak dapat dibatalkan</strong>.
+              Tindakan ini akan mengosongkan seluruh proyek, AFCE, PR, PO, GR, USPK, SPK, progres fisik, komentar, dan lampiran (rekaman audit log tetap dipertahankan sebagai jejak permanen). Tindakan ini <strong>tidak dapat dibatalkan</strong>.
             </DialogDescription>
           </DialogHeader>
 

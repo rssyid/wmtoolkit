@@ -78,6 +78,8 @@ function DashboardContent() {
     locations,
     auditLogs,
     canEditProjects,
+    canManageSystem,
+    hasCompanyAccess,
   } = useAppState();
   const {
     hydrated: onboardingHydrated,
@@ -90,11 +92,13 @@ function DashboardContent() {
   const [showOnboardingBanner, setShowOnboardingBanner] = useState(false);
 
   useEffect(() => {
-    setActiveTab(resolveTabParam(tabParam));
-  }, [tabParam]);
+    const resolved = resolveTabParam(tabParam);
+    setActiveTab(resolved === "audit-log" && !canManageSystem ? "overview" : resolved);
+  }, [tabParam, canManageSystem]);
 
   const handleTabChange = (val: string) => {
-    const nextTab = resolveTabParam(val);
+    const resolved = resolveTabParam(val);
+    const nextTab = resolved === "audit-log" && !canManageSystem ? "overview" : resolved;
     setActiveTab(nextTab);
     const params = new URLSearchParams(searchParams?.toString() || "");
     params.set("tab", nextTab);
@@ -331,7 +335,7 @@ function DashboardContent() {
                 </span>
               </Button>
             )}
-            {canEditProjects && (
+            {canEditProjects && hasCompanyAccess && (
               <Button asChild size="default">
                 <Link href="/workspace/new">
                   <PlusCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -342,6 +346,18 @@ function DashboardContent() {
           </div>
         )}
       </div>
+
+      {!isLoading && !hasCompanyAccess && (
+        <div
+          role="status"
+          className="rounded-lg border border-status-warning-border bg-status-warning-bg px-4 py-3 text-xs text-status-warning-text flex items-center gap-2.5"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span>
+            Akun Anda belum ditugaskan ke PT / Perusahaan mana pun. Hubungi Administrator untuk mendapatkan akses data proyek.
+          </span>
+        </div>
+      )}
 
       {/* Main 44px View-Switcher Tabs */}
       <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-4">
@@ -368,17 +384,19 @@ function DashboardContent() {
               </span>
             </TabsTrigger>
 
-            <TabsTrigger value="audit-log" className="gap-1.5">
-              <ShieldCheck
-                className="h-3.5 w-3.5"
-                strokeWidth={1.75}
-                aria-hidden="true"
-              />
-              <span>Audit Log</span>
-              <span className="rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0 font-mono text-[11px] font-semibold text-ink-secondary tabular-nums">
-                {auditLogs.length}
-              </span>
-            </TabsTrigger>
+            {canManageSystem && (
+              <TabsTrigger value="audit-log" className="gap-1.5">
+                <ShieldCheck
+                  className="h-3.5 w-3.5"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span>Audit Log</span>
+                <span className="rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0 font-mono text-[11px] font-semibold text-ink-secondary tabular-nums">
+                  {auditLogs.length}
+                </span>
+              </TabsTrigger>
+            )}
           </TabsList>
         </div>
 
@@ -409,7 +427,7 @@ function DashboardContent() {
                     </p>
                   </div>
                 </div>
-                {canEditProjects && (
+                {canEditProjects && hasCompanyAccess && (
                   <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
                     <Button asChild size="sm">
                       <Link href="/workspace/new">Buat Proyek</Link>
@@ -503,9 +521,11 @@ function DashboardContent() {
         </TabsContent>
 
         {/* Tab 3: Audit Log */}
-        <TabsContent value="audit-log" className="mt-0 space-y-4">
-          <AuditLogViewer />
-        </TabsContent>
+        {canManageSystem && (
+          <TabsContent value="audit-log" className="mt-0 space-y-4">
+            <AuditLogViewer />
+          </TabsContent>
+        )}
       </Tabs>
     </div>
   );

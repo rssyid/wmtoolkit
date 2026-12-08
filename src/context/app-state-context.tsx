@@ -12,6 +12,11 @@ import React, {
 import { useSession } from "next-auth/react";
 import { toast } from "sonner";
 import {
+  canApproveProject as canApproveProjectHelper,
+  canManageProject as canManageProjectHelper,
+  normalizeAssignedCompanyIds,
+} from "@/lib/access-control";
+import {
   Project,
   AFCEDocument,
   PurchaseRequisition,
@@ -271,6 +276,19 @@ interface AppStateContextType {
   canApproveAfce: boolean;
   canManageSystem: boolean;
   isViewerOnly: boolean;
+  hasCompanyAccess: boolean;
+  canManageProject: (
+    project:
+      | Pick<Project, "picId" | "createdById" | "companyId" | "locationId" | "locationIds">
+      | null
+      | undefined
+  ) => boolean;
+  canApproveProject: (
+    project:
+      | Pick<Project, "picId" | "createdById" | "companyId" | "locationId" | "locationIds">
+      | null
+      | undefined
+  ) => boolean;
 
   // Proyek, WBS, BOQ & Revisi Jadwal
   addProject: (projectData: Partial<Project> & { sapDocNumber?: string }) => Promise<string | null>;
@@ -824,6 +842,47 @@ export function AppStateProvider({
     activeRole === "APPROVER" || activeRole === "PIC" || activeRole === "ADMIN";
   const canManageSystem = activeRole === "ADMIN";
   const isViewerOnly = activeRole === "VIEWER";
+  const assignedCompanyIds = useMemo(
+    () => normalizeAssignedCompanyIds(userProfile.assignedCompanyIds),
+    [userProfile.assignedCompanyIds]
+  );
+  const hasCompanyAccess = isAdmin || assignedCompanyIds.length > 0;
+  const locationCompanyById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const loc of locations) {
+      if (loc.id && loc.companyId) {
+        map.set(loc.id, loc.companyId);
+      }
+    }
+    return map;
+  }, [locations]);
+  const currentAccessUser = useMemo(
+    () => ({
+      id: activeUserId,
+      role: activeRole,
+      systemRole: activeRole,
+      assignedCompanyIds,
+    }),
+    [activeUserId, activeRole, assignedCompanyIds]
+  );
+  const canManageProject = useCallback(
+    (
+      project:
+        | Pick<Project, "picId" | "createdById" | "companyId" | "locationId" | "locationIds">
+        | null
+        | undefined
+    ) => canManageProjectHelper(currentAccessUser, project, locationCompanyById),
+    [currentAccessUser, locationCompanyById]
+  );
+  const canApproveProject = useCallback(
+    (
+      project:
+        | Pick<Project, "picId" | "createdById" | "companyId" | "locationId" | "locationIds">
+        | null
+        | undefined
+    ) => canApproveProjectHelper(currentAccessUser, project, locationCompanyById),
+    [currentAccessUser, locationCompanyById]
+  );
 
   const updateUserProfile = async (updates: Partial<UserProfile>): Promise<boolean> => {
     const previous = userProfile;
@@ -1356,96 +1415,9 @@ export function AppStateProvider({
     const target = afces.find((a) => a.id === afceId);
     if (!target) return false;
 
-    const matchedTier = findMatchingApprovalTier(target.value, approvalMatrix);
-    if (!matchedTier) {
-      toast.error("Tidak ditemukan tingkatan matriks SOP yang sesuai untuk nilai AFCE ini.");
-      return false;
-    }
-
-    const activeCodes = matchedTier.levels.filter(Boolean) as ApprovalLevel[];
-    const oldLevels = target.approvalMatrixLevels || [];
-
-    const newLevels: AFCEApprovalLevelItem[] = activeCodes.map((code, idx) => {
-      const existing = oldLevels.find((l) => l.code === code);
-      const label = APPROVAL_LEVEL_LABELS[code] || code;
-      if (existing && existing.status === "Approved") {
-        return {
-          ...existing,
-          level: idx + 1,
-          label,
-        };
-      }
-      return {
-        id: existing?.id || `aml-${target.id}-${idx + 1}`,
-        level: idx + 1,
-        code,
-        label,
-        isRequired: true,
-        status: "Waiting" as const,
-        approverJabatan: label,
-      };
-    });
-
-    const firstUnapprovedIdx = newLevels.findIndex((l) => l.status !== "Approved");
-    let newStatus: AFCEStatus = target.status;
-    let newCurrentLevel = 1;
-    let newRole = newLevels[0]?.label || "Water Management";
-
-    if (firstUnapprovedIdx === -1) {
-      newStatus = "Approved";
-      newCurrentLevel = newLevels.length;
-      newRole = newLevels[newLevels.length - 1]?.label || "Chairman";
-    } else if (target.status !== "Draft") {
-      newLevels[firstUnapprovedIdx].status = "Pending";
-      newStatus = "Pending Approval";
-      newCurrentLevel = firstUnapprovedIdx + 1;
-      newRole = newLevels[firstUnapprovedIdx].label;
-    } else {
-      newStatus = "Draft";
-      newCurrentLevel = 0;
-      newRole = newLevels[0]?.label || "Water Management";
-    }
-
-    const previousAfces = afces;
-    const previousProjects = projects;
-
-    setAfces((prev) =>
-      prev.map((a) =>
-        a.id === afceId
-          ? {
-              ...a,
-              status: newStatus,
-              currentLevel: newCurrentLevel,
-              requiredLevels: newLevels.length,
-              currentApproverRole: newRole,
-              approvalMatrixLevels: newLevels,
-            }
-          : a
-      )
-    );
-
-    setProjects((prev) =>
-      prev.map((p) =>
-        p.id === target.projectId
-          ? {
-              ...p,
-              afceStatus: newStatus,
-              approvalStatus:
-                newStatus === "Approved"
-                  ? `Approved by ${newRole}`
-                  : newStatus === "Draft"
-                  ? "Draft AFCE Preparation"
-                  : `Waiting Level ${newCurrentLevel}: ${newRole} Approval`,
-            }
-          : p
-      )
-    );
-
     try {
-      const res = await syncAfceWithMatrixAction(target.id, newLevels);
+      const res = await syncAfceWithMatrixAction(target.id);
       if (!res.success) {
-        setAfces(previousAfces);
-        setProjects(previousProjects);
         toast.error(res.error || "Gagal menyinkronkan matriks AFCE.");
         return false;
       }
@@ -1453,8 +1425,6 @@ export function AppStateProvider({
       toast.success(`Matriks dokumen ${target.afceNumber} berhasil disinkronkan dengan SOP terbaru.`);
       return true;
     } catch (err) {
-      setAfces(previousAfces);
-      setProjects(previousProjects);
       toast.error(formatErrorMessage(err, "Gagal menyinkronkan matriks AFCE."));
       return false;
     }
@@ -3501,6 +3471,9 @@ export function AppStateProvider({
       canApproveAfce,
       canManageSystem,
       isViewerOnly,
+      hasCompanyAccess,
+      canManageProject,
+      canApproveProject,
       ...stableActions,
     }),
     [
@@ -3549,6 +3522,9 @@ export function AppStateProvider({
       canApproveAfce,
       canManageSystem,
       isViewerOnly,
+      hasCompanyAccess,
+      canManageProject,
+      canApproveProject,
       stableActions,
     ]
   );

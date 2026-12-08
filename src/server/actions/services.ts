@@ -1,9 +1,13 @@
 "use server";
 
 import { db } from "@/server/db";
-import { requireRole } from "@/server/auth-guard";
+import {
+  requireProjectApproveAccess,
+  requireProjectManageAccess,
+  requireRole,
+} from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
-import { formatActionError } from "@/server/errors";
+import { UserFacingError, formatActionError } from "@/server/errors";
 import { toPlainObject } from "@/server/serialize";
 import {
   CreateUspkSchema,
@@ -25,11 +29,15 @@ export async function createUspkAction(rawInput: unknown) {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = CreateUspkSchema.parse(rawInput);
 
-    const project = await db.project.findFirst({
-      where: { id: parsed.projectId, deletedAt: null },
-      select: { id: true },
-    });
-    if (!project) {
+    if (parsed.status === "APPROVED" || parsed.status === "REJECTED") {
+      return {
+        success: false,
+        error: "Status Disetujui atau Ditolak pada USPK hanya ditetapkan melalui hasil Evaluasi Teknis.",
+      };
+    }
+
+    const project = await requireProjectManageAccess(user, parsed.projectId);
+    if (!project || project.deletedAt) {
       return { success: false, error: "Proyek referensi tidak ditemukan atau sudah diarsipkan." };
     }
 
@@ -142,6 +150,15 @@ export async function updateUspkAction(uspkId: string, rawInput: unknown) {
       return { success: false, error: "Dokumen USPK tidak ditemukan atau sudah diarsipkan." };
     }
 
+    await requireProjectManageAccess(user, existing.projectId);
+
+    if (parsed.status === "APPROVED" || parsed.status === "REJECTED") {
+      return {
+        success: false,
+        error: "Status Disetujui atau Ditolak pada USPK hanya ditetapkan melalui hasil Evaluasi Teknis.",
+      };
+    }
+
     const updated = await db.$transaction(async (tx) => {
       const next = await tx.uspk.update({
         where: { id: uspkId },
@@ -221,10 +238,28 @@ export async function updateUspkStatusAction(uspkId: string, status: string, dec
 
     const existing = await db.uspk.findUnique({
       where: { id: parsed.uspkId },
-      include: { project: true },
+      include: {
+        project: true,
+        technicalEvaluations: {
+          orderBy: [{ evaluationDate: "desc" }, { createdAt: "desc" }],
+          take: 1,
+        },
+      },
     });
-    if (!existing) {
-      return { success: false, error: "Dokumen USPK tidak ditemukan." };
+    if (!existing || existing.deletedAt) {
+      return { success: false, error: "Dokumen USPK tidak ditemukan atau sudah diarsipkan." };
+    }
+
+    await requireProjectManageAccess(user, existing.projectId);
+
+    if (parsed.status === "APPROVED") {
+      const latestEval = existing.technicalEvaluations[0];
+      if (!latestEval || latestEval.result !== "RECOMMENDED") {
+        return {
+          success: false,
+          error: "USPK tidak dapat disetujui tanpa Evaluasi Teknis terbaru berstatus Direkomendasikan.",
+        };
+      }
     }
 
     const updated = await db.uspk.update({
@@ -265,6 +300,7 @@ export async function softDeleteUspkAction(uspkId: string) {
     if (!existing) {
       return { success: false, error: "Dokumen USPK tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
     if (existing.spks.some((s) => !s.deletedAt)) {
       return {
         success: false,
@@ -305,6 +341,7 @@ export async function restoreUspkAction(uspkId: string) {
     if (!existing) {
       return { success: false, error: "Dokumen USPK tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     await db.uspk.update({
       where: { id: uspkId },
@@ -346,6 +383,7 @@ export async function recordTechnicalEvaluationAction(rawInput: unknown) {
     if (!uspk) {
       return { success: false, error: "USPK referensi tidak ditemukan." };
     }
+    await requireProjectApproveAccess(user, uspk.projectId);
     if (parsed.result === "NOT_RECOMMENDED" && uspk.spks.length > 0) {
       return {
         success: false,
@@ -416,12 +454,22 @@ export async function createSpkAction(rawInput: unknown) {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = CreateSpkSchema.parse(rawInput);
 
+    const projectAccess = await requireProjectManageAccess(user, parsed.projectId);
+    if (!projectAccess || projectAccess.deletedAt) {
+      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
+    }
+
     const uspk = await db.uspk.findUnique({
       where: { id: parsed.uspkId },
-      include: { technicalEvaluations: true, spks: true },
+      include: {
+        technicalEvaluations: {
+          orderBy: [{ evaluationDate: "desc" }, { createdAt: "desc" }],
+        },
+        spks: true,
+      },
     });
-    if (!uspk || uspk.deletedAt) {
-      return { success: false, error: "USPK referensi tidak ditemukan atau sudah diarsipkan." };
+    if (!uspk || uspk.deletedAt || uspk.projectId !== parsed.projectId) {
+      return { success: false, error: "USPK referensi tidak ditemukan atau tidak sesuai dengan proyek ini." };
     }
 
     const activeSpk = uspk.spks.find((s) => !s.deletedAt);
@@ -432,14 +480,14 @@ export async function createSpkAction(rawInput: unknown) {
       };
     }
 
+    const latestTechEval = uspk.technicalEvaluations[0];
     const isRecommended =
-      uspk.status === "APPROVED" ||
-      uspk.technicalEvaluations.some((e) => e.result === "RECOMMENDED");
+      uspk.status === "APPROVED" && latestTechEval?.result === "RECOMMENDED";
     if (!isRecommended) {
       return {
         success: false,
         error:
-          "SPK tidak dapat diterbitkan sebelum USPK memiliki hasil Evaluasi Teknis berstatus Direkomendasikan.",
+          "SPK tidak dapat diterbitkan sebelum USPK berstatus Disetujui dan memiliki Evaluasi Teknis terbaru berstatus Direkomendasikan.",
       };
     }
 
@@ -526,6 +574,7 @@ export async function updateSpkAction(spkId: string, rawInput: unknown) {
     if (!existing || existing.deletedAt) {
       return { success: false, error: "Dokumen SPK tidak ditemukan atau sudah diarsipkan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     const updated = await db.$transaction(async (tx) => {
       const next = await tx.spk.update({
@@ -615,6 +664,7 @@ export async function updateSpkStatusAction(spkId: string, status: string) {
     if (!existing) {
       return { success: false, error: "Dokumen SPK tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     const updated = await db.$transaction(async (tx) => {
       const spkUpdated = await tx.spk.update({
@@ -675,6 +725,7 @@ export async function softDeleteSpkAction(spkId: string) {
     if (!existing) {
       return { success: false, error: "Dokumen SPK tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     const [logCount, handoverCount] = await Promise.all([
       db.progressLog.count({ where: { spkId } }),
@@ -721,6 +772,7 @@ export async function restoreSpkAction(spkId: string) {
     if (!existing) {
       return { success: false, error: "Dokumen SPK tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     await db.spk.update({
       where: { id: spkId },
@@ -750,6 +802,11 @@ export async function recordServiceHandoverAction(rawInput: unknown) {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = CreateServiceHandoverSchema.parse(rawInput);
 
+    const projectAccess = await requireProjectManageAccess(user, parsed.projectId);
+    if (!projectAccess || projectAccess.deletedAt) {
+      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
+    }
+
     const spk = await db.spk.findFirst({
       where: { id: parsed.spkId, projectId: parsed.projectId, deletedAt: null },
       include: { project: { select: { id: true, name: true } } },
@@ -773,7 +830,7 @@ export async function recordServiceHandoverAction(rawInput: unknown) {
         select: { id: true, handoverNumber: true },
       });
       if (existingSameType) {
-        throw new Error(
+        throw new UserFacingError(
           `Dokumen ${parsed.handoverType} (${existingSameType.handoverNumber}) sudah tercatat untuk SPK ini.`
         );
       }
@@ -854,6 +911,7 @@ export async function updateServiceHandoverAction(handoverId: string, rawInput: 
     if (!existing) {
       return { success: false, error: "Dokumen BAST Jasa tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     const updated = await db.$transaction(async (tx) => {
       const next = await tx.serviceHandover.update({

@@ -1,7 +1,11 @@
 "use server";
 
 import { db } from "@/server/db";
-import { requireRole } from "@/server/auth-guard";
+import {
+  requireProjectApproveAccess,
+  requireProjectManageAccess,
+  requireRole,
+} from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
 import { formatActionError } from "@/server/errors";
 import { toPlainObject } from "@/server/serialize";
@@ -45,11 +49,8 @@ export async function createAfceAction(rawInput: unknown) {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = CreateAfceSchema.parse(rawInput);
 
-    const project = await db.project.findFirst({
-      where: { id: parsed.projectId, deletedAt: null },
-      select: { id: true, name: true },
-    });
-    if (!project) {
+    const project = await requireProjectManageAccess(user, parsed.projectId);
+    if (!project || project.deletedAt) {
       return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
     }
 
@@ -76,7 +77,7 @@ export async function createAfceAction(rawInput: unknown) {
     });
     const matchedTier =
       dbRules.find((t) => parsed.value >= Number(t.minValue) && parsed.value <= Number(t.maxValue)) ||
-      dbRules[0];
+      dbRules[dbRules.length - 1];
     const activeCodes: string[] =
       matchedTier && Array.isArray(matchedTier.levels)
         ? (matchedTier.levels as string[]).filter(Boolean)
@@ -200,6 +201,8 @@ export async function processAfceApprovalAction(rawInput: unknown) {
     if (afce.deletedAt) {
       return { success: false, error: "Dokumen AFCE berada dalam arsip terhapus." };
     }
+
+    await requireProjectApproveAccess(user, afce.projectId);
 
     if (afce.status !== "PENDING_APPROVAL") {
       return {
@@ -439,6 +442,15 @@ export async function submitAfceApprovalAction(
       return { success: false, error: "Dokumen AFCE berada dalam arsip terhapus." };
     }
 
+    await requireProjectManageAccess(user, afce.projectId);
+
+    if (afce.status !== "DRAFT" && afce.status !== "NEED_REVISION") {
+      return {
+        success: false,
+        error: `Hanya dokumen AFCE berstatus Draft atau Perlu Revisi yang dapat diajukan (status saat ini: ${afce.status}).`,
+      };
+    }
+
     const subDate = parsed.submissionDate ? new Date(parsed.submissionDate) : new Date();
 
     const updated = await db.$transaction(async (tx) => {
@@ -525,8 +537,17 @@ export async function updateAfceAction(afceId: string, rawUpdates: unknown) {
       return { success: false, error: "Dokumen AFCE tidak ditemukan atau berada dalam arsip terhapus." };
     }
 
+    await requireProjectManageAccess(user, existing.projectId);
+
     const nextAmount = parsed.value !== undefined ? parsed.value : Number(existing.amount);
     const amountChanged = parsed.value !== undefined && parsed.value !== Number(existing.amount);
+
+    if (existing.status === "APPROVED" && amountChanged) {
+      return {
+        success: false,
+        error: "Nominal anggaran AFCE yang sudah berstatus Disetujui tidak dapat diubah.",
+      };
+    }
 
     const updated = await db.$transaction(async (tx) => {
       let matrixSyncData: {
@@ -545,7 +566,7 @@ export async function updateAfceAction(afceId: string, rawUpdates: unknown) {
         const matchedTier =
           dbRules.find(
             (t) => nextAmount >= Number(t.minValue) && nextAmount <= Number(t.maxValue)
-          ) || dbRules[0];
+          ) || dbRules[dbRules.length - 1];
 
         if (matchedTier && Array.isArray(matchedTier.levels)) {
           const activeCodes = (matchedTier.levels as string[]).filter(Boolean);
@@ -668,70 +689,103 @@ export async function updateAfceAction(afceId: string, rawUpdates: unknown) {
   }
 }
 
-export async function syncAfceWithMatrixAction(afceId: string, matrixLevels?: unknown[]) {
+export async function syncAfceWithMatrixAction(afceId: string, _matrixLevels?: unknown[]) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
-    const parsed = SyncAfceMatrixSchema.parse({ afceId, matrixLevels });
+    const parsed = SyncAfceMatrixSchema.parse({ afceId, matrixLevels: _matrixLevels });
 
     const afce = await db.afce.findUnique({
       where: { id: parsed.afceId },
       include: { approvalMatrixLevels: { orderBy: { level: "asc" } }, project: true },
     });
 
-    if (!afce) {
-      return { success: false, error: "Dokumen AFCE tidak ditemukan." };
+    if (!afce || afce.deletedAt) {
+      return { success: false, error: "Dokumen AFCE tidak ditemukan atau berada dalam arsip terhapus." };
     }
 
-    const levelsInput = parsed.matrixLevels || [];
+    await requireProjectManageAccess(user, afce.projectId);
+
+    if (afce.status === "APPROVED") {
+      return {
+        success: false,
+        error: "Matriks persetujuan AFCE yang sudah Disetujui tidak dapat diubah ulang.",
+      };
+    }
+
+    const afceAmount = Number(afce.amount);
+    const dbRules = await db.approvalMatrixRule.findMany({
+      where: { active: true },
+      orderBy: { minValue: "asc" },
+    });
+    const matchedTier =
+      dbRules.find((t) => afceAmount >= Number(t.minValue) && afceAmount <= Number(t.maxValue)) ||
+      dbRules[dbRules.length - 1];
+
+    const activeCodes =
+      matchedTier && Array.isArray(matchedTier.levels)
+        ? (matchedTier.levels as string[]).filter(Boolean)
+        : [];
+    const effectiveCodes = activeCodes.length > 0 ? activeCodes : ["WM"];
+
+    const existingByCode = new Map(afce.approvalMatrixLevels.map((lvl) => [lvl.code, lvl]));
 
     const updatedAfce = await db.$transaction(async (tx) => {
       await tx.afceApprovalLevel.deleteMany({
         where: { afceId: parsed.afceId },
       });
 
-      if (levelsInput.length > 0) {
-        await tx.afceApprovalLevel.createMany({
-          data: levelsInput.map((lvl, idx) => ({
-            afceId: parsed.afceId,
-            level: lvl.level || idx + 1,
-            code: lvl.code,
-            label: lvl.label,
-            isRequired: lvl.isRequired ?? true,
-            status: lvl.status || "Waiting",
-            approverName: lvl.approverName || null,
-            approverJabatan: lvl.approverJabatan || lvl.label,
-            decidedAt: lvl.decidedAt ? new Date(lvl.decidedAt) : null,
-            note: lvl.note || null,
-            sapDocNumber: lvl.sapDocNumber || null,
-            sapEvidenceUrl: lvl.sapEvidenceUrl || null,
-          })),
-        });
+      const serverLevels = effectiveCodes.map((code, idx) => {
+        const label = APPROVAL_LEVEL_LABELS[code as ApprovalLevel] || code;
+        const prevMatch = existingByCode.get(code);
+        const wasApproved = prevMatch?.status === "Approved";
+        return {
+          afceId: parsed.afceId,
+          level: idx + 1,
+          code,
+          label,
+          isRequired: true,
+          status: wasApproved ? "Approved" : "Waiting",
+          approverName: wasApproved ? prevMatch.approverName : null,
+          approverJabatan: prevMatch?.approverJabatan || label,
+          decidedAt: wasApproved ? prevMatch.decidedAt : null,
+          note: wasApproved ? prevMatch.note : null,
+          sapDocNumber: wasApproved ? prevMatch.sapDocNumber : null,
+          sapEvidenceUrl: wasApproved ? prevMatch.sapEvidenceUrl : null,
+        };
+      });
+
+      const firstUnapproved = serverLevels.findIndex((l) => l.status !== "Approved");
+      if (afce.status !== "DRAFT" && firstUnapproved !== -1) {
+        serverLevels[firstUnapproved].status = "Pending";
       }
 
-      const firstUnapproved = levelsInput.findIndex((l) => l.status !== "Approved");
-      const allApproved = firstUnapproved === -1 && levelsInput.length > 0;
-      const newStatus = allApproved
-        ? "APPROVED"
-        : afce.status === "DRAFT"
-        ? "DRAFT"
-        : "PENDING_APPROVAL";
-      const currentLevel = allApproved
-        ? levelsInput.length
-        : firstUnapproved !== -1
-        ? firstUnapproved + 1
-        : 1;
+      await tx.afceApprovalLevel.createMany({
+        data: serverLevels,
+      });
+
+      const nextStatus =
+        afce.status === "DRAFT"
+          ? "DRAFT"
+          : afce.status === "REJECTED"
+          ? "REJECTED"
+          : afce.status === "NEED_REVISION"
+          ? "NEED_REVISION"
+          : "PENDING_APPROVAL";
+
+      const currentLevel =
+        firstUnapproved !== -1 ? firstUnapproved + 1 : serverLevels.length;
       const currentApproverRole =
         firstUnapproved !== -1
-          ? levelsInput[firstUnapproved]?.label
-          : levelsInput[levelsInput.length - 1]?.label || afce.currentApproverRole;
+          ? serverLevels[firstUnapproved]?.label
+          : serverLevels[serverLevels.length - 1]?.label || afce.currentApproverRole;
 
       return tx.afce.update({
         where: { id: parsed.afceId },
         data: {
-          requiredLevels: levelsInput.length,
+          requiredLevels: serverLevels.length,
           currentLevel,
           currentApproverRole,
-          status: newStatus as never,
+          status: nextStatus as never,
         },
         include: {
           approvalMatrixLevels: { orderBy: { level: "asc" } },
@@ -768,6 +822,7 @@ export async function softDeleteAfceAction(afceId: string) {
     if (!existing) {
       return { success: false, error: "Dokumen AFCE tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     const activeLinkedPr = await db.purchaseRequisition.count({
       where: { afceId, deletedAt: null },
@@ -817,6 +872,7 @@ export async function restoreAfceAction(afceId: string) {
     if (!existing) {
       return { success: false, error: "Dokumen AFCE tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     await db.afce.update({
       where: { id: afceId },

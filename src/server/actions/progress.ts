@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/server/db";
-import { requireRole } from "@/server/auth-guard";
+import { requireProjectManageAccess, requireRole } from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
 import { formatActionError } from "@/server/errors";
 import { toPlainObject } from "@/server/serialize";
@@ -255,6 +255,11 @@ export async function addDailyProgressAction(rawInput: unknown) {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = CreateDailyProgressSchema.parse(rawInput);
 
+    const projectAccess = await requireProjectManageAccess(user, parsed.projectId);
+    if (!projectAccess || projectAccess.deletedAt) {
+      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
+    }
+
     const txResult = await db.$transaction(async (tx) => {
       const target = await resolveServerPhysicalTargetTx(
         tx,
@@ -367,6 +372,11 @@ export async function addWeeklyProgressAction(rawInput: unknown) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = CreateWeeklyProgressSchema.parse(rawInput);
+
+    const projectAccess = await requireProjectManageAccess(user, parsed.projectId);
+    if (!projectAccess || projectAccess.deletedAt) {
+      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
+    }
 
     const txResult = await db.$transaction(async (tx) => {
       const target = await resolveServerPhysicalTargetTx(
@@ -511,6 +521,7 @@ export async function updateProgressLogAction(logId: string, rawInput: unknown) 
     if (!existing) {
       return { success: false, error: "Log progres tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     const txResult = await db.$transaction(async (tx) => {
       const nextActualVolume =
@@ -614,6 +625,7 @@ export async function deleteProgressLogAction(logId: string) {
     if (!existing) {
       return { success: false, error: "Log progres tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     const newOverallProgress = await db.$transaction(async (tx) => {
       await tx.progressLog.delete({ where: { id: logId } });

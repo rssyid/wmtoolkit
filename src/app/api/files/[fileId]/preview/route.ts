@@ -5,11 +5,20 @@ import {
   isStorageConfigured,
 } from "@/server/storage";
 import { getCurrentUser } from "@/server/auth-guard";
-import { isRegisteredDriveFile } from "@/server/document-attachments";
+import { authorizeStorageFileAccess } from "@/server/document-attachments";
+import { normalizeMimeType } from "@/lib/upload-validation";
 import { Readable } from "stream";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
+
+const INLINE_PREVIEW_MIMES = new Set([
+  "application/pdf",
+  "image/png",
+  "image/jpeg",
+  "image/webp",
+  "text/plain",
+]);
 
 export async function GET(
   req: NextRequest,
@@ -35,16 +44,14 @@ export async function GET(
     }
 
     const { fileId: rawFileId } = await context.params;
-    const url = new URL(req.url);
-    const requestedName = url.searchParams.get("name") || url.searchParams.get("filename");
     const cleanFileId = extractStorageFileId(rawFileId) || rawFileId;
 
-    const isAllowed = await isRegisteredDriveFile(cleanFileId);
-    if (!isAllowed) {
+    const access = await authorizeStorageFileAccess(user, cleanFileId);
+    if (!access.allowed) {
       return NextResponse.json(
         {
           success: false,
-          error: "Berkas tidak terdaftar pada dokumen proyek WM-Toolkit.",
+          error: "Berkas tidak terdaftar pada dokumen proyek yang dapat Anda akses.",
         },
         { status: 403 }
       );
@@ -61,22 +68,29 @@ export async function GET(
       );
     }
 
-    const fileName = requestedName || driveFile.name || `dokumen-${cleanFileId}`;
+    const fileName = access.fileName || driveFile.name || `dokumen-${cleanFileId}`;
+    const normalizedMime = normalizeMimeType(driveFile.mimeType);
+    const isSafeInline = INLINE_PREVIEW_MIMES.has(normalizedMime);
+    const contentType = isSafeInline ? normalizedMime : "application/octet-stream";
+    const disposition = isSafeInline ? "inline" : "attachment";
     const webStream = Readable.toWeb(driveFile.stream as Readable) as ReadableStream;
 
     return new Response(webStream, {
       status: 200,
       headers: {
-        "Content-Type": driveFile.mimeType || "application/octet-stream",
-        "Content-Disposition": `inline; filename="${encodeURIComponent(fileName)}"`,
+        "Content-Type": contentType,
+        "Content-Disposition": `${disposition}; filename="${encodeURIComponent(fileName)}"`,
         ...(driveFile.size ? { "Content-Length": String(driveFile.size) } : {}),
+        "Content-Security-Policy": "default-src 'none'; sandbox; frame-ancestors 'self'",
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store",
       },
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Gagal memuat pratinjau berkas.";
     console.error("Kesalahan API Preview File:", error);
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: "Gagal memuat pratinjau berkas." },
+      { status: 500 }
+    );
   }
 }

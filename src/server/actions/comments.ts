@@ -1,9 +1,9 @@
 "use server";
 
 import { db } from "@/server/db";
-import { requireAuth } from "@/server/auth-guard";
+import { requireAuth, requireProjectReadAccess } from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
-import { formatActionError } from "@/server/errors";
+import { UserFacingError, formatActionError } from "@/server/errors";
 import { AddCommentSchema } from "@/server/schemas";
 import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
 import { createTargetedNotificationsTx } from "@/server/notifications";
@@ -13,12 +13,9 @@ export async function addCommentAction(rawInput: unknown) {
     const user = await requireAuth();
     const parsed = AddCommentSchema.parse(rawInput);
 
-    const project = await db.project.findUnique({
-      where: { id: parsed.projectId },
-      select: { id: true, name: true, projectCode: true },
-    });
-    if (!project) {
-      return { success: false, error: "Proyek tidak ditemukan." };
+    const project = await requireProjectReadAccess(user, parsed.projectId);
+    if (!project || project.deletedAt) {
+      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
     }
 
     const result = await db.$transaction(async (tx) => {
@@ -36,7 +33,9 @@ export async function addCommentAction(rawInput: unknown) {
       const createdAttachments = [];
       if (parsed.attachments && parsed.attachments.length > 0) {
         if (user.role === "VIEWER") {
-          throw new Error("Peran VIEWER tidak memiliki izin mengunggah lampiran pada komentar.");
+          throw new UserFacingError(
+            "Peran VIEWER tidak memiliki izin mengunggah lampiran pada komentar."
+          );
         }
         for (const att of parsed.attachments) {
           const createdAtt = await tx.projectAttachment.create({
@@ -119,6 +118,8 @@ export async function deleteCommentAction(commentId: string) {
     if (!comment) {
       return { success: false, error: "Komentar tidak ditemukan." };
     }
+
+    await requireProjectReadAccess(user, comment.projectId);
 
     if (comment.userId !== user.id && user.role !== "ADMIN") {
       return { success: false, error: "Anda tidak memiliki hak untuk menghapus komentar ini." };

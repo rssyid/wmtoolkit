@@ -190,6 +190,7 @@ export async function syncStandardMasterData(
     }
   }
 
+  const defaultCompanyIds = INITIAL_COMPANIES.map((c) => c.id);
   const userActualIdMap = new Map<string, string>();
   for (const u of INITIAL_USERS) {
     const existing = await client.user.findFirst({
@@ -218,6 +219,8 @@ export async function syncStandardMasterData(
           role: u.systemRole as never,
           jabatan: u.jabatan,
           estateName: u.estateName,
+          assignedCompanyIds:
+            u.systemRole !== "ADMIN" ? (defaultCompanyIds as never) : undefined,
           isActive: u.status === "Active",
         },
       });

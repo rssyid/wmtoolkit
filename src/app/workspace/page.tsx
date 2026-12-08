@@ -402,6 +402,8 @@ function WorkspaceContent() {
     emptyRecycleBin,
     canEditProjects,
     canManageSystem,
+    canManageProject,
+    hasCompanyAccess,
     userProfile,
   } = useAppState();
 
@@ -814,7 +816,7 @@ function WorkspaceContent() {
       align: "right",
       accessor: (p) => (
         <div className="flex items-center justify-end gap-1.5 whitespace-nowrap">
-          {canEditProjects && (
+          {canManageProject(p) && (
             <Button
               size="xs"
               variant="outline"
@@ -920,7 +922,7 @@ function WorkspaceContent() {
             </button>
           </div>
 
-          {canEditProjects && (
+          {canEditProjects && hasCompanyAccess && (
             <Button asChild size="default">
               <Link href="/workspace/new">
                 <PlusCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
@@ -930,6 +932,18 @@ function WorkspaceContent() {
           )}
         </div>
       </div>
+
+      {!isLoading && !hasCompanyAccess && (
+        <div
+          role="status"
+          className="rounded-lg border border-status-warning-border bg-status-warning-bg px-4 py-3 text-xs text-status-warning-text flex items-center gap-2.5"
+        >
+          <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span>
+            Akun Anda belum ditugaskan ke PT / Perusahaan mana pun. Hubungi Administrator untuk mendapatkan akses daftar proyek.
+          </span>
+        </div>
+      )}
 
       {viewMode === "PROGRESS" ? (
         <WorkspaceProgressTab />
@@ -1723,7 +1737,7 @@ function WorkspaceContent() {
                 <p className="mb-4 max-w-sm text-xs leading-relaxed text-ink-secondary">
                   Workspace Anda bersih dan siap digunakan. Mulai pencatatan proyek perkebunan Anda dengan membuat proyek baru.
                 </p>
-                {canEditProjects && (
+                {canEditProjects && hasCompanyAccess && (
                   <Button asChild size="sm">
                     <Link href="/workspace/new">
                       <PlusCircle className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -1982,7 +1996,7 @@ function WorkspaceContent() {
                                     />
                                   </Link>
                                 </Button>
-                                {canEditProjects && (
+                                {canManageProject(p) && (
                                   <Button
                                     size="icon-sm"
                                     variant="ghost"

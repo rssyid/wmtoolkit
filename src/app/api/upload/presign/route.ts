@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/server/db";
-import { getCurrentUser } from "@/server/auth-guard";
-import { validateUploadFileMeta } from "@/lib/upload-validation";
+import { getCurrentUser, requireProjectApproveAccess } from "@/server/auth-guard";
+import {
+  resolveCanonicalUploadMimeType,
+  validateUploadFileMeta,
+} from "@/lib/upload-validation";
 import { CloudflareR2Error, createR2PresignedUpload } from "@/server/cloudflare-r2";
 import { getActiveStorageProvider, isStorageConfigured } from "@/server/storage";
 
@@ -67,6 +69,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    let projectCode: string | undefined;
+    if (projectId) {
+      try {
+        const projectAccess = await requireProjectApproveAccess(user, projectId);
+        if (!projectAccess || projectAccess.deletedAt) {
+          return NextResponse.json(
+            { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." },
+            { status: 404 }
+          );
+        }
+        projectCode = projectAccess.projectCode;
+      } catch (authErr: unknown) {
+        const msg =
+          authErr instanceof Error
+            ? authErr.message.replace(/^(UNAUTHORIZED|FORBIDDEN):\s*/, "")
+            : "Anda tidak memiliki izin mengunggah berkas ke proyek ini.";
+        return NextResponse.json({ success: false, error: msg }, { status: 403 });
+      }
+    } else if (user.role !== "ADMIN") {
+      return NextResponse.json(
+        { success: false, error: "ID proyek wajib disertakan untuk mengunggah berkas." },
+        { status: 400 }
+      );
+    }
+
     const provider = getActiveStorageProvider();
     if (provider !== "r2") {
       return NextResponse.json({
@@ -75,18 +102,10 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    let projectCode: string | undefined;
-    if (projectId) {
-      const project = await db.project.findUnique({
-        where: { id: projectId },
-        select: { projectCode: true },
-      });
-      projectCode = project?.projectCode;
-    }
-
+    const canonicalMime = resolveCanonicalUploadMimeType(fileName, mimeType);
     const presigned = await createR2PresignedUpload({
       fileName,
-      mimeType,
+      mimeType: canonicalMime,
       size,
       projectCode,
     });
@@ -100,10 +119,17 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error: unknown) {
-    const message =
-      error instanceof Error ? error.message : "Gagal menyiapkan tautan unggah cloud.";
     const status = error instanceof CloudflareR2Error ? error.statusCode : 500;
     console.error("Kesalahan API Presign Upload:", error);
-    return NextResponse.json({ success: false, error: message }, { status });
+    return NextResponse.json(
+      {
+        success: false,
+        error:
+          status === 503
+            ? "Penyimpanan berkas cloud sedang tidak tersedia. Hubungi administrator."
+            : "Gagal menyiapkan tautan unggah cloud.",
+      },
+      { status }
+    );
   }
 }

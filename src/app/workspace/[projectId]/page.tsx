@@ -44,10 +44,14 @@ export default function ProjectOverviewTab() {
     spkContracts,
     dailyProgress,
     submitAfceApproval,
-    canApproveAfce,
-    canEditProjects,
+    canApproveProject,
+    canManageProject,
     isViewerOnly,
   } = useAppState();
+
+  const currentProject = projects.find((p) => p.id === projectId);
+  const canEditProjects = canManageProject(currentProject);
+  const canApproveAfce = canApproveProject(currentProject);
 
   const {
     project,
@@ -60,7 +64,7 @@ export default function ProjectOverviewTab() {
     projectSpks,
     projectLogs,
   } = useMemo(() => {
-    const proj = projects.find((p) => p.id === projectId);
+    const proj = currentProject;
     const activeAfce = afces.find((a) => a.projectId === projectId && !a.deletedAt);
     const prList = prs.filter((p) => p.projectId === projectId && !p.deletedAt);
     const prIdSet = new Set(prList.map((p) => p.id));
@@ -85,7 +89,7 @@ export default function ProjectOverviewTab() {
       projectLogs: logs,
     };
   }, [
-    projects,
+    currentProject,
     afces,
     prs,
     pos,

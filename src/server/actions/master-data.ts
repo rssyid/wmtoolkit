@@ -6,6 +6,7 @@ import { recordServerAuditLog } from "@/server/audit";
 import { formatActionError } from "@/server/errors";
 import { toPlainObject } from "@/server/serialize";
 import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
+import { normalizeAssignedCompanyIds } from "@/lib/access-control";
 import {
   CreateEstateLocationSchema,
   UpdateEstateLocationSchema,
@@ -39,6 +40,7 @@ const USER_PUBLIC_SELECT = {
   role: true,
   jabatan: true,
   estateName: true,
+  assignedCompanyIds: true,
   bio: true,
   timeZone: true,
   avatarUrl: true,
@@ -788,6 +790,23 @@ export async function addMasterDataUserAction(data: unknown) {
     const passwordHash = await bcrypt.hash(parsed.password || defaultPwd, 10);
     const targetRole = (parsed.role || parsed.systemRole || "PIC") as never;
 
+    let validatedCompanyIds: string[] = [];
+    if (parsed.assignedCompanyIds !== undefined) {
+      validatedCompanyIds = normalizeAssignedCompanyIds(parsed.assignedCompanyIds);
+      if (validatedCompanyIds.length > 0) {
+        const existingCompanies = await db.company.findMany({
+          where: { id: { in: validatedCompanyIds } },
+          select: { id: true },
+        });
+        if (existingCompanies.length !== validatedCompanyIds.length) {
+          return {
+            success: false,
+            error: "Sebagian ID PT/Perusahaan yang ditugaskan tidak ditemukan.",
+          };
+        }
+      }
+    }
+
     const createdUser = await db.user.create({
       data: {
         id: parsed.id || undefined,
@@ -797,6 +816,8 @@ export async function addMasterDataUserAction(data: unknown) {
         role: targetRole,
         jabatan: parsed.jabatan || "-",
         estateName: parsed.estateName,
+        assignedCompanyIds:
+          parsed.assignedCompanyIds !== undefined ? (validatedCompanyIds as never) : undefined,
         avatarUrl: parsed.avatarUrl || undefined,
         isActive: parsed.status === "Active",
       },
@@ -808,7 +829,12 @@ export async function addMasterDataUserAction(data: unknown) {
       entityType: "USER",
       entityId: createdUser.id,
       entityTitle: `${createdUser.name} (${createdUser.role})`,
-      afterData: { name: createdUser.name, email: createdUser.email, role: createdUser.role },
+      afterData: {
+        name: createdUser.name,
+        email: createdUser.email,
+        role: createdUser.role,
+        assignedCompanyIds: validatedCompanyIds,
+      },
       notes: `Akun pengguna "${createdUser.name}" (${createdUser.role}) dibuat oleh ${admin.name}`,
     });
 
@@ -867,6 +893,23 @@ export async function updateMasterDataUserAction(id: string, data: unknown) {
       passwordHash = await bcrypt.hash(parsed.password, 10);
     }
 
+    let validatedCompanyIds: string[] | undefined;
+    if (parsed.assignedCompanyIds !== undefined) {
+      validatedCompanyIds = normalizeAssignedCompanyIds(parsed.assignedCompanyIds);
+      if (validatedCompanyIds.length > 0) {
+        const existingCompanies = await db.company.findMany({
+          where: { id: { in: validatedCompanyIds } },
+          select: { id: true },
+        });
+        if (existingCompanies.length !== validatedCompanyIds.length) {
+          return {
+            success: false,
+            error: "Sebagian ID PT/Perusahaan yang ditugaskan tidak ditemukan.",
+          };
+        }
+      }
+    }
+
     const updated = await db.user.update({
       where: { id },
       data: {
@@ -876,6 +919,8 @@ export async function updateMasterDataUserAction(id: string, data: unknown) {
         role: roleVal !== undefined ? (roleVal as never) : undefined,
         jabatan: parsed.jabatan,
         estateName: parsed.estateName,
+        assignedCompanyIds:
+          validatedCompanyIds !== undefined ? (validatedCompanyIds as never) : undefined,
         avatarUrl: parsed.avatarUrl,
         isActive: parsed.status !== undefined ? parsed.status === "Active" : undefined,
       },
@@ -891,11 +936,13 @@ export async function updateMasterDataUserAction(id: string, data: unknown) {
         name: beforeUser.name,
         role: beforeUser.role,
         isActive: beforeUser.isActive,
+        assignedCompanyIds: normalizeAssignedCompanyIds(beforeUser.assignedCompanyIds),
       },
       afterData: {
         name: updated.name,
         role: updated.role,
         isActive: updated.isActive,
+        assignedCompanyIds: normalizeAssignedCompanyIds(updated.assignedCompanyIds),
       },
       notes: `Data pengguna "${updated.name}" diperbarui oleh ${admin.name}`,
     });

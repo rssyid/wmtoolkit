@@ -68,6 +68,7 @@ function getInitials(name?: string) {
 export default function MasterDataUsersPage() {
   const {
     users,
+    companies,
     locations,
     activeUserId,
     isLoading,
@@ -94,6 +95,7 @@ export default function MasterDataUsersPage() {
   const [role, setRole] = useState<SystemRole>("PIC");
   const [jabatan, setJabatan] = useState("");
   const [estateName, setEstateName] = useState("");
+  const [assignedCompanyIds, setAssignedCompanyIds] = useState<string[]>([]);
   const [avatarUrl, setAvatarUrl] = useState("");
   const [isAvatarPickerOpen, setIsAvatarPickerOpen] = useState(false);
 
@@ -118,6 +120,7 @@ export default function MasterDataUsersPage() {
     setRole("PIC");
     setJabatan("");
     setEstateName(locations[0]?.name || "");
+    setAssignedCompanyIds([]);
     setAvatarUrl("");
     setDialogOpen(true);
   };
@@ -145,7 +148,14 @@ export default function MasterDataUsersPage() {
         ""
     );
     setEstateName(user.estateName || "");
+    setAssignedCompanyIds(user.assignedCompanyIds || []);
     setDialogOpen(true);
+  };
+
+  const toggleCompanyAssignment = (companyId: string) => {
+    setAssignedCompanyIds((prev) =>
+      prev.includes(companyId) ? prev.filter((id) => id !== companyId) : [...prev, companyId]
+    );
   };
 
   const handleToggleStatus = async (user: AppUser) => {
@@ -209,6 +219,7 @@ export default function MasterDataUsersPage() {
           systemRole: role,
           jabatan: jabatan.trim() || "-",
           estateName: estateName.trim(),
+          assignedCompanyIds: role === "ADMIN" ? [] : assignedCompanyIds,
           avatarUrl: avatarUrl || undefined,
         });
         if (ok) {
@@ -223,6 +234,7 @@ export default function MasterDataUsersPage() {
           systemRole: role,
           jabatan: jabatan.trim() || "-",
           estateName: estateName.trim(),
+          assignedCompanyIds: role === "ADMIN" ? [] : assignedCompanyIds,
           status: "Active",
           avatarUrl: avatarUrl || undefined,
         });
@@ -298,6 +310,56 @@ export default function MasterDataUsersPage() {
       accessor: (u) => (
         <span className="text-ink-secondary whitespace-nowrap">{u.estateName || "-"}</span>
       ),
+    },
+    {
+      key: "assignedCompanyIds",
+      header: "Akses PT",
+      width: "175px",
+      accessor: (u) => {
+        const roleUpper = (u.systemRole || u.role || "").toUpperCase();
+        if (roleUpper === "ADMIN") {
+          return (
+            <StatusPill
+              status="Semua PT"
+              tone="success"
+              label="Semua PT"
+              size="sm"
+              showDot={false}
+            />
+          );
+        }
+        const assignedIds = u.assignedCompanyIds || [];
+        if (assignedIds.length === 0) {
+          return (
+            <StatusPill
+              status="Belum Ditugaskan"
+              tone="warning"
+              label="Belum Ditugaskan"
+              size="sm"
+              showDot={false}
+            />
+          );
+        }
+        const matched = assignedIds.map((cid) => companies.find((c) => c.id === cid));
+        const labels = matched.map((c, idx) => c?.code || c?.name || assignedIds[idx]);
+        return (
+          <div className="flex items-center gap-1 flex-wrap">
+            {labels.slice(0, 2).map((lbl, idx) => (
+              <span
+                key={`${assignedIds[idx]}-${idx}`}
+                className="inline-flex items-center rounded-sm border border-line bg-sidebar px-1.5 py-0.5 font-mono text-[10px] font-medium text-ink-secondary"
+              >
+                {lbl}
+              </span>
+            ))}
+            {labels.length > 2 && (
+              <span className="text-[10px] font-mono tabular-nums text-ink-muted">
+                +{labels.length - 2}
+              </span>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: "status",
@@ -591,6 +653,72 @@ export default function MasterDataUsersPage() {
                   className="h-9 text-xs"
                 />
               </div>
+            </div>
+
+            <div className="space-y-1.5 pt-1">
+              <div className="flex items-center justify-between gap-2">
+                <label className="font-semibold text-ink-primary block">
+                  Akses PT / Perusahaan
+                </label>
+                {role !== "ADMIN" && companies.length > 0 && (
+                  <div className="flex items-center gap-2 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => setAssignedCompanyIds(companies.map((c) => c.id))}
+                      className="text-brand-subtle-text hover:underline cursor-pointer"
+                    >
+                      Pilih Semua
+                    </button>
+                    <span className="text-line-strong">|</span>
+                    <button
+                      type="button"
+                      onClick={() => setAssignedCompanyIds([])}
+                      className="text-ink-muted hover:text-ink-primary hover:underline cursor-pointer"
+                    >
+                      Kosongkan
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {role === "ADMIN" ? (
+                <div className="rounded-md border border-brand-border bg-brand-subtle px-3 py-2 text-[11px] text-brand-subtle-text">
+                  Peran Administrator otomatis memiliki akses penuh ke seluruh PT / Perusahaan tanpa batasan.
+                </div>
+              ) : companies.length === 0 ? (
+                <div className="rounded-md border border-line bg-sidebar px-3 py-2 text-[11px] text-ink-muted">
+                  Belum ada data PT / Perusahaan di Master Data.
+                </div>
+              ) : (
+                <div className="rounded-md border border-line bg-surface p-2 space-y-1 max-h-40 overflow-y-auto">
+                  {companies.map((c) => {
+                    const checked = assignedCompanyIds.includes(c.id);
+                    return (
+                      <label
+                        key={c.id}
+                        className="flex items-center gap-2 rounded-sm px-2 py-1.5 hover:bg-surface-hover cursor-pointer"
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleCompanyAssignment(c.id)}
+                          className="h-3.5 w-3.5 rounded-xs border-line-strong accent-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                        />
+                        <span className="font-mono text-[11px] font-semibold text-ink-primary">
+                          {c.code}
+                        </span>
+                        <span className="text-xs text-ink-secondary truncate">{c.name}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+
+              {role !== "ADMIN" && (
+                <p className="text-[11px] text-ink-muted">
+                  Pengguna hanya dapat melihat proyek dan dokumen milik PT yang dicentang ({assignedCompanyIds.length} PT dipilih). Jika kosong, akun tidak melihat proyek apa pun.
+                </p>
+              )}
             </div>
           </DialogBody>
 

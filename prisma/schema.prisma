@@ -113,6 +113,7 @@ model User {
   role                 Role                   @default(PIC)
   jabatan              String?
   estateName           String?
+  assignedCompanyIds   Json?
   bio                  String?                @db.Text
   timeZone             String?                @default("WIB")
   avatarUrl            String?                @db.Text

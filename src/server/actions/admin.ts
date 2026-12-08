@@ -114,15 +114,14 @@ export async function resetToEmptyProductionAction(confirmationText?: string) {
 
     await db.$transaction(async (tx) => {
       await deleteAllTransactionTablesTx(tx);
-      await tx.auditLog.deleteMany();
     });
 
     await recordServerAuditLog({
       action: "DELETE",
       entityType: "SYSTEM",
       entityId: "system-prod-reset",
-      entityTitle: "Reset Basis Data Produksi Bersih",
-      notes: `Admin ${user.name} melakukan reset basis data ke kondisi awal produksi bersih.`,
+      entityTitle: "Reset Basis Data Transaksi Produksi",
+      notes: `Admin ${user.name} melakukan reset seluruh tabel transaksi ke kondisi awal produksi bersih (rekaman audit log tetap dipertahankan).`,
     });
 
     revalidatePath("/dashboard");
@@ -131,7 +130,8 @@ export async function resetToEmptyProductionAction(confirmationText?: string) {
     revalidatePath("/notifications");
     return {
       success: true,
-      message: "Basis data berhasil direset ke kondisi produksi kosong.",
+      message:
+        "Basis data transaksi berhasil direset ke kondisi produksi kosong. Rekaman audit log tetap dipertahankan.",
     };
   } catch (error: unknown) {
     console.error("Gagal melakukan reset produksi:", error);

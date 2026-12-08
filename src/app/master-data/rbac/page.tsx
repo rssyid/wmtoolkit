@@ -268,12 +268,12 @@ const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = 
       },
       {
         module: "Audit & Transparansi",
-        action: "Lihat Riwayat Audit Log Proyek & Sistem",
-        description: "Memantau rekam jejak transaksi immutable seluruh personil secara transparan (read-only).",
+        action: "Lihat Riwayat Audit Log Sistem",
+        description: "Memantau rekam jejak transaksi immutable seluruh personil, IP, dan diff JSON (khusus Admin).",
         admin: true,
-        pic: true,
-        approver: true,
-        viewer: true,
+        pic: false,
+        approver: false,
+        viewer: false,
       },
       {
         module: "Pemeliharaan Sistem",
@@ -307,21 +307,21 @@ const ROLES_INFO: {
     title: "Person in Charge (Pengelola Proyek)",
     badgeClass: "bg-status-success-bg text-status-success-text border-status-success-border",
     borderClass: "border-status-success-border",
-    desc: "Bertanggung jawab atas inisiasi proyek kebun, pencatatan rilis PR, evaluasi vendor, penerbitan PO, pengajuan USPK/SPK, dan update berkala progress fisik lapangan.",
+    desc: "Menginisiasi dan mengelola proyek miliknya sendiri (edit, arsip, tutup, pengadaan PR/PO, USPK/SPK, dan progres) dalam PT yang ditugaskan Admin.",
   },
   {
     role: "APPROVER",
     title: "Pejabat Persetujuan (Approver AFCE)",
     badgeClass: "bg-status-warning-bg text-status-warning-text border-status-warning-border",
     borderClass: "border-status-warning-border",
-    desc: "Otoritas verifikasi dan pencatatan persetujuan dokumen AFCE berdasarkan data resmi SAP, meninjau evaluasi teknis rekanan, dan memantau status proyek.",
+    desc: "Otoritas verifikasi dan pencatatan persetujuan dokumen AFCE berdasarkan data resmi SAP, meninjau evaluasi teknis rekanan, dan memantau proyek pada PT yang ditugaskan.",
   },
   {
     role: "VIEWER",
-    title: "Pemantau Sistem (Read-Only)",
+    title: "Pemantau & Diskusi (Read + Komentar)",
     badgeClass: "bg-status-info-bg text-status-info-text border-status-info-border",
     borderClass: "border-status-info-border",
-    desc: "Akses read-only untuk memantau performa dashboard eksekutif, kurva S, jadwal Gantt, dan dokumen teknis tanpa memiliki hak menambah, mengubah, atau menghapus data.",
+    desc: "Memantau dashboard, kurva S, jadwal Gantt, dan dokumen pada PT yang ditugaskan serta berpartisipasi mengirim komentar dan mention tanpa hak ubah transaksi.",
   },
 ];
 

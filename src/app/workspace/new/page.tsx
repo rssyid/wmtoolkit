@@ -379,6 +379,7 @@ export default function AddProjectWizard() {
   const {
     isLoading,
     canEditProjects,
+    hasCompanyAccess,
     activeUserId,
     projects,
     regions,
@@ -897,13 +898,15 @@ export default function AddProjectWizard() {
     },
   ];
 
-  if (!isLoading && !canEditProjects) {
+  if (!isLoading && (!canEditProjects || !hasCompanyAccess)) {
     return (
       <div className="max-w-xl mx-auto my-12 rounded-lg border border-line bg-surface p-6 text-center space-y-3">
         <ShieldCheck className="w-8 h-8 mx-auto text-status-danger-text" strokeWidth={1.75} aria-hidden="true" />
         <h1 className="text-lg font-bold text-ink-primary">Akses Dibatasi</h1>
         <p className="text-xs text-ink-secondary">
-          Hanya peran PIC Proyek dan Administrator yang dapat menginisiasi proyek baru.
+          {!canEditProjects
+            ? "Hanya peran PIC Proyek dan Administrator yang dapat menginisiasi proyek baru."
+            : "Akun Anda belum ditugaskan ke PT / Perusahaan mana pun. Hubungi Administrator sebelum membuat proyek baru."}
         </p>
         <Button asChild size="sm" variant="outline">
           <Link href="/workspace">Kembali ke Workspace</Link>

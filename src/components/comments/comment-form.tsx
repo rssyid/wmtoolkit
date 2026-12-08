@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Send, Link2, UploadCloud, X, FileText, ExternalLink, Paperclip, Eye } from "lucide-react";
+import { Send, Link2, UploadCloud, X, FileText, ExternalLink, Paperclip } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
@@ -26,17 +26,6 @@ export function CommentForm({ projectId }: CommentFormProps) {
   const [gdriveLinkOpen, setGdriveLinkOpen] = useState(false);
   const [gdriveUploadOpen, setGdriveUploadOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  if (isViewerOnly) {
-    return (
-      <Card className="border-dashed border-line bg-sidebar">
-        <CardContent className="p-4 text-center text-xs text-ink-secondary flex items-center justify-center gap-2">
-          <Eye className="w-4 h-4 text-status-info-text" strokeWidth={1.75} aria-hidden="true" />
-          <span>Mode Viewer Aktif: Anda dapat membaca riwayat diskusi proyek dalam mode baca saja.</span>
-        </CardContent>
-      </Card>
-    );
-  }
 
   const handleSelectUser = (user: AppUser) => {
     const mentionTag = `@${user.name} `;
@@ -174,27 +163,31 @@ export function CommentForm({ projectId }: CommentFormProps) {
             <div className="flex items-center gap-1.5">
               <MentionPicker users={users} onSelectUser={handleSelectUser} />
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setGdriveLinkOpen(true)}
-                className="h-8 gap-1.5 text-xs"
-              >
-                <Link2 className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
-                <span>Tautkan Drive</span>
-              </Button>
+              {!isViewerOnly && (
+                <>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setGdriveLinkOpen(true)}
+                    className="h-8 gap-1.5 text-xs"
+                  >
+                    <Link2 className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
+                    <span>Tautkan Drive</span>
+                  </Button>
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setGdriveUploadOpen(true)}
-                className="h-8 gap-1.5 text-xs"
-              >
-                <UploadCloud className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
-                <span>Unggah File</span>
-              </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setGdriveUploadOpen(true)}
+                    className="h-8 gap-1.5 text-xs"
+                  >
+                    <UploadCloud className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
+                    <span>Unggah File</span>
+                  </Button>
+                </>
+              )}
             </div>
 
             <Button

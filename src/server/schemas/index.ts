@@ -23,6 +23,34 @@ export function isSafeHttpOrInternalUrl(url: string): boolean {
   }
 }
 
+export function isSafeAvatarUrl(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return true;
+  if (/^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed)) {
+    return trimmed.length <= 350_000;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return parsed.protocol === "https:" && parsed.hostname === "api.dicebear.com";
+  } catch {
+    return false;
+  }
+}
+
+export function isSafeInternalPath(url: string): boolean {
+  const trimmed = url.trim();
+  if (!trimmed) return true;
+  return /^\/(?!\/|\\)/.test(trimmed);
+}
+
+const optionalSafeUrlSchema = z
+  .string()
+  .optional()
+  .nullable()
+  .refine((v) => !v || isSafeHttpOrInternalUrl(v), {
+    message: "URL harus menggunakan protokol https:// yang valid atau rute /api/files/.",
+  });
+
 export const WorkItemInputSchema = z.object({
   id: z.string().optional(),
   projectId: z.string().optional(),
@@ -167,14 +195,14 @@ export const CreateAfceSchema = z.object({
 
 export const ProcessAfceActionSchema = z.object({
   afceId: z.string().min(1),
-  action: z.enum(["Approve", "Revise", "Reject", "Submit"]),
+  action: z.enum(["Approve", "Revise", "Reject"]),
   note: z.string().default(""),
   approverName: z.string().min(2, "Nama penyetuju wajib diisi"),
   approverRole: z.string().min(1),
   approverJabatan: z.string().optional(),
   approvalDate: z.string().optional(),
   sapDocNumber: z.string().optional(),
-  sapEvidenceUrl: z.string().optional(),
+  sapEvidenceUrl: optionalSafeUrlSchema.transform((v) => v ?? undefined),
   targetLevelIndex: z.number().int().nonnegative().optional(),
 });
 
@@ -189,7 +217,7 @@ export const UpdateAfceSchema = z.object({
   value: z.number().positive("Nilai anggaran AFCE harus lebih dari 0").optional(),
   sapDocNumber: z.string().optional().nullable(),
   sapReference: z.string().optional().nullable(),
-  sapScreenshotUrl: z.string().optional().nullable(),
+  sapScreenshotUrl: optionalSafeUrlSchema,
   sapScreenshotPlaceholder: z.string().optional().nullable(),
 });
 
@@ -473,7 +501,7 @@ export const CreateDailyProgressSchema = z.object({
   weather: z.enum(["Cerah", "Hujan", "Berawan"]).default("Cerah"),
   notes: z.string().default(""),
   photoName: z.string().optional(),
-  photoUrl: z.string().optional(),
+  photoUrl: optionalSafeUrlSchema.transform((v) => v ?? undefined),
 });
 
 export const CreateWeeklyProgressSchema = z.object({
@@ -495,7 +523,7 @@ export const CreateWeeklyProgressSchema = z.object({
   achievement: z.number().nonnegative(),
   notes: z.string().default(""),
   reportName: z.string().optional(),
-  photoUrl: z.string().optional(),
+  photoUrl: optionalSafeUrlSchema.transform((v) => v ?? undefined),
 });
 
 export const UpdateProgressLogSchema = z.object({
@@ -510,7 +538,7 @@ export const UpdateProgressLogSchema = z.object({
   weather: z.enum(["Cerah", "Hujan", "Berawan"]).optional(),
   notes: z.string().optional(),
   photoName: z.string().optional().nullable(),
-  photoUrl: z.string().optional().nullable(),
+  photoUrl: optionalSafeUrlSchema,
   reportName: z.string().optional().nullable(),
 });
 
@@ -533,7 +561,7 @@ export const AddAttachmentSchema = z.object({
 export const AddCommentSchema = z.object({
   projectId: z.string().min(1),
   content: z.string().trim().min(1, "Isi komentar tidak boleh kosong").max(5000),
-  mentionedUserIds: z.array(z.string()).default([]),
+  mentionedUserIds: z.array(z.string()).max(20, "Maksimal 20 mention per komentar").default([]),
   attachments: z.array(AddAttachmentSchema.omit({ projectId: true, commentId: true })).optional(),
 });
 
@@ -619,7 +647,14 @@ export const CreateUserSchema = z.object({
   role: z.enum(["ADMIN", "PIC", "APPROVER", "VIEWER"]).optional(),
   jabatan: z.string().optional().nullable().default("-"),
   estateName: z.string().optional().nullable(),
-  avatarUrl: z.string().optional().nullable(),
+  assignedCompanyIds: z.array(z.string().min(1)).max(50).optional(),
+  avatarUrl: z
+    .string()
+    .optional()
+    .nullable()
+    .refine((v) => !v || isSafeAvatarUrl(v), {
+      message: "URL avatar tidak valid atau terlalu besar.",
+    }),
   status: z.enum(["Active", "Inactive"]).default("Active"),
 });
 
@@ -692,7 +727,13 @@ export const CreateNotificationSchema = z.object({
   title: z.string().min(3, "Judul notifikasi wajib diisi"),
   message: z.string().min(3, "Isi pesan notifikasi wajib diisi"),
   priority: z.enum(["normal", "info", "warning", "critical"]).default("normal"),
-  linkUrl: z.string().optional().nullable(),
+  linkUrl: z
+    .string()
+    .optional()
+    .nullable()
+    .refine((v) => !v || isSafeInternalPath(v), {
+      message: "Tautan notifikasi harus berupa jalur internal yang aman.",
+    }),
   projectId: z.string().optional().nullable(),
   projectCode: z.string().optional().nullable(),
   projectName: z.string().optional().nullable(),
@@ -713,7 +754,13 @@ export const UpdateUserProfileSchema = z.object({
   selectedLocation: z.string().optional().nullable(),
   bio: z.string().max(1000).optional().nullable(),
   timeZone: z.enum(["WIB", "WITA", "WIT"]).optional(),
-  avatarUrl: z.string().optional().nullable(),
+  avatarUrl: z
+    .string()
+    .optional()
+    .nullable()
+    .refine((v) => !v || isSafeAvatarUrl(v), {
+      message: "URL avatar tidak valid atau terlalu besar.",
+    }),
 });
 
 export const ChangePasswordSchema = z

@@ -1,11 +1,12 @@
 "use server";
 
 import { db } from "@/server/db";
-import { requireAuth, requireRole } from "@/server/auth-guard";
+import { requireProjectApproveAccess, requireRole } from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
 import { formatActionError } from "@/server/errors";
 import { AddAttachmentSchema } from "@/server/schemas";
 import { deleteFileFromStorage } from "@/server/storage";
+import { isRegisteredDriveFile } from "@/server/document-attachments";
 import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
 
 export async function addAttachmentAction(rawInput: unknown) {
@@ -13,13 +14,9 @@ export async function addAttachmentAction(rawInput: unknown) {
     const user = await requireRole(["ADMIN", "PIC", "APPROVER"]);
     const parsed = AddAttachmentSchema.parse(rawInput);
 
-    const project = await db.project.findUnique({
-      where: { id: parsed.projectId },
-      select: { id: true, name: true },
-    });
-
-    if (!project) {
-      return { success: false, error: "Proyek tidak ditemukan di database." };
+    const project = await requireProjectApproveAccess(user, parsed.projectId);
+    if (!project || project.deletedAt) {
+      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
     }
 
     const attachment = await db.projectAttachment.create({
@@ -64,7 +61,7 @@ export async function addAttachmentAction(rawInput: unknown) {
 
 export async function deleteAttachmentAction(attachmentId: string) {
   try {
-    const user = await requireAuth();
+    const user = await requireRole(["ADMIN", "PIC", "APPROVER"]);
 
     const existing = await db.projectAttachment.findUnique({
       where: { id: attachmentId },
@@ -73,6 +70,11 @@ export async function deleteAttachmentAction(attachmentId: string) {
 
     if (!existing) {
       return { success: false, error: "Lampiran tidak ditemukan." };
+    }
+
+    const projectAccess = await requireProjectApproveAccess(user, existing.projectId);
+    if (!projectAccess || projectAccess.deletedAt) {
+      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
     }
 
     if (existing.uploadedById !== user.id && user.role !== "ADMIN") {
@@ -87,7 +89,10 @@ export async function deleteAttachmentAction(attachmentId: string) {
     });
 
     if (existing.source === "UPLOAD" && existing.googleDriveFileId) {
-      await deleteFileFromStorage(existing.googleDriveFileId);
+      const stillReferenced = await isRegisteredDriveFile(existing.googleDriveFileId);
+      if (!stillReferenced) {
+        await deleteFileFromStorage(existing.googleDriveFileId);
+      }
     }
 
     await recordServerAuditLog({

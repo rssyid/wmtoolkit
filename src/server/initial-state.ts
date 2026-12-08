@@ -1,6 +1,12 @@
 import { db } from "@/server/db";
 import { formatActionError } from "@/server/errors";
 import { normalizeOnboardingState } from "@/lib/onboarding-guide";
+import {
+  canViewProject,
+  isProjectOwner,
+  normalizeAssignedCompanyIds,
+  resolveProjectCompanyId,
+} from "@/lib/access-control";
 import type {
   AFCEDocument,
   AppUser,
@@ -208,7 +214,7 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
         SELECT json_build_object(
           'activeUser', (
             SELECT row_to_json(au) FROM (
-              SELECT id, name, email, role, jabatan, "estateName", bio, "timeZone", "avatarUrl", "isActive", "onboardingState", "updatedAt"
+              SELECT id, name, email, role, jabatan, "estateName", "assignedCompanyIds", bio, "timeZone", "avatarUrl", "isActive", "onboardingState", "updatedAt"
               FROM users WHERE id = ${userId}
             ) au
           ),
@@ -230,7 +236,7 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
           'serviceHandovers', coalesce((SELECT json_agg(sh ORDER BY sh."handoverDate" DESC) FROM service_handovers sh), '[]'::json),
           'users', coalesce((
             SELECT json_agg(us ORDER BY us.name ASC) FROM (
-              SELECT id, name, email, role, jabatan, "estateName", bio, "timeZone", "avatarUrl", "isActive", "updatedAt"
+              SELECT id, name, email, role, jabatan, "estateName", "assignedCompanyIds", bio, "timeZone", "avatarUrl", "isActive", "updatedAt"
               FROM users
             ) us
           ), '[]'::json),
@@ -274,6 +280,25 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       };
     }
 
+    const activeUserRecord = core.activeUser;
+    const isAdminUser = activeUserRecord.role === "ADMIN";
+    const activeAssignedCompanyIds = normalizeAssignedCompanyIds(
+      activeUserRecord.assignedCompanyIds
+    );
+    const activeUserContext = {
+      id: activeUserRecord.id,
+      role: activeUserRecord.role,
+      assignedCompanyIds: activeAssignedCompanyIds,
+    };
+    const assignedCompanySet = new Set(activeAssignedCompanyIds);
+
+    const locationCompanyById = new Map<string, string>();
+    for (const loc of core.locations) {
+      if (loc.id && loc.companyId) {
+        locationCompanyById.set(loc.id, loc.companyId);
+      }
+    }
+
     const userNameById = new Map<string, string>();
     for (const u of core.users) {
       userNameById.set(u.id, u.name);
@@ -292,7 +317,7 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
     const poItemsByPo = groupBy(core.poItems, (pi) => pi.poId);
     const attachmentsByComment = groupBy(secondary.attachments, (att) => att.commentId);
 
-    const projects: Project[] = core.projects.map((p) => {
+    const allProjects: Project[] = core.projects.map((p) => {
       const locIds = Array.isArray(p.locationIds)
         ? (p.locationIds as string[])
         : p.locationId
@@ -325,6 +350,7 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
         description: p.description || "",
         picId: p.picId || undefined,
         picName: p.picId ? userNameById.get(p.picId) : undefined,
+        createdById: p.createdById || undefined,
         afceNumber: "",
         afceValue: 0,
         afceStatus: "Draft",
@@ -333,7 +359,7 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
         locationName: p.locationName || locNames[0] || "",
         locationIds: locIds,
         locationNames: locNames,
-        companyId: p.companyId || "",
+        companyId: p.companyId || resolveProjectCompanyId(p, locationCompanyById) || "",
         companyName: p.companyName || "",
         regionId: p.regionId || "",
         regionName: p.regionName || "",
@@ -414,12 +440,33 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       };
     });
 
+    const projects: Project[] = isAdminUser
+      ? allProjects
+      : allProjects.filter((p) => {
+          if (!canViewProject(activeUserContext, p, locationCompanyById)) {
+            return false;
+          }
+          if (p.deletedAt) {
+            return (
+              activeUserRecord.role === "PIC" &&
+              isProjectOwner(activeUserRecord.id, p)
+            );
+          }
+          return true;
+        });
+
+    const visibleProjectIds = new Set<string>(projects.map((p) => p.id));
+
     const projectById = new Map<string, Project>();
     for (const p of projects) {
       projectById.set(p.id, p);
     }
 
-    const afces: AFCEDocument[] = core.afces.map((a) => {
+    const visibleAfceRows = isAdminUser
+      ? core.afces
+      : core.afces.filter((a) => visibleProjectIds.has(a.projectId));
+
+    const afces: AFCEDocument[] = visibleAfceRows.map((a) => {
       const project = projectById.get(a.projectId);
       const levels = afceLevelsByAfce.get(a.id) || [];
       const records = afceRecordsByAfce.get(a.id) || [];
@@ -502,14 +549,22 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       }
     }
 
+    const visiblePrRows = isAdminUser
+      ? core.prs
+      : core.prs.filter((pr) => visibleProjectIds.has(pr.projectId));
+
+    const visiblePoRows = isAdminUser
+      ? core.pos
+      : core.pos.filter((po) => visibleProjectIds.has(po.projectId));
+
     const poCountByPr = new Map<string, number>();
-    for (const po of core.pos) {
+    for (const po of visiblePoRows) {
       if (po.prId && !po.deletedAt) {
         poCountByPr.set(po.prId, (poCountByPr.get(po.prId) || 0) + 1);
       }
     }
 
-    const prs: PurchaseRequisition[] = core.prs.map((pr) => {
+    const prs: PurchaseRequisition[] = visiblePrRows.map((pr) => {
       const project = projectById.get(pr.projectId);
       const workItem = pr.workItemId ? workItemById.get(pr.workItemId) : undefined;
       return {
@@ -537,7 +592,7 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       prById.set(pr.id, pr);
     }
 
-    const pos: PurchaseOrder[] = core.pos.map((po) => {
+    const pos: PurchaseOrder[] = visiblePoRows.map((po) => {
       const project = projectById.get(po.projectId);
       const pr = po.prId ? prById.get(po.prId) : undefined;
       const items = poItemsByPo.get(po.id) || [];
@@ -582,7 +637,11 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       poById.set(po.id, po);
     }
 
-    const grs: GoodsReceipt[] = core.grs.map((g) => {
+    const visibleGrRows = isAdminUser
+      ? core.grs
+      : core.grs.filter((g) => poById.has(g.poId));
+
+    const grs: GoodsReceipt[] = visibleGrRows.map((g) => {
       const po = poById.get(g.poId);
       return {
         id: g.id,
@@ -600,7 +659,11 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       };
     });
 
-    const goodsHandovers: GoodsHandover[] = core.goodsHandovers.map((gh) => {
+    const visibleGoodsHandoverRows = isAdminUser
+      ? core.goodsHandovers
+      : core.goodsHandovers.filter((gh) => visibleProjectIds.has(gh.projectId));
+
+    const goodsHandovers: GoodsHandover[] = visibleGoodsHandoverRows.map((gh) => {
       const po = poById.get(gh.poId);
       return {
         id: gh.id,
@@ -622,7 +685,11 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       };
     });
 
-    const uspks: USPKItem[] = core.uspks.map((u) => {
+    const visibleUspkRows = isAdminUser
+      ? core.uspks
+      : core.uspks.filter((u) => visibleProjectIds.has(u.projectId));
+
+    const uspks: USPKItem[] = visibleUspkRows.map((u) => {
       const project = projectById.get(u.projectId);
       const workItem = u.workItemId ? workItemById.get(u.workItemId) : undefined;
       return {
@@ -656,7 +723,11 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       uspkById.set(u.id, u);
     }
 
-    const spkContracts: SPKContract[] = core.spks.map((spk) => {
+    const visibleSpkRows = isAdminUser
+      ? core.spks
+      : core.spks.filter((s) => visibleProjectIds.has(s.projectId));
+
+    const spkContracts: SPKContract[] = visibleSpkRows.map((spk) => {
       const uspk = uspkById.get(spk.uspkId);
       const project = projectById.get(spk.projectId);
       const workItem = spk.workItemId ? workItemById.get(spk.workItemId) : undefined;
@@ -691,7 +762,11 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       spkById.set(spk.id, spk);
     }
 
-    const serviceHandovers: ServiceHandover[] = (core.serviceHandovers || []).map((sh) => {
+    const visibleServiceHandoverRows = isAdminUser
+      ? core.serviceHandovers || []
+      : (core.serviceHandovers || []).filter((sh) => visibleProjectIds.has(sh.projectId));
+
+    const serviceHandovers: ServiceHandover[] = visibleServiceHandoverRows.map((sh) => {
       const spk = spkById.get(sh.spkId);
       return {
         id: sh.id,
@@ -713,9 +788,13 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       };
     });
 
+    const visibleProgressRows = isAdminUser
+      ? secondary.progressLogs
+      : secondary.progressLogs.filter((pl) => visibleProjectIds.has(pl.projectId));
+
     const dailyProgress: DailyProgressRecord[] = [];
     const weeklyProgress: WeeklyProgressRecord[] = [];
-    for (const log of secondary.progressLogs) {
+    for (const log of visibleProgressRows) {
       const wiName = workItemById.get(log.workItemId)?.name || "";
       const spk = log.spkId ? spkById.get(log.spkId) : undefined;
       const recorderName = log.createdById ? userNameById.get(log.createdById) : undefined;
@@ -787,7 +866,11 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       updatedAt: toDateStr(r.updatedAt),
     }));
 
-    const companies: Company[] = secondary.companies.map((c) => ({
+    const visibleCompanyRows = isAdminUser
+      ? secondary.companies
+      : secondary.companies.filter((c) => assignedCompanySet.has(c.id));
+
+    const companies: Company[] = visibleCompanyRows.map((c) => ({
       id: c.id,
       code: c.code,
       name: c.name,
@@ -796,7 +879,13 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       updatedAt: toDateStr(c.updatedAt),
     }));
 
-    const locations: EstateLocation[] = core.locations.map((l) => ({
+    const visibleLocationRows = isAdminUser
+      ? core.locations
+      : core.locations.filter((l) => assignedCompanySet.has(l.companyId));
+
+    const visibleLocationIds = new Set<string>(visibleLocationRows.map((l) => l.id));
+
+    const locations: EstateLocation[] = visibleLocationRows.map((l) => ({
       id: l.id,
       code: l.code,
       name: l.name,
@@ -808,7 +897,11 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       updatedAt: toDateStr(l.updatedAt),
     }));
 
-    const blocks: EstateBlock[] = secondary.blocks.map((b) => ({
+    const visibleBlockRows = isAdminUser
+      ? secondary.blocks
+      : secondary.blocks.filter((b) => visibleLocationIds.has(b.estateId));
+
+    const blocks: EstateBlock[] = visibleBlockRows.map((b) => ({
       id: b.id,
       estateId: b.estateId,
       code: b.code,
@@ -845,22 +938,30 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       updatedAt: toDateStr(s.updatedAt),
     }));
 
-    const users: AppUser[] = core.users.map((u) => ({
-      id: u.id,
-      name: u.name,
-      email: u.email,
-      role: u.role,
-      systemRole: u.role,
-      jabatan: u.jabatan || undefined,
-      estateName: u.estateName || undefined,
-      bio: u.bio || undefined,
-      timeZone: (u.timeZone as "WIB" | "WITA" | "WIT") || "WIB",
-      avatarUrl: u.avatarUrl || undefined,
-      status: u.isActive ? "Active" : "Inactive",
-      updatedAt: toDateStr(u.updatedAt),
-    }));
+    const referencedPicIds = new Set<string>(
+      projects.map((p) => p.picId).filter((id): id is string => Boolean(id))
+    );
 
-    const activeUserRecord = core.activeUser;
+    const users: AppUser[] = core.users
+      .filter((u) => isAdminUser || u.isActive || referencedPicIds.has(u.id))
+      .map((u) => ({
+        id: u.id,
+        name: u.name,
+        email: isAdminUser || u.id === activeUserRecord.id ? u.email : "",
+        role: u.role,
+        systemRole: u.role,
+        jabatan: u.jabatan || undefined,
+        estateName: u.estateName || undefined,
+        assignedCompanyIds: isAdminUser
+          ? normalizeAssignedCompanyIds(u.assignedCompanyIds)
+          : undefined,
+        bio: isAdminUser || u.id === activeUserRecord.id ? u.bio || undefined : undefined,
+        timeZone: (u.timeZone as "WIB" | "WITA" | "WIT") || "WIB",
+        avatarUrl: u.avatarUrl || undefined,
+        status: u.isActive ? "Active" : "Inactive",
+        updatedAt: toDateStr(u.updatedAt),
+      }));
+
     const activeUserProfile: UserProfile | undefined = activeUserRecord
       ? {
           fullName: activeUserRecord.name,
@@ -870,6 +971,7 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
           systemRole: activeUserRecord.role,
           timeZone: (activeUserRecord.timeZone as "WIB" | "WITA" | "WIT") || "WIB",
           selectedLocation: activeUserRecord.estateName || "",
+          assignedCompanyIds: activeAssignedCompanyIds,
           bio: activeUserRecord.bio || "",
           avatarUrl: activeUserRecord.avatarUrl || undefined,
           onboardingState: activeUserRecord.onboardingState
@@ -915,7 +1017,11 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       updatedAt: toDateStr(pct.updatedAt),
     }));
 
-    const comments: ProjectComment[] = secondary.comments.map((c) => ({
+    const visibleCommentRows = isAdminUser
+      ? secondary.comments
+      : secondary.comments.filter((c) => visibleProjectIds.has(c.projectId));
+
+    const comments: ProjectComment[] = visibleCommentRows.map((c) => ({
       id: c.id,
       projectId: c.projectId,
       userId: c.userId,
@@ -928,27 +1034,33 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       createdAt: toIsoUtc(c.createdAt),
     }));
 
-    const attachments: ProjectAttachment[] = secondary.attachments.map(mapAttachment);
+    const visibleAttachmentRows = isAdminUser
+      ? secondary.attachments
+      : secondary.attachments.filter((att) => visibleProjectIds.has(att.projectId));
 
-    const auditLogs: AuditLog[] = secondary.auditLogs.map((al) => ({
-      id: al.id,
-      userId: al.userId || "",
-      userName: al.userName,
-      userRole: al.userRole || undefined,
-      userJabatan: al.userJabatan || undefined,
-      action: al.action,
-      entityType: al.entityType,
-      entityId: al.entityId,
-      entityTitle: al.entityTitle || undefined,
-      projectId: al.projectId || undefined,
-      projectName: al.projectName || undefined,
-      beforeData: al.beforeData || null,
-      afterData: al.afterData || null,
-      ipAddress: al.ipAddress,
-      userAgent: al.userAgent || undefined,
-      createdAt: toIsoUtc(al.createdAt),
-      notes: al.notes || undefined,
-    }));
+    const attachments: ProjectAttachment[] = visibleAttachmentRows.map(mapAttachment);
+
+    const auditLogs: AuditLog[] = isAdminUser
+      ? secondary.auditLogs.map((al) => ({
+          id: al.id,
+          userId: al.userId || "",
+          userName: al.userName,
+          userRole: al.userRole || undefined,
+          userJabatan: al.userJabatan || undefined,
+          action: al.action,
+          entityType: al.entityType,
+          entityId: al.entityId,
+          entityTitle: al.entityTitle || undefined,
+          projectId: al.projectId || undefined,
+          projectName: al.projectName || undefined,
+          beforeData: al.beforeData || null,
+          afterData: al.afterData || null,
+          ipAddress: al.ipAddress,
+          userAgent: al.userAgent || undefined,
+          createdAt: toIsoUtc(al.createdAt),
+          notes: al.notes || undefined,
+        }))
+      : [];
 
     const notifications: NotificationItem[] = core.notifications.map((n) => ({
       id: n.id,
@@ -972,7 +1084,11 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       isEnabled: ns.isEnabled,
     }));
 
-    const vendorEvaluations: VendorEvaluation[] = core.vendorEvals.map((v) => {
+    const visibleVendorEvalRows = isAdminUser
+      ? core.vendorEvals
+      : core.vendorEvals.filter((v) => prById.has(v.prId));
+
+    const vendorEvaluations: VendorEvaluation[] = visibleVendorEvalRows.map((v) => {
       const pr = prById.get(v.prId);
       return {
         id: v.id,
@@ -993,7 +1109,11 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
       };
     });
 
-    const technicalEvaluations: TechnicalEvaluation[] = core.techEvals.map((te) => {
+    const visibleTechEvalRows = isAdminUser
+      ? core.techEvals
+      : core.techEvals.filter((te) => uspkById.has(te.uspkId));
+
+    const technicalEvaluations: TechnicalEvaluation[] = visibleTechEvalRows.map((te) => {
       const uspk = uspkById.get(te.uspkId);
       return {
         id: te.id,

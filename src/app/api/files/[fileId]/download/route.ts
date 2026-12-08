@@ -5,7 +5,7 @@ import {
   isStorageConfigured,
 } from "@/server/storage";
 import { getCurrentUser } from "@/server/auth-guard";
-import { isRegisteredDriveFile } from "@/server/document-attachments";
+import { authorizeStorageFileAccess } from "@/server/document-attachments";
 import { Readable } from "stream";
 
 export const dynamic = "force-dynamic";
@@ -35,16 +35,14 @@ export async function GET(
     }
 
     const { fileId: rawFileId } = await context.params;
-    const url = new URL(req.url);
-    const requestedName = url.searchParams.get("name") || url.searchParams.get("filename");
     const cleanFileId = extractStorageFileId(rawFileId) || rawFileId;
 
-    const isAllowed = await isRegisteredDriveFile(cleanFileId);
-    if (!isAllowed) {
+    const access = await authorizeStorageFileAccess(user, cleanFileId);
+    if (!access.allowed) {
       return NextResponse.json(
         {
           success: false,
-          error: "Berkas tidak terdaftar pada dokumen proyek WM-Toolkit.",
+          error: "Berkas tidak terdaftar pada dokumen proyek yang dapat Anda akses.",
         },
         { status: 403 }
       );
@@ -61,7 +59,7 @@ export async function GET(
       );
     }
 
-    const fileName = requestedName || driveFile.name || `dokumen-${cleanFileId}`;
+    const fileName = access.fileName || driveFile.name || `dokumen-${cleanFileId}`;
     const webStream = Readable.toWeb(driveFile.stream as Readable) as ReadableStream;
 
     return new Response(webStream, {
@@ -75,8 +73,10 @@ export async function GET(
       },
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Gagal mengunduh berkas.";
     console.error("Kesalahan API Download File:", error);
-    return NextResponse.json({ success: false, error: message }, { status: 500 });
+    return NextResponse.json(
+      { success: false, error: "Gagal mengunduh berkas." },
+      { status: 500 }
+    );
   }
 }

@@ -1,4 +1,7 @@
-import { validateUploadFileMeta } from "@/lib/upload-validation";
+import {
+  resolveCanonicalUploadMimeType,
+  validateUploadFileMeta,
+} from "@/lib/upload-validation";
 
 export interface UploadedDriveFileData {
   fileId: string;
@@ -130,12 +133,13 @@ export async function uploadFileToApi(params: {
   }
 
   try {
+    const canonicalMime = resolveCanonicalUploadMimeType(params.file.name, params.file.type);
     const presignRes = await fetch("/api/upload/presign", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         fileName: params.file.name,
-        mimeType: params.file.type || "application/octet-stream",
+        mimeType: canonicalMime,
         size: params.file.size,
         projectId: params.projectId,
       }),

@@ -1,7 +1,12 @@
 "use server";
 
 import { db } from "@/server/db";
-import { requireAuth, requireRole } from "@/server/auth-guard";
+import {
+  requireCompanyAccess,
+  requireProjectManageAccess,
+  requireProjectReadAccess,
+  requireRole,
+} from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
 import { formatActionError } from "@/server/errors";
 import { toPlainObject } from "@/server/serialize";
@@ -68,25 +73,12 @@ export async function createProjectAction(rawInput: unknown) {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = CreateProjectSchema.parse(rawInput);
 
-    const afceVal = parsed.afceValue || 250000000;
-    const afceNum =
-      parsed.afceNumber || `AFCE-${new Date().getFullYear()}-${Date.now().toString().slice(-4)}`;
-    const afceStatusEnum = toAfceStatusEnum(parsed.afceStatus);
-    const now = new Date();
-
-    const dbRules = await db.approvalMatrixRule.findMany({
-      where: { active: true },
-      orderBy: { minValue: "asc" },
-    });
-
-    const matchedTier =
-      dbRules.find((t) => afceVal >= Number(t.minValue) && afceVal <= Number(t.maxValue)) ||
-      dbRules[0];
-
-    const activeCodes: string[] =
-      matchedTier && Array.isArray(matchedTier.levels)
-        ? (matchedTier.levels as string[]).filter(Boolean)
-        : ["WM"];
+    if (toProjectStatusEnum(parsed.status) === "COMPLETED") {
+      return {
+        success: false,
+        error: "Proyek baru tidak dapat langsung berstatus Selesai. Gunakan fitur Penutupan Proyek.",
+      };
+    }
 
     const locIds = parsed.locationIds?.length
       ? parsed.locationIds
@@ -109,6 +101,36 @@ export async function createProjectAction(rawInput: unknown) {
       ? [parsed.blockCode]
       : [];
 
+    let resolvedCompanyId = parsed.companyId?.trim() || null;
+    if (!resolvedCompanyId && locIds.length > 0) {
+      const firstLoc = await db.estateLocation.findUnique({
+        where: { id: locIds[0] },
+        select: { companyId: true },
+      });
+      resolvedCompanyId = firstLoc?.companyId || null;
+    }
+    requireCompanyAccess(user, resolvedCompanyId);
+
+    const afceVal = parsed.afceValue || 250000000;
+    const afceNum =
+      parsed.afceNumber || `AFCE-${new Date().getFullYear()}-${Date.now().toString().slice(-4)}`;
+    const afceStatusEnum = toAfceStatusEnum(parsed.afceStatus);
+    const now = new Date();
+
+    const dbRules = await db.approvalMatrixRule.findMany({
+      where: { active: true },
+      orderBy: { minValue: "asc" },
+    });
+
+    const matchedTier =
+      dbRules.find((t) => afceVal >= Number(t.minValue) && afceVal <= Number(t.maxValue)) ||
+      dbRules[dbRules.length - 1];
+
+    const activeCodes: string[] =
+      matchedTier && Array.isArray(matchedTier.levels)
+        ? (matchedTier.levels as string[]).filter(Boolean)
+        : ["WM"];
+
     const result = await db.$transaction(async (tx) => {
       const newProject = await tx.project.create({
         data: {
@@ -116,7 +138,7 @@ export async function createProjectAction(rawInput: unknown) {
           projectCode: parsed.code,
           name: parsed.name,
           description: parsed.description,
-          picId: parsed.picId || user.id,
+          picId: user.role === "ADMIN" ? parsed.picId || user.id : user.id,
           status: toProjectStatusEnum(parsed.status),
           projectType: parsed.projectType,
           procurementType: parsed.procurementType,
@@ -126,7 +148,7 @@ export async function createProjectAction(rawInput: unknown) {
           locationNames: locNames.length > 0 ? (locNames as never) : undefined,
           regionId: parsed.regionId,
           regionName: parsed.regionName,
-          companyId: parsed.companyId,
+          companyId: resolvedCompanyId ?? parsed.companyId,
           companyName: parsed.companyName,
           blockId: parsed.blockId || blkIds[0],
           blockCode: parsed.blockCode || blkCodes[0],
@@ -308,6 +330,33 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = UpdateProjectSchema.parse(rawInput);
+
+    const projectAccess = await requireProjectManageAccess(user, projectId);
+    if (!projectAccess) {
+      return { success: false, error: "Proyek tidak ditemukan." };
+    }
+
+    if (parsed.status && toProjectStatusEnum(parsed.status) === "COMPLETED") {
+      return {
+        success: false,
+        error: "Gunakan fitur Penutupan Proyek untuk menyelesaikan proyek ke status Selesai.",
+      };
+    }
+
+    if (parsed.companyId !== undefined) {
+      requireCompanyAccess(user, parsed.companyId);
+    } else if (parsed.locationId || (parsed.locationIds && parsed.locationIds.length > 0)) {
+      const targetLocId = parsed.locationId || parsed.locationIds?.[0];
+      if (targetLocId) {
+        const loc = await db.estateLocation.findUnique({
+          where: { id: targetLocId },
+          select: { companyId: true },
+        });
+        if (loc) {
+          requireCompanyAccess(user, loc.companyId);
+        }
+      }
+    }
 
     const existing = await db.project.findUnique({
       where: { id: projectId },
@@ -573,6 +622,11 @@ export async function addWorkItemAction(projectId: string, data: unknown) {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = WorkItemInputSchema.parse(data);
 
+    const projectAccess = await requireProjectManageAccess(user, projectId);
+    if (!projectAccess) {
+      return { success: false, error: "Proyek tidak ditemukan." };
+    }
+
     const project = await db.project.findUnique({ where: { id: projectId } });
     if (!project) {
       return { success: false, error: "Proyek tidak ditemukan." };
@@ -637,6 +691,7 @@ export async function updateWorkItemAction(workItemId: string, updates: unknown)
     if (!existing) {
       return { success: false, error: "Item pekerjaan tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     const item = await db.$transaction(async (tx) => {
       const updated = await tx.workItem.update({
@@ -711,6 +766,7 @@ export async function deleteWorkItemAction(workItemId: string) {
     if (!existing) {
       return { success: false, error: "Item pekerjaan tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     if (hasPr > 0 || hasPo > 0 || hasUspk > 0 || hasSpk > 0 || hasLogs > 0) {
       return {
@@ -749,10 +805,7 @@ export async function addBoqItemAction(projectId: string, data: unknown) {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = BoqItemInputSchema.parse(data);
 
-    const project = await db.project.findUnique({
-      where: { id: projectId },
-      select: { id: true, name: true },
-    });
+    const project = await requireProjectManageAccess(user, projectId);
     if (!project) {
       return { success: false, error: "Proyek tidak ditemukan." };
     }
@@ -803,6 +856,7 @@ export async function updateBoqItemAction(boqItemId: string, rawData: unknown) {
     if (!existing) {
       return { success: false, error: "Item BOQ tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     const nextVolume = parsed.volume !== undefined ? Number(parsed.volume) : Number(existing.volume);
     const nextUnitPrice =
@@ -866,6 +920,7 @@ export async function deleteBoqItemAction(boqItemId: string) {
     if (!existing) {
       return { success: false, error: "Item BOQ tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     await db.boqItem.delete({ where: { id: boqItemId } });
 
@@ -891,6 +946,10 @@ export async function deleteBoqItemAction(boqItemId: string) {
 export async function deleteProjectAction(projectId: string) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
+    const projectAccess = await requireProjectManageAccess(user, projectId);
+    if (!projectAccess) {
+      return { success: false, error: "Proyek tidak ditemukan." };
+    }
     const existing = await db.project.findUnique({ where: { id: projectId } });
     if (!existing) {
       return { success: false, error: "Proyek tidak ditemukan." };
@@ -1050,6 +1109,10 @@ export async function emptyRecycleBinAction() {
 export async function restoreProjectAction(projectId: string) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
+    const projectAccess = await requireProjectManageAccess(user, projectId);
+    if (!projectAccess) {
+      return { success: false, error: "Proyek tidak ditemukan." };
+    }
     const existing = await db.project.findUnique({ where: { id: projectId } });
     if (!existing) {
       return { success: false, error: "Proyek tidak ditemukan." };
@@ -1085,6 +1148,11 @@ export async function reviseScheduleAction(projectId: string, rawInput: unknown)
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = ScheduleRevisionSchema.parse(rawInput);
+
+    const projectAccess = await requireProjectManageAccess(user, projectId);
+    if (!projectAccess) {
+      return { success: false, error: "Proyek tidak ditemukan." };
+    }
 
     const existing = await db.project.findUnique({ where: { id: projectId } });
     if (!existing) {
@@ -1168,11 +1236,8 @@ export async function getProjectDriveFolderAction(projectId: string): Promise<{
   message?: string;
 }> {
   try {
-    await requireAuth();
-    const project = await db.project.findUnique({
-      where: { id: projectId },
-      select: { id: true, projectCode: true, name: true },
-    });
+    const user = await requireRole(["ADMIN", "PIC", "APPROVER", "VIEWER"]);
+    const project = await requireProjectReadAccess(user, projectId);
 
     if (!project) {
       return { success: false, message: "Proyek tidak ditemukan." };
@@ -1197,6 +1262,15 @@ export async function getProjectDriveFolderAction(projectId: string): Promise<{
     }
 
     const folderName = `[${project.projectCode}] ${project.name}`.trim();
+    if (user.role === "VIEWER") {
+      return {
+        success: true,
+        provider: "google_drive",
+        folderName,
+        message: "Mode baca saja untuk Viewer pada folder proyek.",
+      };
+    }
+
     const folderInfo = await getOrCreateGoogleDriveFolder({
       folderName,
       parentFolderId: process.env.GOOGLE_DRIVE_FOLDER_ID,
@@ -1222,6 +1296,11 @@ export async function closeProjectAction(projectId: string, rawInput: unknown) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = CloseProjectSchema.parse(rawInput);
+
+    const projectAccess = await requireProjectManageAccess(user, projectId);
+    if (!projectAccess) {
+      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
+    }
 
     const txResult = await db.$transaction(async (tx) => {
       const existing = await tx.project.findFirst({

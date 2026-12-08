@@ -64,11 +64,13 @@ export default function AFCEApprovalTab() {
     softDeleteAfce,
     restoreAfce,
     approvalMatrix,
-    canEditProjects,
-    canApproveAfce,
+    canManageProject,
+    canApproveProject,
   } = useAppState();
 
   const project = projects.find((p) => p.id === projectId);
+  const canEditProjects = canManageProject(project);
+  const canApproveAfce = canApproveProject(project);
   const projectAfces = afces.filter((a) => a.projectId === projectId);
   const activeAfce = projectAfces.find((a) => !a.deletedAt);
   const archivedAfces = projectAfces.filter((a) => !!a.deletedAt);

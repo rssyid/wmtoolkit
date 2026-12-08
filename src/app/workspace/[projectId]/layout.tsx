@@ -70,8 +70,8 @@ export default function ProjectDetailLayout({
     users,
     submitAfceApproval,
     updateProject,
-    canEditProjects,
-    canApproveAfce,
+    canManageProject,
+    canApproveProject,
     canManageSystem,
     isViewerOnly,
     restoreProject,
@@ -83,6 +83,8 @@ export default function ProjectDetailLayout({
   } = useAppState();
 
   const project = projects.find((p) => p.id === projectId);
+  const canEditProjects = canManageProject(project);
+  const canApproveAfce = canApproveProject(project);
   const afce = afces.find((a) => a.projectId === projectId && !a.deletedAt);
 
   // Dialog states
@@ -289,11 +291,15 @@ export default function ProjectDetailLayout({
         `/workspace/${projectId}/survey-boq`,
       ],
     },
-    {
-      label: "Riwayat Audit",
-      href: `/workspace/${projectId}/history`,
-      matchPrefixes: [`/workspace/${projectId}/history`],
-    },
+    ...(canManageSystem
+      ? [
+          {
+            label: "Riwayat Audit",
+            href: `/workspace/${projectId}/history`,
+            matchPrefixes: [`/workspace/${projectId}/history`],
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -449,10 +455,15 @@ export default function ProjectDetailLayout({
           <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-line-subtle">
             {isViewerOnly ? (
               <span className="text-xs px-2.5 py-1.5 rounded bg-status-info-bg text-status-info-text border border-status-info-border font-medium inline-flex items-center gap-1.5">
-                <Eye className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Mode Pantau
+                <Eye className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Mode Pantau &amp; Diskusi
               </span>
             ) : (
               <>
+                {!canEditProjects && (
+                  <span className="text-xs px-2.5 py-1.5 rounded bg-status-info-bg text-status-info-text border border-status-info-border font-medium inline-flex items-center gap-1.5">
+                    <Eye className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Mode Pantau &amp; Diskusi (Proyek PIC Lain)
+                  </span>
+                )}
                 {canApproveAfce && project.afceStatus === "Pending Approval" && (
                   <Button
                     size="sm"

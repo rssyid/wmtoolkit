@@ -130,11 +130,12 @@ function UnifiedExecutionHubContent() {
     addBoqItem,
     updateBoqItem,
     deleteBoqItem,
-    canEditProjects,
+    canManageProject,
     userProfile,
   } = useAppState();
 
   const project = projects.find((p) => p.id === projectId);
+  const canEditProjects = canManageProject(project);
 
   const [activeTab, setActiveTab] = useState(tabParam);
   const [dailyDialogOpen, setDailyDialogOpen] = useState(false);

@@ -8,8 +8,12 @@ import {
 import { CloudflareR2Error, uploadBufferToR2 } from "@/server/cloudflare-r2";
 import { getActiveStorageProvider, isStorageConfigured } from "@/server/storage";
 import { db } from "@/server/db";
-import { getCurrentUser } from "@/server/auth-guard";
-import { validateUploadFileMeta } from "@/lib/upload-validation";
+import { getCurrentUser, requireProjectApproveAccess } from "@/server/auth-guard";
+import {
+  resolveCanonicalUploadMimeType,
+  validateUploadFileMeta,
+  validateUploadMagicBytes,
+} from "@/lib/upload-validation";
 
 export const maxDuration = 60;
 
@@ -63,26 +67,50 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    let projectAccess: Awaited<ReturnType<typeof requireProjectApproveAccess>> = null;
+    if (projectId) {
+      try {
+        projectAccess = await requireProjectApproveAccess(user, projectId);
+        if (!projectAccess || projectAccess.deletedAt) {
+          return NextResponse.json(
+            { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." },
+            { status: 404 }
+          );
+        }
+      } catch (authErr: unknown) {
+        const msg =
+          authErr instanceof Error
+            ? authErr.message.replace(/^(UNAUTHORIZED|FORBIDDEN):\s*/, "")
+            : "Anda tidak memiliki izin mengunggah berkas ke proyek ini.";
+        return NextResponse.json({ success: false, error: msg }, { status: 403 });
+      }
+    } else if (user.role !== "ADMIN") {
+      return NextResponse.json(
+        { success: false, error: "ID proyek wajib disertakan untuk mengunggah berkas." },
+        { status: 400 }
+      );
+    }
+
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
+    const magicCheck = validateUploadMagicBytes(file.name, buffer);
+    if (!magicCheck.valid) {
+      return NextResponse.json(
+        { success: false, error: magicCheck.error },
+        { status: 400 }
+      );
+    }
+
+    const canonicalMime = resolveCanonicalUploadMimeType(file.name, file.type);
     const provider = getActiveStorageProvider();
 
     if (provider === "r2") {
-      let projectCode: string | undefined;
-      if (projectId) {
-        const project = await db.project.findUnique({
-          where: { id: projectId },
-          select: { projectCode: true },
-        });
-        projectCode = project?.projectCode;
-      }
-
       const uploadResult = await uploadBufferToR2({
         buffer,
         fileName: file.name,
-        mimeType: file.type || "application/octet-stream",
-        projectCode,
+        mimeType: canonicalMime,
+        projectCode: projectAccess?.projectCode,
       });
 
       return NextResponse.json({
@@ -98,27 +126,20 @@ export async function POST(req: NextRequest) {
     let projectFolderName: string | undefined;
     let projectFolderViewLink: string | undefined;
 
-    if (projectId) {
-      const project = await db.project.findUnique({
-        where: { id: projectId },
-        select: { id: true, projectCode: true, name: true },
+    if (projectAccess) {
+      projectFolderName = `[${projectAccess.projectCode}] ${projectAccess.name}`.trim();
+      const folderInfo = await getOrCreateGoogleDriveFolder({
+        folderName: projectFolderName,
+        parentFolderId: targetFolderId,
       });
-
-      if (project) {
-        projectFolderName = `[${project.projectCode}] ${project.name}`.trim();
-        const folderInfo = await getOrCreateGoogleDriveFolder({
-          folderName: projectFolderName,
-          parentFolderId: targetFolderId,
-        });
-        targetFolderId = folderInfo.id;
-        projectFolderViewLink = folderInfo.webViewLink;
-      }
+      targetFolderId = folderInfo.id;
+      projectFolderViewLink = folderInfo.webViewLink;
     }
 
     const uploadResult = await uploadFileToGoogleDrive({
       buffer,
       fileName: file.name,
-      mimeType: file.type || "application/octet-stream",
+      mimeType: canonicalMime,
       folderId: targetFolderId,
     });
 
@@ -133,12 +154,20 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Gagal mengunggah berkas ke penyimpanan cloud.";
     const status =
       error instanceof CloudflareR2Error || error instanceof GoogleDriveError
         ? error.statusCode
         : 500;
     console.error("Kesalahan API Upload Cloud:", error);
-    return NextResponse.json({ success: false, error: message }, { status });
+    return NextResponse.json(
+      {
+        success: false,
+        error:
+          status === 503
+            ? "Penyimpanan berkas cloud sedang tidak tersedia. Hubungi administrator."
+            : "Gagal mengunggah berkas ke penyimpanan cloud.",
+      },
+      { status }
+    );
   }
 }

@@ -1,9 +1,13 @@
 "use server";
 
 import { db } from "@/server/db";
-import { requireRole } from "@/server/auth-guard";
+import {
+  requireProjectApproveAccess,
+  requireProjectManageAccess,
+  requireRole,
+} from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
-import { formatActionError } from "@/server/errors";
+import { UserFacingError, formatActionError } from "@/server/errors";
 import { toPlainObject } from "@/server/serialize";
 import {
   CreatePrSchema,
@@ -59,11 +63,8 @@ export async function createPrAction(rawInput: unknown) {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = CreatePrSchema.parse(rawInput);
 
-    const project = await db.project.findFirst({
-      where: { id: parsed.projectId, deletedAt: null },
-      select: { id: true },
-    });
-    if (!project) {
+    const project = await requireProjectManageAccess(user, parsed.projectId);
+    if (!project || project.deletedAt) {
       return { success: false, error: "Proyek referensi tidak ditemukan atau berada di Recycle Bin." };
     }
 
@@ -151,6 +152,7 @@ export async function updatePrAction(prId: string, rawInput: unknown) {
     if (!existing || existing.deletedAt) {
       return { success: false, error: "Dokumen PR tidak ditemukan atau sudah diarsipkan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     const updated = await db.$transaction(async (tx) => {
       const next = await tx.purchaseRequisition.update({
@@ -220,6 +222,7 @@ export async function softDeletePrAction(prId: string) {
     if (!existing) {
       return { success: false, error: "Dokumen PR tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     const activePoCount = await db.purchaseOrder.count({
       where: { prId, deletedAt: null },
@@ -264,6 +267,7 @@ export async function restorePrAction(prId: string) {
     if (!existing) {
       return { success: false, error: "Dokumen PR tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     await db.purchaseRequisition.update({
       where: { id: prId },
@@ -300,6 +304,7 @@ export async function recordVendorEvaluationAction(rawInput: unknown) {
     if (!pr) {
       return { success: false, error: "PR referensi tidak ditemukan." };
     }
+    await requireProjectApproveAccess(user, pr.projectId);
 
     const evaluation = await db.$transaction(async (tx) => {
       const created = await tx.vendorEvaluation.create({
@@ -354,6 +359,11 @@ export async function createPoAction(rawInput: unknown) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = CreatePoSchema.parse(rawInput);
+
+    const projectAccess = await requireProjectManageAccess(user, parsed.projectId);
+    if (!projectAccess || projectAccess.deletedAt) {
+      return { success: false, error: "Proyek referensi tidak ditemukan atau sudah diarsipkan." };
+    }
 
     const relatedPr = await db.purchaseRequisition.findFirst({
       where: { id: parsed.relatedPrId, projectId: parsed.projectId, deletedAt: null },
@@ -479,6 +489,7 @@ export async function updatePoAction(poId: string, rawInput: unknown) {
     if (!existing || existing.deletedAt) {
       return { success: false, error: "Dokumen PO tidak ditemukan atau sudah diarsipkan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     const updated = await db.$transaction(async (tx) => {
       const next = await tx.purchaseOrder.update({
@@ -560,6 +571,7 @@ export async function softDeletePoAction(poId: string) {
     if (!existing) {
       return { success: false, error: "Dokumen PO tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     await db.$transaction(async (tx) => {
       await tx.purchaseOrder.update({
@@ -601,6 +613,7 @@ export async function restorePoAction(poId: string) {
     if (!existing) {
       return { success: false, error: "Dokumen PO tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
 
     await db.$transaction(async (tx) => {
       await tx.purchaseOrder.update({
@@ -637,24 +650,33 @@ export async function recordGoodsReceiptAction(rawInput: unknown) {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = CreateGoodsReceiptSchema.parse(rawInput);
 
+    const poHeader = await db.purchaseOrder.findUnique({
+      where: { id: parsed.poId },
+      select: { id: true, projectId: true, deletedAt: true },
+    });
+    if (!poHeader || poHeader.deletedAt) {
+      return { success: false, error: "Purchase Order tidak ditemukan atau sudah diarsipkan." };
+    }
+    await requireProjectManageAccess(user, poHeader.projectId);
+
     const txResult = await db.$transaction(async (tx) => {
       const po = await tx.purchaseOrder.findUnique({
         where: { id: parsed.poId },
         include: { items: true },
       });
       if (!po || po.deletedAt) {
-        throw new Error("Purchase Order tidak ditemukan atau sudah diarsipkan.");
+        throw new UserFacingError("Purchase Order tidak ditemukan atau sudah diarsipkan.");
       }
       if (po.status !== "RELEASED") {
-        throw new Error("Penerimaan barang (GR) hanya dapat dicatat untuk PO berstatus Released.");
+        throw new UserFacingError("Penerimaan barang (GR) hanya dapat dicatat untuk PO berstatus Released.");
       }
       if (parsed.itemId) {
         const targetItem = po.items.find((it) => it.id === parsed.itemId);
         if (!targetItem) {
-          throw new Error("Item material PO tidak ditemukan pada kontrak PO ini.");
+          throw new UserFacingError("Item material PO tidak ditemukan pada kontrak PO ini.");
         }
         if (parsed.receivedVolume > targetItem.remainingVolume) {
-          throw new Error(
+          throw new UserFacingError(
             `Volume diterima (${parsed.receivedVolume}) melebihi sisa pesanan (${targetItem.remainingVolume} ${targetItem.unit}).`
           );
         }
@@ -756,6 +778,15 @@ export async function deleteGoodsReceiptAction(grId: string) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
 
+    const existingHeader = await db.goodsReceipt.findUnique({
+      where: { id: grId },
+      select: { id: true, po: { select: { projectId: true } } },
+    });
+    if (!existingHeader) {
+      return { success: false, error: "Catatan penerimaan barang (GR) tidak ditemukan." };
+    }
+    await requireProjectManageAccess(user, existingHeader.po.projectId);
+
     const txResult = await db.$transaction(async (tx) => {
       const existing = await tx.goodsReceipt.findUnique({
         where: { id: grId },
@@ -770,12 +801,12 @@ export async function deleteGoodsReceiptAction(grId: string) {
         },
       });
       if (!existing) {
-        throw new Error("Catatan penerimaan barang (GR) tidak ditemukan.");
+        throw new UserFacingError("Catatan penerimaan barang (GR) tidak ditemukan.");
       }
 
       const hasCompletedBast = existing.po.goodsHandovers.some((h) => h.status === "COMPLETED");
       if (hasCompletedBast) {
-        throw new Error(
+        throw new UserFacingError(
           "GR tidak dapat dihapus karena PO terkait sudah memiliki BAST Barang berstatus Selesai (COMPLETED)."
         );
       }
@@ -860,13 +891,42 @@ export async function recordGoodsHandoverAction(rawInput: unknown) {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = CreateGoodsHandoverSchema.parse(rawInput);
 
+    const projectAccess = await requireProjectManageAccess(user, parsed.projectId);
+    if (!projectAccess || projectAccess.deletedAt) {
+      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
+    }
+
     const handover = await db.$transaction(async (tx) => {
+      const po = await tx.purchaseOrder.findFirst({
+        where: { id: parsed.poId, projectId: parsed.projectId, deletedAt: null },
+        select: { id: true, poNumber: true, status: true },
+      });
+      if (!po) {
+        throw new UserFacingError(
+          "Purchase Order referensi tidak ditemukan pada proyek ini atau sudah diarsipkan."
+        );
+      }
+      if (po.status !== "RELEASED") {
+        throw new UserFacingError(
+          `BAST Barang hanya dapat dicatat untuk PO berstatus Released (status ${po.poNumber}: ${po.status}).`
+        );
+      }
+
+      if (parsed.status === "COMPLETED") {
+        const grCount = await tx.goodsReceipt.count({ where: { poId: parsed.poId } });
+        if (grCount === 0) {
+          throw new UserFacingError(
+            "Catat penerimaan barang (Goods Receipt) terlebih dahulu sebelum menyelesaikan BAST Barang."
+          );
+        }
+      }
+
       const existingHandover = await tx.goodsHandover.findFirst({
         where: { poId: parsed.poId },
         select: { id: true, handoverNumber: true },
       });
       if (existingHandover) {
-        throw new Error(
+        throw new UserFacingError(
           `BAST Barang (${existingHandover.handoverNumber}) sudah tercatat untuk PO ini.`
         );
       }
@@ -957,8 +1017,24 @@ export async function updateGoodsHandoverAction(handoverId: string, rawInput: un
     if (!existing) {
       return { success: false, error: "Dokumen BAST Barang tidak ditemukan." };
     }
+    await requireProjectManageAccess(user, existing.projectId);
+
+    if (existing.status === "COMPLETED" && parsed.status === "PENDING") {
+      return {
+        success: false,
+        error: "Status BAST Barang yang sudah Selesai tidak dapat diturunkan kembali ke Pending.",
+      };
+    }
 
     const updated = await db.$transaction(async (tx) => {
+      if (parsed.status === "COMPLETED" && existing.status !== "COMPLETED") {
+        const grCount = await tx.goodsReceipt.count({ where: { poId: existing.poId } });
+        if (grCount === 0) {
+          throw new UserFacingError(
+            "Catat penerimaan barang (Goods Receipt) terlebih dahulu sebelum menyelesaikan BAST Barang."
+          );
+        }
+      }
       const next = await tx.goodsHandover.update({
         where: { id: handoverId },
         data: {

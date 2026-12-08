@@ -1,6 +1,14 @@
 import { auth } from "@/auth";
 import { db } from "@/server/db";
 import { Role } from "@/generated/prisma/enums";
+import {
+  canAccessCompany,
+  canApproveProject,
+  canManageProject,
+  canViewProject,
+  normalizeAssignedCompanyIds,
+  resolveProjectCompanyId,
+} from "@/lib/access-control";
 
 export interface SessionUser {
   id: string;
@@ -9,6 +17,20 @@ export interface SessionUser {
   role: Role;
   jabatan?: string;
   estateName?: string;
+  assignedCompanyIds: string[];
+}
+
+export interface ProjectAccessRecord {
+  id: string;
+  name: string;
+  projectCode: string;
+  picId: string | null;
+  createdById: string | null;
+  companyId: string | null;
+  locationId: string | null;
+  locationIds: unknown;
+  deletedAt: Date | null;
+  resolvedCompanyId: string | null;
 }
 
 export async function getCurrentUser(): Promise<SessionUser | null> {
@@ -17,7 +39,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     const testUser = await db.user.findUnique({
       where: { id: process.env.TEST_AUTH_USER_ID },
     });
-    if (testUser) {
+    if (testUser && testUser.isActive) {
       return {
         id: testUser.id,
         name: testUser.name,
@@ -25,6 +47,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
         role: testUser.role,
         jabatan: testUser.jabatan || undefined,
         estateName: testUser.estateName || undefined,
+        assignedCompanyIds: normalizeAssignedCompanyIds(testUser.assignedCompanyIds),
       };
     }
   }
@@ -46,6 +69,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     role: dbUser.role,
     jabatan: dbUser.jabatan || undefined,
     estateName: dbUser.estateName || undefined,
+    assignedCompanyIds: normalizeAssignedCompanyIds(dbUser.assignedCompanyIds),
   };
 }
 
@@ -65,4 +89,118 @@ export async function requireRole(allowedRoles: Role[]): Promise<SessionUser> {
     );
   }
   return user;
+}
+
+export function requireCompanyAccess(user: SessionUser, companyId: string | null | undefined): void {
+  if (!canAccessCompany(user, companyId)) {
+    throw new Error(
+      "FORBIDDEN: Akun Anda belum memiliki akses ke PT/Perusahaan pada proyek ini. Hubungi Administrator."
+    );
+  }
+}
+
+async function fetchProjectAccessRecord(projectId: string): Promise<ProjectAccessRecord | null> {
+  const project = await db.project.findUnique({
+    where: { id: projectId },
+    select: {
+      id: true,
+      name: true,
+      projectCode: true,
+      picId: true,
+      createdById: true,
+      companyId: true,
+      locationId: true,
+      locationIds: true,
+      deletedAt: true,
+    },
+  });
+  if (!project) return null;
+
+  let resolvedCompanyId = project.companyId?.trim() || null;
+  if (!resolvedCompanyId) {
+    const candidateLocationIds: string[] = [];
+    if (project.locationId?.trim()) candidateLocationIds.push(project.locationId.trim());
+    if (Array.isArray(project.locationIds)) {
+      for (const item of project.locationIds) {
+        if (typeof item === "string" && item.trim()) {
+          candidateLocationIds.push(item.trim());
+        }
+      }
+    }
+    if (candidateLocationIds.length > 0) {
+      const locations = await db.estateLocation.findMany({
+        where: { id: { in: candidateLocationIds } },
+        select: { id: true, companyId: true },
+      });
+      const locMap = new Map(locations.map((loc) => [loc.id, loc.companyId]));
+      resolvedCompanyId = resolveProjectCompanyId(project, locMap);
+    }
+  }
+
+  return {
+    ...project,
+    resolvedCompanyId,
+  };
+}
+
+export async function requireProjectReadAccess(
+  user: SessionUser,
+  projectId: string
+): Promise<ProjectAccessRecord | null> {
+  const project = await fetchProjectAccessRecord(projectId);
+  if (!project) return null;
+
+  const locMap =
+    project.resolvedCompanyId && project.locationId
+      ? new Map([[project.locationId, project.resolvedCompanyId]])
+      : undefined;
+  const projectWithCompany = {
+    ...project,
+    companyId: project.companyId || project.resolvedCompanyId,
+  };
+
+  if (!canViewProject(user, projectWithCompany, locMap)) {
+    throw new Error(
+      "FORBIDDEN: Anda tidak memiliki akses ke PT/Perusahaan proyek ini."
+    );
+  }
+  return project;
+}
+
+export async function requireProjectManageAccess(
+  user: SessionUser,
+  projectId: string
+): Promise<ProjectAccessRecord | null> {
+  const project = await requireProjectReadAccess(user, projectId);
+  if (!project) return null;
+
+  const projectWithCompany = {
+    ...project,
+    companyId: project.companyId || project.resolvedCompanyId,
+  };
+  if (!canManageProject(user, projectWithCompany)) {
+    throw new Error(
+      "FORBIDDEN: Hanya Administrator atau PIC penanggung jawab proyek ini yang dapat mengubah data proyek."
+    );
+  }
+  return project;
+}
+
+export async function requireProjectApproveAccess(
+  user: SessionUser,
+  projectId: string
+): Promise<ProjectAccessRecord | null> {
+  const project = await requireProjectReadAccess(user, projectId);
+  if (!project) return null;
+
+  const projectWithCompany = {
+    ...project,
+    companyId: project.companyId || project.resolvedCompanyId,
+  };
+  if (!canApproveProject(user, projectWithCompany)) {
+    throw new Error(
+      "FORBIDDEN: Hanya Administrator, Approver PT terkait, atau PIC penanggung jawab proyek ini yang dapat melakukan aksi ini."
+    );
+  }
+  return project;
 }

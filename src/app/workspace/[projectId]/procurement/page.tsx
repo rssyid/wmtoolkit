@@ -124,10 +124,13 @@ function UnifiedProcurementHubContent() {
     softDeleteSpk,
     restoreSpk,
     getSpkProgressSummary,
-    canEditProjects,
+    canManageProject,
+    canApproveProject,
   } = useAppState();
 
   const project = projects.find((p) => p.id === projectId);
+  const canEditProjects = canManageProject(project);
+  const canApproveEvaluations = canApproveProject(project);
 
   const [activeTrack, setActiveTrack] = useState<string>(trackParam);
   const [showArchived, setShowArchived] = useState(false);
@@ -690,13 +693,13 @@ function UnifiedProcurementHubContent() {
       header: "Aksi",
       align: "right",
       accessor: (pr) => {
-        if (!canEditProjects) return null;
+        if (!canEditProjects && !canApproveEvaluations) return null;
         const linkedPos = activePos.filter((po) => po.relatedPrId === pr.id);
         const prEvals = vendorEvaluations.filter((ve) => ve.prId === pr.id);
         const recommendedEval = prEvals.find((e) => e.result === "RECOMMENDED");
         return (
           <div className="flex items-center justify-end gap-1.5">
-            {pr.status === "Draft" && (
+            {canEditProjects && pr.status === "Draft" && (
               <Button
                 size="sm"
                 variant="outline"
@@ -719,52 +722,56 @@ function UnifiedProcurementHubContent() {
               <ClipboardCheck className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} aria-hidden="true" />
               Evaluasi
             </Button>
-            <Button
-              size="sm"
-              disabled={!canCreateProcurement || !recommendedEval || pr.status !== "Released"}
-              title={
-                pr.status !== "Released"
-                  ? "Rilis PR terlebih dahulu sebelum menerbitkan PO"
-                  : !recommendedEval
-                  ? "Lakukan Evaluasi Vendor (Direkomendasikan) sebelum menerbitkan PO"
-                  : "Terbitkan PO dari PR ini"
-              }
-              onClick={() => handleCreatePoFromPr(pr.id)}
-              className="h-8 text-xs px-2.5 font-medium"
-            >
-              <Plus className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} aria-hidden="true" />
-              Buat PO
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label={`Ubah PR ${pr.prNumber}`}
-              onClick={() => openEditPr(pr)}
-              className="h-8 w-8 text-ink-muted hover:text-ink-primary"
-            >
-              <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label={`Arsipkan PR ${pr.prNumber}`}
-              disabled={linkedPos.length > 0}
-              title={
-                linkedPos.length > 0
-                  ? "Arsipkan PO terhubung terlebih dahulu"
-                  : "Arsipkan PR"
-              }
-              onClick={() =>
-                setArchiveTarget({
-                  kind: "pr",
-                  id: pr.id,
-                  label: `PR ${pr.prNumber}`,
-                })
-              }
-              className="h-8 w-8 text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg"
-            >
-              <Archive className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-            </Button>
+            {canEditProjects && (
+              <>
+                <Button
+                  size="sm"
+                  disabled={!canCreateProcurement || !recommendedEval || pr.status !== "Released"}
+                  title={
+                    pr.status !== "Released"
+                      ? "Rilis PR terlebih dahulu sebelum menerbitkan PO"
+                      : !recommendedEval
+                      ? "Lakukan Evaluasi Vendor (Direkomendasikan) sebelum menerbitkan PO"
+                      : "Terbitkan PO dari PR ini"
+                  }
+                  onClick={() => handleCreatePoFromPr(pr.id)}
+                  className="h-8 text-xs px-2.5 font-medium"
+                >
+                  <Plus className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} aria-hidden="true" />
+                  Buat PO
+                </Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`Ubah PR ${pr.prNumber}`}
+                  onClick={() => openEditPr(pr)}
+                  className="h-8 w-8 text-ink-muted hover:text-ink-primary"
+                >
+                  <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`Arsipkan PR ${pr.prNumber}`}
+                  disabled={linkedPos.length > 0}
+                  title={
+                    linkedPos.length > 0
+                      ? "Arsipkan PO terhubung terlebih dahulu"
+                      : "Arsipkan PR"
+                  }
+                  onClick={() =>
+                    setArchiveTarget({
+                      kind: "pr",
+                      id: pr.id,
+                      label: `PR ${pr.prNumber}`,
+                    })
+                  }
+                  className="h-8 w-8 text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg"
+                >
+                  <Archive className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+              </>
+            )}
           </div>
         );
       },
@@ -1352,7 +1359,7 @@ function UnifiedProcurementHubContent() {
       header: "Aksi",
       align: "right",
       accessor: (uspk) => {
-        if (!canEditProjects) return null;
+        if (!canEditProjects && !canApproveEvaluations) return null;
         const evalRecord = projectTechEvals.find((e) => e.uspkId === uspk.id);
         const spk = activeSpks.find((s) => s.uspkId === uspk.id);
         const canReleaseSpk =
@@ -1361,7 +1368,7 @@ function UnifiedProcurementHubContent() {
           (evalRecord?.result === "RECOMMENDED" || uspk.status === "APPROVED");
         return (
           <div className="flex items-center justify-end gap-1.5">
-            {uspk.status === "DRAFT" && (
+            {canEditProjects && uspk.status === "DRAFT" && (
               <Button
                 size="sm"
                 variant="outline"
@@ -1384,48 +1391,52 @@ function UnifiedProcurementHubContent() {
               <ClipboardCheck className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} aria-hidden="true" />
               Evaluasi
             </Button>
-            {!spk && (
-              <Button
-                size="sm"
-                disabled={!canReleaseSpk}
-                title={
-                  !canReleaseSpk
-                    ? "Memerlukan Evaluasi Teknis Direkomendasikan atau USPK Disetujui"
-                    : "Rilis kontrak SPK"
-                }
-                onClick={() => handleCreateSpkFromUspk(uspk)}
-                className="h-8 text-xs px-2.5 font-medium"
-              >
-                <FileCheck2 className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} aria-hidden="true" />
-                Rilis SPK
-              </Button>
+            {canEditProjects && (
+              <>
+                {!spk && (
+                  <Button
+                    size="sm"
+                    disabled={!canReleaseSpk}
+                    title={
+                      !canReleaseSpk
+                        ? "Memerlukan Evaluasi Teknis Direkomendasikan atau USPK Disetujui"
+                        : "Rilis kontrak SPK"
+                    }
+                    onClick={() => handleCreateSpkFromUspk(uspk)}
+                    className="h-8 text-xs px-2.5 font-medium"
+                  >
+                    <FileCheck2 className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} aria-hidden="true" />
+                    Rilis SPK
+                  </Button>
+                )}
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`Ubah USPK ${uspk.uspkNumber}`}
+                  onClick={() => openEditUspk(uspk)}
+                  className="h-8 w-8 text-ink-muted hover:text-ink-primary"
+                >
+                  <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  aria-label={`Arsipkan USPK ${uspk.uspkNumber}`}
+                  disabled={!!spk}
+                  title={spk ? "Arsipkan SPK terhubung terlebih dahulu" : "Arsipkan USPK"}
+                  onClick={() =>
+                    setArchiveTarget({
+                      kind: "uspk",
+                      id: uspk.id,
+                      label: `USPK ${uspk.uspkNumber}`,
+                    })
+                  }
+                  className="h-8 w-8 text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg"
+                >
+                  <Archive className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                </Button>
+              </>
             )}
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label={`Ubah USPK ${uspk.uspkNumber}`}
-              onClick={() => openEditUspk(uspk)}
-              className="h-8 w-8 text-ink-muted hover:text-ink-primary"
-            >
-              <Pencil className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-            </Button>
-            <Button
-              size="icon"
-              variant="ghost"
-              aria-label={`Arsipkan USPK ${uspk.uspkNumber}`}
-              disabled={!!spk}
-              title={spk ? "Arsipkan SPK terhubung terlebih dahulu" : "Arsipkan USPK"}
-              onClick={() =>
-                setArchiveTarget({
-                  kind: "uspk",
-                  id: uspk.id,
-                  label: `USPK ${uspk.uspkNumber}`,
-                })
-              }
-              className="h-8 w-8 text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg"
-            >
-              <Archive className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-            </Button>
           </div>
         );
       },
@@ -2081,7 +2092,7 @@ function UnifiedProcurementHubContent() {
                   Penilaian kualifikasi penawaran vendor sebelum PO diterbitkan.
                 </p>
               </div>
-              {canCreateProcurement && activePrs.length > 0 && (() => {
+              {canApproveEvaluations && isAfceApproved && activePrs.length > 0 && (() => {
                 const targetPr =
                   activePrs.find(
                     (pr) => !projectVendorEvals.some((ve) => ve.prId === pr.id)
@@ -2354,7 +2365,7 @@ function UnifiedProcurementHubContent() {
                   Penilaian kelayakan teknis kontraktor sebelum kontrak SPK diterbitkan.
                 </p>
               </div>
-              {canCreateProcurement && activeUspks.length > 0 && (() => {
+              {canApproveEvaluations && isAfceApproved && activeUspks.length > 0 && (() => {
                 const targetUspk =
                   activeUspks.find(
                     (u) => !projectTechEvals.some((te) => te.uspkId === u.id)
