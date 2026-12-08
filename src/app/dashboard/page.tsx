@@ -102,7 +102,7 @@ function DashboardContent() {
     setActiveTab(nextTab);
     const params = new URLSearchParams(searchParams?.toString() || "");
     params.set("tab", nextTab);
-    router.replace(`/dashboard?${params.toString()}`);
+    router.replace(`/dashboard?${params.toString()}`, { scroll: false });
   };
 
   const activeProjects = useMemo(

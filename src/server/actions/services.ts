@@ -144,10 +144,10 @@ export async function updateUspkAction(uspkId: string, rawInput: unknown) {
 
     const existing = await db.uspk.findUnique({
       where: { id: uspkId },
-      include: { project: { select: { id: true, name: true } } },
+      include: { project: { select: { id: true, name: true, deletedAt: true } } },
     });
-    if (!existing || existing.deletedAt) {
-      return { success: false, error: "Dokumen USPK tidak ditemukan atau sudah diarsipkan." };
+    if (!existing || existing.deletedAt || existing.project.deletedAt) {
+      return { success: false, error: "Dokumen USPK atau proyek induk tidak ditemukan atau sudah diarsipkan." };
     }
 
     await requireProjectManageAccess(user, existing.projectId);
@@ -246,8 +246,8 @@ export async function updateUspkStatusAction(uspkId: string, status: string, dec
         },
       },
     });
-    if (!existing || existing.deletedAt) {
-      return { success: false, error: "Dokumen USPK tidak ditemukan atau sudah diarsipkan." };
+    if (!existing || existing.deletedAt || existing.project.deletedAt) {
+      return { success: false, error: "Dokumen USPK atau proyek induk tidak ditemukan atau sudah diarsipkan." };
     }
 
     await requireProjectManageAccess(user, existing.projectId);
@@ -336,12 +336,18 @@ export async function restoreUspkAction(uspkId: string) {
     const user = await requireRole(["ADMIN", "PIC"]);
     const existing = await db.uspk.findUnique({
       where: { id: uspkId },
-      include: { project: { select: { id: true, name: true } } },
+      include: { project: { select: { id: true, name: true, deletedAt: true } } },
     });
     if (!existing) {
       return { success: false, error: "Dokumen USPK tidak ditemukan." };
     }
     await requireProjectManageAccess(user, existing.projectId);
+    if (existing.project.deletedAt) {
+      return {
+        success: false,
+        error: "Proyek induk berada di arsip terhapus. Pulihkan proyek terlebih dahulu sebelum memulihkan USPK.",
+      };
+    }
 
     await db.uspk.update({
       where: { id: uspkId },
@@ -377,11 +383,13 @@ export async function recordTechnicalEvaluationAction(rawInput: unknown) {
         id: true,
         projectId: true,
         uspkNumber: true,
+        deletedAt: true,
+        project: { select: { deletedAt: true } },
         spks: { where: { deletedAt: null }, select: { id: true, spkNumber: true } },
       },
     });
-    if (!uspk) {
-      return { success: false, error: "USPK referensi tidak ditemukan." };
+    if (!uspk || uspk.deletedAt || uspk.project.deletedAt) {
+      return { success: false, error: "USPK referensi tidak ditemukan atau sudah diarsipkan." };
     }
     await requireProjectApproveAccess(user, uspk.projectId);
     if (parsed.result === "NOT_RECOMMENDED" && uspk.spks.length > 0) {
@@ -659,10 +667,10 @@ export async function updateSpkStatusAction(spkId: string, status: string) {
 
     const existing = await db.spk.findUnique({
       where: { id: parsed.spkId },
-      include: { project: true },
+      include: { project: { select: { id: true, name: true, deletedAt: true } } },
     });
-    if (!existing) {
-      return { success: false, error: "Dokumen SPK tidak ditemukan." };
+    if (!existing || existing.deletedAt || existing.project.deletedAt) {
+      return { success: false, error: "Dokumen SPK atau proyek induk tidak ditemukan atau sudah diarsipkan." };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -765,18 +773,59 @@ export async function softDeleteSpkAction(spkId: string) {
 export async function restoreSpkAction(spkId: string) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
-    const existing = await db.spk.findUnique({
+    const existingHeader = await db.spk.findUnique({
       where: { id: spkId },
-      include: { project: { select: { id: true, name: true } } },
+      select: { id: true, projectId: true },
     });
-    if (!existing) {
+    if (!existingHeader) {
       return { success: false, error: "Dokumen SPK tidak ditemukan." };
     }
-    await requireProjectManageAccess(user, existing.projectId);
+    await requireProjectManageAccess(user, existingHeader.projectId);
 
-    await db.spk.update({
-      where: { id: spkId },
-      data: { deletedAt: null },
+    const existing = await db.$transaction(async (tx) => {
+      const spkRow = await tx.spk.findUnique({
+        where: { id: spkId },
+        include: {
+          project: { select: { id: true, name: true, deletedAt: true } },
+          uspk: { select: { id: true, uspkNumber: true, deletedAt: true } },
+        },
+      });
+      if (!spkRow) {
+        throw new UserFacingError("Dokumen SPK tidak ditemukan.");
+      }
+      if (spkRow.project.deletedAt) {
+        throw new UserFacingError(
+          "Proyek induk berada di arsip terhapus. Pulihkan proyek terlebih dahulu sebelum memulihkan SPK."
+        );
+      }
+      if (spkRow.uspk?.deletedAt) {
+        throw new UserFacingError(
+          `USPK referensi (${spkRow.uspk.uspkNumber}) masih berada di arsip terhapus. Pulihkan USPK terlebih dahulu sebelum memulihkan SPK.`
+        );
+      }
+      if (spkRow.uspkId) {
+        await tx.$queryRaw`SELECT id FROM uspk WHERE id = ${spkRow.uspkId} FOR UPDATE`;
+        const conflictSpk = await tx.spk.findFirst({
+          where: {
+            uspkId: spkRow.uspkId,
+            deletedAt: null,
+            id: { not: spkId },
+          },
+          select: { id: true, spkNumber: true },
+        });
+        if (conflictSpk) {
+          throw new UserFacingError(
+            `USPK ${spkRow.uspk?.uspkNumber || spkRow.uspkId} sudah memiliki kontrak SPK aktif (${conflictSpk.spkNumber}). Arsipkan SPK aktif tersebut terlebih dahulu.`
+          );
+        }
+      }
+
+      await tx.spk.update({
+        where: { id: spkId },
+        data: { deletedAt: null },
+      });
+
+      return spkRow;
     });
 
     await recordServerAuditLog({
@@ -906,10 +955,13 @@ export async function updateServiceHandoverAction(handoverId: string, rawInput: 
 
     const existing = await db.serviceHandover.findUnique({
       where: { id: handoverId },
-      include: { project: { select: { id: true, name: true } }, spk: { select: { id: true, spkNumber: true } } },
+      include: {
+        project: { select: { id: true, name: true, deletedAt: true } },
+        spk: { select: { id: true, spkNumber: true, deletedAt: true } },
+      },
     });
-    if (!existing) {
-      return { success: false, error: "Dokumen BAST Jasa tidak ditemukan." };
+    if (!existing || existing.project.deletedAt || existing.spk.deletedAt) {
+      return { success: false, error: "Dokumen BAST Jasa, SPK, atau proyek induk tidak ditemukan atau sudah diarsipkan." };
     }
     await requireProjectManageAccess(user, existing.projectId);
 

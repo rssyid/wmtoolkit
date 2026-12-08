@@ -795,3 +795,48 @@ export const UpdateOnboardingStateSchema = z.object({
 export const ResetAllOnboardingSchema = z.object({
   showWelcomeModal: z.boolean().optional().default(false),
 });
+
+export const SaveWmSummaryRowSchema = z.object({
+  projectId: z.string().min(1),
+  workItemId: z.string().min(1),
+  workItemUpdates: z
+    .object({
+      name: z.string().min(2, "Nama item pekerjaan minimal 2 karakter").optional(),
+      phase: z.enum(["Tender", "Physical Execution", "Supporting Materials"]).optional(),
+      startDate: z.string().optional(),
+      endDate: z.string().optional(),
+      progress: z.number().min(0).max(100).optional(),
+      status: z.enum(["Planned", "In Progress", "On Hold", "Completed", "Cancelled"]).optional(),
+      notes: z.string().optional().nullable(),
+      unitCount: z.number().nonnegative("Jumlah tidak boleh negatif").nullable().optional(),
+      unitLabel: z.string().max(30, "Satuan maksimal 30 karakter").nullable().optional(),
+      poDeadlineDate: z.string().nullable().optional(),
+      materialDeadlineDate: z.string().nullable().optional(),
+      monthlyRiskStatus: z.enum(["Done", "On Track", "WIP", "Delay", "Postpone"]).nullable().optional(),
+      reportNotes: z.string().max(2000, "Keterangan maksimal 2000 karakter").nullable().optional(),
+    })
+    .optional(),
+  prId: z.string().optional().nullable(),
+  prUpdates: z
+    .object({
+      prNumber: z.string().min(3, "Nomor PR wajib diisi").optional(),
+      releaseDate: z.string().optional(),
+      poDeadlineDate: z.string().nullable().optional(),
+      status: z.string().optional(),
+      attachmentName: z.string().nullable().optional(),
+    })
+    .optional(),
+  poId: z.string().optional().nullable(),
+  poUpdates: z
+    .object({
+      poNumber: z.string().min(3, "Nomor PO wajib diisi").optional(),
+      poDate: z.string().optional(),
+      releaseDate: z.string().nullable().optional(),
+      materialDeadlineDate: z.string().nullable().optional(),
+      poValue: z.number().nonnegative().optional(),
+      supplierName: z.string().min(2).optional(),
+      status: z.string().optional(),
+      attachmentName: z.string().nullable().optional(),
+    })
+    .optional(),
+});

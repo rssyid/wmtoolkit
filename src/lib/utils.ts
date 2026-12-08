@@ -36,10 +36,42 @@ const ID_MONTHS_FULL = [
 export function formatIDDate(dateInput: string | Date | undefined | null, fullMonth = false): string {
   if (!dateInput) return "-";
   try {
+    const monthNames = fullMonth ? ID_MONTHS_FULL : ID_MONTHS;
+    if (typeof dateInput === "string") {
+      const trimmed = dateInput.trim();
+      if (!trimmed) return "-";
+      const naiveMatch = trimmed.match(
+        /^(\d{4})-(\d{2})-(\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?$/
+      );
+      if (naiveMatch) {
+        const year = Number(naiveMatch[1]);
+        const monthIdx = Number(naiveMatch[2]) - 1;
+        const day = Number(naiveMatch[3]);
+        if (monthIdx >= 0 && monthIdx < 12 && day >= 1 && day <= 31) {
+          return `${day} ${monthNames[monthIdx]} ${year}`;
+        }
+      }
+    }
+
     const d = new Date(dateInput);
     if (isNaN(d.getTime())) return String(dateInput);
+    const wibDate = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(d);
+    const parts = wibDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (parts) {
+      const year = Number(parts[1]);
+      const monthIdx = Number(parts[2]) - 1;
+      const day = Number(parts[3]);
+      if (monthIdx >= 0 && monthIdx < 12) {
+        return `${day} ${monthNames[monthIdx]} ${year}`;
+      }
+    }
     const day = d.getDate();
-    const month = fullMonth ? ID_MONTHS_FULL[d.getMonth()] : ID_MONTHS[d.getMonth()];
+    const month = monthNames[d.getMonth()];
     const year = d.getFullYear();
     return `${day} ${month} ${year}`;
   } catch {
@@ -134,6 +166,26 @@ export function formatWibTime(
 }
 
 /**
+ * Format date into WIB YYYYMMDD stamp for filenames.
+ */
+export function formatWibDateStamp(dateInput: Date | string = new Date()): string {
+  try {
+    const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+    const target = isNaN(d.getTime()) ? new Date() : d;
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    })
+      .format(target)
+      .replace(/-/g, "");
+  } catch {
+    return new Date().toISOString().slice(0, 10).replace(/-/g, "");
+  }
+}
+
+/**
  * Status colors map for semantic badges
  */
 export type SemanticStatus =
@@ -160,7 +212,10 @@ const STATUS_LABELS_ID: Record<string, string> = {
   cancelled: "Dibatalkan",
   rejected: "Ditolak",
   "pending approval": "Menunggu Persetujuan",
+  "need revision": "Perlu Revisi",
+  "need_revision": "Perlu Revisi",
   "needs revision": "Perlu Revisi",
+  "needs_revision": "Perlu Revisi",
   draft: "Draf",
   approved: "Disetujui",
   released: "Dirilis",
@@ -215,6 +270,8 @@ export function resolveStatusMeta(status: string): {
     s.includes("ditunda") ||
     s.includes("partially received") ||
     s.includes("partially_received") ||
+    s.includes("need revision") ||
+    s.includes("need_revision") ||
     s.includes("needs revision") ||
     s.includes("needs_revision") ||
     s.includes("pending") ||

@@ -1,5 +1,6 @@
 import {
   formatIDDate,
+  formatWibDateStamp,
   formatWibTime,
   getStatusSemanticClass,
 } from "@/lib/utils";
@@ -26,13 +27,6 @@ export interface ReportExportMeta {
   generatedRole: string;
   generatedAt: Date;
   filterLabels: string[];
-}
-
-function formatDateStamp(date: Date): string {
-  const yyyy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, "0");
-  const dd = String(date.getDate()).padStart(2, "0");
-  return `${yyyy}${mm}${dd}`;
 }
 
 export function exportPortfolioToExcel(
@@ -208,17 +202,27 @@ export function exportPortfolioToExcel(
     },
   ]);
 
-  const fileName = `Laporan-Portofolio-WM-Toolkit-${formatDateStamp(meta.generatedAt)}.xlsx`;
+  const fileName = `Laporan-Portofolio-WM-Toolkit-${formatWibDateStamp(meta.generatedAt)}.xlsx`;
   triggerBlobDownload(blob, fileName);
   return fileName;
 }
 
-function escapeCsvCell(value: string | number): string {
-  const str = String(value ?? "");
-  if (str.includes(",") || str.includes('"') || str.includes("\n") || str.includes("\r")) {
-    return `"${str.replace(/"/g, '""')}"`;
+export function escapeCsvCell(value: string | number | null | undefined): string {
+  const raw = String(value ?? "");
+  const isPureNumber = typeof value === "number" && Number.isFinite(value);
+  const needsFormulaGuard =
+    !isPureNumber && (/^[\s]*[=+\-@]/.test(raw) || /^[\t\r]/.test(raw));
+  const neutralized = needsFormulaGuard ? `'${raw}` : raw;
+  if (
+    needsFormulaGuard ||
+    neutralized.includes(",") ||
+    neutralized.includes('"') ||
+    neutralized.includes("\n") ||
+    neutralized.includes("\r")
+  ) {
+    return `"${neutralized.replace(/"/g, '""')}"`;
   }
-  return str;
+  return neutralized;
 }
 
 export function exportPortfolioToCsv(
@@ -284,7 +288,7 @@ export function exportPortfolioToCsv(
 
   const csvContent = `\uFEFF${lines.join("\r\n")}`;
   const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-  const fileName = `Laporan-Portofolio-WM-Toolkit-${formatDateStamp(generatedAt)}.csv`;
+  const fileName = `Laporan-Portofolio-WM-Toolkit-${formatWibDateStamp(generatedAt)}.csv`;
   triggerBlobDownload(blob, fileName);
   return fileName;
 }
@@ -460,7 +464,7 @@ export function exportWmSummaryToExcel(
     },
   ]);
 
-  const fileName = `Summary-Project-WM-${formatDateStamp(meta.generatedAt)}.xlsx`;
+  const fileName = `Summary-Project-WM-${formatWibDateStamp(meta.generatedAt)}.xlsx`;
   triggerBlobDownload(blob, fileName);
   return fileName;
 }

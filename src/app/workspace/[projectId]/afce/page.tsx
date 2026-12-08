@@ -85,6 +85,28 @@ export default function AFCEApprovalTab() {
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [archiveConfirmOpen, setArchiveConfirmOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isSyncingMatrix, setIsSyncingMatrix] = useState(false);
+  const [restoringAfceId, setRestoringAfceId] = useState<string | null>(null);
+
+  const handleSyncMatrix = async (afceId: string) => {
+    if (isSyncingMatrix) return;
+    setIsSyncingMatrix(true);
+    try {
+      await syncAfceWithMatrix(afceId);
+    } finally {
+      setIsSyncingMatrix(false);
+    }
+  };
+
+  const handleRestoreAfce = async (afceId: string) => {
+    if (restoringAfceId) return;
+    setRestoringAfceId(afceId);
+    try {
+      await restoreAfce(afceId);
+    } finally {
+      setRestoringAfceId(null);
+    }
+  };
 
   if (!project) return null;
 
@@ -126,7 +148,9 @@ export default function AFCEApprovalTab() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => void restoreAfce(arch.id)}
+                  isLoading={restoringAfceId === arch.id}
+                  disabled={restoringAfceId !== null}
+                  onClick={() => void handleRestoreAfce(arch.id)}
                   className="h-8 text-xs gap-1"
                 >
                   <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Pulihkan AFCE
@@ -507,7 +531,9 @@ export default function AFCEApprovalTab() {
           </div>
           <Button
             size="sm"
-            onClick={() => void syncAfceWithMatrix(afce.id)}
+            isLoading={isSyncingMatrix}
+            disabled={isSyncingMatrix}
+            onClick={() => void handleSyncMatrix(afce.id)}
             className="h-9 text-xs border border-status-warning-border bg-status-warning-bg text-status-warning-text hover:bg-status-warning-bg/80 font-semibold shrink-0 gap-1.5"
           >
             <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Sinkronkan Matriks SOP
@@ -587,7 +613,9 @@ export default function AFCEApprovalTab() {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => void syncAfceWithMatrix(afce.id)}
+                isLoading={isSyncingMatrix}
+                disabled={isSyncingMatrix}
+                onClick={() => void handleSyncMatrix(afce.id)}
                 className="h-8 text-xs gap-1.5 border-brand-border text-brand-subtle-text hover:bg-brand-subtle"
               >
                 <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Sinkronkan Matriks SOP
@@ -695,7 +723,9 @@ export default function AFCEApprovalTab() {
                       <Button
                         size="sm"
                         variant="outline"
-                        onClick={() => void restoreAfce(arch.id)}
+                        isLoading={restoringAfceId === arch.id}
+                        disabled={restoringAfceId !== null}
+                        onClick={() => void handleRestoreAfce(arch.id)}
                         className="h-7 text-[11px] gap-1"
                       >
                         <RotateCcw className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" /> Pulihkan

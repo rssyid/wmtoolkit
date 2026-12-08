@@ -218,6 +218,17 @@ function UnifiedProcurementHubContent() {
   } | null>(null);
   const [archiveTarget, setArchiveTarget] = useState<ArchiveTarget | null>(null);
   const [isProcessingAction, setIsProcessingAction] = useState(false);
+  const [busyDocActionKey, setBusyDocActionKey] = useState<string | null>(null);
+
+  const runBusyDocAction = async (key: string, fn: () => Promise<unknown>) => {
+    if (busyDocActionKey) return;
+    setBusyDocActionKey(key);
+    try {
+      await fn();
+    } finally {
+      setBusyDocActionKey(null);
+    }
+  };
 
   // Expand state
   const [expandedPrIds, setExpandedPrIds] = useState<Record<string, boolean>>({});
@@ -703,7 +714,13 @@ function UnifiedProcurementHubContent() {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => void updatePr(pr.id, { status: "Released" })}
+                isLoading={busyDocActionKey === `release-pr-${pr.id}`}
+                disabled={busyDocActionKey !== null}
+                onClick={() =>
+                  void runBusyDocAction(`release-pr-${pr.id}`, () =>
+                    updatePr(pr.id, { status: "Released" })
+                  )
+                }
                 className="h-8 text-xs px-2.5 gap-1"
               >
                 <Send className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -979,7 +996,13 @@ function UnifiedProcurementHubContent() {
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => void updatePo(po.id, { status: "Released" })}
+                isLoading={busyDocActionKey === `release-po-${po.id}`}
+                disabled={busyDocActionKey !== null}
+                onClick={() =>
+                  void runBusyDocAction(`release-po-${po.id}`, () =>
+                    updatePo(po.id, { status: "Released" })
+                  )
+                }
                 className="h-8 text-xs px-2.5 gap-1"
               >
                 <Send className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Rilis PO
@@ -2520,7 +2543,11 @@ function UnifiedProcurementHubContent() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => void restorePr(pr.id)}
+                  isLoading={busyDocActionKey === `restore-pr-${pr.id}`}
+                  disabled={busyDocActionKey !== null}
+                  onClick={() =>
+                    void runBusyDocAction(`restore-pr-${pr.id}`, () => restorePr(pr.id))
+                  }
                   className="h-8 text-xs gap-1"
                 >
                   <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Pulihkan
@@ -2536,7 +2563,11 @@ function UnifiedProcurementHubContent() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => void restorePo(po.id)}
+                  isLoading={busyDocActionKey === `restore-po-${po.id}`}
+                  disabled={busyDocActionKey !== null}
+                  onClick={() =>
+                    void runBusyDocAction(`restore-po-${po.id}`, () => restorePo(po.id))
+                  }
                   className="h-8 text-xs gap-1"
                 >
                   <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Pulihkan
@@ -2552,7 +2583,11 @@ function UnifiedProcurementHubContent() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => void restoreUspk(u.id)}
+                  isLoading={busyDocActionKey === `restore-uspk-${u.id}`}
+                  disabled={busyDocActionKey !== null}
+                  onClick={() =>
+                    void runBusyDocAction(`restore-uspk-${u.id}`, () => restoreUspk(u.id))
+                  }
                   className="h-8 text-xs gap-1"
                 >
                   <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Pulihkan
@@ -2568,7 +2603,11 @@ function UnifiedProcurementHubContent() {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => void restoreSpk(s.id)}
+                  isLoading={busyDocActionKey === `restore-spk-${s.id}`}
+                  disabled={busyDocActionKey !== null}
+                  onClick={() =>
+                    void runBusyDocAction(`restore-spk-${s.id}`, () => restoreSpk(s.id))
+                  }
                   className="h-8 text-xs gap-1"
                 >
                   <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Pulihkan

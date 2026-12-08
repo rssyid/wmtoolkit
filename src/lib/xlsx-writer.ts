@@ -39,8 +39,9 @@ export interface XlsxSheetInput {
   rowHeights?: Record<number, number>; // key: 0-based rowIdx -> height in pt
 }
 
-function escapeXml(value: string): string {
-  return value
+export function escapeXml(value: string): string {
+  const sanitized = value.replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, "");
+  return sanitized
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -374,5 +375,5 @@ export function triggerBlobDownload(blob: Blob, fileName: string): void {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

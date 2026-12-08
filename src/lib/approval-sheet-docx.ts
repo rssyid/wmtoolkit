@@ -96,8 +96,9 @@ export async function generateApprovalSheetDocxBytes(
       spaceAfter?: number;
       keepNext?: boolean;
     }
-  ) =>
-    new Paragraph({
+  ) => {
+    const lines = String(text ?? "").split(/\r?\n/);
+    return new Paragraph({
       alignment: opts?.alignment ?? AlignmentType.LEFT,
       keepNext: opts?.keepNext ?? false,
       spacing: {
@@ -105,17 +106,20 @@ export async function generateApprovalSheetDocxBytes(
         after: opts?.spaceAfter ?? 0,
         line: 260,
       },
-      children: [
-        new TextRun({
-          text,
-          bold: opts?.bold ?? false,
-          italics: opts?.italics ?? false,
-          size: opts?.sizeHalfPt ?? 17, // 8.5pt
-          color: opts?.color ?? COLOR_DARK,
-          font: "Calibri",
-        }),
-      ],
+      children: lines.map(
+        (line, idx) =>
+          new TextRun({
+            text: line,
+            break: idx > 0 ? 1 : undefined,
+            bold: opts?.bold ?? false,
+            italics: opts?.italics ?? false,
+            size: opts?.sizeHalfPt ?? 17, // 8.5pt
+            color: opts?.color ?? COLOR_DARK,
+            font: "Calibri",
+          })
+      ),
     });
+  };
 
   const makeSectionHeading = (title: string, keepNext = true) =>
     new Paragraph({

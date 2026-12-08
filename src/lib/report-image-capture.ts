@@ -1,4 +1,4 @@
-import { formatIDDate, formatWibTime } from "@/lib/utils";
+import { formatIDDate, formatWibDateStamp, formatWibTime } from "@/lib/utils";
 import { triggerBlobDownload } from "@/lib/xlsx-writer";
 import {
   formatShortDayMonth,
@@ -108,13 +108,6 @@ function wrapTextLines(
   }
 
   return result.length > 0 ? result : ["-"];
-}
-
-function formatDateStamp(date: Date): string {
-  const yyyy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, "0");
-  const dd = String(date.getDate()).padStart(2, "0");
-  return `${yyyy}${mm}${dd}`;
 }
 
 export async function renderWmSummaryToPngBlob(
@@ -239,11 +232,11 @@ export async function renderWmSummaryToPngBlob(
 
   const scale =
     totalLogicalHeight * 2 > MAX_CANVAS_HEIGHT
-      ? Math.max(1, MAX_CANVAS_HEIGHT / totalLogicalHeight)
+      ? Math.max(0.5, Math.min(2, MAX_CANVAS_HEIGHT / totalLogicalHeight))
       : 2;
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(CANVAS_WIDTH * scale);
-  canvas.height = Math.round(totalLogicalHeight * scale);
+  canvas.height = Math.min(MAX_CANVAS_HEIGHT, Math.round(totalLogicalHeight * scale));
   const ctx = canvas.getContext("2d");
   if (!ctx) {
     throw new Error("Gagal menginisialisasi Canvas 2D.");
@@ -480,20 +473,22 @@ export async function renderWmSummaryToPngBlob(
   const timeLabel = `${formatIDDate(meta.generatedAt, true)} ${formatWibTime(
     meta.generatedAt
   )} WIB`;
+  const rightText = `Diambil pada ${timeLabel}`;
   ctx.font = `400 11px ${FONT_FAMILY}`;
   ctx.fillStyle = "#596370";
+  const rightWidth = ctx.measureText(rightText).width;
+  const maxLeftWidth = Math.max(120, tableWidth - rightWidth - 24);
+  let leftText = `WM-Toolkit | Filter: ${filterNote}`;
+  if (ctx.measureText(leftText).width > maxLeftWidth) {
+    while (leftText.length > 16 && ctx.measureText(`${leftText}...`).width > maxLeftWidth) {
+      leftText = leftText.slice(0, -1);
+    }
+    leftText = `${leftText}...`;
+  }
   ctx.textAlign = "left";
-  ctx.fillText(
-    `WM-Toolkit | Filter: ${filterNote}`,
-    PADDING_X,
-    cursorY + FOOTER_HEIGHT / 2 + 2
-  );
+  ctx.fillText(leftText, PADDING_X, cursorY + FOOTER_HEIGHT / 2 + 2);
   ctx.textAlign = "right";
-  ctx.fillText(
-    `Diambil pada ${timeLabel}`,
-    PADDING_X + tableWidth,
-    cursorY + FOOTER_HEIGHT / 2 + 2
-  );
+  ctx.fillText(rightText, PADDING_X + tableWidth, cursorY + FOOTER_HEIGHT / 2 + 2);
 
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
@@ -515,7 +510,7 @@ export async function downloadWmSummaryPng(
   meta: CapturePngMeta
 ): Promise<string> {
   const blob = await renderWmSummaryToPngBlob(report, meta);
-  const fileName = `Summary-Project-WM-${formatDateStamp(meta.generatedAt)}.png`;
+  const fileName = `Summary-Project-WM-${formatWibDateStamp(meta.generatedAt)}.png`;
   triggerBlobDownload(blob, fileName);
   return fileName;
 }

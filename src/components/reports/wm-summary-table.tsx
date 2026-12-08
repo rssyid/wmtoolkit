@@ -17,6 +17,7 @@ import type { MonthlyRiskStatus } from "@/types";
 interface WmSummaryTableProps {
   report: WmSummaryReport;
   canEdit: boolean;
+  canEditRow?: (row: WmSummaryRow) => boolean;
   onEditRow: (row: WmSummaryRow) => void;
 }
 
@@ -39,6 +40,7 @@ const RISK_PRINT_CLASS_MAP: Record<MonthlyRiskStatus, string> = {
 export const WmSummaryTable = React.memo(function WmSummaryTable({
   report,
   canEdit,
+  canEditRow,
   onEditRow,
 }: WmSummaryTableProps) {
   const [collapsedMap, setCollapsedMap] = useState<Record<string, boolean>>({});
@@ -388,17 +390,26 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
 
                           {canEdit && (
                             <td className="px-2 py-1.5 text-center">
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                onClick={() => onEditRow(row)}
-                                aria-label={`Edit ringkasan pembelian ${row.itemName}`}
-                                title="Edit Qty/Satuan, Deadline, Status Risiko & Keterangan"
-                                className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-7 sm:w-7"
-                              >
-                                <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                              </Button>
+                              {!canEditRow || canEditRow(row) ? (
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="icon-sm"
+                                  onClick={() => onEditRow(row)}
+                                  aria-label={`Edit ringkasan pembelian ${row.itemName}`}
+                                  title="Edit Qty/Satuan, Deadline, Status Risiko & Keterangan"
+                                  className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-7 sm:w-7"
+                                >
+                                  <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                                </Button>
+                              ) : (
+                                <span
+                                  className="text-[11px] text-ink-muted"
+                                  title="Hanya PIC pemilik proyek atau Admin yang dapat mengubah baris ini."
+                                >
+                                  -
+                                </span>
+                              )}
                             </td>
                           )}
                         </tr>

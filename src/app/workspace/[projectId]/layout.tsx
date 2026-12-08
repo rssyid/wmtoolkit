@@ -62,6 +62,8 @@ export default function ProjectDetailLayout({
 
   const {
     isLoading,
+    loadError,
+    refreshFromDatabase,
     projects,
     afces,
     prs,
@@ -95,6 +97,10 @@ export default function ProjectDetailLayout({
   const [collabDrawerOpen, setCollabDrawerOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [hardDeleteDialogOpen, setHardDeleteDialogOpen] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isRestoringProject, setIsRestoringProject] = useState(false);
+  const [isDeletingProject, setIsDeletingProject] = useState(false);
+  const [isSubmittingAfce, setIsSubmittingAfce] = useState(false);
   const [isHardDeleting, setIsHardDeleting] = useState(false);
 
   // Modal Edit Proyek (F1)
@@ -126,6 +132,51 @@ export default function ProjectDetailLayout({
           <div className="h-4 w-1/2 rounded bg-surface-hover animate-pulse" />
         </div>
         <div className="rounded-lg border border-line bg-surface p-6 h-48 animate-pulse" />
+      </div>
+    );
+  }
+
+  if (loadError && !project) {
+    return (
+      <div className="py-12">
+        <div className="mx-auto max-w-md rounded-lg border border-status-danger-border bg-surface p-6 text-center space-y-3">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-status-danger-bg text-status-danger-text">
+            <AlertTriangle className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
+          </div>
+          <h2 className="text-sm font-semibold text-ink-primary">
+            Gagal Memuat Data Proyek
+          </h2>
+          <p className="text-xs leading-relaxed text-ink-secondary">
+            {loadError}
+          </p>
+          <div className="flex items-center justify-center gap-2 pt-1">
+            <Button
+              type="button"
+              size="sm"
+              isLoading={isRefreshing}
+              disabled={isRefreshing}
+              onClick={async () => {
+                if (isRefreshing) return;
+                setIsRefreshing(true);
+                try {
+                  await refreshFromDatabase();
+                } finally {
+                  setIsRefreshing(false);
+                }
+              }}
+            >
+              Coba Muat Ulang
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => router.push("/workspace")}
+            >
+              Kembali ke Workspace
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -322,7 +373,17 @@ export default function ProjectDetailLayout({
               <Button
                 size="sm"
                 variant="outline"
-                onClick={() => void restoreProject(project.id)}
+                isLoading={isRestoringProject}
+                disabled={isRestoringProject}
+                onClick={async () => {
+                  if (isRestoringProject) return;
+                  setIsRestoringProject(true);
+                  try {
+                    await restoreProject(project.id);
+                  } finally {
+                    setIsRestoringProject(false);
+                  }
+                }}
                 className="h-9 text-xs gap-1.5 border-brand-border bg-surface text-brand-subtle-text hover:bg-brand-subtle font-semibold"
               >
                 <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Pulihkan Proyek
@@ -481,14 +542,22 @@ export default function ProjectDetailLayout({
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => {
-                      if (afce) {
-                        void submitAfceApproval(
+                    isLoading={isSubmittingAfce}
+                    disabled={isSubmittingAfce}
+                    onClick={async () => {
+                      if (!afce) {
+                        toast.info("Dokumen AFCE belum dikonfigurasi.");
+                        return;
+                      }
+                      if (isSubmittingAfce) return;
+                      setIsSubmittingAfce(true);
+                      try {
+                        await submitAfceApproval(
                           afce.id,
                           "Pengajuan dokumen AFCE untuk persetujuan berjenjang."
                         );
-                      } else {
-                        toast.info("Dokumen AFCE belum dikonfigurasi.");
+                      } finally {
+                        setIsSubmittingAfce(false);
                       }
                     }}
                     className="h-9 text-xs gap-1.5 border-status-info-border text-status-info-text hover:bg-status-info-bg"
@@ -943,6 +1012,7 @@ export default function ProjectDetailLayout({
               type="button"
               variant="outline"
               size="sm"
+              disabled={isDeletingProject}
               onClick={() => setDeleteDialogOpen(false)}
               className="h-9 text-xs"
             >
@@ -952,11 +1022,19 @@ export default function ProjectDetailLayout({
               type="button"
               variant="destructive"
               size="sm"
+              isLoading={isDeletingProject}
+              disabled={isDeletingProject}
               onClick={async () => {
-                const ok = await deleteProject(project.id);
-                if (ok) {
-                  setDeleteDialogOpen(false);
-                  router.push("/workspace");
+                if (isDeletingProject) return;
+                setIsDeletingProject(true);
+                try {
+                  const ok = await deleteProject(project.id);
+                  if (ok) {
+                    setDeleteDialogOpen(false);
+                    router.push("/workspace");
+                  }
+                } finally {
+                  setIsDeletingProject(false);
                 }
               }}
               className="h-9 text-xs font-semibold"

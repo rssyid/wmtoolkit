@@ -1,6 +1,7 @@
 import {
   formatIDDate,
   formatIDR,
+  formatWibDateStamp,
   formatWibTime,
   getStatusSemanticClass,
 } from "@/lib/utils";
@@ -150,18 +151,18 @@ export function sanitizeDocumentText(
   if (value === null || value === undefined) return fallback;
   const cleaned = String(value)
     .replace(/[\u2013\u2014]/g, "-")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/\u2026/g, "...")
+    .replace(/\u2022/g, "-")
+    .replace(/\u2264/g, "<=")
+    .replace(/\u2265/g, ">=")
+    .replace(/\u00A0/g, " ")
     .replace(/\r\n/g, "\n")
     .replace(/[ \t]+/g, " ")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
   return cleaned.length > 0 ? cleaned : fallback;
-}
-
-function formatDateStamp(date: Date): string {
-  const yyyy = date.getFullYear();
-  const mm = String(date.getMonth() + 1).padStart(2, "0");
-  const dd = String(date.getDate()).padStart(2, "0");
-  return `${yyyy}${mm}${dd}`;
 }
 
 function sanitizeFileSegment(raw: string): string {
@@ -405,7 +406,7 @@ export function buildProjectApprovalSheetData(
     approvalStatement:
       "Demikian lembar persetujuan proyek ini disusun sebagai dasar otorisasi dan pelaksanaan proyek sesuai ketentuan perusahaan.",
     signatureColumns,
-    fileBaseName: `Lembar-Persetujuan-${sanitizeFileSegment(projectCode)}-${formatDateStamp(
+    fileBaseName: `Lembar-Persetujuan-${sanitizeFileSegment(projectCode)}-${formatWibDateStamp(
       generatedAt
     )}`,
     footerLeft: sanitizeDocumentText(

@@ -433,6 +433,7 @@ function WorkspaceContent() {
   const [hardDeleteDialogOpen, setHardDeleteDialogOpen] = useState(false);
   const [projectToHardDelete, setProjectToHardDelete] = useState<Project | null>(null);
   const [emptyRecycleDialogOpen, setEmptyRecycleDialogOpen] = useState(false);
+  const [isDeletingProject, setIsDeletingProject] = useState(false);
   const [isHardDeleting, setIsHardDeleting] = useState(false);
   const [isEmptyingRecycle, setIsEmptyingRecycle] = useState(false);
 
@@ -476,26 +477,29 @@ function WorkspaceContent() {
       setViewMode("PROGRESS");
     } else if (tabParam === "trash") {
       setViewMode("RECYCLE_BIN");
-    } else if (tabParam === "active") {
+    } else {
       setViewMode("ACTIVE");
     }
 
-    if (viewParam === "board" || viewParam === "timeline" || viewParam === "list") {
+    if (viewParam === "board" || viewParam === "timeline") {
       setPortfolioView(viewParam);
+    } else {
+      setPortfolioView("list");
     }
 
-    if (statusParam) {
-      if (statusParam === "delayed") {
-        setStatusFilter("DELAYED");
-      } else {
-        setStatusFilter(statusParam);
-      }
+    if (statusParam === "delayed") {
+      setStatusFilter("DELAYED");
+    } else if (statusParam) {
+      setStatusFilter(statusParam);
+    } else {
+      setStatusFilter("ALL");
     }
-    if (afceParam) setAfceStatusFilter(afceParam);
-    if (locParam) setLocationFilter(locParam);
-    if (procParam) setProcurementFilter(procParam);
-    if (picParam) setPicFilter(picParam);
-    if (queryParam) setSearch(queryParam);
+
+    setAfceStatusFilter(afceParam || "ALL");
+    setLocationFilter(locParam || "ALL");
+    setProcurementFilter(procParam || "ALL");
+    setPicFilter(picParam || "ALL");
+    setSearch(queryParam || "");
   }, [searchParams]);
 
   const handleViewModeChange = (nextMode: "ACTIVE" | "RECYCLE_BIN" | "PROGRESS") => {
@@ -514,12 +518,18 @@ function WorkspaceContent() {
     const resolved: PortfolioViewMode =
       nextView === "board" ? "board" : nextView === "timeline" ? "timeline" : "list";
     setPortfolioView(resolved);
-    const params = new URLSearchParams(searchParams?.toString() || "");
-    if (resolved === "list") {
-      params.delete("view");
-    } else {
-      params.set("view", resolved);
+    const params = new URLSearchParams();
+    if (viewMode === "PROGRESS") params.set("tab", "progress");
+    else if (viewMode === "RECYCLE_BIN") params.set("tab", "trash");
+    if (resolved !== "list") params.set("view", resolved);
+    if (statusFilter !== "ALL") {
+      params.set("status", statusFilter === "DELAYED" ? "delayed" : statusFilter);
     }
+    if (afceStatusFilter !== "ALL") params.set("afceStatus", afceStatusFilter);
+    if (locationFilter !== "ALL") params.set("location", locationFilter);
+    if (procurementFilter !== "ALL") params.set("procurement", procurementFilter);
+    if (picFilter !== "ALL") params.set("pic", picFilter);
+    if (search.trim()) params.set("q", search.trim());
     const qs = params.toString();
     router.replace(qs ? `/workspace?${qs}` : "/workspace", { scroll: false });
   };
@@ -538,7 +548,7 @@ function WorkspaceContent() {
     setEndDateTo("");
     setYearFilter("ALL");
     setPage(1);
-    router.replace("/workspace");
+    router.replace("/workspace", { scroll: false });
   };
 
   const activeProjects = useMemo(() => projects.filter((p) => !p.deletedAt), [projects]);
@@ -2125,6 +2135,7 @@ function WorkspaceContent() {
                 type="button"
                 variant="outline"
                 size="sm"
+                disabled={isDeletingProject}
                 onClick={() => setDeleteDialogOpen(false)}
               >
                 Batal
@@ -2133,10 +2144,20 @@ function WorkspaceContent() {
                 type="button"
                 variant="destructive"
                 size="sm"
-                onClick={() => {
-                  deleteProject(projectToDelete.id);
-                  setDeleteDialogOpen(false);
-                  setProjectToDelete(null);
+                isLoading={isDeletingProject}
+                disabled={isDeletingProject}
+                onClick={async () => {
+                  if (isDeletingProject) return;
+                  setIsDeletingProject(true);
+                  try {
+                    const ok = await deleteProject(projectToDelete.id);
+                    if (ok) {
+                      setDeleteDialogOpen(false);
+                      setProjectToDelete(null);
+                    }
+                  } finally {
+                    setIsDeletingProject(false);
+                  }
                 }}
               >
                 Pindahkan ke Recycle Bin

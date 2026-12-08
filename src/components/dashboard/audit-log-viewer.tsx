@@ -32,6 +32,7 @@ import { CompactTable, type CompactColumn } from "@/components/shared/compact-ta
 import { useAppState } from "@/context/app-state-context";
 import { AuditLog } from "@/types";
 import { cn, formatIDDate, formatWibTime } from "@/lib/utils";
+import { escapeCsvCell } from "@/lib/report-export-utils";
 import { toast } from "sonner";
 import {
   AuditLogDetailDialog,
@@ -162,19 +163,19 @@ export function AuditLogViewer() {
     ];
 
     const rows = filteredLogs.map((l) => [
-      `"${l.id}"`,
-      `"${getJakartaDateStr(l.createdAt)} ${formatWibTime(l.createdAt, true)} WIB"`,
-      `"${l.userName.replace(/"/g, '""')}"`,
-      `"${(l.userJabatan || l.userRole || "").replace(/"/g, '""')}"`,
-      `"${l.ipAddress}"`,
-      `"${l.action}"`,
-      `"${l.entityType}"`,
-      `"${l.entityId}"`,
-      `"${(l.entityTitle || "").replace(/"/g, '""')}"`,
-      `"${(l.notes || "").replace(/"/g, '""')}"`,
+      escapeCsvCell(l.id),
+      escapeCsvCell(`${getJakartaDateStr(l.createdAt)} ${formatWibTime(l.createdAt, true)} WIB`),
+      escapeCsvCell(l.userName),
+      escapeCsvCell(l.userJabatan || l.userRole || ""),
+      escapeCsvCell(l.ipAddress),
+      escapeCsvCell(l.action),
+      escapeCsvCell(l.entityType),
+      escapeCsvCell(l.entityId),
+      escapeCsvCell(l.entityTitle || ""),
+      escapeCsvCell(l.notes || ""),
     ]);
 
-    const csvText = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const csvText = [headers.map(escapeCsvCell).join(","), ...rows.map((r) => r.join(","))].join("\n");
     const blob = new Blob(["\uFEFF" + csvText], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -183,7 +184,7 @@ export function AuditLogViewer() {
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 
     toast.success("Log audit berhasil diekspor ke format CSV", {
       description: `${filteredLogs.length} baris jejak audit tersimpan aman.`,

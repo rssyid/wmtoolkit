@@ -9,6 +9,8 @@ import {
   describeActiveFilters,
   extractPortfolioFilterOptions,
   formatCompactIDR,
+  matchesPortfolioFilter,
+  toCalendarDateKey,
 } from "@/lib/report-portfolio-utils";
 import type { Project, PurchaseOrder, SPKContract } from "@/types";
 
@@ -196,5 +198,24 @@ describe("report-portfolio-utils", () => {
     assert.equal(formatCompactIDR(1_500_000_000), "Rp 1,5 M");
     assert.equal(formatCompactIDR(250_000_000), "Rp 250 Jt");
     assert.equal(formatCompactIDR(0), "Rp 0");
+  });
+
+  it("menyaring rentang tanggal portofolio konsisten pada kalender WIB", () => {
+    assert.equal(toCalendarDateKey("2026-10-23"), "2026-10-23");
+    assert.equal(toCalendarDateKey("2026-10-23T17:30:00.000Z"), "2026-10-24");
+
+    const prjExact = makeProject({ targetEndDate: "2026-10-24" });
+    const prjUtcCrossMidnight = makeProject({ targetEndDate: "2026-10-23T17:30:00.000Z" });
+    const prjBefore = makeProject({ targetEndDate: "2026-10-22" });
+
+    const rangeFilter = {
+      ...DEFAULT_PORTFOLIO_FILTER,
+      dateFrom: "2026-10-24",
+      dateTo: "2026-10-24",
+    };
+
+    assert.equal(matchesPortfolioFilter(prjExact, rangeFilter), true);
+    assert.equal(matchesPortfolioFilter(prjUtcCrossMidnight, rangeFilter), true);
+    assert.equal(matchesPortfolioFilter(prjBefore, rangeFilter), false);
   });
 });

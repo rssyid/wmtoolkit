@@ -12,6 +12,7 @@ import type {
 } from "@/types";
 import {
   matchesPortfolioFilter,
+  toCalendarDateKey,
   type PortfolioReportFilter,
 } from "@/lib/report-portfolio-utils";
 
@@ -373,8 +374,8 @@ export function buildWmSummaryReport(
 
   const todayIso = normalizeDateKey(referenceDate) || new Date().toISOString().slice(0, 10);
   const query = filters.search.trim().toLowerCase();
-  const fromTime = filters.dateFrom ? new Date(filters.dateFrom).getTime() : null;
-  const toTime = filters.dateTo ? new Date(`${filters.dateTo}T23:59:59`).getTime() : null;
+  const fromKey = toCalendarDateKey(filters.dateFrom);
+  const toKey = toCalendarDateKey(filters.dateTo);
 
   const approvedAfceByProject = new Map<string, AFCEDocument>();
   for (const a of afces) {
@@ -435,7 +436,7 @@ export function buildWmSummaryReport(
   const lastUpdateCandidates: string[] = [];
 
   for (const p of projects) {
-    if (!matchesPortfolioFilter(p, filters, query, fromTime, toTime)) continue;
+    if (!matchesPortfolioFilter(p, filters, query, fromKey, toKey)) continue;
 
     const projectPrs = prsByProject.get(p.id) || [];
     const projectPos = activePosByProject.get(p.id) || [];

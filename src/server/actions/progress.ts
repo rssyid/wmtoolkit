@@ -261,6 +261,8 @@ export async function addDailyProgressAction(rawInput: unknown) {
     }
 
     const txResult = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM work_items WHERE id = ${parsed.workItemId} FOR UPDATE`;
+
       const target = await resolveServerPhysicalTargetTx(
         tx,
         parsed.projectId,
@@ -324,14 +326,38 @@ export async function addDailyProgressAction(rawInput: unknown) {
         uploadedBy: user.name,
       });
 
-      const newOverallProgress = await syncWorkItemAndProjectProgressTx(
-        tx,
-        parsed.projectId,
-        parsed.workItemId,
-        computedPercent
-      );
+      const laterDailyLog = await tx.progressLog.findFirst({
+        where: {
+          projectId: parsed.projectId,
+          workItemId: parsed.workItemId,
+          periodType: "DAILY",
+          id: { not: log.id },
+          logDate: { gt: log.logDate },
+        },
+        select: { id: true },
+      });
 
-      return { log, newOverallProgress, computedPercent } as const;
+      const newOverallProgress = laterDailyLog
+        ? await recalculateWorkItemProgressLogsTx(tx, parsed.projectId, parsed.workItemId)
+        : await syncWorkItemAndProjectProgressTx(
+            tx,
+            parsed.projectId,
+            parsed.workItemId,
+            computedPercent
+          );
+
+      const refreshedLog = laterDailyLog
+        ? (await tx.progressLog.findUnique({
+            where: { id: log.id },
+            include: { project: true, workItem: true },
+          })) || log
+        : log;
+
+      return {
+        log: refreshedLog,
+        newOverallProgress,
+        computedPercent: refreshedLog.progressPercent,
+      } as const;
     });
 
     if ("error" in txResult) {
@@ -379,6 +405,8 @@ export async function addWeeklyProgressAction(rawInput: unknown) {
     }
 
     const txResult = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM work_items WHERE id = ${parsed.workItemId} FOR UPDATE`;
+
       const target = await resolveServerPhysicalTargetTx(
         tx,
         parsed.projectId,
@@ -464,14 +492,41 @@ export async function addWeeklyProgressAction(rawInput: unknown) {
         uploadedBy: user.name,
       });
 
-      const newOverallProgress = await syncWorkItemAndProjectProgressTx(
-        tx,
-        parsed.projectId,
-        parsed.workItemId,
-        computedPercent
-      );
+      const laterWeeklyLog =
+        target.progressMode === "Weekly"
+          ? await tx.progressLog.findFirst({
+              where: {
+                projectId: parsed.projectId,
+                workItemId: parsed.workItemId,
+                periodType: "WEEKLY",
+                id: { not: log.id },
+                logDate: { gt: log.logDate },
+              },
+              select: { id: true },
+            })
+          : null;
 
-      return { log, newOverallProgress, computedPercent } as const;
+      const newOverallProgress = laterWeeklyLog
+        ? await recalculateWorkItemProgressLogsTx(tx, parsed.projectId, parsed.workItemId)
+        : await syncWorkItemAndProjectProgressTx(
+            tx,
+            parsed.projectId,
+            parsed.workItemId,
+            computedPercent
+          );
+
+      const refreshedLog = laterWeeklyLog
+        ? (await tx.progressLog.findUnique({
+            where: { id: log.id },
+            include: { project: true, workItem: true },
+          })) || log
+        : log;
+
+      return {
+        log: refreshedLog,
+        newOverallProgress,
+        computedPercent: refreshedLog.progressPercent,
+      } as const;
     });
 
     if ("error" in txResult) {
@@ -516,14 +571,15 @@ export async function updateProgressLogAction(logId: string, rawInput: unknown) 
 
     const existing = await db.progressLog.findUnique({
       where: { id: logId },
-      include: { project: { select: { id: true, name: true } }, workItem: { select: { id: true, name: true, progressMode: true } } },
+      include: { project: { select: { id: true, name: true, deletedAt: true } }, workItem: { select: { id: true, name: true, progressMode: true } } },
     });
-    if (!existing) {
-      return { success: false, error: "Log progres tidak ditemukan." };
+    if (!existing || existing.project.deletedAt) {
+      return { success: false, error: "Log progres tidak ditemukan atau proyek berada dalam arsip terhapus." };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
     const txResult = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM work_items WHERE id = ${existing.workItemId} FOR UPDATE`;
       const nextActualVolume =
         parsed.actualVolume !== undefined
           ? existing.periodType === "WEEKLY" && existing.workItem.progressMode === "Daily"
@@ -620,14 +676,15 @@ export async function deleteProgressLogAction(logId: string) {
 
     const existing = await db.progressLog.findUnique({
       where: { id: logId },
-      include: { project: { select: { id: true, name: true } }, workItem: { select: { id: true, name: true } } },
+      include: { project: { select: { id: true, name: true, deletedAt: true } }, workItem: { select: { id: true, name: true } } },
     });
-    if (!existing) {
-      return { success: false, error: "Log progres tidak ditemukan." };
+    if (!existing || existing.project.deletedAt) {
+      return { success: false, error: "Log progres tidak ditemukan atau proyek berada dalam arsip terhapus." };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
     const newOverallProgress = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM work_items WHERE id = ${existing.workItemId} FOR UPDATE`;
       await tx.progressLog.delete({ where: { id: logId } });
       return recalculateWorkItemProgressLogsTx(tx, existing.projectId, existing.workItemId);
     });

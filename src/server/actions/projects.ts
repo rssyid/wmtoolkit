@@ -8,7 +8,7 @@ import {
   requireRole,
 } from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
-import { formatActionError } from "@/server/errors";
+import { UserFacingError, formatActionError } from "@/server/errors";
 import { toPlainObject } from "@/server/serialize";
 import { APPROVAL_LEVEL_LABELS, ApprovalLevel } from "@/types";
 import {
@@ -20,6 +20,7 @@ import {
   BoqItemInputSchema,
   UpdateBoqItemSchema,
   CloseProjectSchema,
+  SaveWmSummaryRowSchema,
 } from "@/server/schemas";
 import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
 import { getOrCreateGoogleDriveFolder } from "@/server/google-drive";
@@ -362,8 +363,8 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
       where: { id: projectId },
       include: { workItems: true, boqItems: true },
     });
-    if (!existing) {
-      return { success: false, error: "Proyek tidak ditemukan." };
+    if (!existing || existing.deletedAt) {
+      return { success: false, error: "Proyek tidak ditemukan atau berada dalam arsip terhapus." };
     }
 
     const result = await db.$transaction(async (tx) => {
@@ -628,8 +629,8 @@ export async function addWorkItemAction(projectId: string, data: unknown) {
     }
 
     const project = await db.project.findUnique({ where: { id: projectId } });
-    if (!project) {
-      return { success: false, error: "Proyek tidak ditemukan." };
+    if (!project || project.deletedAt) {
+      return { success: false, error: "Proyek tidak ditemukan atau berada dalam arsip terhapus." };
     }
 
     const item = await db.$transaction(async (tx) => {
@@ -686,10 +687,10 @@ export async function updateWorkItemAction(workItemId: string, updates: unknown)
 
     const existing = await db.workItem.findUnique({
       where: { id: workItemId },
-      include: { project: { select: { id: true, name: true } } },
+      include: { project: { select: { id: true, name: true, deletedAt: true } } },
     });
-    if (!existing) {
-      return { success: false, error: "Item pekerjaan tidak ditemukan." };
+    if (!existing || existing.project.deletedAt) {
+      return { success: false, error: "Item pekerjaan atau proyek induk tidak ditemukan / sudah diarsipkan." };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -754,7 +755,7 @@ export async function deleteWorkItemAction(workItemId: string) {
     const [existing, hasPr, hasPo, hasUspk, hasSpk, hasLogs] = await Promise.all([
       db.workItem.findUnique({
         where: { id: workItemId },
-        include: { project: { select: { id: true, name: true } } },
+        include: { project: { select: { id: true, name: true, deletedAt: true } } },
       }),
       db.purchaseRequisition.count({ where: { workItemId } }),
       db.purchaseOrder.count({ where: { workItemId } }),
@@ -763,8 +764,8 @@ export async function deleteWorkItemAction(workItemId: string) {
       db.progressLog.count({ where: { workItemId } }),
     ]);
 
-    if (!existing) {
-      return { success: false, error: "Item pekerjaan tidak ditemukan." };
+    if (!existing || existing.project.deletedAt) {
+      return { success: false, error: "Item pekerjaan atau proyek induk tidak ditemukan / sudah diarsipkan." };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -806,8 +807,8 @@ export async function addBoqItemAction(projectId: string, data: unknown) {
     const parsed = BoqItemInputSchema.parse(data);
 
     const project = await requireProjectManageAccess(user, projectId);
-    if (!project) {
-      return { success: false, error: "Proyek tidak ditemukan." };
+    if (!project || project.deletedAt) {
+      return { success: false, error: "Proyek tidak ditemukan atau berada dalam arsip terhapus." };
     }
 
     const boq = await db.boqItem.create({
@@ -851,10 +852,10 @@ export async function updateBoqItemAction(boqItemId: string, rawData: unknown) {
 
     const existing = await db.boqItem.findUnique({
       where: { id: boqItemId },
-      include: { project: { select: { id: true, name: true } } },
+      include: { project: { select: { id: true, name: true, deletedAt: true } } },
     });
-    if (!existing) {
-      return { success: false, error: "Item BOQ tidak ditemukan." };
+    if (!existing || existing.project.deletedAt) {
+      return { success: false, error: "Item BOQ atau proyek induk tidak ditemukan / sudah diarsipkan." };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -915,10 +916,10 @@ export async function deleteBoqItemAction(boqItemId: string) {
     const user = await requireRole(["ADMIN", "PIC"]);
     const existing = await db.boqItem.findUnique({
       where: { id: boqItemId },
-      include: { project: { select: { id: true, name: true } } },
+      include: { project: { select: { id: true, name: true, deletedAt: true } } },
     });
-    if (!existing) {
-      return { success: false, error: "Item BOQ tidak ditemukan." };
+    if (!existing || existing.project.deletedAt) {
+      return { success: false, error: "Item BOQ atau proyek induk tidak ditemukan / sudah diarsipkan." };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -1155,15 +1156,37 @@ export async function reviseScheduleAction(projectId: string, rawInput: unknown)
     }
 
     const existing = await db.project.findUnique({ where: { id: projectId } });
-    if (!existing) {
-      return { success: false, error: "Proyek tidak ditemukan." };
+    if (!existing || existing.deletedAt) {
+      return { success: false, error: "Proyek tidak ditemukan atau berada dalam arsip terhapus." };
+    }
+
+    const prevEndMs = new Date(parsed.previousEndDate).getTime();
+    const newEndMs = new Date(parsed.newEndDate).getTime();
+    if (!Number.isFinite(prevEndMs) || !Number.isFinite(newEndMs) || newEndMs <= prevEndMs) {
+      return {
+        success: false,
+        error: "Tanggal selesai baru harus lebih lambat daripada tanggal selesai sebelumnya.",
+      };
     }
 
     const revision = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${projectId} FOR UPDATE`;
+
+      const existingRevisions = await tx.scheduleRevision.findMany({
+        where: { projectId },
+        select: { revisionNumber: true },
+      });
+      const maxExistingRev = existingRevisions.reduce(
+        (max, r) => Math.max(max, r.revisionNumber),
+        0
+      );
+      const nextRevisionNumber =
+        parsed.revisionNumber > maxExistingRev ? parsed.revisionNumber : maxExistingRev + 1;
+
       const createdRev = await tx.scheduleRevision.create({
         data: {
           projectId,
-          revisionNumber: parsed.revisionNumber,
+          revisionNumber: nextRevisionNumber,
           previousEndDate: new Date(parsed.previousEndDate),
           newEndDate: new Date(parsed.newEndDate),
           extendedWeeks: parsed.extendedWeeks,
@@ -1177,25 +1200,27 @@ export async function reviseScheduleAction(projectId: string, rawInput: unknown)
         },
       });
 
-      const diffDays = Math.round(
-        (new Date(parsed.newEndDate).getTime() - new Date(existing.baselineEndDate).getTime()) /
-          (1000 * 60 * 60 * 24)
-      );
+      if (parsed.approvalStatus === "Approved") {
+        const diffDays = Math.round(
+          (newEndMs - new Date(existing.baselineEndDate).getTime()) /
+            (1000 * 60 * 60 * 24)
+        );
 
-      await tx.project.update({
-        where: { id: projectId },
-        data: {
-          targetEndDate: new Date(parsed.newEndDate),
-          scheduleVarianceDays: Math.max(0, diffDays),
-        },
-      });
+        await tx.project.update({
+          where: { id: projectId },
+          data: {
+            targetEndDate: new Date(parsed.newEndDate),
+            scheduleVarianceDays: Math.max(0, diffDays),
+          },
+        });
+      }
 
       await syncDocumentAttachmentTx(tx, {
         projectId,
         attachmentValue: parsed.attachmentName,
         category: "Revisi Jadwal",
-        docNumber: `REV-${parsed.revisionNumber}`,
-        fileNameFallback: `Lampiran Revisi Jadwal #${parsed.revisionNumber}`,
+        docNumber: `REV-${nextRevisionNumber}`,
+        fileNameFallback: `Lampiran Revisi Jadwal #${nextRevisionNumber}`,
         uploadedById: user.id,
         uploadedBy: user.name,
       });
@@ -1398,5 +1423,184 @@ export async function closeProjectAction(projectId: string, rawInput: unknown) {
   } catch (err: unknown) {
     console.error("Gagal menutup proyek:", err);
     return { success: false, error: formatActionError(err, "Gagal menutup proyek.") };
+  }
+}
+
+export async function saveWmSummaryRowAction(rawInput: unknown) {
+  try {
+    const user = await requireRole(["ADMIN", "PIC"]);
+    const parsed = SaveWmSummaryRowSchema.parse(rawInput);
+
+    const projectAccess = await requireProjectManageAccess(user, parsed.projectId);
+    if (!projectAccess || projectAccess.deletedAt) {
+      return {
+        success: false,
+        error: "Proyek tidak ditemukan atau berada dalam arsip terhapus.",
+      };
+    }
+
+    const txResult = await db.$transaction(async (tx) => {
+      const existingWi = await tx.workItem.findFirst({
+        where: { id: parsed.workItemId, projectId: parsed.projectId },
+        include: { project: { select: { id: true, name: true, deletedAt: true } } },
+      });
+
+      if (!existingWi || existingWi.project.deletedAt) {
+        throw new UserFacingError(
+          "Item pekerjaan (WBS) atau proyek induk tidak ditemukan / sudah diarsipkan."
+        );
+      }
+
+      if (parsed.prId && parsed.prUpdates) {
+        const existingPr = await tx.purchaseRequisition.findFirst({
+          where: { id: parsed.prId, projectId: parsed.projectId, deletedAt: null },
+          select: { id: true },
+        });
+        if (!existingPr) {
+          throw new UserFacingError("Dokumen PR tidak ditemukan atau sudah diarsipkan.");
+        }
+
+        const prStatus = parsed.prUpdates.status?.toUpperCase();
+        await tx.purchaseRequisition.update({
+          where: { id: parsed.prId },
+          data: {
+            ...(parsed.prUpdates.prNumber !== undefined
+              ? { prNumber: parsed.prUpdates.prNumber }
+              : {}),
+            ...(parsed.prUpdates.releaseDate !== undefined
+              ? { releaseDate: new Date(parsed.prUpdates.releaseDate) }
+              : {}),
+            ...(parsed.prUpdates.poDeadlineDate !== undefined
+              ? { poDeadlineDate: toNullableDate(parsed.prUpdates.poDeadlineDate) }
+              : {}),
+            ...(prStatus === "RELEASED" || prStatus === "CLOSED" || prStatus === "CANCELLED" || prStatus === "DRAFT"
+              ? { status: prStatus }
+              : {}),
+            ...(parsed.prUpdates.attachmentName !== undefined
+              ? { attachmentName: parsed.prUpdates.attachmentName }
+              : {}),
+          },
+        });
+      }
+
+      if (parsed.poId && parsed.poUpdates) {
+        const existingPo = await tx.purchaseOrder.findFirst({
+          where: { id: parsed.poId, projectId: parsed.projectId, deletedAt: null },
+          select: { id: true },
+        });
+        if (!existingPo) {
+          throw new UserFacingError("Dokumen PO tidak ditemukan atau sudah diarsipkan.");
+        }
+
+        const poStatus = parsed.poUpdates.status?.toUpperCase();
+        await tx.purchaseOrder.update({
+          where: { id: parsed.poId },
+          data: {
+            ...(parsed.poUpdates.poNumber !== undefined
+              ? { poNumber: parsed.poUpdates.poNumber }
+              : {}),
+            ...(parsed.poUpdates.poDate !== undefined
+              ? { poDate: new Date(parsed.poUpdates.poDate) }
+              : {}),
+            ...(parsed.poUpdates.releaseDate !== undefined
+              ? { releaseDate: toNullableDate(parsed.poUpdates.releaseDate) }
+              : {}),
+            ...(parsed.poUpdates.materialDeadlineDate !== undefined
+              ? { materialDeadlineDate: toNullableDate(parsed.poUpdates.materialDeadlineDate) }
+              : {}),
+            ...(parsed.poUpdates.poValue !== undefined
+              ? { poValue: parsed.poUpdates.poValue }
+              : {}),
+            ...(parsed.poUpdates.supplierName !== undefined
+              ? { supplierName: parsed.poUpdates.supplierName }
+              : {}),
+            ...(poStatus === "RELEASED" || poStatus === "CLOSED" || poStatus === "CANCELLED" || poStatus === "DRAFT"
+              ? { status: poStatus }
+              : {}),
+            ...(parsed.poUpdates.attachmentName !== undefined
+              ? { attachmentName: parsed.poUpdates.attachmentName }
+              : {}),
+          },
+        });
+      }
+
+      const wiUpd = parsed.workItemUpdates;
+      const updatedWi = wiUpd
+        ? await tx.workItem.update({
+            where: { id: parsed.workItemId },
+            data: {
+              ...(wiUpd.name !== undefined ? { name: wiUpd.name } : {}),
+              ...(wiUpd.phase !== undefined ? { phase: wiUpd.phase } : {}),
+              ...(wiUpd.startDate !== undefined
+                ? { startDate: new Date(wiUpd.startDate) }
+                : {}),
+              ...(wiUpd.endDate !== undefined ? { endDate: new Date(wiUpd.endDate) } : {}),
+              ...(wiUpd.progress !== undefined
+                ? { progress: Number(wiUpd.progress) }
+                : {}),
+              ...(wiUpd.status !== undefined
+                ? { status: toProjectStatusEnum(wiUpd.status) }
+                : {}),
+              ...(wiUpd.notes !== undefined ? { notes: wiUpd.notes } : {}),
+              ...(wiUpd.unitCount !== undefined ? { unitCount: wiUpd.unitCount } : {}),
+              ...(wiUpd.unitLabel !== undefined
+                ? { unitLabel: wiUpd.unitLabel?.trim() || null }
+                : {}),
+              ...(wiUpd.poDeadlineDate !== undefined
+                ? { poDeadlineDate: toNullableDate(wiUpd.poDeadlineDate) }
+                : {}),
+              ...(wiUpd.materialDeadlineDate !== undefined
+                ? { materialDeadlineDate: toNullableDate(wiUpd.materialDeadlineDate) }
+                : {}),
+              ...(wiUpd.monthlyRiskStatus !== undefined
+                ? { monthlyRiskStatus: wiUpd.monthlyRiskStatus || null }
+                : {}),
+              ...(wiUpd.reportNotes !== undefined
+                ? { reportNotes: wiUpd.reportNotes?.trim() || null }
+                : {}),
+            },
+          })
+        : existingWi;
+
+      if (wiUpd && (wiUpd.progress !== undefined || wiUpd.status !== undefined)) {
+        await recalculateProjectProgressTx(tx, parsed.projectId);
+      } else {
+        await tx.project.update({
+          where: { id: parsed.projectId },
+          data: { updatedAt: new Date() },
+        });
+      }
+
+      return { existingWi, updatedWi };
+    });
+
+    await recordServerAuditLog({
+      action: "UPDATE",
+      entityType: "WORK_ITEM",
+      entityId: txResult.updatedWi.id,
+      entityTitle: txResult.updatedWi.name,
+      projectId: parsed.projectId,
+      projectName: txResult.existingWi.project.name,
+      beforeData: {
+        unitCount: txResult.existingWi.unitCount,
+        monthlyRiskStatus: txResult.existingWi.monthlyRiskStatus,
+      },
+      afterData: {
+        unitCount: txResult.updatedWi.unitCount,
+        monthlyRiskStatus: txResult.updatedWi.monthlyRiskStatus,
+      },
+      notes: `Ringkasan item pembelian WM "${txResult.updatedWi.name}" diperbarui oleh ${user.name}`,
+    });
+
+    revalidatePath("/reports");
+    revalidatePath(`/workspace/${parsed.projectId}`);
+    revalidatePath("/dashboard");
+    return { success: true, workItem: toPlainObject(txResult.updatedWi) };
+  } catch (err: unknown) {
+    console.error("Gagal menyimpan ringkasan item WM:", err);
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menyimpan ringkasan item pembelian."),
+    };
   }
 }

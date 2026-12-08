@@ -520,18 +520,20 @@ export async function loadInitialAppStateForUser(userId: string): Promise<Initia
     });
 
     const activeAfceByProject = new Map<string, AFCEDocument>();
-    const fallbackAfceByProject = new Map<string, AFCEDocument>();
+    const archivedFallbackAfceByProject = new Map<string, AFCEDocument>();
     for (const a of afces) {
-      if (!fallbackAfceByProject.has(a.projectId)) {
-        fallbackAfceByProject.set(a.projectId, a);
-      }
       if (!a.deletedAt && !activeAfceByProject.has(a.projectId)) {
         activeAfceByProject.set(a.projectId, a);
+      }
+      if (!archivedFallbackAfceByProject.has(a.projectId)) {
+        archivedFallbackAfceByProject.set(a.projectId, a);
       }
     }
 
     for (const p of projects) {
-      const projectAfce = activeAfceByProject.get(p.id) || fallbackAfceByProject.get(p.id);
+      const projectAfce =
+        activeAfceByProject.get(p.id) ||
+        (p.deletedAt ? archivedFallbackAfceByProject.get(p.id) : undefined);
       if (projectAfce) {
         p.afceNumber = projectAfce.afceNumber;
         p.afceValue = projectAfce.value;

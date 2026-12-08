@@ -237,10 +237,14 @@ describe("approval-sheet-export", () => {
     assert.equal(terbilangRupiah(2_000_000_000_000), "Dua Triliun Rupiah");
   });
 
-  it("membersihkan karakter em-dash dan en-dash pada teks dokumen", () => {
+  it("membersihkan karakter em-dash, en-dash, dan Unicode non-WinAnsi pada teks dokumen", () => {
     assert.equal(
-      sanitizeDocumentText("Tahap I — Persiapan – Lapangan"),
+      sanitizeDocumentText("Tahap I \u2014 Persiapan \u2013 Lapangan"),
       "Tahap I - Persiapan - Lapangan"
+    );
+    assert.equal(
+      sanitizeDocumentText("\u201CKutipan\u201D \u2018tunggal\u2019\u2026 \u2022 Poin \u2264 5 dan \u2265 2\u00A0m"),
+      "\"Kutipan\" 'tunggal'... - Poin <= 5 dan >= 2 m"
     );
     assert.equal(sanitizeDocumentText(null), "-");
   });
@@ -379,5 +383,19 @@ describe("approval-sheet-export", () => {
     assert.match(documentXml, /Regional Head/);
     assert.ok(!documentXml.includes("Pejabat WM Rahasia"));
     assert.ok(!documentXml.includes("Pejabat RH Rahasia"));
+  });
+
+  it("mempertahankan line break multi-baris di dalam file DOCX", async () => {
+    const project = createSampleProject({
+      description: "Baris Pertama Deskripsi\nBaris Kedua Deskripsi",
+    });
+    const data = buildProjectApprovalSheetData(project, createApprovedAfce(), {
+      generatedAt: new Date("2026-12-03T09:00:00Z"),
+    });
+    const docxBytes = await generateApprovalSheetDocxBytes(data);
+    const documentXml = extractZipEntryText(docxBytes, "word/document.xml");
+    assert.match(documentXml, /Baris Pertama Deskripsi/);
+    assert.match(documentXml, /Baris Kedua Deskripsi/);
+    assert.match(documentXml, /<w:br\s*\/>/);
   });
 });

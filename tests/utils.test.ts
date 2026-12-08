@@ -5,6 +5,7 @@ import {
   calculateWeeksBetween,
   formatIDDate,
   formatIDR,
+  formatWibDateStamp,
   getStatusSemanticClass,
   isProjectDelayed,
   resolveStatusMeta,
@@ -17,9 +18,12 @@ describe("utils", () => {
     assert.equal(formatIDR(Number.NaN), "Rp 0");
   });
 
-  it("memformat tanggal Indonesia singkat, penuh, dan fallback kosong", () => {
+  it("memformat tanggal Indonesia singkat, penuh, zona WIB, dan fallback kosong", () => {
+    assert.equal(formatIDDate("2026-10-23"), "23 Okt 2026");
     assert.equal(formatIDDate("2026-10-23T00:00:00"), "23 Okt 2026");
     assert.equal(formatIDDate("2026-10-23T00:00:00", true), "23 Oktober 2026");
+    assert.equal(formatIDDate("2026-10-23T17:30:00.000Z"), "24 Okt 2026");
+    assert.equal(formatWibDateStamp(new Date("2026-10-23T17:30:00.000Z")), "20261024");
     assert.equal(formatIDDate(null), "-");
     assert.equal(formatIDDate(undefined), "-");
   });
@@ -62,6 +66,14 @@ describe("utils", () => {
       label: "Direkomendasikan",
     });
     assert.deepEqual(resolveStatusMeta("Draft"), { tone: "neutral", label: "Draf" });
+    assert.deepEqual(resolveStatusMeta("Need Revision"), {
+      tone: "warning",
+      label: "Perlu Revisi",
+    });
+    assert.deepEqual(resolveStatusMeta("need_revision"), {
+      tone: "warning",
+      label: "Perlu Revisi",
+    });
 
     const semantic = getStatusSemanticClass("Cancelled");
     assert.equal(semantic.tone, "danger");

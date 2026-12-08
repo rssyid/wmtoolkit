@@ -85,6 +85,7 @@ import {
   updateBoqItemAction,
   deleteBoqItemAction,
   closeProjectAction,
+  saveWmSummaryRowAction,
 } from "@/server/actions/projects";
 import {
   createAfceAction,
@@ -223,6 +224,31 @@ export interface BoqItemInput {
   status?: BOQItem["status"];
 }
 
+export interface SaveWmSummaryRowInput {
+  projectId: string;
+  workItemId: string;
+  workItemUpdates?: Partial<WorkItemInput>;
+  prId?: string | null;
+  prUpdates?: {
+    prNumber?: string;
+    releaseDate?: string;
+    poDeadlineDate?: string | null;
+    status?: string;
+    attachmentName?: string | null;
+  };
+  poId?: string | null;
+  poUpdates?: {
+    poNumber?: string;
+    poDate?: string;
+    releaseDate?: string | null;
+    materialDeadlineDate?: string | null;
+    poValue?: number;
+    supplierName?: string;
+    status?: string;
+    attachmentName?: string | null;
+  };
+}
+
 interface AppStateContextType {
   isLoading: boolean;
   loadError: string | null;
@@ -304,6 +330,7 @@ interface AppStateContextType {
   reviseProjectSchedule: (projectId: string, revision: Omit<ScheduleRevision, "id">) => Promise<boolean>;
   addWorkItem: (projectId: string, data: WorkItemInput) => Promise<boolean>;
   updateWorkItem: (workItemId: string, projectId: string, updates: Partial<WorkItemInput>) => Promise<boolean>;
+  saveWmSummaryRow: (payload: SaveWmSummaryRowInput) => Promise<boolean>;
   deleteWorkItem: (workItemId: string, projectId: string) => Promise<boolean>;
   addBoqItem: (projectId: string, data: BoqItemInput) => Promise<boolean>;
   updateBoqItem: (boqItemId: string, projectId: string, updates: Partial<BoqItemInput>) => Promise<boolean>;
@@ -1223,6 +1250,22 @@ export function AppStateProvider({
       return true;
     } catch (err) {
       toast.error(formatErrorMessage(err, "Gagal memperbarui item pekerjaan."));
+      return false;
+    }
+  };
+
+  const saveWmSummaryRow = async (payload: SaveWmSummaryRowInput): Promise<boolean> => {
+    try {
+      const res = await saveWmSummaryRowAction(payload);
+      if (!res.success) {
+        toast.error(res.error || "Gagal menyimpan ringkasan item pembelian.");
+        return false;
+      }
+      await refreshFromDatabase();
+      toast.success("Ringkasan item pembelian berhasil diperbarui.");
+      return true;
+    } catch (err) {
+      toast.error(formatErrorMessage(err, "Gagal menyimpan ringkasan item pembelian."));
       return false;
     }
   };
@@ -3222,6 +3265,7 @@ export function AppStateProvider({
     reviseProjectSchedule,
     addWorkItem,
     updateWorkItem,
+    saveWmSummaryRow,
     deleteWorkItem,
     addBoqItem,
     updateBoqItem,
@@ -3329,6 +3373,7 @@ export function AppStateProvider({
       reviseProjectSchedule: ((...a: any[]) => actionsRef.current.reviseProjectSchedule(...a)) as typeof reviseProjectSchedule,
       addWorkItem: ((...a: any[]) => actionsRef.current.addWorkItem(...a)) as typeof addWorkItem,
       updateWorkItem: ((...a: any[]) => actionsRef.current.updateWorkItem(...a)) as typeof updateWorkItem,
+      saveWmSummaryRow: ((...a: any[]) => actionsRef.current.saveWmSummaryRow(...a)) as typeof saveWmSummaryRow,
       deleteWorkItem: ((...a: any[]) => actionsRef.current.deleteWorkItem(...a)) as typeof deleteWorkItem,
       addBoqItem: ((...a: any[]) => actionsRef.current.addBoqItem(...a)) as typeof addBoqItem,
       updateBoqItem: ((...a: any[]) => actionsRef.current.updateBoqItem(...a)) as typeof updateBoqItem,

@@ -370,7 +370,7 @@ export async function generateApprovalSheetPdfBytes(
 
   // Bagian Pengesahan: pastikan seluruh blok tanda tangan utuh dalam 1 halaman
   const remainingHeight = PAGE_HEIGHT_MM - MARGIN_BOTTOM - cursorY;
-  if (remainingHeight < 60) {
+  if (remainingHeight < 74) {
     doc.addPage();
     cursorY = MARGIN_TOP;
   }
@@ -453,7 +453,9 @@ export async function generateApprovalSheetPdfBytes(
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
     doc.setTextColor(...COLOR_FOOTER_TEXT);
-    doc.text(data.footerLeft, MARGIN_X, footerLineY + 4);
+    doc.text(data.footerLeft, MARGIN_X, footerLineY + 4, {
+      maxWidth: CONTENT_WIDTH - 36,
+    });
     doc.text(
       `Halaman ${page} dari ${totalPages}`,
       PAGE_WIDTH_MM - MARGIN_X,

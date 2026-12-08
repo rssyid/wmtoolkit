@@ -74,9 +74,8 @@ function ReportsPageContent() {
     userProfile,
     activeRole,
     canEditProjects,
-    updateWorkItem,
-    updatePr,
-    updatePo,
+    canManageProject,
+    saveWmSummaryRow,
   } = useAppState();
 
   const [activeTab, setActiveTab] = useState<ReportsTab>(initialTab);
@@ -566,6 +565,10 @@ function ReportsPageContent() {
                   <WmSummaryTable
                     report={wmSummaryReport}
                     canEdit={canEditProjects}
+                    canEditRow={(row) => {
+                      const project = projects.find((p) => p.id === row.projectId);
+                      return project ? canManageProject(project) : false;
+                    }}
                     onEditRow={(row) => setEditingRowKey(row.rowKey)}
                   />
                 )}
@@ -581,9 +584,7 @@ function ReportsPageContent() {
           if (!open) setEditingRowKey(null);
         }}
         row={editingRow}
-        onSave={updateWorkItem}
-        onUpdatePr={updatePr}
-        onUpdatePo={updatePo}
+        onSaveRow={saveWmSummaryRow}
       />
     </div>
   );

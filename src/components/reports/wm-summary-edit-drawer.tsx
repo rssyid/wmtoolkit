@@ -21,26 +21,17 @@ import {
   MONTHLY_RISK_OPTIONS,
   type WmSummaryRow,
 } from "@/lib/report-wm-summary-utils";
-import type { WorkItemInput } from "@/context/app-state-context";
+import type {
+  SaveWmSummaryRowInput,
+  WorkItemInput,
+} from "@/context/app-state-context";
 import type { MonthlyRiskStatus } from "@/types";
 
 interface WmSummaryEditDrawerProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   row: WmSummaryRow | null;
-  onSave: (
-    workItemId: string,
-    projectId: string,
-    updates: Partial<WorkItemInput>
-  ) => Promise<boolean>;
-  onUpdatePr?: (
-    prId: string,
-    updates: { poDeadlineDate?: string | null }
-  ) => Promise<boolean>;
-  onUpdatePo?: (
-    poId: string,
-    updates: { materialDeadlineDate?: string | null }
-  ) => Promise<boolean>;
+  onSaveRow: (payload: SaveWmSummaryRowInput) => Promise<boolean>;
 }
 
 const AUTO_RISK_OPTION = "__auto__";
@@ -60,9 +51,7 @@ export function WmSummaryEditDrawer({
   open,
   onOpenChange,
   row,
-  onSave,
-  onUpdatePr,
-  onUpdatePo,
+  onSaveRow,
 }: WmSummaryEditDrawerProps) {
   const [unitInput, setUnitInput] = useState("");
   const [unitLabelInput, setUnitLabelInput] = useState("");
@@ -74,7 +63,7 @@ export function WmSummaryEditDrawer({
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    if (!open || !row) return;
+    if (!open || !row || isSaving) return;
     setUnitInput(
       row.rawWorkItem.unitCount !== null && row.rawWorkItem.unitCount !== undefined
         ? String(row.rawWorkItem.unitCount)
@@ -88,7 +77,7 @@ export function WmSummaryEditDrawer({
     setRiskChoice(row.rawWorkItem.monthlyRiskStatus || AUTO_RISK_OPTION);
     setNotesInput(row.rawWorkItem.reportNotes || "");
     setUnitError(null);
-  }, [open, row]);
+  }, [open, row, isSaving]);
 
   if (!row) return null;
 
@@ -96,6 +85,7 @@ export function WmSummaryEditDrawer({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
     setUnitError(null);
 
     let parsedUnitCount: number | null = null;
@@ -118,30 +108,27 @@ export function WmSummaryEditDrawer({
       const nextPoDeadline = poDeadlineInput.trim() || null;
       const nextMatDeadline = matDeadlineInput.trim() || null;
 
-      if (row.prId && onUpdatePr) {
-        const prOk = await onUpdatePr(row.prId, { poDeadlineDate: nextPoDeadline });
-        if (!prOk) return;
-      }
-
-      if (row.poId && onUpdatePo) {
-        const poOk = await onUpdatePo(row.poId, { materialDeadlineDate: nextMatDeadline });
-        if (!poOk) return;
-      }
-
-      const payload: Partial<WorkItemInput> = {
-        ...(!row.prId || !onUpdatePr ? { poDeadlineDate: nextPoDeadline } : {}),
-        ...(!row.poId || !onUpdatePo ? { materialDeadlineDate: nextMatDeadline } : {}),
+      const workItemPayload: Partial<WorkItemInput> = {
+        ...(!row.prId ? { poDeadlineDate: nextPoDeadline } : {}),
+        ...(!row.poId ? { materialDeadlineDate: nextMatDeadline } : {}),
         monthlyRiskStatus: parsedRisk,
         reportNotes: notesInput.trim() || null,
       };
       if (!isSplitWorkItem) {
-        payload.unitCount = parsedUnitCount;
-        payload.unitLabel =
+        workItemPayload.unitCount = parsedUnitCount;
+        workItemPayload.unitLabel =
           parsedUnitCount !== null
             ? unitLabelInput.trim() || "Unit"
             : null;
       }
-      const ok = await onSave(row.workItemId, row.projectId, payload);
+
+      const ok = await onSaveRow({
+        projectId: row.projectId,
+        workItemId: row.workItemId,
+        workItemUpdates: workItemPayload,
+        ...(row.prId ? { prId: row.prId, prUpdates: { poDeadlineDate: nextPoDeadline } } : {}),
+        ...(row.poId ? { poId: row.poId, poUpdates: { materialDeadlineDate: nextMatDeadline } } : {}),
+      });
       if (ok) {
         onOpenChange(false);
       }

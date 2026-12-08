@@ -120,12 +120,38 @@ export function extractPortfolioFilterOptions(
   };
 }
 
+export function toCalendarDateKey(value?: string | Date | null): string | null {
+  if (!value) return null;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    const naiveMatch = trimmed.match(
+      /^(\d{4}-\d{2}-\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?$/
+    );
+    if (naiveMatch) {
+      return naiveMatch[1];
+    }
+  }
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Jakarta",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(d);
+  } catch {
+    return d.toISOString().slice(0, 10);
+  }
+}
+
 export function matchesPortfolioFilter(
   p: Project,
   filters: PortfolioReportFilter,
   query = filters.search.trim().toLowerCase(),
-  fromTime = filters.dateFrom ? new Date(filters.dateFrom).getTime() : null,
-  toTime = filters.dateTo ? new Date(`${filters.dateTo}T23:59:59`).getTime() : null
+  fromKey = toCalendarDateKey(filters.dateFrom),
+  toKey = toCalendarDateKey(filters.dateTo)
 ): boolean {
   if (p.deletedAt) return false;
 
@@ -158,11 +184,11 @@ export function matchesPortfolioFilter(
     return false;
   }
 
-  if (fromTime !== null || toTime !== null) {
-    const targetTime = p.targetEndDate ? new Date(p.targetEndDate).getTime() : NaN;
-    if (Number.isNaN(targetTime)) return false;
-    if (fromTime !== null && targetTime < fromTime) return false;
-    if (toTime !== null && targetTime > toTime) return false;
+  if (fromKey !== null || toKey !== null) {
+    const targetKey = toCalendarDateKey(p.targetEndDate);
+    if (!targetKey) return false;
+    if (fromKey !== null && targetKey < fromKey) return false;
+    if (toKey !== null && targetKey > toKey) return false;
   }
 
   if (query) {
@@ -209,13 +235,13 @@ export function buildPortfolioReportRows(
   }
 
   const query = filters.search.trim().toLowerCase();
-  const fromTime = filters.dateFrom ? new Date(filters.dateFrom).getTime() : null;
-  const toTime = filters.dateTo ? new Date(`${filters.dateTo}T23:59:59`).getTime() : null;
+  const fromKey = toCalendarDateKey(filters.dateFrom);
+  const toKey = toCalendarDateKey(filters.dateTo);
 
   const rows: PortfolioProjectRow[] = [];
 
   for (const p of projects) {
-    if (!matchesPortfolioFilter(p, filters, query, fromTime, toTime)) continue;
+    if (!matchesPortfolioFilter(p, filters, query, fromKey, toKey)) continue;
     const delayed = isProjectDelayed(p);
 
     const poAgg = poByProject.get(p.id) || { total: 0, count: 0 };
