@@ -31,7 +31,11 @@ import {
   Calendar,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useAppState } from "@/context/app-state-context";
+import {
+  useNotificationsState,
+  useProjectsWorkflowState,
+  useUserUiState,
+} from "@/context/app-state-context";
 import { useOnboarding } from "@/context/onboarding-context";
 import {
   Tooltip,
@@ -164,8 +168,9 @@ export function AppSidebar({
   isMobileDrawer = false,
 }: AppSidebarProps) {
   const pathname = usePathname() || "";
-  const { unreadNotificationCount, canManageSystem, canEditProjects, projects } =
-    useAppState();
+  const { unreadNotificationCount } = useNotificationsState();
+  const { canManageSystem, canEditProjects } = useUserUiState();
+  const { projects } = useProjectsWorkflowState();
   const { hydrated, completedCount, totalSteps, isAllCompleted } = useOnboarding();
   const [masterDataOpen, setMasterDataOpen] = useState(
     pathname.startsWith("/master-data")

@@ -2,15 +2,16 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadBucketCommand,
+  HeadObjectCommand,
   ListObjectsV2Command,
   PutObjectCommand,
   S3Client,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
-import { randomUUID } from "crypto";
+import { createHash, randomUUID } from "crypto";
 import { Readable } from "stream";
 import { R2_FILE_ID_PREFIX, isR2FileId } from "@/lib/storage-utils";
-import { cleanEnvValue } from "@/server/google-drive";
+import { cleanEnvValue } from "@/server/env-utils";
 
 export class CloudflareR2Error extends Error {
   statusCode: 503 | 500;
@@ -207,6 +208,13 @@ function classifyR2Status(error: unknown): 503 | 500 {
   return 500;
 }
 
+const globalForR2 = globalThis as unknown as {
+  r2ClientCache?: {
+    fingerprint: string;
+    client: S3Client;
+  };
+};
+
 function createR2Client(): { client: S3Client; bucketName: string; endpoint: string } {
   const { endpoint, accessKeyId, secretAccessKey, bucketName, configured } =
     getR2Credentials();
@@ -216,6 +224,20 @@ function createR2Client(): { client: S3Client; bucketName: string; endpoint: str
       "Integrasi Cloudflare R2 belum dikonfigurasi pada server. Hubungi administrator untuk melengkapi kredensial R2.",
       503
     );
+  }
+
+  const secretDigest = createHash("sha256")
+    .update(secretAccessKey)
+    .digest("hex")
+    .slice(0, 12);
+  const fingerprint = `${endpoint}|${accessKeyId}|${bucketName}|${secretDigest}`;
+
+  if (globalForR2.r2ClientCache?.fingerprint === fingerprint) {
+    return {
+      client: globalForR2.r2ClientCache.client,
+      bucketName,
+      endpoint,
+    };
   }
 
   // Nonaktifkan CRC32 checksum otomatis AWS SDK v3 agar Presigned PUT URL dari browser diterima Cloudflare R2.
@@ -230,7 +252,27 @@ function createR2Client(): { client: S3Client; bucketName: string; endpoint: str
     responseChecksumValidation: "WHEN_REQUIRED",
   });
 
+  globalForR2.r2ClientCache = { fingerprint, client };
   return { client, bucketName, endpoint };
+}
+
+export function buildAttachmentContentDisposition(fileName: string): string {
+  const safeAscii = fileName.replace(/[\r\n"\\]/g, "_").trim() || "dokumen";
+  return `attachment; filename="${safeAscii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
+}
+
+export function isMatchingEtag(
+  ifNoneMatchHeader: string | null | undefined,
+  etag: string | null | undefined
+): boolean {
+  if (!ifNoneMatchHeader || !etag) return false;
+  const normalize = (val: string) => val.trim().replace(/^W\//i, "");
+  const target = normalize(etag);
+  if (!target) return false;
+  return ifNoneMatchHeader
+    .split(",")
+    .map((part) => normalize(part))
+    .some((part) => part === "*" || part === target);
 }
 
 export interface R2PresignedUploadResult {
@@ -364,11 +406,70 @@ function extractNameFromObjectKey(objectKey: string, fallback: string): string {
   return stripped || lastSegment || fallback;
 }
 
+export async function createR2PresignedDownloadUrl(params: {
+  fileId: string;
+  fileName: string;
+  expiresInSeconds?: number;
+}): Promise<string | null> {
+  if (!isR2Configured()) return null;
+  const objectKey = decodeR2FileId(params.fileId);
+  if (!objectKey) return null;
+
+  try {
+    const { client, bucketName } = createR2Client();
+    const command = new GetObjectCommand({
+      Bucket: bucketName,
+      Key: objectKey,
+      ResponseContentDisposition: buildAttachmentContentDisposition(params.fileName),
+    });
+    return await getSignedUrl(client, command, {
+      expiresIn: params.expiresInSeconds ?? 60,
+    });
+  } catch (error: unknown) {
+    console.warn(`Gagal membuat presigned download URL R2 [${params.fileId}]:`, error);
+    return null;
+  }
+}
+
+export async function getR2ObjectHead(fileId: string): Promise<{
+  name: string;
+  mimeType: string;
+  size?: number;
+  etag?: string;
+} | null> {
+  if (!isR2Configured()) return null;
+  const objectKey = decodeR2FileId(fileId);
+  if (!objectKey) return null;
+
+  try {
+    const { client, bucketName } = createR2Client();
+    const res = await client.send(
+      new HeadObjectCommand({
+        Bucket: bucketName,
+        Key: objectKey,
+      })
+    );
+    return {
+      name: extractNameFromObjectKey(objectKey, `dokumen-${fileId}`),
+      mimeType: res.ContentType || "application/octet-stream",
+      size: typeof res.ContentLength === "number" ? res.ContentLength : undefined,
+      etag: res.ETag || undefined,
+    };
+  } catch (error: unknown) {
+    const details = extractR2ErrorDetails(error);
+    if (details.statusCode === 404 || details.code === "NoSuchKey" || details.name === "NoSuchKey") {
+      return null;
+    }
+    return null;
+  }
+}
+
 export async function downloadFileFromR2(fileId: string): Promise<{
   stream: NodeJS.ReadableStream;
   name: string;
   mimeType: string;
   size?: number;
+  etag?: string;
 } | null> {
   if (!isR2Configured()) return null;
   const objectKey = decodeR2FileId(fileId);
@@ -402,6 +503,7 @@ export async function downloadFileFromR2(fileId: string): Promise<{
       name: extractNameFromObjectKey(objectKey, `dokumen-${fileId}`),
       mimeType: res.ContentType || "application/octet-stream",
       size: typeof res.ContentLength === "number" ? res.ContentLength : undefined,
+      etag: res.ETag || undefined,
     };
   } catch (error: unknown) {
     const details = extractR2ErrorDetails(error);

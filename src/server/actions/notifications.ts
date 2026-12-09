@@ -4,7 +4,6 @@ import { db } from "@/server/db";
 import { requireAuth, requireRole } from "@/server/auth-guard";
 import { formatActionError } from "@/server/errors";
 import { CreateNotificationSchema, UpdateNotificationSettingSchema } from "@/server/schemas";
-import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
 
 export async function createNotificationAction(rawInput: unknown) {
   try {
@@ -29,7 +28,6 @@ export async function createNotificationAction(rawInput: unknown) {
       },
     });
 
-    revalidatePath("/notifications");
     return { success: true, notification: notif };
   } catch (error: unknown) {
     console.error("Gagal menyimpan notifikasi ke database:", error);
@@ -50,7 +48,6 @@ export async function markNotificationAsReadAction(notificationId: string) {
       return { success: false, error: "Notifikasi tidak ditemukan atau bukan milik Anda." };
     }
 
-    revalidatePath("/notifications");
     return { success: true };
   } catch (error: unknown) {
     console.error("Gagal menandai notifikasi sebagai dibaca:", error);
@@ -67,7 +64,6 @@ export async function markAllNotificationsAsReadAction() {
       data: { isRead: true },
     });
 
-    revalidatePath("/notifications");
     return { success: true };
   } catch (error: unknown) {
     console.error("Gagal menandai semua notifikasi sebagai dibaca:", error);
@@ -87,7 +83,6 @@ export async function deleteNotificationAction(notificationId: string) {
       return { success: false, error: "Notifikasi tidak ditemukan atau bukan milik Anda." };
     }
 
-    revalidatePath("/notifications");
     return { success: true };
   } catch (error: unknown) {
     console.error("Gagal menghapus notifikasi:", error);
@@ -103,7 +98,6 @@ export async function clearAllNotificationsAction() {
       where: { userId: user.id },
     });
 
-    revalidatePath("/notifications");
     return { success: true };
   } catch (error: unknown) {
     console.error("Gagal membersihkan notifikasi:", error);
@@ -131,7 +125,6 @@ export async function updateNotificationSettingAction(notificationType: string, 
       },
     });
 
-    revalidatePath("/settings");
     return { success: true };
   } catch (error: unknown) {
     console.error("Gagal memperbarui pengaturan notifikasi:", error);

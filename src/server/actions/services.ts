@@ -20,7 +20,6 @@ import {
   CreateServiceHandoverSchema,
   UpdateServiceHandoverSchema,
 } from "@/server/schemas";
-import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
 import { syncWorkItemAndProjectProgressTx } from "@/server/work-item-progress";
 import { syncDocumentAttachmentTx } from "@/server/document-attachments";
 
@@ -129,7 +128,6 @@ export async function createUspkAction(rawInput: unknown) {
       notes: `Usulan SPK (${uspk.uspkNumber}) jasa kontraktor ${uspk.vendorName} dibuat oleh ${user.name}${overBudgetNote}`,
     });
 
-    revalidatePath(`/workspace/${uspk.projectId}/procurement`);
     return { success: true, uspk: toPlainObject(uspk) };
   } catch (err: unknown) {
     console.error("Gagal membuat USPK:", err);
@@ -223,7 +221,6 @@ export async function updateUspkAction(uspkId: string, rawInput: unknown) {
       notes: `Usulan SPK (${updated.uspkNumber}) diperbarui oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${updated.projectId}/procurement`);
     return { success: true, uspk: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui USPK:", err);
@@ -282,7 +279,6 @@ export async function updateUspkStatusAction(uspkId: string, status: string, dec
       notes: `Status USPK diubah menjadi ${parsed.status} oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${updated.projectId}/procurement`);
     return { success: true, uspk: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui status USPK:", err);
@@ -323,7 +319,6 @@ export async function softDeleteUspkAction(uspkId: string) {
       notes: `USPK ${existing.uspkNumber} dipindahkan ke arsip terhapus oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${existing.projectId}/procurement`);
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal mengarsipkan USPK:", err);
@@ -364,7 +359,6 @@ export async function restoreUspkAction(uspkId: string) {
       notes: `USPK ${existing.uspkNumber} dipulihkan dari arsip oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${existing.projectId}/procurement`);
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal memulihkan USPK:", err);
@@ -449,7 +443,6 @@ export async function recordTechnicalEvaluationAction(rawInput: unknown) {
       notes: `Evaluasi teknis jasa dicatat untuk ${uspk.uspkNumber}: ${parsed.result}`,
     });
 
-    revalidatePath(`/workspace/${uspk.projectId}/procurement`);
     return { success: true, evaluation: toPlainObject(evaluation) };
   } catch (err: unknown) {
     console.error("Gagal mencatat evaluasi teknis:", err);
@@ -560,9 +553,6 @@ export async function createSpkAction(rawInput: unknown) {
       notes: `Surat Perintah Kerja (${spk.spkNumber}) diterbitkan kepada ${spk.vendorName} oleh ${user.name}${overBudgetNote}`,
     });
 
-    revalidatePath(`/workspace/${spk.projectId}/procurement`);
-    revalidatePath(`/workspace/${spk.projectId}/execution`);
-    revalidatePath("/dashboard");
     return { success: true, spk: toPlainObject(spk) };
   } catch (err: unknown) {
     console.error("Gagal menerbitkan SPK:", err);
@@ -650,9 +640,6 @@ export async function updateSpkAction(spkId: string, rawInput: unknown) {
       notes: `Dokumen SPK (${updated.spkNumber}) diperbarui oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${updated.projectId}/procurement`);
-    revalidatePath(`/workspace/${updated.projectId}/execution`);
-    revalidatePath("/dashboard");
     return { success: true, spk: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui SPK:", err);
@@ -713,9 +700,6 @@ export async function updateSpkStatusAction(spkId: string, status: string) {
       notes: `Status SPK diubah menjadi ${parsed.status} oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${updated.projectId}/procurement`);
-    revalidatePath(`/workspace/${updated.projectId}/execution`);
-    revalidatePath("/dashboard");
     return { success: true, spk: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui status SPK:", err);
@@ -762,7 +746,6 @@ export async function softDeleteSpkAction(spkId: string) {
       notes: `SPK ${existing.spkNumber} dipindahkan ke arsip terhapus oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${existing.projectId}/procurement`);
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal mengarsipkan SPK:", err);
@@ -838,7 +821,6 @@ export async function restoreSpkAction(spkId: string) {
       notes: `SPK ${existing.spkNumber} dipulihkan dari arsip oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${existing.projectId}/procurement`);
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal memulihkan SPK:", err);
@@ -938,9 +920,6 @@ export async function recordServiceHandoverAction(rawInput: unknown) {
       notes: `BAST Jasa ${handover.handoverType} (${handover.handoverNumber}) untuk SPK ${spk.spkNumber} dicatat oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${handover.projectId}/procurement`);
-    revalidatePath(`/workspace/${handover.projectId}/execution`);
-    revalidatePath(`/workspace/${handover.projectId}`);
     return { success: true, handover: toPlainObject(handover) };
   } catch (err: unknown) {
     console.error("Gagal mencatat BAST Jasa:", err);
@@ -1029,9 +1008,6 @@ export async function updateServiceHandoverAction(handoverId: string, rawInput: 
       notes: `BAST Jasa ${updated.handoverType} (${updated.handoverNumber}) diperbarui oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${updated.projectId}/procurement`);
-    revalidatePath(`/workspace/${updated.projectId}/execution`);
-    revalidatePath(`/workspace/${updated.projectId}`);
     return { success: true, handover: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui BAST Jasa:", err);

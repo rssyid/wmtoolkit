@@ -2,66 +2,159 @@ import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/server/db";
 import { getCurrentUser } from "@/server/auth-guard";
-import { createTargetedNotificationsTx } from "@/server/notifications";
+import {
+  createBatchTargetedNotificationsTx,
+  groupProjectEwsUpdates,
+  type TargetedNotificationParams,
+} from "@/server/notifications";
+import { measureServerTiming } from "@/server/perf-logger";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /**
  * Menjalankan pemeriksaan keterlambatan proyek, AFCE tertunda, deadline PR/PO,
- * sinkronisasi ewsStatus proyek, dan pengingat tenggat waktu dengan deduplikasi 24 jam.
- * Dapat dipanggil oleh Vercel Cron (Bearer CRON_SECRET) atau Administrator terautentikasi.
+ * sinkronisasi ewsStatus proyek, dan pengingat tenggat waktu dengan deduplikasi 24 jam
+ * menggunakan batch update & batch insert untuk menghindari query N+1.
  */
 async function runDeadlineCheck() {
   const now = new Date();
   const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const threeDaysLater = new Date(todayMidnight.getTime() + 3 * 24 * 60 * 60 * 1000);
 
-  const adminUsers = await db.user.findMany({
-    where: { role: "ADMIN", isActive: true },
-    select: { id: true, name: true, email: true },
-  });
+  const [adminUsers, activeProjects, pendingAfces, expiringPrs, expiringPos] =
+    await Promise.all([
+      db.user.findMany({
+        where: { role: "ADMIN", isActive: true },
+        select: { id: true },
+      }),
+      db.project.findMany({
+        where: {
+          status: { in: ["PLANNED", "IN_PROGRESS"] },
+          deletedAt: null,
+        },
+        select: {
+          id: true,
+          projectCode: true,
+          name: true,
+          targetEndDate: true,
+          scheduleVarianceDays: true,
+          ewsStatus: true,
+          picId: true,
+        },
+      }),
+      db.afce.findMany({
+        where: {
+          status: "PENDING_APPROVAL",
+          deletedAt: null,
+        },
+        include: {
+          project: {
+            select: { id: true, projectCode: true, name: true, picId: true, deletedAt: true },
+          },
+        },
+      }),
+      db.purchaseRequisition.findMany({
+        where: {
+          deletedAt: null,
+          status: { in: ["DRAFT", "RELEASED"] },
+          poDeadlineDate: { lte: threeDaysLater },
+        },
+        include: {
+          project: {
+            select: { id: true, projectCode: true, name: true, picId: true, deletedAt: true },
+          },
+          purchaseOrders: {
+            where: { deletedAt: null, status: { not: "CANCELLED" } },
+            select: { id: true },
+          },
+        },
+      }),
+      db.purchaseOrder.findMany({
+        where: {
+          deletedAt: null,
+          status: { in: ["DRAFT", "RELEASED"] },
+          materialDeadlineDate: { lte: threeDaysLater },
+        },
+        include: {
+          project: {
+            select: { id: true, projectCode: true, name: true, picId: true, deletedAt: true },
+          },
+        },
+      }),
+    ]);
 
   const adminIds = adminUsers.map((a) => a.id);
   const defaultAdminId = adminIds[0];
-  let createdCount = 0;
-  let syncedEwsCount = 0;
 
-  // 1. Proyek Terlambat & Sinkronisasi EWS Proyek
-  const activeProjects = await db.project.findMany({
-    where: {
-      status: { in: ["PLANNED", "IN_PROGRESS"] },
-      deletedAt: null,
-    },
-    select: {
-      id: true,
-      projectCode: true,
-      name: true,
-      targetEndDate: true,
-      scheduleVarianceDays: true,
-      ewsStatus: true,
-      picId: true,
-    },
-  });
+  // 1. Batch sinkronisasi EWS Status Proyek (maksimal 3 query updateMany paralel)
+  const ewsGroups = groupProjectEwsUpdates(activeProjects, todayMidnight, threeDaysLater);
+  const ewsUpdateOps: Array<Promise<unknown>> = [];
+  if (ewsGroups.toCriticalIds.length > 0) {
+    ewsUpdateOps.push(
+      db.project.updateMany({
+        where: { id: { in: ewsGroups.toCriticalIds } },
+        data: { ewsStatus: "Critical" },
+      })
+    );
+  }
+  if (ewsGroups.toWarningIds.length > 0) {
+    ewsUpdateOps.push(
+      db.project.updateMany({
+        where: { id: { in: ewsGroups.toWarningIds } },
+        data: { ewsStatus: "Warning" },
+      })
+    );
+  }
+  if (ewsGroups.toNormalIds.length > 0) {
+    ewsUpdateOps.push(
+      db.project.updateMany({
+        where: { id: { in: ewsGroups.toNormalIds } },
+        data: { ewsStatus: "Normal" },
+      })
+    );
+  }
+  if (ewsUpdateOps.length > 0) {
+    await Promise.all(ewsUpdateOps);
+  }
 
+  const syncedEwsCount =
+    ewsGroups.toCriticalIds.length +
+    ewsGroups.toWarningIds.length +
+    ewsGroups.toNormalIds.length;
+
+  const notificationCandidates: TargetedNotificationParams[] = [];
+
+  // 1B. Kandidat notifikasi Proyek Terlambat & Deviasi Tinggi + 3. Pengingat Tenggat H-3
+  let upcomingDeadlinesCount = 0;
   for (const project of activeProjects) {
     const isOverdue = project.targetEndDate < todayMidnight;
     const isWithinThreeDays =
-      !isOverdue && project.targetEndDate >= todayMidnight && project.targetEndDate <= threeDaysLater;
+      !isOverdue &&
+      project.targetEndDate >= todayMidnight &&
+      project.targetEndDate <= threeDaysLater;
+    const nextEwsStatus = ewsGroups.nextStatusById.get(project.id) ?? "Normal";
 
-    const nextEwsStatus =
-      isOverdue || project.scheduleVarianceDays > 14
-        ? "Critical"
-        : project.scheduleVarianceDays > 7 || isWithinThreeDays
-        ? "Warning"
-        : "Normal";
-
-    if (nextEwsStatus !== project.ewsStatus) {
-      await db.project.update({
-        where: { id: project.id },
-        data: { ewsStatus: nextEwsStatus },
-      });
-      syncedEwsCount++;
+    if (isWithinThreeDays) {
+      upcomingDeadlinesCount++;
+      const targetUserId = project.picId || defaultAdminId;
+      if (targetUserId) {
+        const daysLeft = Math.ceil(
+          (project.targetEndDate.getTime() - todayMidnight.getTime()) / (1000 * 60 * 60 * 24)
+        );
+        notificationCandidates.push({
+          userIds: [targetUserId],
+          type: "DEADLINE_REMINDER",
+          title: `Pengingat Tenggat: ${project.name}`,
+          message: `Tenggat waktu proyek tersisa ${daysLeft} hari lagi (${project.targetEndDate.toLocaleDateString("id-ID")}). Pastikan target pengadaan dan progres fisik terpantau.`,
+          priority: "normal",
+          linkUrl: `/workspace/${project.id}`,
+          projectId: project.id,
+          projectCode: project.projectCode,
+          projectName: project.name,
+          dedupWindowHours: 24,
+        });
+      }
     }
 
     const isHighVariance =
@@ -76,7 +169,7 @@ async function runDeadlineCheck() {
       ? `telah melewati target selesai pada tanggal ${project.targetEndDate.toLocaleDateString("id-ID")}`
       : `mengalami deviasi keterlambatan +${project.scheduleVarianceDays} hari`;
 
-    createdCount += await createTargetedNotificationsTx(db, {
+    notificationCandidates.push({
       userIds: recipients,
       type: "LATE_PROJECT",
       title: `Peringatan Keterlambatan: ${project.name}`,
@@ -91,24 +184,12 @@ async function runDeadlineCheck() {
   }
 
   // 2. Approval AFCE Tertunda (PENDING_APPROVAL -> PIC proyek)
-  const pendingAfces = await db.afce.findMany({
-    where: {
-      status: "PENDING_APPROVAL",
-      deletedAt: null,
-    },
-    include: {
-      project: {
-        select: { id: true, projectCode: true, name: true, picId: true, deletedAt: true },
-      },
-    },
-  });
-
   for (const afce of pendingAfces) {
     if (!afce.project || afce.project.deletedAt) continue;
     const targetUserId = afce.project.picId || defaultAdminId;
     if (!targetUserId) continue;
 
-    createdCount += await createTargetedNotificationsTx(db, {
+    notificationCandidates.push({
       userIds: [targetUserId],
       type: "PENDING_APPROVAL",
       title: `Approval AFCE Menunggu: ${afce.afceNumber}`,
@@ -122,65 +203,7 @@ async function runDeadlineCheck() {
     });
   }
 
-  // 3. Pengingat Tenggat Proyek (DEADLINE_REMINDER - H-3 s/d Hari-H)
-  const upcomingDeadlines = await db.project.findMany({
-    where: {
-      status: { in: ["PLANNED", "IN_PROGRESS"] },
-      targetEndDate: {
-        gte: todayMidnight,
-        lte: threeDaysLater,
-      },
-      deletedAt: null,
-    },
-    select: {
-      id: true,
-      projectCode: true,
-      name: true,
-      targetEndDate: true,
-      picId: true,
-    },
-  });
-
-  for (const project of upcomingDeadlines) {
-    const targetUserId = project.picId || defaultAdminId;
-    if (!targetUserId) continue;
-
-    const daysLeft = Math.ceil(
-      (project.targetEndDate.getTime() - todayMidnight.getTime()) / (1000 * 60 * 60 * 24)
-    );
-
-    createdCount += await createTargetedNotificationsTx(db, {
-      userIds: [targetUserId],
-      type: "DEADLINE_REMINDER",
-      title: `Pengingat Tenggat: ${project.name}`,
-      message: `Tenggat waktu proyek tersisa ${daysLeft} hari lagi (${project.targetEndDate.toLocaleDateString("id-ID")}). Pastikan target pengadaan dan progres fisik terpantau.`,
-      priority: "normal",
-      linkUrl: `/workspace/${project.id}`,
-      projectId: project.id,
-      projectCode: project.projectCode,
-      projectName: project.name,
-      dedupWindowHours: 24,
-    });
-  }
-
   // 4. Monitoring Deadline PR menuju PO (poDeadlineDate)
-  const expiringPrs = await db.purchaseRequisition.findMany({
-    where: {
-      deletedAt: null,
-      status: { in: ["DRAFT", "RELEASED"] },
-      poDeadlineDate: { lte: threeDaysLater },
-    },
-    include: {
-      project: {
-        select: { id: true, projectCode: true, name: true, picId: true, deletedAt: true },
-      },
-      purchaseOrders: {
-        where: { deletedAt: null, status: { not: "CANCELLED" } },
-        select: { id: true },
-      },
-    },
-  });
-
   let checkedPrCount = 0;
   for (const pr of expiringPrs) {
     if (!pr.project || pr.project.deletedAt || !pr.poDeadlineDate) continue;
@@ -190,7 +213,7 @@ async function runDeadlineCheck() {
     const isPrOverdue = pr.poDeadlineDate < todayMidnight;
     const recipients = pr.project.picId ? [pr.project.picId, ...adminIds] : adminIds;
 
-    createdCount += await createTargetedNotificationsTx(db, {
+    notificationCandidates.push({
       userIds: recipients,
       type: isPrOverdue ? "LATE_PROJECT" : "DEADLINE_REMINDER",
       title: `Deadline PO untuk PR ${pr.prNumber}`,
@@ -207,19 +230,6 @@ async function runDeadlineCheck() {
   }
 
   // 5. Monitoring Deadline Material Onsite PO (materialDeadlineDate)
-  const expiringPos = await db.purchaseOrder.findMany({
-    where: {
-      deletedAt: null,
-      status: { in: ["DRAFT", "RELEASED"] },
-      materialDeadlineDate: { lte: threeDaysLater },
-    },
-    include: {
-      project: {
-        select: { id: true, projectCode: true, name: true, picId: true, deletedAt: true },
-      },
-    },
-  });
-
   let checkedPoCount = 0;
   for (const po of expiringPos) {
     if (!po.project || po.project.deletedAt || !po.materialDeadlineDate) continue;
@@ -228,7 +238,7 @@ async function runDeadlineCheck() {
     const isPoOverdue = po.materialDeadlineDate < todayMidnight;
     const recipients = po.project.picId ? [po.project.picId, ...adminIds] : adminIds;
 
-    createdCount += await createTargetedNotificationsTx(db, {
+    notificationCandidates.push({
       userIds: recipients,
       type: isPoOverdue ? "LATE_PROJECT" : "DEADLINE_REMINDER",
       title: `Deadline Material PO ${po.poNumber}`,
@@ -244,13 +254,15 @@ async function runDeadlineCheck() {
     });
   }
 
+  const createdCount = await createBatchTargetedNotificationsTx(db, notificationCandidates);
+
   return {
     timestamp: now.toISOString(),
     summary: {
       checkedProjects: activeProjects.length,
       syncedEwsProjects: syncedEwsCount,
       checkedPendingAfces: pendingAfces.length,
-      checkedUpcomingDeadlines: upcomingDeadlines.length,
+      checkedUpcomingDeadlines: upcomingDeadlinesCount,
       checkedPrDeadlines: checkedPrCount,
       checkedPoDeadlines: checkedPoCount,
       newNotificationsCreated: createdCount,
@@ -298,8 +310,14 @@ export async function GET(req: NextRequest) {
         { status: authResult.status }
       );
     }
-    const data = await runDeadlineCheck();
-    return NextResponse.json({ success: true, ...data });
+    const { result: data, headerValue } = await measureServerTiming(
+      "cron_check_deadlines",
+      () => runDeadlineCheck()
+    );
+    return NextResponse.json(
+      { success: true, ...data },
+      { headers: { "Server-Timing": headerValue } }
+    );
   } catch (error: unknown) {
     console.error("Kesalahan Cron check-deadlines:", error);
     return NextResponse.json(
@@ -318,8 +336,14 @@ export async function POST(req: NextRequest) {
         { status: authResult.status }
       );
     }
-    const data = await runDeadlineCheck();
-    return NextResponse.json({ success: true, ...data });
+    const { result: data, headerValue } = await measureServerTiming(
+      "cron_check_deadlines",
+      () => runDeadlineCheck()
+    );
+    return NextResponse.json(
+      { success: true, ...data },
+      { headers: { "Server-Timing": headerValue } }
+    );
   } catch (error: unknown) {
     console.error("Kesalahan Cron check-deadlines (POST):", error);
     return NextResponse.json(

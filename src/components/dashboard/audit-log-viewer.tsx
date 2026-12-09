@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ShieldCheck,
   Search,
@@ -29,9 +29,13 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { StatusPill } from "@/components/shared/status-pill";
 import { CompactTable, type CompactColumn } from "@/components/shared/compact-table";
-import { useAppState } from "@/context/app-state-context";
-import { AuditLog } from "@/types";
-import { cn, formatIDDate, formatWibTime } from "@/lib/utils";
+import { useUserUiState } from "@/context/app-state-context";
+import {
+  exportAuditLogsCsvDataAction,
+  getAuditLogsPageAction,
+} from "@/server/actions/state-slices";
+import type { AuditLog, AuditLogAction } from "@/types";
+import { formatIDDate, formatWibTime, cn } from "@/lib/utils";
 import { escapeCsvCell } from "@/lib/report-export-utils";
 import { toast } from "sonner";
 import {
@@ -54,89 +58,90 @@ function getJakartaDateStr(input: string | Date): string {
   return JAKARTA_DATE_FORMATTER.format(d);
 }
 
+type AuditCategoryFilter = "ALL" | "BARANG" | "JASA" | "AFCE" | "PROJECT" | "FISIK";
+
 export function AuditLogViewer() {
-  const { isLoading, loadError, auditLogs } = useAppState();
+  const { isLoading: isBootstrapLoading, loadError: bootstrapError, isAdmin } =
+    useUserUiState();
 
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
-  const [selectedAction, setSelectedAction] = useState<string>("ALL");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState<AuditCategoryFilter>("ALL");
+  const [selectedAction, setSelectedAction] = useState<"ALL" | AuditLogAction>("ALL");
   const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
   const [currentPage, setCurrentPage] = useState(1);
+
+  const [logs, setLogs] = useState<AuditLog[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [summary, setSummary] = useState({
+    totalLogs: 0,
+    logsToday: 0,
+    uniqueEntities: 0,
+    approvalAndReleaseCount: 0,
+  });
+  const [isFetching, setIsFetching] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [isExportingCsv, setIsExportingCsv] = useState(false);
+
   const [activeLogForDiff, setActiveLogForDiff] = useState<AuditLog | null>(null);
   const [diffDialogOpen, setDiffDialogOpen] = useState(false);
 
-  const { totalLogs, logsToday, uniqueEntities, approvalAndReleaseCount } = useMemo(() => {
-    const todayJakarta = getJakartaDateStr(new Date());
-    let todayCount = 0;
-    let approveRelease = 0;
-    const entities = new Set<string>();
-    for (const l of auditLogs) {
-      if (getJakartaDateStr(l.createdAt) === todayJakarta) todayCount++;
-      if (l.action === "APPROVE" || l.action === "RELEASE") approveRelease++;
-      entities.add(`${l.entityType}:${l.entityId}`);
+  const reqSeqRef = useRef(0);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
+
+  const fetchAuditPage = useCallback(async () => {
+    if (!isAdmin) {
+      setIsFetching(false);
+      return;
     }
-    return {
-      totalLogs: auditLogs.length,
-      logsToday: todayCount,
-      uniqueEntities: entities.size,
-      approvalAndReleaseCount: approveRelease,
-    };
-  }, [auditLogs]);
-
-  const filteredLogs = useMemo(() => {
-    return auditLogs
-      .filter((log) => {
-        if (selectedCategory !== "ALL") {
-          if (selectedCategory === "BARANG") {
-            if (!["PR", "PO", "GR", "GOODS_HANDOVER", "VENDOR_EVALUATION"].includes(log.entityType)) {
-              return false;
-            }
-          } else if (selectedCategory === "JASA") {
-            if (!["USPK", "TECHNICAL_EVALUATION", "SPK"].includes(log.entityType)) {
-              return false;
-            }
-          } else if (selectedCategory === "AFCE") {
-            if (log.entityType !== "AFCE") return false;
-          } else if (selectedCategory === "PROJECT") {
-            if (log.entityType !== "PROJECT") return false;
-          } else if (selectedCategory === "FISIK") {
-            if (!["PROGRESS_LOG", "SCHEDULE_REVISION"].includes(log.entityType)) {
-              return false;
-            }
-          }
-        }
-
-        if (selectedAction !== "ALL" && log.action !== selectedAction) {
-          return false;
-        }
-
-        if (searchQuery.trim()) {
-          const q = searchQuery.toLowerCase();
-          const matchUser = log.userName.toLowerCase().includes(q);
-          const matchTitle = (log.entityTitle || "").toLowerCase().includes(q);
-          const matchNotes = (log.notes || "").toLowerCase().includes(q);
-          const matchIp = log.ipAddress.toLowerCase().includes(q);
-          const matchEntityId = log.entityId.toLowerCase().includes(q);
-          if (!matchUser && !matchTitle && !matchNotes && !matchIp && !matchEntityId) {
-            return false;
-          }
-        }
-
-        return true;
-      })
-      .sort((a, b) => {
-        const timeA = new Date(a.createdAt).getTime();
-        const timeB = new Date(b.createdAt).getTime();
-        return sortOrder === "desc" ? timeB - timeA : timeA - timeB;
+    const seq = ++reqSeqRef.current;
+    setIsFetching(true);
+    setFetchError(null);
+    try {
+      const res = await getAuditLogsPageAction({
+        category: selectedCategory,
+        action: selectedAction,
+        search: debouncedSearch || undefined,
+        sortOrder,
+        page: currentPage,
+        pageSize: PAGE_SIZE,
       });
-  }, [auditLogs, selectedCategory, selectedAction, searchQuery, sortOrder]);
+      if (seq !== reqSeqRef.current) return;
+      if (res.success && res.data) {
+        setLogs(res.data.items);
+        setTotalCount(res.data.totalCount);
+        setSummary(res.data.summary);
+        if (res.data.page !== currentPage) {
+          setCurrentPage(res.data.page);
+        }
+      } else if (!res.success) {
+        setFetchError(res.error || "Gagal memuat riwayat audit dari server.");
+      }
+    } catch {
+      if (seq === reqSeqRef.current) {
+        setFetchError("Gagal menghubungi server untuk memuat log audit.");
+      }
+    } finally {
+      if (seq === reqSeqRef.current) {
+        setIsFetching(false);
+      }
+    }
+  }, [isAdmin, selectedCategory, selectedAction, debouncedSearch, sortOrder, currentPage]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredLogs.length / PAGE_SIZE));
+  useEffect(() => {
+    if (!isBootstrapLoading) {
+      void fetchAuditPage();
+    }
+  }, [isBootstrapLoading, fetchAuditPage]);
+
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
-  const paginatedLogs = useMemo(() => {
-    const start = (safePage - 1) * PAGE_SIZE;
-    return filteredLogs.slice(start, start + PAGE_SIZE);
-  }, [filteredLogs, safePage]);
 
   const hasActiveFilter =
     selectedCategory !== "ALL" || selectedAction !== "ALL" || searchQuery.trim().length > 0;
@@ -145,50 +150,76 @@ export function AuditLogViewer() {
     setSelectedCategory("ALL");
     setSelectedAction("ALL");
     setSearchQuery("");
+    setDebouncedSearch("");
     setCurrentPage(1);
   };
 
-  const handleExportCSV = () => {
-    const headers = [
-      "ID Audit",
-      "Waktu (WIB)",
-      "Pelaku",
-      "Jabatan",
-      "IP Address",
-      "Aksi",
-      "Tipe Entitas",
-      "ID Entitas",
-      "Judul / Rincian",
-      "Catatan",
-    ];
+  const handleExportCSV = async () => {
+    if (isExportingCsv) return;
+    setIsExportingCsv(true);
+    try {
+      const res = await exportAuditLogsCsvDataAction({
+        category: selectedCategory,
+        action: selectedAction,
+        search: debouncedSearch || undefined,
+        sortOrder,
+      });
 
-    const rows = filteredLogs.map((l) => [
-      escapeCsvCell(l.id),
-      escapeCsvCell(`${getJakartaDateStr(l.createdAt)} ${formatWibTime(l.createdAt, true)} WIB`),
-      escapeCsvCell(l.userName),
-      escapeCsvCell(l.userJabatan || l.userRole || ""),
-      escapeCsvCell(l.ipAddress),
-      escapeCsvCell(l.action),
-      escapeCsvCell(l.entityType),
-      escapeCsvCell(l.entityId),
-      escapeCsvCell(l.entityTitle || ""),
-      escapeCsvCell(l.notes || ""),
-    ]);
+      if (!res.success) {
+        toast.error(res.error || "Gagal mengekspor data log audit.");
+        return;
+      }
 
-    const csvText = [headers.map(escapeCsvCell).join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob(["\uFEFF" + csvText], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `Audit_Log_WM_Toolkit_${getJakartaDateStr(new Date())}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+      const headers = [
+        "ID Audit",
+        "Waktu (WIB)",
+        "Pelaku",
+        "Jabatan",
+        "IP Address",
+        "Aksi",
+        "Tipe Entitas",
+        "ID Entitas",
+        "Judul / Rincian",
+        "Catatan",
+      ];
 
-    toast.success("Log audit berhasil diekspor ke format CSV", {
-      description: `${filteredLogs.length} baris jejak audit tersimpan aman.`,
-    });
+      const rows = res.items.map((l) => [
+        escapeCsvCell(l.id),
+        escapeCsvCell(`${getJakartaDateStr(l.createdAt)} ${formatWibTime(l.createdAt, true)} WIB`),
+        escapeCsvCell(l.userName),
+        escapeCsvCell(l.userJabatan || l.userRole || ""),
+        escapeCsvCell(l.ipAddress),
+        escapeCsvCell(l.action),
+        escapeCsvCell(l.entityType),
+        escapeCsvCell(l.entityId),
+        escapeCsvCell(l.entityTitle || ""),
+        escapeCsvCell(l.notes || ""),
+      ]);
+
+      const csvText = [
+        headers.map(escapeCsvCell).join(","),
+        ...rows.map((r) => r.join(",")),
+      ].join("\n");
+      const blob = new Blob(["\uFEFF" + csvText], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `Audit_Log_WM_Toolkit_${getJakartaDateStr(new Date())}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+      toast.success("Log audit berhasil diekspor ke format CSV", {
+        description: res.truncated
+          ? `Menampilkan ${res.items.length} baris terbaru sesuai batas ekspor CSV.`
+          : `${res.items.length} baris jejak audit tersimpan aman.`,
+      });
+    } catch {
+      toast.error("Terjadi kesalahan saat mengekspor CSV audit log.");
+    } finally {
+      setIsExportingCsv(false);
+    }
   };
 
   const columns: CompactColumn<AuditLog>[] = [
@@ -311,11 +342,12 @@ export function AuditLogViewer() {
           size="sm"
           variant="outline"
           className="gap-1.5 self-start sm:self-auto"
-          onClick={handleExportCSV}
-          disabled={filteredLogs.length === 0}
+          isLoading={isExportingCsv}
+          onClick={() => void handleExportCSV()}
+          disabled={totalCount === 0 || isExportingCsv}
         >
           <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-          <span>Ekspor CSV</span>
+          <span>{isExportingCsv ? "Menyiapkan CSV..." : "Ekspor CSV"}</span>
         </Button>
       </div>
 
@@ -326,7 +358,7 @@ export function AuditLogViewer() {
             <div>
               <span className="text-xs font-medium text-ink-secondary">Total Jejak Audit</span>
               <div className="mt-0.5 text-xl font-bold text-ink-primary tabular-nums">
-                {totalLogs}
+                {summary.totalLogs}
               </div>
               <span className="text-[11px] font-medium text-brand-subtle-text">
                 Immutable Record
@@ -343,7 +375,7 @@ export function AuditLogViewer() {
             <div>
               <span className="text-xs font-medium text-ink-secondary">Aktivitas Hari Ini</span>
               <div className="mt-0.5 text-xl font-bold text-ink-primary tabular-nums">
-                {logsToday}
+                {summary.logsToday}
               </div>
               <span className="text-[11px] font-medium text-status-info-text">
                 Sesi Berjalan
@@ -360,7 +392,7 @@ export function AuditLogViewer() {
             <div>
               <span className="text-xs font-medium text-ink-secondary">Entitas Terpantau</span>
               <div className="mt-0.5 text-xl font-bold text-ink-primary tabular-nums">
-                {uniqueEntities}
+                {summary.uniqueEntities}
               </div>
               <span className="text-[11px] font-medium text-ink-muted">
                 AFCE, PR, PO, SPK, BAST
@@ -377,7 +409,7 @@ export function AuditLogViewer() {
             <div>
               <span className="text-xs font-medium text-ink-secondary">Approval &amp; Rilis</span>
               <div className="mt-0.5 text-xl font-bold text-ink-primary tabular-nums">
-                {approvalAndReleaseCount}
+                {summary.approvalAndReleaseCount}
               </div>
               <span className="text-[11px] font-medium text-status-success-text">
                 Otoritas Bertingkat
@@ -440,7 +472,7 @@ export function AuditLogViewer() {
                   type="button"
                   aria-pressed={selectedCategory === cat.key}
                   onClick={() => {
-                    setSelectedCategory(cat.key);
+                    setSelectedCategory(cat.key as AuditCategoryFilter);
                     setCurrentPage(1);
                   }}
                   className={cn(
@@ -459,7 +491,7 @@ export function AuditLogViewer() {
               <Select
                 value={selectedAction}
                 onValueChange={(val) => {
-                  setSelectedAction(val);
+                  setSelectedAction(val as "ALL" | AuditLogAction);
                   setCurrentPage(1);
                 }}
               >
@@ -482,7 +514,10 @@ export function AuditLogViewer() {
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1 px-2.5 text-xs"
-                onClick={() => setSortOrder(sortOrder === "desc" ? "asc" : "desc")}
+                onClick={() => {
+                  setSortOrder(sortOrder === "desc" ? "asc" : "desc");
+                  setCurrentPage(1);
+                }}
               >
                 <ArrowUpDown className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 <span>{sortOrder === "desc" ? "Terbaru" : "Terlama"}</span>
@@ -494,12 +529,12 @@ export function AuditLogViewer() {
         <CardContent className="p-0">
           <CompactTable
             columns={columns}
-            data={paginatedLogs}
+            data={logs}
             keyExtractor={(log) => log.id}
             density="comfortable"
-            isLoading={isLoading}
+            isLoading={isBootstrapLoading || isFetching}
             loadingMessage="Memuat riwayat audit sistem..."
-            error={loadError}
+            error={bootstrapError || fetchError}
             className="rounded-none border-0"
             caption="Tabel riwayat mutasi data seluruh sistem"
             emptyState={{
@@ -516,16 +551,16 @@ export function AuditLogViewer() {
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-sidebar px-3.5 py-2.5 text-xs text-ink-secondary">
             <span className="tabular-nums">
-              Menampilkan <strong className="text-ink-primary">{paginatedLogs.length}</strong> dari{" "}
-              <strong className="text-ink-primary">{filteredLogs.length}</strong> entri cocok (
-              {totalLogs} total)
+              Menampilkan <strong className="text-ink-primary">{logs.length}</strong> dari{" "}
+              <strong className="text-ink-primary">{totalCount}</strong> entri cocok (
+              {summary.totalLogs} total)
             </span>
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
                 size="sm"
                 className="h-7 gap-1 px-2 text-xs"
-                disabled={safePage <= 1}
+                disabled={safePage <= 1 || isFetching}
                 onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
               >
                 <ChevronLeft className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -538,7 +573,7 @@ export function AuditLogViewer() {
                 variant="outline"
                 size="sm"
                 className="h-7 gap-1 px-2 text-xs"
-                disabled={safePage >= totalPages}
+                disabled={safePage >= totalPages || isFetching}
                 onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
               >
                 <span>Berikutnya</span>

@@ -3,6 +3,7 @@ import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { db } from "@/server/db";
 import { authConfig } from "@/auth.config";
+import { checkRateLimit, resetRateLimit } from "@/server/rate-limit";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   ...authConfig,
@@ -21,6 +22,15 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         const email = String(credentials.email).toLowerCase().trim();
         const password = String(credentials.password);
 
+        const emailLimit = checkRateLimit(`login:email:${email}`, {
+          limit: 10,
+          windowMs: 15 * 60 * 1000,
+        });
+        if (!emailLimit.allowed) {
+          console.warn(`Rate limit login terpicu untuk akun: ${email}`);
+          return null;
+        }
+
         const user = await db.user.findUnique({
           where: { email },
         });
@@ -33,6 +43,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         if (!isValid) {
           return null;
         }
+
+        resetRateLimit(`login:email:${email}`);
 
         return {
           id: user.id,

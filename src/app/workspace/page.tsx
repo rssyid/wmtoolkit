@@ -16,12 +16,8 @@ import {
   CheckCircle2,
   Calendar,
   Layers,
-  ArrowUpRight,
   X,
-  FileCheck2,
-  FileText,
   Activity,
-  ListTodo,
   Trash2,
   ArrowUpDown,
   List,
@@ -30,16 +26,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import {
   Popover,
   PopoverContent,
@@ -54,18 +41,27 @@ import {
 } from "@/components/ui/select";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { StatusPill } from "@/components/shared/status-pill";
-import { PriorityFlag, type PriorityLevel } from "@/components/shared/priority-flag";
-import { AvatarGroup, type AvatarGroupItem } from "@/components/shared/avatar-group";
+import { PriorityFlag } from "@/components/shared/priority-flag";
+import { AvatarGroup } from "@/components/shared/avatar-group";
 import {
   CompactTable,
   TaskGroupHeader,
   TaskRow,
   type CompactColumn,
 } from "@/components/shared/compact-table";
-import { SlideOverDrawer } from "@/components/shared/slide-over-drawer";
 import { CurrencyText } from "@/components/shared/currency-text";
 import { EmptyState } from "@/components/shared/empty-state";
 import { WorkspaceProgressTab } from "@/components/workspace/workspace-progress-tab";
+import {
+  ProjectPreviewDrawer,
+  resolveProjectAssignees,
+  resolveProjectPriority,
+} from "@/components/workspace/workspace-preview-drawer";
+import {
+  EmptyRecycleBinDialog,
+  HardDeleteProjectDialog,
+  SoftDeleteProjectDialog,
+} from "@/components/workspace/workspace-recycle-bin-dialogs";
 
 const UnifiedGantt = dynamic(
   () =>
@@ -84,10 +80,9 @@ const UnifiedGantt = dynamic(
     ),
   }
 );
-import { ApprovalSheetDownloadButton } from "@/components/workspace/approval-sheet-download-button";
 import { useAppState } from "@/context/app-state-context";
 import { formatIDDate, formatIDR, isProjectDelayed, cn } from "@/lib/utils";
-import { Project, WorkItem, AFCEDocument, ProjectStatus, AppUser } from "@/types";
+import { Project, ProjectStatus } from "@/types";
 
 type PortfolioViewMode = "list" | "board" | "timeline";
 type WorkspaceSortField =
@@ -107,294 +102,6 @@ const STATUS_GROUPS: { status: ProjectStatus; label: string }[] = [
   { status: "Completed", label: "Selesai & Serah Terima" },
   { status: "Cancelled", label: "Proyek Dibatalkan" },
 ];
-
-function resolveProjectPriority(p: Project): PriorityLevel {
-  if (p.scheduleVarianceDays > 7 || p.ewsStatus === "Critical") return "urgent";
-  if (p.scheduleVarianceDays > 0 || p.ewsStatus === "Warning") return "high";
-  if (p.status === "In Progress") return "normal";
-  return "low";
-}
-
-function resolveProjectAssignees(p: Project, users: AppUser[]): AvatarGroupItem[] {
-  const matchedUser = p.picId
-    ? users.find((u) => u.id === p.picId)
-    : users.find((u) => u.name === p.picName);
-  if (matchedUser) {
-    return [
-      {
-        id: matchedUser.id,
-        name: matchedUser.name,
-        avatarUrl: matchedUser.avatarUrl,
-        role: matchedUser.jabatan || matchedUser.role,
-      },
-    ];
-  }
-  if (p.picName) {
-    return [{ name: p.picName, role: "PIC Proyek" }];
-  }
-  return [];
-}
-
-function ProjectPreviewDrawer({
-  project,
-  afceDoc,
-  users,
-  generatedBy,
-  open,
-  onOpenChange,
-}: {
-  project: Project | null;
-  afceDoc?: AFCEDocument;
-  users: AppUser[];
-  generatedBy?: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
-  const [hideCompleted, setHideCompleted] = useState(false);
-
-  const workItems = useMemo(() => project?.workItems || [], [project]);
-  const completedCount = workItems.filter(
-    (w) => w.status === "Completed" || w.progress >= 100
-  ).length;
-  const openCount = workItems.length - completedCount;
-  const totalWeight = workItems.reduce((acc, curr) => acc + (curr.weight || 0), 0);
-
-  const filteredWorkItems = useMemo(() => {
-    if (hideCompleted) {
-      return workItems.filter((w) => w.status !== "Completed" && w.progress < 100);
-    }
-    return workItems;
-  }, [workItems, hideCompleted]);
-
-  if (!project) return null;
-
-  const latestApproval =
-    afceDoc && afceDoc.history && afceDoc.history.length > 0
-      ? afceDoc.history[afceDoc.history.length - 1]
-      : null;
-
-  const isDelayed = project.scheduleVarianceDays > 7;
-  const assignees = resolveProjectAssignees(project, users);
-
-  return (
-    <SlideOverDrawer
-      open={open}
-      onOpenChange={onOpenChange}
-      size="md"
-      code={project.code}
-      title={project.name}
-      description={`${project.locationName}${project.companyName ? ` / ${project.companyName}` : ""}${project.blockCode ? ` / Blok ${project.blockCode}` : ""}`}
-      status={<StatusPill status={project.status} size="sm" />}
-      footer={
-        <>
-          <ApprovalSheetDownloadButton
-            project={project}
-            afce={afceDoc}
-            generatedBy={generatedBy}
-            size="sm"
-            compactLabel
-            align="end"
-            className="h-10 sm:h-7 text-xs"
-          />
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/workspace/${project.id}/execution?tab=work-items`}>
-              <ListTodo className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Kelola WI</span>
-            </Link>
-          </Button>
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/workspace/${project.id}/afce`}>
-              <FileText className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Dokumen AFCE</span>
-            </Link>
-          </Button>
-          <Button asChild size="sm">
-            <Link href={`/workspace/${project.id}`}>
-              <span>Buka Proyek</span>
-              <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            </Link>
-          </Button>
-        </>
-      }
-    >
-      <div className="space-y-4">
-        {/* Ringkasan Eksekutif Proyek */}
-        <div className="grid grid-cols-2 gap-3 rounded-lg border border-line-subtle bg-sidebar p-3 text-xs">
-          <div className="space-y-1">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-              PIC &amp; Urgensi
-            </span>
-            <div className="flex items-center gap-2">
-              <AvatarGroup users={assignees} size="xs" />
-              <PriorityFlag
-                priority={resolveProjectPriority(project)}
-                variant="pill"
-                size="sm"
-              />
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-              Target &amp; Deviasi
-            </span>
-            <div className="font-medium text-ink-primary tabular-nums">
-              {formatIDDate(project.targetEndDate)}
-            </div>
-            <div
-              className={cn(
-                "text-[11px] font-medium tabular-nums",
-                isDelayed ? "text-status-danger-text" : "text-status-success-text"
-              )}
-            >
-              {project.scheduleVarianceDays > 0
-                ? `+${project.scheduleVarianceDays} hari terlambat`
-                : "Sesuai jadwal"}
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-              Nomor AFCE &amp; Nilai
-            </span>
-            <div className="font-mono font-medium text-ink-primary tabular-nums">
-              {project.afceNumber}
-            </div>
-            <div className="font-semibold text-ink-primary">
-              <CurrencyText value={project.afceValue} />
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-              No. Dokumen SAP &amp; Approval
-            </span>
-            <div className="font-mono text-ink-primary tabular-nums">
-              {project.sapDocNumber || afceDoc?.sapDocNumber || "Draft"}
-            </div>
-            <div className="pt-0.5">
-              <StatusPill status={project.afceStatus} size="sm" showDot={false} />
-            </div>
-          </div>
-        </div>
-
-        {/* Catatan Persetujuan AFCE */}
-        <div className="rounded-lg border border-line-subtle bg-surface p-3 text-xs">
-          <div className="mb-1 flex items-center gap-1.5 font-semibold text-ink-primary">
-            <FileCheck2 className="h-3.5 w-3.5 text-brand" strokeWidth={1.75} aria-hidden="true" />
-            <span>Catatan Persetujuan AFCE</span>
-          </div>
-          {latestApproval ? (
-            <p className="text-ink-secondary">
-              <span className="font-medium text-ink-primary">
-                {latestApproval.approverName} ({latestApproval.approverRole}):
-              </span>{" "}
-              &ldquo;{latestApproval.note || "Disetujui"}&rdquo;
-            </p>
-          ) : (
-            <p className="italic text-ink-muted">
-              {project.approvalStatus || "Menunggu verifikasi lapangan."}
-            </p>
-          )}
-        </div>
-
-        {/* Daftar Work Items (WBS) */}
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-2">
-            <div>
-              <h3 className="text-xs font-semibold text-ink-primary">
-                Work Items (WBS)
-              </h3>
-              <p className="text-[11px] text-ink-muted tabular-nums">
-                {completedCount} dari {workItems.length} selesai ({openCount} open) / Bobot{" "}
-                {totalWeight}%
-              </p>
-            </div>
-
-            <label className="flex cursor-pointer select-none items-center gap-2 text-xs text-ink-secondary hover:text-ink-primary">
-              <Switch
-                checked={hideCompleted}
-                onCheckedChange={setHideCompleted}
-                className="scale-90"
-              />
-              <span>Sembunyikan selesai</span>
-            </label>
-          </div>
-
-          {workItems.length === 0 ? (
-            <div className="space-y-2 rounded-lg border border-dashed border-line bg-sidebar/50 p-5 text-center">
-              <p className="text-xs text-ink-secondary">
-                Belum ada Work Item (WBS) yang terdaftar untuk proyek ini.
-              </p>
-              <Button asChild size="xs" variant="outline">
-                <Link href={`/workspace/${project.id}/execution?tab=work-items`}>
-                  Tambah Work Item
-                </Link>
-              </Button>
-            </div>
-          ) : filteredWorkItems.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-line bg-sidebar/50 p-4 text-center text-xs text-ink-secondary">
-              Semua Work Item telah selesai (100%). Nonaktifkan opsi sembunyikan untuk melihat seluruh daftar.
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {filteredWorkItems.map((wi: WorkItem) => (
-                <div
-                  key={wi.id}
-                  className="space-y-2 rounded-md border border-line-subtle bg-surface p-3"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-ink-primary" title={wi.name}>
-                        {wi.name}
-                      </p>
-                      <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-muted tabular-nums">
-                        <span className="rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0 font-mono text-[10px] font-medium text-ink-secondary">
-                          Bobot {wi.weight}%
-                        </span>
-                        <span>{wi.type === "Physical" ? "Fisik" : "Material"}</span>
-                        <span>/</span>
-                        <span>{wi.procurementType}</span>
-                        <span>/</span>
-                        <span>{wi.progressMode === "Daily" ? "Harian" : "Mingguan"}</span>
-                      </div>
-                    </div>
-                    <StatusPill status={wi.status} size="sm" className="shrink-0" />
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="flex items-center justify-between text-[11px] tabular-nums">
-                      <span className="text-ink-secondary">Realisasi Progres</span>
-                      <span className="font-mono font-semibold text-ink-primary">
-                        {wi.progress}%
-                      </span>
-                    </div>
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-active">
-                      <div
-                        className="h-full bg-brand transition-[width] duration-150"
-                        style={{ width: `${Math.min(100, Math.max(0, wi.progress))}%` }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between border-t border-line-subtle pt-1.5 text-[11px] text-ink-muted tabular-nums">
-                    <span className="inline-flex items-center gap-1 font-mono">
-                      <Calendar className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-                      <span>
-                        {formatIDDate(wi.startDate)} - {formatIDDate(wi.endDate)}
-                      </span>
-                    </span>
-                    {wi.phase && <span className="truncate max-w-[120px]">{wi.phase}</span>}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-    </SlideOverDrawer>
-  );
-}
 
 function WorkspaceContent() {
   const router = useRouter();
@@ -451,9 +158,6 @@ function WorkspaceContent() {
   const [hardDeleteDialogOpen, setHardDeleteDialogOpen] = useState(false);
   const [projectToHardDelete, setProjectToHardDelete] = useState<Project | null>(null);
   const [emptyRecycleDialogOpen, setEmptyRecycleDialogOpen] = useState(false);
-  const [isDeletingProject, setIsDeletingProject] = useState(false);
-  const [isHardDeleting, setIsHardDeleting] = useState(false);
-  const [isEmptyingRecycle, setIsEmptyingRecycle] = useState(false);
 
   // Search & Filter state
   const [search, setSearch] = useState("");
@@ -2116,212 +1820,32 @@ function WorkspaceContent() {
         }}
       />
 
-      {/* Delete Confirmation Dialog */}
-      {projectToDelete && (
-        <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
-          <DialogContent className="max-w-md border-line bg-surface-elevated text-ink-primary">
-            <DialogHeader>
-              <div className="flex items-center gap-2 text-status-danger-text">
-                <Trash2 className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-                <DialogTitle className="text-base font-semibold">
-                  Pindahkan Proyek ke Recycle Bin
-                </DialogTitle>
-              </div>
-              <DialogDescription className="pt-1 text-xs text-ink-secondary">
-                Apakah Anda yakin ingin memindahkan proyek ini ke Recycle Bin?
-              </DialogDescription>
-            </DialogHeader>
+      <SoftDeleteProjectDialog
+        open={deleteDialogOpen}
+        onOpenChange={(open) => {
+          setDeleteDialogOpen(open);
+          if (!open) setProjectToDelete(null);
+        }}
+        project={projectToDelete}
+        onConfirmDelete={deleteProject}
+      />
 
-            <div className="space-y-1 rounded-lg border border-status-danger-border bg-status-danger-bg p-3 text-xs text-status-danger-text">
-              <p className="font-semibold">
-                <span className="font-mono tabular-nums">{projectToDelete.code}</span> -{" "}
-                {projectToDelete.name}
-              </p>
-              <p className="tabular-nums">
-                Lokasi: {projectToDelete.locationName} / Nilai:{" "}
-                <CurrencyText value={projectToDelete.afceValue} />
-              </p>
-            </div>
+      <HardDeleteProjectDialog
+        open={hardDeleteDialogOpen}
+        onOpenChange={(open) => {
+          setHardDeleteDialogOpen(open);
+          if (!open) setProjectToHardDelete(null);
+        }}
+        project={projectToHardDelete}
+        onConfirmHardDelete={hardDeleteProject}
+      />
 
-            <p className="text-[11px] leading-relaxed text-ink-secondary">
-              Proyek ini tidak akan dihapus permanen. Anda dapat memulihkannya kapan saja melalui tab{" "}
-              <strong>Recycle Bin</strong> di halaman Workspace.
-            </p>
-
-            <DialogFooter className="gap-2 sm:gap-0">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={isDeletingProject}
-                onClick={() => setDeleteDialogOpen(false)}
-              >
-                Batal
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                isLoading={isDeletingProject}
-                disabled={isDeletingProject}
-                onClick={async () => {
-                  if (isDeletingProject) return;
-                  setIsDeletingProject(true);
-                  try {
-                    const ok = await deleteProject(projectToDelete.id);
-                    if (ok) {
-                      setDeleteDialogOpen(false);
-                      setProjectToDelete(null);
-                    }
-                  } finally {
-                    setIsDeletingProject(false);
-                  }
-                }}
-              >
-                Pindahkan ke Recycle Bin
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
-
-      {/* Hard Delete Confirmation Dialog */}
-      {projectToHardDelete && (
-        <Dialog open={hardDeleteDialogOpen} onOpenChange={setHardDeleteDialogOpen}>
-          <DialogContent className="max-w-md border-status-danger-border bg-surface-elevated text-ink-primary">
-            <DialogHeader>
-              <div className="flex items-center gap-2 text-status-danger-text">
-                <AlertTriangle className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-                <DialogTitle className="text-base font-semibold text-status-danger-text">
-                  Hapus Proyek Secara Permanen
-                </DialogTitle>
-              </div>
-              <DialogDescription className="pt-1 text-xs text-ink-secondary">
-                Tindakan ini bersifat destruktif dan <strong>tidak dapat dibatalkan</strong>.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="space-y-1 rounded-lg border border-status-danger-border bg-status-danger-bg p-3 text-xs text-status-danger-text">
-              <p className="font-semibold">
-                <span className="font-mono tabular-nums">{projectToHardDelete.code}</span> -{" "}
-                {projectToHardDelete.name}
-              </p>
-              <p className="tabular-nums">
-                Lokasi: {projectToHardDelete.locationName} / Nilai AFCE:{" "}
-                <CurrencyText value={projectToHardDelete.afceValue} />
-              </p>
-            </div>
-
-            <div className="space-y-1.5 rounded-md border border-line-subtle bg-sidebar p-3 text-[11px] leading-relaxed text-ink-secondary">
-              <p className="font-semibold text-ink-primary">
-                Data yang akan dihapus permanen dari database:
-              </p>
-              <ul className="list-disc space-y-0.5 pl-4">
-                <li>Struktur Rincian Kerja (WBS) &amp; Bobot Fisik</li>
-                <li>Rencana Anggaran Biaya (BOQ) &amp; Estimasi Item</li>
-                <li>Dokumen AFCE &amp; Riwayat Otorisasi Berjenjang</li>
-                <li>Seluruh transaksi PR, PO, USPK, SPK, dan BAST</li>
-                <li>Jurnal harian/mingguan dan seluruh berkas lampiran</li>
-              </ul>
-            </div>
-
-            <DialogFooter className="gap-2 pt-2 sm:gap-0">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={isHardDeleting}
-                onClick={() => {
-                  setHardDeleteDialogOpen(false);
-                  setProjectToHardDelete(null);
-                }}
-              >
-                Batal
-              </Button>
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                isLoading={isHardDeleting}
-                onClick={async () => {
-                  setIsHardDeleting(true);
-                  try {
-                    await hardDeleteProject(projectToHardDelete.id);
-                    setHardDeleteDialogOpen(false);
-                    setProjectToHardDelete(null);
-                  } finally {
-                    setIsHardDeleting(false);
-                  }
-                }}
-                className="gap-1.5"
-              >
-                {!isHardDeleting && (
-                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                )}
-                <span>{isHardDeleting ? "Menghapus..." : "Ya, Hapus Permanen"}</span>
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      )}
-
-      {/* Empty Recycle Bin Dialog */}
-      <Dialog open={emptyRecycleDialogOpen} onOpenChange={setEmptyRecycleDialogOpen}>
-        <DialogContent className="max-w-md border-status-danger-border bg-surface-elevated text-ink-primary">
-          <DialogHeader>
-            <div className="flex items-center gap-2 text-status-danger-text">
-              <AlertTriangle className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-              <DialogTitle className="text-base font-semibold text-status-danger-text">
-                Kosongkan Seluruh Recycle Bin
-              </DialogTitle>
-            </div>
-            <DialogDescription className="pt-1 text-xs text-ink-secondary tabular-nums">
-              Apakah Anda yakin ingin menghapus permanen semua ({deletedProjects.length}) proyek yang ada di tempat sampah?
-            </DialogDescription>
-          </DialogHeader>
-
-          <p className="text-xs leading-relaxed text-ink-secondary tabular-nums">
-            Seluruh data transaksi dan berkas yang terhubung dengan{" "}
-            <strong className="text-ink-primary">{deletedProjects.length} proyek</strong> ini akan
-            dibersihkan selamanya dari database Neon PostgreSQL. Tindakan ini tidak dapat dibatalkan.
-          </p>
-
-          <DialogFooter className="gap-2 pt-2 sm:gap-0">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={isEmptyingRecycle}
-              onClick={() => setEmptyRecycleDialogOpen(false)}
-            >
-              Batal
-            </Button>
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              isLoading={isEmptyingRecycle}
-              onClick={async () => {
-                setIsEmptyingRecycle(true);
-                try {
-                  await emptyRecycleBin();
-                  setEmptyRecycleDialogOpen(false);
-                } finally {
-                  setIsEmptyingRecycle(false);
-                }
-              }}
-              className="gap-1.5"
-            >
-              {!isEmptyingRecycle && (
-                <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              )}
-              <span>
-                {isEmptyingRecycle ? "Mengosongkan..." : "Ya, Kosongkan Recycle Bin"}
-              </span>
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <EmptyRecycleBinDialog
+        open={emptyRecycleDialogOpen}
+        onOpenChange={setEmptyRecycleDialogOpen}
+        deletedCount={deletedProjects.length}
+        onConfirmEmpty={emptyRecycleBin}
+      />
     </div>
   );
 }

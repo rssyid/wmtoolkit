@@ -1,0 +1,890 @@
+"use client";
+
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { useSession } from "next-auth/react";
+import { toast } from "sonner";
+import {
+  addMasterDataLocationAction,
+  updateMasterDataLocationAction,
+  deleteMasterDataLocationAction,
+  addMasterDataCompanyAction,
+  updateMasterDataCompanyAction,
+  deleteMasterDataCompanyAction,
+  addMasterDataRegionAction,
+  updateMasterDataRegionAction,
+  deleteMasterDataRegionAction,
+  addMasterDataBlockAction,
+  updateMasterDataBlockAction,
+  deleteMasterDataBlockAction,
+  addMasterDataMaterialAction,
+  updateMasterDataMaterialAction,
+  deleteMasterDataMaterialAction,
+  addMasterDataSupplierAction,
+  updateMasterDataSupplierAction,
+  deleteMasterDataSupplierAction,
+  addMasterDataUserAction,
+  updateMasterDataUserAction,
+  deleteMasterDataUserAction,
+  updateApprovalMatrixAction,
+  addApprovalMatrixRuleAction,
+  updateApprovalMatrixRuleAction,
+  deleteApprovalMatrixRuleAction,
+  addMasterDataProjectCategoryAction,
+  updateMasterDataProjectCategoryAction,
+  deleteMasterDataProjectCategoryAction,
+  addMasterDataProjectTypeAction,
+  updateMasterDataProjectTypeAction,
+  deleteMasterDataProjectTypeAction,
+  addMasterDataProcurementTypeAction,
+  updateMasterDataProcurementTypeAction,
+  deleteMasterDataProcurementTypeAction,
+} from "@/server/actions/master-data";
+import { getMasterDataSliceAction } from "@/server/actions/state-slices";
+import type { MasterDataSliceData } from "@/server/initial-state";
+import {
+  APPROVAL_LEVEL_ORDER,
+  type ApprovalLevel,
+  type ApprovalMatrixRule,
+  type AppUser,
+  type Company,
+  type EstateBlock,
+  type EstateLocation,
+  type MaterialCatalogItem,
+  type ProcurementTypeItem,
+  type ProjectCategoryItem,
+  type ProjectTypeItem,
+  type Region,
+  type Supplier,
+} from "@/types";
+import {
+  formatErrorMessage,
+  getTodayDateString,
+  type InitialAppStatePayload,
+} from "@/context/domains/shared-helpers";
+import { broadcastStateSync } from "@/context/domains/sync-channel";
+
+export interface MasterDataContextValue {
+  regions: Region[];
+  companies: Company[];
+  locations: EstateLocation[];
+  blocks: EstateBlock[];
+  materials: MaterialCatalogItem[];
+  suppliers: Supplier[];
+  users: AppUser[];
+  approvalMatrix: ApprovalMatrixRule[];
+  projectCategories: ProjectCategoryItem[];
+  projectTypes: ProjectTypeItem[];
+  procurementTypes: ProcurementTypeItem[];
+  applyMasterDataSlice: (data: Partial<MasterDataSliceData>) => void;
+  clearMasterDataSlice: () => void;
+  refreshMasterDataSlice: (options?: { broadcast?: boolean }) => Promise<void>;
+  addMasterDataRegion: (reg: Omit<Region, "id" | "updatedAt">) => Promise<boolean>;
+  updateMasterDataRegion: (id: string, reg: Partial<Region>) => Promise<boolean>;
+  deleteMasterDataRegion: (id: string) => Promise<boolean>;
+  addMasterDataCompany: (cmp: Omit<Company, "id" | "updatedAt">) => Promise<boolean>;
+  updateMasterDataCompany: (id: string, cmp: Partial<Company>) => Promise<boolean>;
+  deleteMasterDataCompany: (id: string) => Promise<boolean>;
+  addMasterDataLocation: (loc: Omit<EstateLocation, "id" | "updatedAt">) => Promise<boolean>;
+  updateMasterDataLocation: (id: string, loc: Partial<EstateLocation>) => Promise<boolean>;
+  deleteMasterDataLocation: (id: string) => Promise<boolean>;
+  addMasterDataBlock: (blk: Omit<EstateBlock, "id" | "updatedAt">) => Promise<boolean>;
+  updateMasterDataBlock: (id: string, blk: Partial<EstateBlock>) => Promise<boolean>;
+  deleteMasterDataBlock: (id: string) => Promise<boolean>;
+  addMasterDataMaterial: (mat: Omit<MaterialCatalogItem, "id" | "updatedAt">) => Promise<boolean>;
+  updateMasterDataMaterial: (id: string, mat: Partial<MaterialCatalogItem>) => Promise<boolean>;
+  deleteMasterDataMaterial: (id: string) => Promise<boolean>;
+  addMasterDataSupplier: (sup: Omit<Supplier, "id" | "updatedAt">) => Promise<boolean>;
+  updateMasterDataSupplier: (id: string, sup: Partial<Supplier>) => Promise<boolean>;
+  deleteMasterDataSupplier: (id: string) => Promise<boolean>;
+  addMasterDataUser: (user: Omit<AppUser, "id" | "updatedAt">) => Promise<boolean>;
+  updateMasterDataUser: (id: string, user: Partial<AppUser>) => Promise<boolean>;
+  deleteMasterDataUser: (id: string) => Promise<boolean>;
+  addApprovalMatrixRule: (rule: Omit<ApprovalMatrixRule, "id" | "updatedAt">) => Promise<boolean>;
+  updateApprovalMatrixRule: (id: string, rule: Partial<ApprovalMatrixRule>) => Promise<boolean>;
+  deleteApprovalMatrixRule: (id: string) => Promise<boolean>;
+  toggleApprovalLevel: (tierId: string, levelIndex: number) => Promise<boolean>;
+  addMasterDataProjectCategory: (item: Omit<ProjectCategoryItem, "id" | "updatedAt">) => Promise<boolean>;
+  updateMasterDataProjectCategory: (id: string, item: Partial<ProjectCategoryItem>) => Promise<boolean>;
+  deleteMasterDataProjectCategory: (id: string) => Promise<boolean>;
+  addMasterDataProjectType: (item: Omit<ProjectTypeItem, "id" | "updatedAt">) => Promise<boolean>;
+  updateMasterDataProjectType: (id: string, item: Partial<ProjectTypeItem>) => Promise<boolean>;
+  deleteMasterDataProjectType: (id: string) => Promise<boolean>;
+  addMasterDataProcurementType: (item: Omit<ProcurementTypeItem, "id" | "updatedAt">) => Promise<boolean>;
+  updateMasterDataProcurementType: (id: string, item: Partial<ProcurementTypeItem>) => Promise<boolean>;
+  deleteMasterDataProcurementType: (id: string) => Promise<boolean>;
+}
+
+const MasterDataContext = createContext<MasterDataContextValue | undefined>(undefined);
+
+export function MasterDataProvider({
+  children,
+  initialState,
+}: {
+  children: React.ReactNode;
+  initialState?: InitialAppStatePayload | null;
+}) {
+  const { status: sessionStatus } = useSession();
+  const initialData = initialState?.success ? initialState.data : undefined;
+  const refreshSeqRef = useRef(0);
+
+  const [regions, setRegions] = useState<Region[]>(() => initialData?.regions ?? []);
+  const [companies, setCompanies] = useState<Company[]>(() => initialData?.companies ?? []);
+  const [locations, setLocations] = useState<EstateLocation[]>(() => initialData?.locations ?? []);
+  const [blocks, setBlocks] = useState<EstateBlock[]>(() => initialData?.blocks ?? []);
+  const [materials, setMaterials] = useState<MaterialCatalogItem[]>(
+    () => initialData?.materials ?? []
+  );
+  const [suppliers, setSuppliers] = useState<Supplier[]>(() => initialData?.suppliers ?? []);
+  const [users, setUsers] = useState<AppUser[]>(() => initialData?.users ?? []);
+  const [approvalMatrix, setApprovalMatrix] = useState<ApprovalMatrixRule[]>(
+    () => initialData?.approvalMatrix ?? []
+  );
+  const [projectCategories, setProjectCategories] = useState<ProjectCategoryItem[]>(
+    () => initialData?.projectCategories ?? []
+  );
+  const [projectTypes, setProjectTypes] = useState<ProjectTypeItem[]>(
+    () => initialData?.projectTypes ?? []
+  );
+  const [procurementTypes, setProcurementTypes] = useState<ProcurementTypeItem[]>(
+    () => initialData?.procurementTypes ?? []
+  );
+
+  const applyMasterDataSlice = useCallback((d: Partial<MasterDataSliceData>) => {
+    if (Array.isArray(d.regions)) setRegions(d.regions);
+    if (Array.isArray(d.companies)) setCompanies(d.companies);
+    if (Array.isArray(d.locations)) setLocations(d.locations);
+    if (Array.isArray(d.blocks)) setBlocks(d.blocks);
+    if (Array.isArray(d.materials)) setMaterials(d.materials);
+    if (Array.isArray(d.suppliers)) setSuppliers(d.suppliers);
+    if (Array.isArray(d.users)) setUsers(d.users);
+    if (Array.isArray(d.approvalMatrix)) setApprovalMatrix(d.approvalMatrix);
+    if (Array.isArray(d.projectCategories)) setProjectCategories(d.projectCategories);
+    if (Array.isArray(d.projectTypes)) setProjectTypes(d.projectTypes);
+    if (Array.isArray(d.procurementTypes)) setProcurementTypes(d.procurementTypes);
+  }, []);
+
+  const clearMasterDataSlice = useCallback(() => {
+    setRegions([]);
+    setCompanies([]);
+    setLocations([]);
+    setBlocks([]);
+    setMaterials([]);
+    setSuppliers([]);
+    setUsers([]);
+    setApprovalMatrix([]);
+    setProjectCategories([]);
+    setProjectTypes([]);
+    setProcurementTypes([]);
+  }, []);
+
+  const refreshMasterDataSlice = useCallback(
+    async (options?: { broadcast?: boolean }) => {
+      if (sessionStatus !== "authenticated") return;
+      const seq = ++refreshSeqRef.current;
+      try {
+        const res = await getMasterDataSliceAction();
+        if (seq !== refreshSeqRef.current) return;
+        if (res.success && res.data) {
+          applyMasterDataSlice(res.data);
+          if (options?.broadcast) {
+            broadcastStateSync("MASTER_DATA");
+          }
+        }
+      } catch (err) {
+        console.warn("Gagal menyegarkan data master:", err);
+      }
+    },
+    [applyMasterDataSlice, sessionStatus]
+  );
+
+  async function runAddMasterData<
+    T extends { id: string; updatedAt: string },
+    R extends { success: boolean; error?: string },
+  >(
+    listSetter: React.Dispatch<React.SetStateAction<T[]>>,
+    tempPrefix: string,
+    payload: Omit<T, "id" | "updatedAt">,
+    actionFn: (input: T) => Promise<R>,
+    extractRecord: (res: R) => { id: string; updatedAt?: string | Date } | undefined,
+    errorFallback: string
+  ): Promise<boolean> {
+    const tempId = `${tempPrefix}-${Date.now()}`;
+    const newItem = {
+      ...payload,
+      id: tempId,
+      updatedAt: getTodayDateString(),
+    } as T;
+
+    listSetter((prev) => [...prev, newItem]);
+    try {
+      const res = await actionFn(newItem);
+      const saved = res.success ? extractRecord(res) : undefined;
+      if (res.success && saved) {
+        listSetter((prev) =>
+          prev.map((item) =>
+            item.id === tempId
+              ? {
+                  ...item,
+                  id: saved.id,
+                  updatedAt: saved.updatedAt
+                    ? new Date(saved.updatedAt).toISOString().split("T")[0]
+                    : item.updatedAt,
+                }
+              : item
+          )
+        );
+        broadcastStateSync("MASTER_DATA");
+        return true;
+      }
+      listSetter((prev) => prev.filter((item) => item.id !== tempId));
+      toast.error(res.error || errorFallback);
+      return false;
+    } catch (err) {
+      listSetter((prev) => prev.filter((item) => item.id !== tempId));
+      toast.error(formatErrorMessage(err, errorFallback));
+      return false;
+    }
+  }
+
+  async function runUpdateMasterData<
+    T extends { id: string; updatedAt: string },
+    R extends { success: boolean; error?: string },
+  >(
+    currentList: T[],
+    listSetter: React.Dispatch<React.SetStateAction<T[]>>,
+    id: string,
+    patch: Partial<T>,
+    actionFn: (id: string, patch: Partial<T>) => Promise<R>,
+    errorFallback: string
+  ): Promise<boolean> {
+    const original = currentList.find((item) => item.id === id);
+    listSetter((prev) =>
+      prev.map((item) =>
+        item.id === id ? { ...item, ...patch, updatedAt: getTodayDateString() } : item
+      )
+    );
+    try {
+      const res = await actionFn(id, patch);
+      if (!res.success) {
+        if (original) {
+          listSetter((prev) => prev.map((item) => (item.id === id ? original : item)));
+        }
+        toast.error(res.error || errorFallback);
+        return false;
+      }
+      broadcastStateSync("MASTER_DATA");
+      return true;
+    } catch (err) {
+      if (original) {
+        listSetter((prev) => prev.map((item) => (item.id === id ? original : item)));
+      }
+      toast.error(formatErrorMessage(err, errorFallback));
+      return false;
+    }
+  }
+
+  async function runDeleteMasterData<
+    T extends { id: string },
+    R extends { success: boolean; error?: string },
+  >(
+    currentList: T[],
+    listSetter: React.Dispatch<React.SetStateAction<T[]>>,
+    id: string,
+    actionFn: (id: string) => Promise<R>,
+    errorFallback: string
+  ): Promise<boolean> {
+    const original = currentList.find((item) => item.id === id);
+    listSetter((prev) => prev.filter((item) => item.id !== id));
+    try {
+      const res = await actionFn(id);
+      if (!res.success) {
+        if (original) {
+          listSetter((prev) => [...prev, original]);
+        }
+        toast.error(res.error || errorFallback);
+        return false;
+      }
+      broadcastStateSync("MASTER_DATA");
+      return true;
+    } catch (err) {
+      if (original) {
+        listSetter((prev) => [...prev, original]);
+      }
+      toast.error(formatErrorMessage(err, errorFallback));
+      return false;
+    }
+  }
+
+  const addMasterDataRegion = (reg: Omit<Region, "id" | "updatedAt">) =>
+    runAddMasterData(
+      setRegions,
+      "reg",
+      reg,
+      addMasterDataRegionAction,
+      (res) => res.region,
+      "Gagal menyimpan wilayah ke server"
+    );
+  const updateMasterDataRegion = (id: string, reg: Partial<Region>) =>
+    runUpdateMasterData(
+      regions,
+      setRegions,
+      id,
+      reg,
+      updateMasterDataRegionAction,
+      "Gagal memperbarui data wilayah"
+    );
+  const deleteMasterDataRegion = (id: string) =>
+    runDeleteMasterData(
+      regions,
+      setRegions,
+      id,
+      deleteMasterDataRegionAction,
+      "Gagal menghapus wilayah"
+    );
+
+  const addMasterDataCompany = (cmp: Omit<Company, "id" | "updatedAt">) =>
+    runAddMasterData(
+      setCompanies,
+      "cmp",
+      cmp,
+      addMasterDataCompanyAction,
+      (res) => res.company,
+      "Gagal menyimpan perusahaan ke server"
+    );
+  const updateMasterDataCompany = (id: string, cmp: Partial<Company>) =>
+    runUpdateMasterData(
+      companies,
+      setCompanies,
+      id,
+      cmp,
+      updateMasterDataCompanyAction,
+      "Gagal memperbarui data perusahaan"
+    );
+  const deleteMasterDataCompany = (id: string) =>
+    runDeleteMasterData(
+      companies,
+      setCompanies,
+      id,
+      deleteMasterDataCompanyAction,
+      "Gagal menghapus perusahaan"
+    );
+
+  const addMasterDataLocation = (loc: Omit<EstateLocation, "id" | "updatedAt">) =>
+    runAddMasterData(
+      setLocations,
+      "loc",
+      loc,
+      addMasterDataLocationAction,
+      (res) => res.location,
+      "Gagal menyimpan kebun ke server"
+    );
+  const updateMasterDataLocation = (id: string, loc: Partial<EstateLocation>) =>
+    runUpdateMasterData(
+      locations,
+      setLocations,
+      id,
+      loc,
+      updateMasterDataLocationAction,
+      "Gagal memperbarui data kebun"
+    );
+  const deleteMasterDataLocation = (id: string) =>
+    runDeleteMasterData(
+      locations,
+      setLocations,
+      id,
+      deleteMasterDataLocationAction,
+      "Gagal menghapus kebun"
+    );
+
+  const addMasterDataBlock = (blk: Omit<EstateBlock, "id" | "updatedAt">) =>
+    runAddMasterData(
+      setBlocks,
+      "blk",
+      blk,
+      addMasterDataBlockAction,
+      (res) => res.block,
+      "Gagal menyimpan blok kebun ke server"
+    );
+  const updateMasterDataBlock = (id: string, blk: Partial<EstateBlock>) =>
+    runUpdateMasterData(
+      blocks,
+      setBlocks,
+      id,
+      blk,
+      updateMasterDataBlockAction,
+      "Gagal memperbarui data blok kebun"
+    );
+  const deleteMasterDataBlock = (id: string) =>
+    runDeleteMasterData(
+      blocks,
+      setBlocks,
+      id,
+      deleteMasterDataBlockAction,
+      "Gagal menghapus blok kebun"
+    );
+
+  const addMasterDataMaterial = (mat: Omit<MaterialCatalogItem, "id" | "updatedAt">) =>
+    runAddMasterData(
+      setMaterials,
+      "mat",
+      mat,
+      addMasterDataMaterialAction,
+      (res) => res.material,
+      "Gagal menyimpan katalog material ke server"
+    );
+  const updateMasterDataMaterial = (id: string, mat: Partial<MaterialCatalogItem>) =>
+    runUpdateMasterData(
+      materials,
+      setMaterials,
+      id,
+      mat,
+      updateMasterDataMaterialAction,
+      "Gagal memperbarui katalog material"
+    );
+  const deleteMasterDataMaterial = (id: string) =>
+    runDeleteMasterData(
+      materials,
+      setMaterials,
+      id,
+      deleteMasterDataMaterialAction,
+      "Gagal menghapus item material"
+    );
+
+  const addMasterDataSupplier = (sup: Omit<Supplier, "id" | "updatedAt">) =>
+    runAddMasterData(
+      setSuppliers,
+      "sup",
+      sup,
+      addMasterDataSupplierAction,
+      (res) => res.supplier,
+      "Gagal menyimpan rekanan/vendor ke server"
+    );
+  const updateMasterDataSupplier = (id: string, sup: Partial<Supplier>) =>
+    runUpdateMasterData(
+      suppliers,
+      setSuppliers,
+      id,
+      sup,
+      updateMasterDataSupplierAction,
+      "Gagal memperbarui data rekanan/vendor"
+    );
+  const deleteMasterDataSupplier = (id: string) =>
+    runDeleteMasterData(
+      suppliers,
+      setSuppliers,
+      id,
+      deleteMasterDataSupplierAction,
+      "Gagal menghapus rekanan/vendor"
+    );
+
+  const addMasterDataUser = (user: Omit<AppUser, "id" | "updatedAt">) =>
+    runAddMasterData(
+      setUsers,
+      "usr",
+      user,
+      addMasterDataUserAction,
+      (res) => res.user,
+      "Gagal menyimpan pengguna ke server"
+    );
+  const updateMasterDataUser = (id: string, user: Partial<AppUser>) =>
+    runUpdateMasterData(
+      users,
+      setUsers,
+      id,
+      user,
+      updateMasterDataUserAction,
+      "Gagal memperbarui data pengguna"
+    );
+
+  const deleteMasterDataUser = async (id: string): Promise<boolean> => {
+    const original = users.find((u) => u.id === id);
+    setUsers((prev) => prev.filter((u) => u.id !== id));
+
+    try {
+      const res = await deleteMasterDataUserAction(id);
+      if (!res.success) {
+        if (original) {
+          setUsers((prev) => [...prev, original]);
+        }
+        toast.error(res.error || "Gagal menghapus pengguna");
+        return false;
+      }
+
+      if (res.deactivated && original) {
+        setUsers((prev) => [
+          ...prev,
+          { ...original, status: "Inactive", updatedAt: getTodayDateString() },
+        ]);
+        toast.info(
+          ("message" in res && typeof res.message === "string" && res.message) ||
+            "Pengguna memiliki riwayat transaksi sehingga statusnya dinonaktifkan, bukan dihapus permanen."
+        );
+      }
+      broadcastStateSync("MASTER_DATA");
+      return true;
+    } catch (err) {
+      if (original) {
+        setUsers((prev) => [...prev, original]);
+      }
+      toast.error(formatErrorMessage(err, "Gagal menghapus pengguna"));
+      return false;
+    }
+  };
+
+  const addApprovalMatrixRule = (rule: Omit<ApprovalMatrixRule, "id" | "updatedAt">) =>
+    runAddMasterData(
+      setApprovalMatrix,
+      "rule",
+      rule,
+      addApprovalMatrixRuleAction,
+      (res) => res.rule,
+      "Gagal menyimpan tingkatan approval ke server"
+    );
+  const updateApprovalMatrixRule = (id: string, rule: Partial<ApprovalMatrixRule>) =>
+    runUpdateMasterData(
+      approvalMatrix,
+      setApprovalMatrix,
+      id,
+      rule,
+      updateApprovalMatrixRuleAction,
+      "Gagal memperbarui tingkatan approval"
+    );
+  const deleteApprovalMatrixRule = (id: string) =>
+    runDeleteMasterData(
+      approvalMatrix,
+      setApprovalMatrix,
+      id,
+      deleteApprovalMatrixRuleAction,
+      "Gagal menghapus tingkatan approval"
+    );
+
+  const toggleApprovalLevel = async (tierId: string, levelIndex: number): Promise<boolean> => {
+    const originalRule = approvalMatrix.find((r) => r.id === tierId);
+    if (!originalRule) return false;
+
+    const newLevels = [...originalRule.levels] as (ApprovalLevel | null)[];
+    newLevels[levelIndex] =
+      newLevels[levelIndex] !== null ? null : APPROVAL_LEVEL_ORDER[levelIndex];
+
+    setApprovalMatrix((prev) =>
+      prev.map((rule) =>
+        rule.id === tierId
+          ? { ...rule, levels: newLevels, updatedAt: getTodayDateString() }
+          : rule
+      )
+    );
+
+    try {
+      const res = await updateApprovalMatrixAction(tierId, newLevels);
+      if (!res.success) {
+        setApprovalMatrix((prev) =>
+          prev.map((rule) => (rule.id === tierId ? originalRule : rule))
+        );
+        toast.error(res.error || "Gagal memperbarui level matriks persetujuan.");
+        return false;
+      }
+      broadcastStateSync("MASTER_DATA");
+      return true;
+    } catch (err) {
+      setApprovalMatrix((prev) =>
+        prev.map((rule) => (rule.id === tierId ? originalRule : rule))
+      );
+      toast.error(formatErrorMessage(err, "Gagal memperbarui level matriks persetujuan."));
+      return false;
+    }
+  };
+
+  const addMasterDataProjectCategory = (item: Omit<ProjectCategoryItem, "id" | "updatedAt">) =>
+    runAddMasterData(
+      setProjectCategories,
+      "cat",
+      item,
+      addMasterDataProjectCategoryAction,
+      (res) => res.category,
+      "Gagal menyimpan kategori proyek ke server"
+    );
+  const updateMasterDataProjectCategory = (
+    id: string,
+    item: Partial<ProjectCategoryItem>
+  ) =>
+    runUpdateMasterData(
+      projectCategories,
+      setProjectCategories,
+      id,
+      item,
+      updateMasterDataProjectCategoryAction,
+      "Gagal memperbarui kategori proyek"
+    );
+  const deleteMasterDataProjectCategory = (id: string) =>
+    runDeleteMasterData(
+      projectCategories,
+      setProjectCategories,
+      id,
+      deleteMasterDataProjectCategoryAction,
+      "Gagal menghapus kategori proyek"
+    );
+
+  const addMasterDataProjectType = (item: Omit<ProjectTypeItem, "id" | "updatedAt">) =>
+    runAddMasterData(
+      setProjectTypes,
+      "pt",
+      item,
+      addMasterDataProjectTypeAction,
+      (res) => res.projectType,
+      "Gagal menyimpan tipe proyek ke server"
+    );
+  const updateMasterDataProjectType = (id: string, item: Partial<ProjectTypeItem>) =>
+    runUpdateMasterData(
+      projectTypes,
+      setProjectTypes,
+      id,
+      item,
+      updateMasterDataProjectTypeAction,
+      "Gagal memperbarui tipe proyek"
+    );
+  const deleteMasterDataProjectType = (id: string) =>
+    runDeleteMasterData(
+      projectTypes,
+      setProjectTypes,
+      id,
+      deleteMasterDataProjectTypeAction,
+      "Gagal menghapus tipe proyek"
+    );
+
+  const addMasterDataProcurementType = (item: Omit<ProcurementTypeItem, "id" | "updatedAt">) =>
+    runAddMasterData(
+      setProcurementTypes,
+      "proc",
+      item,
+      addMasterDataProcurementTypeAction,
+      (res) => res.procurementType,
+      "Gagal menyimpan metode pengadaan ke server"
+    );
+  const updateMasterDataProcurementType = (
+    id: string,
+    item: Partial<ProcurementTypeItem>
+  ) =>
+    runUpdateMasterData(
+      procurementTypes,
+      setProcurementTypes,
+      id,
+      item,
+      updateMasterDataProcurementTypeAction,
+      "Gagal memperbarui metode pengadaan"
+    );
+  const deleteMasterDataProcurementType = (id: string) =>
+    runDeleteMasterData(
+      procurementTypes,
+      setProcurementTypes,
+      id,
+      deleteMasterDataProcurementTypeAction,
+      "Gagal menghapus metode pengadaan"
+    );
+
+  const actionsRef = useRef({
+    applyMasterDataSlice,
+    clearMasterDataSlice,
+    refreshMasterDataSlice,
+    addMasterDataRegion,
+    updateMasterDataRegion,
+    deleteMasterDataRegion,
+    addMasterDataCompany,
+    updateMasterDataCompany,
+    deleteMasterDataCompany,
+    addMasterDataLocation,
+    updateMasterDataLocation,
+    deleteMasterDataLocation,
+    addMasterDataBlock,
+    updateMasterDataBlock,
+    deleteMasterDataBlock,
+    addMasterDataMaterial,
+    updateMasterDataMaterial,
+    deleteMasterDataMaterial,
+    addMasterDataSupplier,
+    updateMasterDataSupplier,
+    deleteMasterDataSupplier,
+    addMasterDataUser,
+    updateMasterDataUser,
+    deleteMasterDataUser,
+    addApprovalMatrixRule,
+    updateApprovalMatrixRule,
+    deleteApprovalMatrixRule,
+    toggleApprovalLevel,
+    addMasterDataProjectCategory,
+    updateMasterDataProjectCategory,
+    deleteMasterDataProjectCategory,
+    addMasterDataProjectType,
+    updateMasterDataProjectType,
+    deleteMasterDataProjectType,
+    addMasterDataProcurementType,
+    updateMasterDataProcurementType,
+    deleteMasterDataProcurementType,
+  });
+  actionsRef.current = {
+    applyMasterDataSlice,
+    clearMasterDataSlice,
+    refreshMasterDataSlice,
+    addMasterDataRegion,
+    updateMasterDataRegion,
+    deleteMasterDataRegion,
+    addMasterDataCompany,
+    updateMasterDataCompany,
+    deleteMasterDataCompany,
+    addMasterDataLocation,
+    updateMasterDataLocation,
+    deleteMasterDataLocation,
+    addMasterDataBlock,
+    updateMasterDataBlock,
+    deleteMasterDataBlock,
+    addMasterDataMaterial,
+    updateMasterDataMaterial,
+    deleteMasterDataMaterial,
+    addMasterDataSupplier,
+    updateMasterDataSupplier,
+    deleteMasterDataSupplier,
+    addMasterDataUser,
+    updateMasterDataUser,
+    deleteMasterDataUser,
+    addApprovalMatrixRule,
+    updateApprovalMatrixRule,
+    deleteApprovalMatrixRule,
+    toggleApprovalLevel,
+    addMasterDataProjectCategory,
+    updateMasterDataProjectCategory,
+    deleteMasterDataProjectCategory,
+    addMasterDataProjectType,
+    updateMasterDataProjectType,
+    deleteMasterDataProjectType,
+    addMasterDataProcurementType,
+    updateMasterDataProcurementType,
+    deleteMasterDataProcurementType,
+  };
+
+  const stableActions = useMemo(
+    () => ({
+      applyMasterDataSlice: ((...a: Parameters<typeof applyMasterDataSlice>) =>
+        actionsRef.current.applyMasterDataSlice(...a)) as typeof applyMasterDataSlice,
+      clearMasterDataSlice: (() =>
+        actionsRef.current.clearMasterDataSlice()) as typeof clearMasterDataSlice,
+      refreshMasterDataSlice: ((...a: Parameters<typeof refreshMasterDataSlice>) =>
+        actionsRef.current.refreshMasterDataSlice(...a)) as typeof refreshMasterDataSlice,
+      addMasterDataRegion: ((...a: Parameters<typeof addMasterDataRegion>) =>
+        actionsRef.current.addMasterDataRegion(...a)) as typeof addMasterDataRegion,
+      updateMasterDataRegion: ((...a: Parameters<typeof updateMasterDataRegion>) =>
+        actionsRef.current.updateMasterDataRegion(...a)) as typeof updateMasterDataRegion,
+      deleteMasterDataRegion: ((...a: Parameters<typeof deleteMasterDataRegion>) =>
+        actionsRef.current.deleteMasterDataRegion(...a)) as typeof deleteMasterDataRegion,
+      addMasterDataCompany: ((...a: Parameters<typeof addMasterDataCompany>) =>
+        actionsRef.current.addMasterDataCompany(...a)) as typeof addMasterDataCompany,
+      updateMasterDataCompany: ((...a: Parameters<typeof updateMasterDataCompany>) =>
+        actionsRef.current.updateMasterDataCompany(...a)) as typeof updateMasterDataCompany,
+      deleteMasterDataCompany: ((...a: Parameters<typeof deleteMasterDataCompany>) =>
+        actionsRef.current.deleteMasterDataCompany(...a)) as typeof deleteMasterDataCompany,
+      addMasterDataLocation: ((...a: Parameters<typeof addMasterDataLocation>) =>
+        actionsRef.current.addMasterDataLocation(...a)) as typeof addMasterDataLocation,
+      updateMasterDataLocation: ((...a: Parameters<typeof updateMasterDataLocation>) =>
+        actionsRef.current.updateMasterDataLocation(...a)) as typeof updateMasterDataLocation,
+      deleteMasterDataLocation: ((...a: Parameters<typeof deleteMasterDataLocation>) =>
+        actionsRef.current.deleteMasterDataLocation(...a)) as typeof deleteMasterDataLocation,
+      addMasterDataBlock: ((...a: Parameters<typeof addMasterDataBlock>) =>
+        actionsRef.current.addMasterDataBlock(...a)) as typeof addMasterDataBlock,
+      updateMasterDataBlock: ((...a: Parameters<typeof updateMasterDataBlock>) =>
+        actionsRef.current.updateMasterDataBlock(...a)) as typeof updateMasterDataBlock,
+      deleteMasterDataBlock: ((...a: Parameters<typeof deleteMasterDataBlock>) =>
+        actionsRef.current.deleteMasterDataBlock(...a)) as typeof deleteMasterDataBlock,
+      addMasterDataMaterial: ((...a: Parameters<typeof addMasterDataMaterial>) =>
+        actionsRef.current.addMasterDataMaterial(...a)) as typeof addMasterDataMaterial,
+      updateMasterDataMaterial: ((...a: Parameters<typeof updateMasterDataMaterial>) =>
+        actionsRef.current.updateMasterDataMaterial(...a)) as typeof updateMasterDataMaterial,
+      deleteMasterDataMaterial: ((...a: Parameters<typeof deleteMasterDataMaterial>) =>
+        actionsRef.current.deleteMasterDataMaterial(...a)) as typeof deleteMasterDataMaterial,
+      addMasterDataSupplier: ((...a: Parameters<typeof addMasterDataSupplier>) =>
+        actionsRef.current.addMasterDataSupplier(...a)) as typeof addMasterDataSupplier,
+      updateMasterDataSupplier: ((...a: Parameters<typeof updateMasterDataSupplier>) =>
+        actionsRef.current.updateMasterDataSupplier(...a)) as typeof updateMasterDataSupplier,
+      deleteMasterDataSupplier: ((...a: Parameters<typeof deleteMasterDataSupplier>) =>
+        actionsRef.current.deleteMasterDataSupplier(...a)) as typeof deleteMasterDataSupplier,
+      addMasterDataUser: ((...a: Parameters<typeof addMasterDataUser>) =>
+        actionsRef.current.addMasterDataUser(...a)) as typeof addMasterDataUser,
+      updateMasterDataUser: ((...a: Parameters<typeof updateMasterDataUser>) =>
+        actionsRef.current.updateMasterDataUser(...a)) as typeof updateMasterDataUser,
+      deleteMasterDataUser: ((...a: Parameters<typeof deleteMasterDataUser>) =>
+        actionsRef.current.deleteMasterDataUser(...a)) as typeof deleteMasterDataUser,
+      addApprovalMatrixRule: ((...a: Parameters<typeof addApprovalMatrixRule>) =>
+        actionsRef.current.addApprovalMatrixRule(...a)) as typeof addApprovalMatrixRule,
+      updateApprovalMatrixRule: ((...a: Parameters<typeof updateApprovalMatrixRule>) =>
+        actionsRef.current.updateApprovalMatrixRule(...a)) as typeof updateApprovalMatrixRule,
+      deleteApprovalMatrixRule: ((...a: Parameters<typeof deleteApprovalMatrixRule>) =>
+        actionsRef.current.deleteApprovalMatrixRule(...a)) as typeof deleteApprovalMatrixRule,
+      toggleApprovalLevel: ((...a: Parameters<typeof toggleApprovalLevel>) =>
+        actionsRef.current.toggleApprovalLevel(...a)) as typeof toggleApprovalLevel,
+      addMasterDataProjectCategory: ((...a: Parameters<typeof addMasterDataProjectCategory>) =>
+        actionsRef.current.addMasterDataProjectCategory(...a)) as typeof addMasterDataProjectCategory,
+      updateMasterDataProjectCategory: ((...a: Parameters<typeof updateMasterDataProjectCategory>) =>
+        actionsRef.current.updateMasterDataProjectCategory(...a)) as typeof updateMasterDataProjectCategory,
+      deleteMasterDataProjectCategory: ((...a: Parameters<typeof deleteMasterDataProjectCategory>) =>
+        actionsRef.current.deleteMasterDataProjectCategory(...a)) as typeof deleteMasterDataProjectCategory,
+      addMasterDataProjectType: ((...a: Parameters<typeof addMasterDataProjectType>) =>
+        actionsRef.current.addMasterDataProjectType(...a)) as typeof addMasterDataProjectType,
+      updateMasterDataProjectType: ((...a: Parameters<typeof updateMasterDataProjectType>) =>
+        actionsRef.current.updateMasterDataProjectType(...a)) as typeof updateMasterDataProjectType,
+      deleteMasterDataProjectType: ((...a: Parameters<typeof deleteMasterDataProjectType>) =>
+        actionsRef.current.deleteMasterDataProjectType(...a)) as typeof deleteMasterDataProjectType,
+      addMasterDataProcurementType: ((...a: Parameters<typeof addMasterDataProcurementType>) =>
+        actionsRef.current.addMasterDataProcurementType(...a)) as typeof addMasterDataProcurementType,
+      updateMasterDataProcurementType: ((...a: Parameters<typeof updateMasterDataProcurementType>) =>
+        actionsRef.current.updateMasterDataProcurementType(...a)) as typeof updateMasterDataProcurementType,
+      deleteMasterDataProcurementType: ((...a: Parameters<typeof deleteMasterDataProcurementType>) =>
+        actionsRef.current.deleteMasterDataProcurementType(...a)) as typeof deleteMasterDataProcurementType,
+    }),
+    []
+  );
+
+  const value = useMemo<MasterDataContextValue>(
+    () => ({
+      regions,
+      companies,
+      locations,
+      blocks,
+      materials,
+      suppliers,
+      users,
+      approvalMatrix,
+      projectCategories,
+      projectTypes,
+      procurementTypes,
+      ...stableActions,
+    }),
+    [
+      regions,
+      companies,
+      locations,
+      blocks,
+      materials,
+      suppliers,
+      users,
+      approvalMatrix,
+      projectCategories,
+      projectTypes,
+      procurementTypes,
+      stableActions,
+    ]
+  );
+
+  return <MasterDataContext.Provider value={value}>{children}</MasterDataContext.Provider>;
+}
+
+export function useMasterDataState(): MasterDataContextValue {
+  const ctx = useContext(MasterDataContext);
+  if (!ctx) {
+    throw new Error("useMasterDataState harus digunakan di dalam AppStateProvider.");
+  }
+  return ctx;
+}

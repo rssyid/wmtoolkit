@@ -5,7 +5,6 @@ import { requireAuth, requireProjectReadAccess } from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
 import { UserFacingError, formatActionError } from "@/server/errors";
 import { AddCommentSchema } from "@/server/schemas";
-import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
 import { createTargetedNotificationsTx } from "@/server/notifications";
 
 export async function addCommentAction(rawInput: unknown) {
@@ -94,7 +93,6 @@ export async function addCommentAction(rawInput: unknown) {
       }.`,
     });
 
-    revalidatePath(`/workspace/${parsed.projectId}`);
     return {
       success: true,
       comment: result.comment,
@@ -140,7 +138,6 @@ export async function deleteCommentAction(commentId: string) {
       notes: `Komentar dihapus oleh ${user.name}.`,
     });
 
-    revalidatePath(`/workspace/${comment.projectId}`);
     return { success: true };
   } catch (error: unknown) {
     console.error("Gagal menghapus komentar:", error);

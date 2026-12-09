@@ -11,7 +11,6 @@ import {
   ChangePasswordSchema,
   UpdateOnboardingStateSchema,
 } from "@/server/schemas";
-import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
 import bcrypt from "bcryptjs";
 
 const USER_PUBLIC_SELECT = {
@@ -104,8 +103,6 @@ export async function updateCurrentUserProfileAction(rawInput: unknown) {
       notes: `Profil pengguna ${updatedUser.name} diperbarui.`,
     });
 
-    revalidatePath("/settings");
-    revalidatePath("/dashboard");
     return { success: true, user: updatedUser };
   } catch (err: unknown) {
     console.error("Gagal memperbarui profil pengguna:", err);
@@ -154,7 +151,6 @@ export async function changeCurrentUserPasswordAction(rawInput: unknown) {
       notes: `Pengguna ${dbUser.name} memperbarui kata sandi akun.`,
     });
 
-    revalidatePath("/settings");
     return { success: true, message: "Kata sandi akun Anda berhasil diperbarui." };
   } catch (err: unknown) {
     console.error("Gagal mengganti kata sandi:", err);
@@ -207,8 +203,6 @@ export async function updateCurrentUserOnboardingAction(rawInput: unknown) {
       },
     });
 
-    revalidatePath("/guide");
-    revalidatePath("/dashboard");
     return { success: true, onboardingState: nextState };
   } catch (err: unknown) {
     console.error("Gagal menyimpan progres panduan onboarding:", err);

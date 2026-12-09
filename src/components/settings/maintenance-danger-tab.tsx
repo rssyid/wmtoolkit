@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/dialog";
 import { useAppState } from "@/context/app-state-context";
 import { useOnboarding } from "@/context/onboarding-context";
+import { exportFullBackupSnapshotAction } from "@/server/actions/state-slices";
 import { toast } from "sonner";
 
 export function MaintenanceDangerTab() {
@@ -72,14 +73,22 @@ export function MaintenanceDangerTab() {
   const [showWelcomeOnResetAll, setShowWelcomeOnResetAll] = useState(false);
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
   const [confirmKeyword, setConfirmKeyword] = useState("");
+  const [isExportingBackup, setIsExportingBackup] = useState(false);
 
-  const handleExportJson = () => {
+  const handleExportJson = async () => {
+    if (isExportingBackup) return;
+    setIsExportingBackup(true);
     try {
-      const backupData = {
-        exportedAt: new Date().toISOString(),
-        version: "2.0",
-        appName: "WM-Toolkit Project Management Perkebunan",
-        data: {
+      let dataPayload: Record<string, unknown>;
+      if (canManageSystem) {
+        const res = await exportFullBackupSnapshotAction();
+        if (!res.success) {
+          toast.error(res.error || "Gagal mengekspor data cadangan dari server.");
+          return;
+        }
+        dataPayload = res.snapshot;
+      } else {
+        dataPayload = {
           projects,
           afces,
           prs,
@@ -108,7 +117,14 @@ export function MaintenanceDangerTab() {
           projectTypes,
           procurementTypes,
           userProfile,
-        },
+        };
+      }
+
+      const backupData = {
+        exportedAt: new Date().toISOString(),
+        version: "2.0",
+        appName: "WM-Toolkit Project Management Perkebunan",
+        data: dataPayload,
       };
 
       const blob = new Blob([JSON.stringify(backupData, null, 2)], {
@@ -126,6 +142,8 @@ export function MaintenanceDangerTab() {
       toast.success("Cadangan data JSON berhasil diekspor dan diunduh.");
     } catch {
       toast.error("Gagal mengekspor data cadangan.");
+    } finally {
+      setIsExportingBackup(false);
     }
   };
 
@@ -254,11 +272,15 @@ export function MaintenanceDangerTab() {
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={handleExportJson}
+                isLoading={isExportingBackup}
+                disabled={isExportingBackup}
+                onClick={() => void handleExportJson()}
                 className="h-9 text-xs gap-1.5"
               >
-                <Download className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
-                Unduh Berkas JSON
+                {!isExportingBackup && (
+                  <Download className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
+                )}
+                {isExportingBackup ? "Menyiapkan JSON..." : "Unduh Berkas JSON"}
               </Button>
             </div>
           </div>

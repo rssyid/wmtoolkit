@@ -30,7 +30,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useAppState } from "@/context/app-state-context";
+import {
+  useNotificationsState,
+  useUserUiState,
+} from "@/context/app-state-context";
 import { NotificationItem, NotificationType } from "@/types";
 import { formatIDDate, cn, type StatusTone } from "@/lib/utils";
 import { toast } from "sonner";
@@ -53,18 +56,19 @@ function getTypeMeta(type: NotificationType): {
 
 export function NotificationCenter() {
   const router = useRouter();
+  const { isLoading, loadError, isAdmin } = useUserUiState();
   const {
-    isLoading,
-    loadError,
     notifications,
     unreadNotificationCount,
+    hasMoreNotifications,
+    isLoadingMoreNotifications,
+    loadMoreNotifications,
     markNotificationAsRead,
     markAllNotificationsAsRead,
     deleteNotification,
     clearAllNotifications,
     runCronDeadlineCheck,
-    isAdmin,
-  } = useAppState();
+  } = useNotificationsState();
 
   const [activeTab, setActiveTab] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -508,6 +512,26 @@ export function NotificationCenter() {
               : undefined,
           }}
         />
+
+        {hasMoreNotifications && (
+          <div className="flex items-center justify-center border-t border-line bg-sidebar p-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              isLoading={isLoadingMoreNotifications}
+              disabled={isLoadingMoreNotifications}
+              onClick={() => void loadMoreNotifications()}
+              className="h-8 gap-1.5 text-xs"
+            >
+              <span>
+                {isLoadingMoreNotifications
+                  ? "Memuat notifikasi..."
+                  : "Muat Lebih Banyak"}
+              </span>
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Footer Info Box */}

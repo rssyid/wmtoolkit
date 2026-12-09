@@ -33,11 +33,23 @@ export interface ProjectAccessRecord {
   resolvedCompanyId: string | null;
 }
 
+const USER_AUTH_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+  jabatan: true,
+  estateName: true,
+  assignedCompanyIds: true,
+  isActive: true,
+} as const;
+
 export async function getCurrentUser(): Promise<SessionUser | null> {
   // Hanya untuk skrip uji lokal; dinonaktifkan di produksi.
   if (process.env.TEST_AUTH_USER_ID && process.env.NODE_ENV !== "production") {
     const testUser = await db.user.findUnique({
       where: { id: process.env.TEST_AUTH_USER_ID },
+      select: USER_AUTH_SELECT,
     });
     if (testUser && testUser.isActive) {
       return {
@@ -58,7 +70,10 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   }
 
   // Peran dan status aktif dibaca dari database, bukan dari token sesi yang bisa usang.
-  const dbUser = await db.user.findUnique({ where: { id: session.user.id } });
+  const dbUser = await db.user.findUnique({
+    where: { id: session.user.id },
+    select: USER_AUTH_SELECT,
+  });
   if (!dbUser || !dbUser.isActive) {
     return null;
   }

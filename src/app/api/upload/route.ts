@@ -1,14 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  uploadFileToGoogleDrive,
-  getOrCreateGoogleDriveFolder,
-  resolveGoogleDriveFolderId,
-  GoogleDriveError,
-} from "@/server/google-drive";
 import { CloudflareR2Error, uploadBufferToR2 } from "@/server/cloudflare-r2";
 import { getActiveStorageProvider, isStorageConfigured } from "@/server/storage";
-import { db } from "@/server/db";
 import { getCurrentUser, requireProjectApproveAccess } from "@/server/auth-guard";
+import { checkRateLimit } from "@/server/rate-limit";
 import {
   resolveCanonicalUploadMimeType,
   validateUploadFileMeta,
@@ -31,6 +25,26 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { success: false, error: "Peran VIEWER tidak memiliki izin untuk mengunggah berkas." },
         { status: 403 }
+      );
+    }
+
+    const uploadLimit = checkRateLimit(`upload:user:${user.id}`, {
+      limit: 30,
+      windowMs: 5 * 60 * 1000,
+    });
+    if (!uploadLimit.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Batas frekuensi unggah berkas tercapai. Tunggu beberapa saat sebelum mengunggah kembali.",
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(uploadLimit.retryAfterSeconds),
+          },
+        }
       );
     }
 
@@ -122,6 +136,12 @@ export async function POST(req: NextRequest) {
       });
     }
 
+    const {
+      uploadFileToGoogleDrive,
+      getOrCreateGoogleDriveFolder,
+      resolveGoogleDriveFolderId,
+    } = await import("@/server/google-drive");
+
     let targetFolderId: string | undefined = resolveGoogleDriveFolderId();
     let projectFolderName: string | undefined;
     let projectFolderViewLink: string | undefined;
@@ -154,9 +174,15 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (error: unknown) {
+    const driveStatusCode =
+      error instanceof Error && error.name === "GoogleDriveError"
+        ? (error as Error & { statusCode?: unknown }).statusCode
+        : undefined;
     const status =
-      error instanceof CloudflareR2Error || error instanceof GoogleDriveError
+      error instanceof CloudflareR2Error
         ? error.statusCode
+        : driveStatusCode === 503 || driveStatusCode === 500
+        ? driveStatusCode
         : 500;
     console.error("Kesalahan API Upload Cloud:", error);
     return NextResponse.json(

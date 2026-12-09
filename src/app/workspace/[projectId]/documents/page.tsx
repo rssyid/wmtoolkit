@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import {
   FileText,
@@ -37,7 +37,11 @@ import { StatusPill } from "@/components/shared/status-pill";
 import { AttachmentPreview } from "@/components/shared/attachment-preview";
 import { GDriveLinkDialog } from "@/components/documents/gdrive-link-dialog";
 import { GDriveUploadDialog } from "@/components/documents/gdrive-upload-dialog";
-import { useAppState } from "@/context/app-state-context";
+import {
+  useProjectCollaborationState,
+  useProjectsWorkflowState,
+  useUserUiState,
+} from "@/context/app-state-context";
 import { ProjectAttachment } from "@/types";
 import { formatIDDate } from "@/lib/utils";
 import { getProjectDriveFolderAction } from "@/server/actions/projects";
@@ -47,15 +51,24 @@ import { toast } from "sonner";
 export default function DocumentsTab() {
   const params = useParams();
   const projectId = params?.projectId as string;
+  const { projects } = useProjectsWorkflowState();
+  const { canManageProject, canApproveProject, canManageSystem, userProfile } =
+    useUserUiState();
   const {
-    projects,
-    attachments,
+    attachmentsByProject,
+    attachmentCountsByProject,
+    loadedCollaborationProjects,
+    loadingCollaborationProjects,
+    collaborationErrorByProject,
+    ensureProjectCollaborationLoaded,
     deleteAttachment,
-    canManageProject,
-    canApproveProject,
-    canManageSystem,
-    userProfile,
-  } = useAppState();
+  } = useProjectCollaborationState();
+
+  useEffect(() => {
+    if (projectId) {
+      void ensureProjectCollaborationLoaded(projectId);
+    }
+  }, [projectId, ensureProjectCollaborationLoaded]);
 
   const project = projects.find((p) => p.id === projectId);
   const canEditProjects = canManageProject(project);
@@ -89,7 +102,11 @@ export default function DocumentsTab() {
 
   if (!project) return null;
 
-  const projectAttachments = attachments.filter((a) => a.projectId === projectId);
+  const isCollabLoaded = Boolean(loadedCollaborationProjects[projectId]);
+  const isCollabLoading = Boolean(loadingCollaborationProjects[projectId]) && !isCollabLoaded;
+  const collabError = collaborationErrorByProject[projectId] || null;
+  const projectAttachments = attachmentsByProject[projectId] ?? [];
+  const totalDocCount = attachmentCountsByProject[projectId] ?? projectAttachments.length;
 
   const filteredAttachments = projectAttachments.filter((att) => {
     const matchesSearch =
@@ -272,7 +289,7 @@ export default function DocumentsTab() {
                 Total Dokumen
               </p>
               <p className="text-xl font-bold text-ink-primary mt-0.5 font-mono tabular-nums">
-                {projectAttachments.length}
+                {totalDocCount}
               </p>
               <p className="text-[11px] text-ink-muted mt-0.5">Semua berkas proyek</p>
             </div>
@@ -427,6 +444,9 @@ export default function DocumentsTab() {
             columns={columns}
             data={filteredAttachments}
             keyExtractor={(att) => att.id}
+            isLoading={isCollabLoading}
+            loadingMessage="Memuat repositori dokumen proyek..."
+            error={!isCollabLoaded ? collabError : null}
             emptyState={{
               title: "Tidak ada dokumen yang sesuai",
               description: "Tautkan URL Google Drive atau unggah berkas proyek ke Google Drive melalui tombol di atas.",

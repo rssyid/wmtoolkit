@@ -1,5 +1,8 @@
 import { google, drive_v3 } from "googleapis";
 import { Readable } from "stream";
+import { cleanEnvValue } from "@/server/env-utils";
+
+export { cleanEnvValue };
 
 export interface UploadResult {
   fileId: string;
@@ -20,18 +23,6 @@ export class GoogleDriveError extends Error {
     this.statusCode = statusCode;
     this.code = code;
   }
-}
-
-export function cleanEnvValue(value?: string | null): string | undefined {
-  if (!value) return undefined;
-  let cleaned = value.trim();
-  if (
-    (cleaned.startsWith('"') && cleaned.endsWith('"')) ||
-    (cleaned.startsWith("'") && cleaned.endsWith("'"))
-  ) {
-    cleaned = cleaned.slice(1, -1).trim();
-  }
-  return cleaned || undefined;
 }
 
 export function normalizeServiceAccountKey(rawKey?: string | null): string | undefined {

@@ -19,7 +19,6 @@ import {
   CreateGoodsHandoverSchema,
   UpdateGoodsHandoverSchema,
 } from "@/server/schemas";
-import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
 import { syncMaterialWorkItemFromPosTx } from "@/server/work-item-progress";
 import { syncDocumentAttachmentTx } from "@/server/document-attachments";
 
@@ -131,8 +130,6 @@ export async function createPrAction(rawInput: unknown) {
       notes: `Pencatatan Purchase Requisition baru (${pr.prNumber}) oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${pr.projectId}/procurement`);
-    revalidatePath("/reports");
     return { success: true, pr: toPlainObject(pr) };
   } catch (err: unknown) {
     console.error("Gagal mencatat PR:", err);
@@ -213,8 +210,6 @@ export async function updatePrAction(prId: string, rawInput: unknown) {
       notes: `Purchase Requisition (${updated.prNumber}) diperbarui oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${updated.projectId}/procurement`);
-    revalidatePath("/reports");
     return { success: true, pr: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui PR:", err);
@@ -259,7 +254,6 @@ export async function softDeletePrAction(prId: string) {
       notes: `PR ${existing.prNumber} dipindahkan ke arsip terhapus oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${existing.projectId}/procurement`);
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal mengarsipkan PR:", err);
@@ -300,7 +294,6 @@ export async function restorePrAction(prId: string) {
       notes: `PR ${existing.prNumber} dipulihkan dari arsip oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${existing.projectId}/procurement`);
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal memulihkan PR:", err);
@@ -369,7 +362,6 @@ export async function recordVendorEvaluationAction(rawInput: unknown) {
       notes: `Evaluasi rekanan dicatat untuk ${pr.prNumber}: ${parsed.result}`,
     });
 
-    revalidatePath(`/workspace/${pr.projectId}/procurement`);
     return { success: true, evaluation: toPlainObject(evaluation) };
   } catch (err: unknown) {
     console.error("Gagal mencatat evaluasi vendor:", err);
@@ -511,9 +503,6 @@ export async function createPoAction(rawInput: unknown) {
       notes: `Purchase Order ${po.poNumber} diterbitkan kepada ${po.supplierName} oleh ${user.name}${overBudgetNote}`,
     });
 
-    revalidatePath(`/workspace/${po.projectId}/procurement`);
-    revalidatePath(`/workspace/${po.projectId}/execution`);
-    revalidatePath("/reports");
     return { success: true, po: toPlainObject(po) };
   } catch (err: unknown) {
     console.error("Gagal menerbitkan PO:", err);
@@ -594,10 +583,6 @@ export async function updatePoAction(poId: string, rawInput: unknown) {
       notes: `Purchase Order ${updated.poNumber} diperbarui oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${updated.projectId}/procurement`);
-    revalidatePath(`/workspace/${updated.projectId}/execution`);
-    revalidatePath("/reports");
-    revalidatePath("/dashboard");
     return { success: true, po: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui PO:", err);
@@ -637,9 +622,6 @@ export async function softDeletePoAction(poId: string) {
       notes: `PO ${existing.poNumber} dipindahkan ke arsip terhapus oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${existing.projectId}/procurement`);
-    revalidatePath(`/workspace/${existing.projectId}/execution`);
-    revalidatePath("/dashboard");
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal mengarsipkan PO:", err);
@@ -694,9 +676,6 @@ export async function restorePoAction(poId: string) {
       notes: `PO ${existing.poNumber} dipulihkan dari arsip oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${existing.projectId}/procurement`);
-    revalidatePath(`/workspace/${existing.projectId}/execution`);
-    revalidatePath("/dashboard");
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal memulihkan PO:", err);
@@ -835,9 +814,6 @@ export async function recordGoodsReceiptAction(rawInput: unknown) {
       notes: `Penerimaan barang dicatat: ${txResult.gr.receivedVolume} ${txResult.gr.unit} ${txResult.gr.materialName} untuk PO ${txResult.gr.po.poNumber}`,
     });
 
-    revalidatePath(`/workspace/${txResult.gr.po.projectId}/procurement`);
-    revalidatePath(`/workspace/${txResult.gr.po.projectId}/execution`);
-    revalidatePath("/dashboard");
     return {
       success: true,
       gr: toPlainObject(txResult.gr),
@@ -972,9 +948,6 @@ export async function deleteGoodsReceiptAction(grId: string) {
       notes: `Catatan GR ${txResult.existing.grNumber} dihapus oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${txResult.existing.po.projectId}/procurement`);
-    revalidatePath(`/workspace/${txResult.existing.po.projectId}/execution`);
-    revalidatePath("/dashboard");
     return { success: true, receiptProgressPercent: txResult.receiptProgressPercent };
   } catch (err: unknown) {
     console.error("Gagal menghapus Goods Receipt:", err);
@@ -1091,9 +1064,6 @@ export async function recordGoodsHandoverAction(rawInput: unknown) {
       notes: `Berita Acara Serah Terima Barang (BAST ${handover.handoverNumber}) dicatat oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${handover.projectId}/procurement`);
-    revalidatePath(`/workspace/${handover.projectId}/execution`);
-    revalidatePath("/dashboard");
     return { success: true, handover: toPlainObject(handover) };
   } catch (err: unknown) {
     console.error("Gagal mencatat BAST:", err);
@@ -1208,9 +1178,6 @@ export async function updateGoodsHandoverAction(handoverId: string, rawInput: un
       notes: `BAST Barang (${updated.handoverNumber}) diperbarui ke status ${updated.status} oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${updated.projectId}/procurement`);
-    revalidatePath(`/workspace/${updated.projectId}/execution`);
-    revalidatePath("/dashboard");
     return { success: true, handover: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui BAST Barang:", err);

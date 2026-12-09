@@ -25,7 +25,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { AttachmentPreview } from "@/components/shared/attachment-preview";
-import { useAppState } from "@/context/app-state-context";
+import {
+  useMasterDataState,
+  useProjectCollaborationState,
+  useUserUiState,
+} from "@/context/app-state-context";
 import { ProjectAttachment } from "@/types";
 import { formatIDDate } from "@/lib/utils";
 import { toast } from "sonner";
@@ -35,23 +39,17 @@ interface CommentListProps {
 }
 
 export function CommentList({ projectId }: CommentListProps) {
-  const {
-    comments,
-    attachments,
-    deleteComment,
-    users,
-    userProfile,
-    activeUserId,
-    isAdmin,
-    isViewerOnly,
-  } = useAppState();
+  const { commentsByProject, attachmentsByProject, deleteComment } = useProjectCollaborationState();
+  const { users } = useMasterDataState();
+  const { userProfile, activeUserId, isAdmin, isViewerOnly } = useUserUiState();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedUserFilter, setSelectedUserFilter] = useState<string>("ALL");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
   // Filter comments for this project
-  const projectComments = comments.filter((c) => c.projectId === projectId);
+  const projectComments = commentsByProject[projectId] ?? [];
+  const attachments = attachmentsByProject[projectId] ?? [];
 
   const filteredComments = projectComments.filter((c) => {
     const matchesSearch =

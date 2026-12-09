@@ -4,12 +4,7 @@ import {
   downloadFileFromR2,
   isR2Configured,
 } from "@/server/cloudflare-r2";
-import {
-  cleanEnvValue,
-  deleteFileFromGoogleDrive,
-  downloadFileFromGoogleDrive,
-  isGoogleDriveConfigured,
-} from "@/server/google-drive";
+import { cleanEnvValue, isGoogleDriveEnvConfigured } from "@/server/env-utils";
 
 export type StorageProvider = "r2" | "google_drive";
 
@@ -19,10 +14,10 @@ export { extractStorageFileId, isR2FileId };
 export function getActiveStorageProvider(): StorageProvider | null {
   const override = cleanEnvValue(process.env.STORAGE_PROVIDER)?.toLowerCase();
   if (override === "r2" && isR2Configured()) return "r2";
-  if (override === "google_drive" && isGoogleDriveConfigured()) return "google_drive";
+  if (override === "google_drive" && isGoogleDriveEnvConfigured()) return "google_drive";
 
   if (isR2Configured()) return "r2";
-  if (isGoogleDriveConfigured()) return "google_drive";
+  if (isGoogleDriveEnvConfigured()) return "google_drive";
   return null;
 }
 
@@ -36,10 +31,12 @@ export async function downloadFileFromStorage(fileId: string): Promise<{
   name: string;
   mimeType: string;
   size?: number;
+  etag?: string;
 } | null> {
   if (isR2FileId(fileId)) {
     return downloadFileFromR2(fileId);
   }
+  const { downloadFileFromGoogleDrive } = await import("@/server/google-drive");
   return downloadFileFromGoogleDrive(fileId);
 }
 
@@ -49,5 +46,6 @@ export async function deleteFileFromStorage(fileId: string): Promise<void> {
     await deleteFileFromR2(fileId);
     return;
   }
+  const { deleteFileFromGoogleDrive } = await import("@/server/google-drive");
   await deleteFileFromGoogleDrive(fileId);
 }

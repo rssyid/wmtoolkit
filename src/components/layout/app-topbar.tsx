@@ -34,7 +34,11 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { StatusPill } from "@/components/shared/status-pill";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { GlobalSearch } from "./global-search";
-import { useAppState } from "@/context/app-state-context";
+import {
+  useNotificationsState,
+  useProjectsWorkflowState,
+  useUserUiState,
+} from "@/context/app-state-context";
 import { toast } from "sonner";
 import { cn, type StatusTone } from "@/lib/utils";
 import {
@@ -92,17 +96,14 @@ export function AppTopbar({
 }: AppTopbarProps) {
   const pathname = usePathname() || "";
   const { status: sessionStatus } = useSession();
+  const { isLoading, loadError, userProfile, activeRole } = useUserUiState();
+  const { projects } = useProjectsWorkflowState();
   const {
-    isLoading,
-    loadError,
-    projects,
     notifications,
     unreadNotificationCount,
     markNotificationAsRead,
     markAllNotificationsAsRead,
-    userProfile,
-    activeRole,
-  } = useAppState();
+  } = useNotificationsState();
 
   const handleMobileToggle = onToggleMobileMenu ?? onToggleSidebar;
   const handleDesktopToggle = onToggleDesktopSidebar ?? onToggleSidebar;

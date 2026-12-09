@@ -81,6 +81,8 @@ export default function ProjectDetailLayout({
     hardDeleteProject,
     comments,
     attachments,
+    commentCountsByProject,
+    attachmentCountsByProject,
     userProfile,
   } = useAppState();
 
@@ -120,8 +122,12 @@ export default function ProjectDetailLayout({
   const [editReportNotes, setEditReportNotes] = useState("");
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
-  const projectCommentsCount = comments.filter((c) => c.projectId === projectId).length;
-  const projectAttachmentsCount = attachments.filter((a) => a.projectId === projectId).length;
+  const loadedCommentsCount = comments.filter((c) => c.projectId === projectId).length;
+  const loadedAttachmentsCount = attachments.filter((a) => a.projectId === projectId).length;
+  const projectCommentsCount =
+    commentCountsByProject[projectId] ?? loadedCommentsCount;
+  const projectAttachmentsCount =
+    attachmentCountsByProject[projectId] ?? loadedAttachmentsCount;
 
   if (isLoading) {
     return (

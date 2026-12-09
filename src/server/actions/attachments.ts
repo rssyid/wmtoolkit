@@ -7,7 +7,6 @@ import { formatActionError } from "@/server/errors";
 import { AddAttachmentSchema } from "@/server/schemas";
 import { deleteFileFromStorage } from "@/server/storage";
 import { isRegisteredDriveFile } from "@/server/document-attachments";
-import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
 
 export async function addAttachmentAction(rawInput: unknown) {
   try {
@@ -51,7 +50,6 @@ export async function addAttachmentAction(rawInput: unknown) {
       notes: `Berkas "${attachment.fileName}" ditautkan ke proyek oleh ${user.name}.`,
     });
 
-    revalidatePath(`/workspace/${parsed.projectId}`);
     return { success: true, attachment };
   } catch (error: unknown) {
     console.error("Gagal menyimpan lampiran:", error);
@@ -109,7 +107,6 @@ export async function deleteAttachmentAction(attachmentId: string) {
       notes: `Lampiran "${existing.fileName}" dihapus oleh ${user.name}.`,
     });
 
-    revalidatePath(`/workspace/${existing.projectId}`);
     return { success: true };
   } catch (error: unknown) {
     console.error("Gagal menghapus lampiran:", error);

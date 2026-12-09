@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { SlideOverDrawer } from "@/components/shared/slide-over-drawer";
 import { StatusPill } from "@/components/shared/status-pill";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -25,15 +25,21 @@ import {
   Trash2,
   FileText,
   Search,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react";
 import { CommentForm } from "@/components/comments/comment-form";
 import { CommentList } from "@/components/comments/comment-list";
 import { GDriveLinkDialog } from "@/components/documents/gdrive-link-dialog";
 import { GDriveUploadDialog } from "@/components/documents/gdrive-upload-dialog";
 import { AttachmentPreview } from "@/components/shared/attachment-preview";
-import { useAppState } from "@/context/app-state-context";
+import {
+  useProjectCollaborationState,
+  useUserUiState,
+} from "@/context/app-state-context";
+import { getAuditLogsPageAction } from "@/server/actions/state-slices";
 import { formatIDDate } from "@/lib/utils";
-import { Project } from "@/types";
+import type { AuditLog, Project } from "@/types";
 import { toast } from "sonner";
 
 interface CollaborationDrawerProps {
@@ -49,17 +55,19 @@ export function CollaborationDrawer({
   project,
   defaultTab = "comments",
 }: CollaborationDrawerProps) {
+  const { canApproveProject, canManageSystem, userProfile } =
+    useUserUiState();
   const {
-    comments,
-    attachments,
+    commentsByProject,
+    attachmentsByProject,
+    commentCountsByProject,
+    attachmentCountsByProject,
+    loadedCollaborationProjects,
+    loadingCollaborationProjects,
+    collaborationErrorByProject,
+    ensureProjectCollaborationLoaded,
     deleteAttachment,
-    auditLogs,
-    canManageProject,
-    canApproveProject,
-    canManageSystem,
-    userProfile,
-  } = useAppState();
-  const canEditProjects = canManageProject(project);
+  } = useProjectCollaborationState();
   const canUploadAttachments = canApproveProject(project);
 
   const [activeTab, setActiveTab] = useState<string>(defaultTab);
@@ -68,21 +76,67 @@ export function CollaborationDrawer({
   const [docSearch, setDocSearch] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; fileName: string } | null>(null);
   const [isDeletingAtt, setIsDeletingAtt] = useState(false);
+  const [projectAuditLogs, setProjectAuditLogs] = useState<AuditLog[]>([]);
+  const [auditLoading, setAuditLoading] = useState(false);
+  const [auditError, setAuditError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open) {
+      void ensureProjectCollaborationLoaded(project.id);
+    }
+  }, [open, project.id, ensureProjectCollaborationLoaded]);
+
+  useEffect(() => {
+    if (!open || activeTab !== "audit" || !canManageSystem) return;
+    let cancelled = false;
+    setAuditLoading(true);
+    setAuditError(null);
+    getAuditLogsPageAction({
+      projectId: project.id,
+      includeEntityIdsInProject: true,
+      page: 1,
+      pageSize: 30,
+      sortOrder: "desc",
+    })
+      .then((res) => {
+        if (cancelled) return;
+        if (res.success && res.data) {
+          setProjectAuditLogs(res.data.items);
+        } else if (!res.success) {
+          setAuditError(res.error || "Gagal memuat riwayat audit proyek.");
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setAuditError("Gagal menghubungi server untuk riwayat audit.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setAuditLoading(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, activeTab, canManageSystem, project.id]);
+
+  const isCollabLoaded = Boolean(loadedCollaborationProjects[project.id]);
+  const isCollabLoading = Boolean(loadingCollaborationProjects[project.id]) && !isCollabLoaded;
+  const collabError = collaborationErrorByProject[project.id] || null;
 
   const projectComments = React.useMemo(
-    () => (open ? comments.filter((c) => c.projectId === project.id) : []),
-    [open, comments, project.id]
+    () => (open ? commentsByProject[project.id] ?? [] : []),
+    [open, commentsByProject, project.id]
   );
   const projectAttachments = React.useMemo(
-    () => (open ? attachments.filter((a) => a.projectId === project.id) : []),
-    [open, attachments, project.id]
+    () => (open ? attachmentsByProject[project.id] ?? [] : []),
+    [open, attachmentsByProject, project.id]
   );
-  const projectAuditLogs = React.useMemo(() => {
-    if (!open) return [];
-    return auditLogs
-      .filter((l) => l.projectId === project.id || l.entityId === project.id)
-      .slice(0, 30);
-  }, [open, auditLogs, project.id]);
+  const displayCommentsCount =
+    commentCountsByProject[project.id] ?? projectComments.length;
+  const displayAttachmentsCount =
+    attachmentCountsByProject[project.id] ?? projectAttachments.length;
 
   const filteredAttachments = projectAttachments.filter((att) =>
     att.fileName.toLowerCase().includes(docSearch.toLowerCase())
@@ -109,11 +163,11 @@ export function CollaborationDrawer({
               <TabsList variant="view-switcher" className="h-11 w-full justify-start">
                 <TabsTrigger variant="view-switcher" value="comments" className="gap-1.5">
                   <MessageSquare className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  <span>Diskusi ({projectComments.length})</span>
+                  <span>Diskusi ({displayCommentsCount})</span>
                 </TabsTrigger>
                 <TabsTrigger variant="view-switcher" value="documents" className="gap-1.5">
                   <Paperclip className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  <span>Berkas ({projectAttachments.length})</span>
+                  <span>Berkas ({displayAttachmentsCount})</span>
                 </TabsTrigger>
                 {canManageSystem && (
                   <TabsTrigger variant="view-switcher" value="audit" className="gap-1.5">
@@ -134,9 +188,32 @@ export function CollaborationDrawer({
               </div>
               <div className="flex-1 space-y-3">
                 <p className="text-xs font-semibold text-ink-secondary uppercase tracking-wider">
-                  Riwayat Komentar ({projectComments.length})
+                  Riwayat Komentar ({displayCommentsCount})
                 </p>
-                <CommentList projectId={project.id} />
+                {collabError && !isCollabLoaded ? (
+                  <div className="rounded-lg border border-status-danger-border bg-status-danger-bg p-3 text-xs text-status-danger-text flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{collabError}</span>
+                    </span>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      onClick={() => void ensureProjectCollaborationLoaded(project.id, { force: true })}
+                      className="gap-1 shrink-0"
+                    >
+                      <RefreshCw className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
+                      <span>Coba Lagi</span>
+                    </Button>
+                  </div>
+                ) : isCollabLoading ? (
+                  <div className="space-y-2">
+                    <div className="h-16 rounded-lg bg-surface-active animate-pulse" />
+                    <div className="h-16 rounded-lg bg-surface-active animate-pulse" />
+                  </div>
+                ) : (
+                  <CommentList projectId={project.id} />
+                )}
               </div>
             </TabsContent>
 
@@ -178,7 +255,28 @@ export function CollaborationDrawer({
               </div>
 
               <div className="space-y-2 mt-2">
-                {filteredAttachments.length === 0 ? (
+                {collabError && !isCollabLoaded ? (
+                  <div className="rounded-lg border border-status-danger-border bg-status-danger-bg p-3 text-xs text-status-danger-text flex items-center justify-between gap-2">
+                    <span className="flex items-center gap-2">
+                      <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+                      <span>{collabError}</span>
+                    </span>
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      onClick={() => void ensureProjectCollaborationLoaded(project.id, { force: true })}
+                      className="gap-1 shrink-0"
+                    >
+                      <RefreshCw className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
+                      <span>Coba Lagi</span>
+                    </Button>
+                  </div>
+                ) : isCollabLoading ? (
+                  <div className="space-y-2">
+                    <div className="h-14 rounded-lg bg-surface-active animate-pulse" />
+                    <div className="h-14 rounded-lg bg-surface-active animate-pulse" />
+                  </div>
+                ) : filteredAttachments.length === 0 ? (
                   <EmptyState
                     icon={<Paperclip className="w-6 h-6 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />}
                     title="Belum ada dokumen terlampir"
@@ -251,7 +349,16 @@ export function CollaborationDrawer({
                 <span className="text-xs font-semibold text-ink-secondary uppercase tracking-wider block">
                   Aktivitas &amp; Perubahan Terakhir
                 </span>
-                {projectAuditLogs.length === 0 ? (
+                {auditError ? (
+                  <div className="rounded-lg border border-status-danger-border bg-status-danger-bg p-3 text-xs text-status-danger-text">
+                    {auditError}
+                  </div>
+                ) : auditLoading ? (
+                  <div className="space-y-2">
+                    <div className="h-14 rounded-lg bg-surface-active animate-pulse" />
+                    <div className="h-14 rounded-lg bg-surface-active animate-pulse" />
+                  </div>
+                ) : projectAuditLogs.length === 0 ? (
                   <EmptyState
                     icon={<History className="w-6 h-6 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />}
                     title="Belum ada rekaman audit log"

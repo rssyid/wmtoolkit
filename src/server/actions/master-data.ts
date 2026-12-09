@@ -5,7 +5,6 @@ import { requireRole } from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
 import { formatActionError } from "@/server/errors";
 import { toPlainObject } from "@/server/serialize";
-import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
 import { normalizeAssignedCompanyIds } from "@/lib/access-control";
 import {
   CreateEstateLocationSchema,
@@ -82,7 +81,6 @@ export async function addMasterDataLocationAction(rawInput: unknown) {
       notes: `Master kebun "${loc.name}" ditambahkan oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/locations");
     return { success: true, location: loc };
   } catch (err: unknown) {
     console.error("Gagal menambah data kebun:", err);
@@ -126,7 +124,6 @@ export async function updateMasterDataLocationAction(id: string, rawInput: unkno
       notes: `Master kebun "${updated.name}" diperbarui oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/locations");
     return { success: true, location: updated };
   } catch (err: unknown) {
     console.error("Gagal memperbarui data kebun:", err);
@@ -163,7 +160,6 @@ export async function deleteMasterDataLocationAction(id: string) {
       notes: `Master kebun "${existing.name}" dihapus oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/locations");
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus data kebun:", err);
@@ -201,7 +197,6 @@ export async function addMasterDataCompanyAction(rawInput: unknown) {
       notes: `Master perusahaan "${cmp.name}" ditambahkan oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/locations");
     return { success: true, company: cmp };
   } catch (err: unknown) {
     console.error("Gagal menambah data perusahaan:", err);
@@ -241,7 +236,6 @@ export async function updateMasterDataCompanyAction(id: string, rawInput: unknow
       notes: `Master perusahaan "${updated.name}" diperbarui oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/locations");
     return { success: true, company: updated };
   } catch (err: unknown) {
     console.error("Gagal memperbarui data perusahaan:", err);
@@ -277,7 +271,6 @@ export async function deleteMasterDataCompanyAction(id: string) {
       notes: `Master perusahaan "${existing.name}" dihapus oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/locations");
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus data perusahaan:", err);
@@ -315,7 +308,6 @@ export async function addMasterDataRegionAction(rawInput: unknown) {
       notes: `Master wilayah "${reg.name}" ditambahkan oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/locations");
     return { success: true, region: reg };
   } catch (err: unknown) {
     console.error("Gagal menambah data wilayah:", err);
@@ -355,7 +347,6 @@ export async function updateMasterDataRegionAction(id: string, rawInput: unknown
       notes: `Master wilayah "${updated.name}" diperbarui oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/locations");
     return { success: true, region: updated };
   } catch (err: unknown) {
     console.error("Gagal memperbarui data wilayah:", err);
@@ -391,7 +382,6 @@ export async function deleteMasterDataRegionAction(id: string) {
       notes: `Master wilayah "${existing.name}" dihapus oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/locations");
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus data wilayah:", err);
@@ -435,7 +425,6 @@ export async function addMasterDataBlockAction(rawInput: unknown) {
       notes: `Master blok "${blk.code}" ditambahkan oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/locations");
     return { success: true, block: blk };
   } catch (err: unknown) {
     console.error("Gagal menambah data blok:", err);
@@ -483,7 +472,6 @@ export async function updateMasterDataBlockAction(id: string, rawInput: unknown)
       notes: `Master blok "${updated.code}" diperbarui oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/locations");
     return { success: true, block: updated };
   } catch (err: unknown) {
     console.error("Gagal memperbarui data blok:", err);
@@ -519,7 +507,6 @@ export async function deleteMasterDataBlockAction(id: string) {
       notes: `Master blok "${existing.code}" dihapus oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/locations");
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus data blok:", err);
@@ -561,7 +548,6 @@ export async function addMasterDataMaterialAction(data: unknown) {
       notes: `Katalog material "${mat.name}" ditambahkan oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/materials");
     return { success: true, material: toPlainObject(mat) };
   } catch (err: unknown) {
     console.error("Gagal menambah material:", err);
@@ -603,7 +589,6 @@ export async function updateMasterDataMaterialAction(id: string, data: unknown) 
       notes: `Katalog material "${updated.name}" diperbarui oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/materials");
     return { success: true, material: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui material:", err);
@@ -641,7 +626,6 @@ export async function deleteMasterDataMaterialAction(id: string) {
       notes: `Katalog material "${existing.name}" dihapus oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/materials");
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus material:", err);
@@ -683,7 +667,6 @@ export async function addMasterDataSupplierAction(data: unknown) {
       notes: `Master rekanan "${sup.name}" ditambahkan oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/suppliers");
     return { success: true, supplier: sup };
   } catch (err: unknown) {
     console.error("Gagal menambah rekanan:", err);
@@ -727,7 +710,6 @@ export async function updateMasterDataSupplierAction(id: string, data: unknown) 
       notes: `Master rekanan "${updated.name}" diperbarui oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/suppliers");
     return { success: true, supplier: updated };
   } catch (err: unknown) {
     console.error("Gagal memperbarui rekanan:", err);
@@ -764,7 +746,6 @@ export async function deleteMasterDataSupplierAction(id: string) {
       notes: `Master rekanan "${existing.name}" dihapus oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/suppliers");
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus rekanan:", err);
@@ -838,8 +819,6 @@ export async function addMasterDataUserAction(data: unknown) {
       notes: `Akun pengguna "${createdUser.name}" (${createdUser.role}) dibuat oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/users");
-    revalidatePath("/master-data/rbac");
     return { success: true, user: createdUser };
   } catch (err: unknown) {
     console.error("Gagal menambah pengguna:", err);
@@ -947,8 +926,6 @@ export async function updateMasterDataUserAction(id: string, data: unknown) {
       notes: `Data pengguna "${updated.name}" diperbarui oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/users");
-    revalidatePath("/master-data/rbac");
     return { success: true, user: updated };
   } catch (err: unknown) {
     console.error("Gagal memperbarui pengguna:", err);
@@ -1006,8 +983,6 @@ export async function deleteMasterDataUserAction(id: string) {
         notes: `Pengguna "${existing.name}" dinonaktifkan karena terikat riwayat transaksi oleh ${currentAdmin.name}`,
       });
 
-      revalidatePath("/master-data/users");
-      revalidatePath("/master-data/rbac");
       return { success: true, deactivated: true };
     }
 
@@ -1021,8 +996,6 @@ export async function deleteMasterDataUserAction(id: string) {
       notes: `Pengguna "${existing.name}" dihapus permanen oleh ${currentAdmin.name}`,
     });
 
-    revalidatePath("/master-data/users");
-    revalidatePath("/master-data/rbac");
     return { success: true, deactivated: false };
   } catch (err: unknown) {
     console.error("Gagal menghapus pengguna:", err);
@@ -1051,7 +1024,6 @@ export async function updateApprovalMatrixAction(id: string, levels: unknown[]) 
       notes: `Level otorisasi matriks "${updated.tierName}" diperbarui oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/approval-matrix");
     return { success: true, matrix: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui matriks persetujuan:", err);
@@ -1083,7 +1055,6 @@ export async function addApprovalMatrixRuleAction(data: unknown) {
       notes: `Aturan matriks "${rule.tierName}" ditambahkan oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/approval-matrix");
     return { success: true, rule: toPlainObject(rule) };
   } catch (err: unknown) {
     console.error("Gagal menambah aturan matriks persetujuan:", err);
@@ -1129,7 +1100,6 @@ export async function updateApprovalMatrixRuleAction(id: string, data: unknown) 
       notes: `Aturan matriks "${updated.tierName}" diperbarui oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/approval-matrix");
     return { success: true, rule: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui aturan matriks persetujuan:", err);
@@ -1155,7 +1125,6 @@ export async function deleteApprovalMatrixRuleAction(id: string) {
       notes: `Aturan matriks "${existing.tierName}" dihapus oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/approval-matrix");
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus aturan matriks persetujuan:", err);
@@ -1193,7 +1162,6 @@ export async function addMasterDataProjectCategoryAction(data: unknown) {
       notes: `Kategori proyek "${item.name}" ditambahkan oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/project-categories");
     return { success: true, category: item };
   } catch (err: unknown) {
     console.error("Gagal menambah kategori proyek:", err);
@@ -1233,7 +1201,6 @@ export async function updateMasterDataProjectCategoryAction(id: string, data: un
       notes: `Kategori proyek "${updated.name}" diperbarui oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/project-categories");
     return { success: true, category: updated };
   } catch (err: unknown) {
     console.error("Gagal memperbarui kategori proyek:", err);
@@ -1269,7 +1236,6 @@ export async function deleteMasterDataProjectCategoryAction(id: string) {
       notes: `Kategori proyek "${existing.name}" dihapus oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/project-categories");
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus kategori proyek:", err);
@@ -1307,7 +1273,6 @@ export async function addMasterDataProjectTypeAction(data: unknown) {
       notes: `Tipe proyek "${item.name}" ditambahkan oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/project-types");
     return { success: true, projectType: item };
   } catch (err: unknown) {
     console.error("Gagal menambah tipe proyek:", err);
@@ -1347,7 +1312,6 @@ export async function updateMasterDataProjectTypeAction(id: string, data: unknow
       notes: `Tipe proyek "${updated.name}" diperbarui oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/project-types");
     return { success: true, projectType: updated };
   } catch (err: unknown) {
     console.error("Gagal memperbarui tipe proyek:", err);
@@ -1381,7 +1345,6 @@ export async function deleteMasterDataProjectTypeAction(id: string) {
       notes: `Tipe proyek "${existing.name}" dihapus oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/project-types");
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus tipe proyek:", err);
@@ -1419,7 +1382,6 @@ export async function addMasterDataProcurementTypeAction(data: unknown) {
       notes: `Metode pengadaan "${item.name}" ditambahkan oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/procurement-types");
     return { success: true, procurementType: item };
   } catch (err: unknown) {
     console.error("Gagal menambah tipe pengadaan:", err);
@@ -1459,7 +1421,6 @@ export async function updateMasterDataProcurementTypeAction(id: string, data: un
       notes: `Metode pengadaan "${updated.name}" diperbarui oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/procurement-types");
     return { success: true, procurementType: updated };
   } catch (err: unknown) {
     console.error("Gagal memperbarui tipe pengadaan:", err);
@@ -1493,7 +1454,6 @@ export async function deleteMasterDataProcurementTypeAction(id: string) {
       notes: `Metode pengadaan "${existing.name}" dihapus oleh ${admin.name}`,
     });
 
-    revalidatePath("/master-data/procurement-types");
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus tipe pengadaan:", err);

@@ -17,7 +17,6 @@ import {
   UpdateAfceSchema,
   SyncAfceMatrixSchema,
 } from "@/server/schemas";
-import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
 import { syncDocumentAttachmentTx } from "@/server/document-attachments";
 
 function toAfceDbStatus(
@@ -171,9 +170,6 @@ export async function createAfceAction(rawInput: unknown) {
       notes: `Dokumen AFCE baru (${newAfce.afceNumber}) dicatat oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${parsed.projectId}/afce`);
-    revalidatePath(`/workspace/${parsed.projectId}`);
-    revalidatePath("/dashboard");
     return { success: true, afce: toPlainObject(newAfce) };
   } catch (err: unknown) {
     console.error("Gagal membuat dokumen AFCE:", err);
@@ -417,9 +413,6 @@ export async function processAfceApprovalAction(rawInput: unknown) {
       notes: `Otorisasi AFCE (${parsed.action}) dicatat oleh ${user.name} untuk tingkat ${parsed.approverRole}`,
     });
 
-    revalidatePath(`/workspace/${txResult.updatedAfce.projectId}/afce`);
-    revalidatePath(`/workspace/${txResult.updatedAfce.projectId}`);
-    revalidatePath(`/dashboard`);
     return {
       success: true,
       afce: toPlainObject(txResult.updatedAfce),
@@ -544,8 +537,6 @@ export async function submitAfceApprovalAction(
       notes: `AFCE diajukan ke proses persetujuan oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${txResult.nextAfce.projectId}/afce`);
-    revalidatePath(`/workspace/${txResult.nextAfce.projectId}`);
     return { success: true, afce: toPlainObject(txResult.nextAfce) };
   } catch (err: unknown) {
     console.error("Gagal mengajukan persetujuan AFCE:", err);
@@ -722,9 +713,6 @@ export async function updateAfceAction(afceId: string, rawUpdates: unknown) {
       notes: `Dokumen AFCE diperbarui oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${txResult.savedAfce.projectId}/afce`);
-    revalidatePath(`/workspace/${txResult.savedAfce.projectId}`);
-    revalidatePath("/dashboard");
     return { success: true, afce: toPlainObject(txResult.savedAfce) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui AFCE:", err);
@@ -864,7 +852,6 @@ export async function syncAfceWithMatrixAction(afceId: string, _matrixLevels?: u
       notes: `Matriks otorisasi AFCE disinkronkan dengan SOP terbaru oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${txResult.updated.projectId}/afce`);
     return { success: true, afce: toPlainObject(txResult.updated) };
   } catch (err: unknown) {
     console.error("Gagal menyinkronkan matriks AFCE:", err);
@@ -914,7 +901,6 @@ export async function softDeleteAfceAction(afceId: string) {
       notes: `Dokumen AFCE ${existing.afceNumber} dipindahkan ke arsip terhapus oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${existing.projectId}/afce`);
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal mengarsipkan AFCE:", err);
@@ -987,7 +973,6 @@ export async function restoreAfceAction(afceId: string) {
       notes: `Dokumen AFCE ${existing.afceNumber} dipulihkan oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${existing.projectId}/afce`);
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal memulihkan AFCE:", err);

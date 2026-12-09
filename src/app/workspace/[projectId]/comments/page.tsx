@@ -1,29 +1,54 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { useParams } from "next/navigation";
 import {
   MessageSquare,
   Users,
   Paperclip,
   Clock,
+  AlertCircle,
+  RefreshCw,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { CommentForm } from "@/components/comments/comment-form";
 import { CommentList } from "@/components/comments/comment-list";
-import { useAppState } from "@/context/app-state-context";
+import {
+  useProjectCollaborationState,
+  useProjectsWorkflowState,
+} from "@/context/app-state-context";
 import { formatIDDate } from "@/lib/utils";
 
 export default function CommentsPage() {
   const params = useParams();
   const projectId = params?.projectId as string;
-  const { projects, comments, attachments } = useAppState();
+  const { projects } = useProjectsWorkflowState();
+  const {
+    commentsByProject,
+    attachmentsByProject,
+    commentCountsByProject,
+    attachmentCountsByProject,
+    loadedCollaborationProjects,
+    loadingCollaborationProjects,
+    collaborationErrorByProject,
+    ensureProjectCollaborationLoaded,
+  } = useProjectCollaborationState();
+
+  useEffect(() => {
+    if (projectId) {
+      void ensureProjectCollaborationLoaded(projectId);
+    }
+  }, [projectId, ensureProjectCollaborationLoaded]);
 
   const project = projects.find((p) => p.id === projectId);
   if (!project) return null;
 
-  const projectComments = comments.filter((c) => c.projectId === projectId);
-  const projectAttachments = attachments.filter((a) => a.projectId === projectId);
+  const isLoaded = Boolean(loadedCollaborationProjects[projectId]);
+  const isCollabLoading = Boolean(loadingCollaborationProjects[projectId]) && !isLoaded;
+  const collabError = collaborationErrorByProject[projectId] || null;
+  const projectComments = commentsByProject[projectId] ?? [];
+  const projectAttachments = attachmentsByProject[projectId] ?? [];
 
   // Calculate unique participants
   const participantNames = Array.from(
@@ -39,6 +64,23 @@ export default function CommentsPage() {
 
   return (
     <div className="space-y-4">
+      {collabError && !isLoaded && (
+        <div className="rounded-lg border border-status-danger-border bg-status-danger-bg p-3 text-xs text-status-danger-text flex items-center justify-between gap-2">
+          <span className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <span>{collabError}</span>
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void ensureProjectCollaborationLoaded(projectId, { force: true })}
+            className="h-8 gap-1 text-xs shrink-0"
+          >
+            <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+            <span>Coba Lagi</span>
+          </Button>
+        </div>
+      )}
       {/* KPI Cards Ringkasan */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Card className="border-line bg-surface">
@@ -48,7 +90,7 @@ export default function CommentsPage() {
                 Total Komentar
               </p>
               <p className="text-xl font-bold text-ink-primary mt-0.5 font-mono tabular-nums">
-                {projectComments.length}
+                {commentCountsByProject[projectId] ?? projectComments.length}
               </p>
               <p className="text-[11px] text-ink-muted mt-0.5">
                 Diskusi terpusat proyek
@@ -86,7 +128,7 @@ export default function CommentsPage() {
                 Berkas Google Drive
               </p>
               <p className="text-xl font-bold text-ink-primary mt-0.5 font-mono tabular-nums">
-                {totalCommentAttachments || projectAttachments.length}
+                {totalCommentAttachments || attachmentCountsByProject[projectId] || projectAttachments.length}
               </p>
               <p className="text-[11px] text-ink-muted mt-0.5">
                 Tersinkron di repositori
@@ -126,7 +168,14 @@ export default function CommentsPage() {
         <CommentForm projectId={projectId} />
 
         {/* List of Comments */}
-        <CommentList projectId={projectId} />
+        {isCollabLoading ? (
+          <div className="space-y-2">
+            <div className="h-24 rounded-lg bg-surface-active animate-pulse" />
+            <div className="h-24 rounded-lg bg-surface-active animate-pulse" />
+          </div>
+        ) : (
+          <CommentList projectId={projectId} />
+        )}
       </div>
     </div>
   );

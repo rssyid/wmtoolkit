@@ -6,6 +6,7 @@ import {
 } from "@/lib/upload-validation";
 import { CloudflareR2Error, createR2PresignedUpload } from "@/server/cloudflare-r2";
 import { getActiveStorageProvider, isStorageConfigured } from "@/server/storage";
+import { checkRateLimit } from "@/server/rate-limit";
 
 export const maxDuration = 30;
 
@@ -23,6 +24,26 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { success: false, error: "Peran VIEWER tidak memiliki izin untuk mengunggah berkas." },
         { status: 403 }
+      );
+    }
+
+    const uploadLimit = checkRateLimit(`upload:user:${user.id}`, {
+      limit: 30,
+      windowMs: 5 * 60 * 1000,
+    });
+    if (!uploadLimit.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error:
+            "Batas frekuensi unggah berkas tercapai. Tunggu beberapa saat sebelum mengunggah kembali.",
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(uploadLimit.retryAfterSeconds),
+          },
+        }
       );
     }
 

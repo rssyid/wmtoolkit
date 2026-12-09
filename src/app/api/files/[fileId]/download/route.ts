@@ -2,10 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   downloadFileFromStorage,
   extractStorageFileId,
+  isR2FileId,
   isStorageConfigured,
 } from "@/server/storage";
+import {
+  createR2PresignedDownloadUrl,
+  isR2Configured,
+} from "@/server/cloudflare-r2";
 import { getCurrentUser } from "@/server/auth-guard";
 import { authorizeStorageFileAccess } from "@/server/document-attachments";
+import { measureServerTiming } from "@/server/perf-logger";
 import { Readable } from "stream";
 
 export const dynamic = "force-dynamic";
@@ -48,7 +54,36 @@ export async function GET(
       );
     }
 
-    const driveFile = await downloadFileFromStorage(cleanFileId);
+    if (isR2FileId(cleanFileId) && isR2Configured()) {
+      const requestedName = req.nextUrl.searchParams.get("name")?.trim();
+      const targetFileName =
+        access.fileName || requestedName || `dokumen-${cleanFileId}`;
+      const { result: presignedUrl, headerValue } = await measureServerTiming(
+        "r2_presign_download",
+        () =>
+          createR2PresignedDownloadUrl({
+            fileId: cleanFileId,
+            fileName: targetFileName,
+            expiresInSeconds: 60,
+          })
+      );
+
+      if (presignedUrl) {
+        return NextResponse.redirect(presignedUrl, {
+          status: 307,
+          headers: {
+            "Cache-Control": "private, no-store",
+            Vary: "Cookie",
+            "Server-Timing": headerValue,
+          },
+        });
+      }
+    }
+
+    const { result: driveFile, headerValue } = await measureServerTiming(
+      "storage_download_stream",
+      () => downloadFileFromStorage(cleanFileId)
+    );
     if (!driveFile) {
       return NextResponse.json(
         {
@@ -70,6 +105,7 @@ export async function GET(
         ...(driveFile.size ? { "Content-Length": String(driveFile.size) } : {}),
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store",
+        "Server-Timing": headerValue,
       },
     });
   } catch (error: unknown) {

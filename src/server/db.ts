@@ -4,6 +4,17 @@ import { Pool } from "pg";
 
 const globalForPrisma = globalThis as unknown as { prisma: PrismaClient | undefined };
 
+function resolvePoolMax(): number {
+  const raw = process.env.PG_POOL_MAX;
+  if (raw) {
+    const parsed = Number.parseInt(raw, 10);
+    if (Number.isFinite(parsed) && parsed >= 1 && parsed <= 20) {
+      return parsed;
+    }
+  }
+  return process.env.NODE_ENV === "production" ? 5 : 10;
+}
+
 function createPrismaClient(): PrismaClient {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
@@ -13,7 +24,7 @@ function createPrismaClient(): PrismaClient {
   // Handle sslmode & channel_binding compatibility with pg Pool
   const pool = new Pool({
     connectionString,
-    max: 10,
+    max: resolvePoolMax(),
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 10000,
     keepAlive: true,

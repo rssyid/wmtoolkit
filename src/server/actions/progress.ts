@@ -10,7 +10,6 @@ import {
   CreateWeeklyProgressSchema,
   UpdateProgressLogSchema,
 } from "@/server/schemas";
-import { safeRevalidatePath as revalidatePath } from "@/server/revalidate";
 import { syncWorkItemAndProjectProgressTx } from "@/server/work-item-progress";
 import { syncDocumentAttachmentTx } from "@/server/document-attachments";
 
@@ -380,9 +379,6 @@ export async function addDailyProgressAction(rawInput: unknown) {
       notes: `Pencatatan log harian progres fisik (${txResult.computedPercent}%) oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${txResult.log.projectId}/execution`);
-    revalidatePath(`/workspace/${txResult.log.projectId}`);
-    revalidatePath("/dashboard");
     return {
       success: true,
       log: toPlainObject(txResult.log),
@@ -550,9 +546,6 @@ export async function addWeeklyProgressAction(rawInput: unknown) {
       notes: `Pencatatan evaluasi kurva-S mingguan (Rencana: ${parsed.plannedProgress}%, Realisasi: ${txResult.computedPercent}%) oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${txResult.log.projectId}/execution`);
-    revalidatePath(`/workspace/${txResult.log.projectId}`);
-    revalidatePath("/dashboard");
     return {
       success: true,
       log: toPlainObject(txResult.log),
@@ -656,9 +649,6 @@ export async function updateProgressLogAction(logId: string, rawInput: unknown) 
       notes: `Log progres diperbarui oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${existing.projectId}/execution`);
-    revalidatePath(`/workspace/${existing.projectId}`);
-    revalidatePath("/dashboard");
     return {
       success: true,
       log: toPlainObject(txResult.log),
@@ -707,9 +697,6 @@ export async function deleteProgressLogAction(logId: string) {
       notes: `Log progres dihapus oleh ${user.name}`,
     });
 
-    revalidatePath(`/workspace/${existing.projectId}/execution`);
-    revalidatePath(`/workspace/${existing.projectId}`);
-    revalidatePath("/dashboard");
     return { success: true, newOverallProgress };
   } catch (err: unknown) {
     console.error("Gagal menghapus log progres:", err);

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { History, Search, ArrowUpDown, Eye } from "lucide-react";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
@@ -12,8 +12,12 @@ import {
   AuditLogDetailDialog,
   getAuditActionTone,
 } from "@/components/dashboard/audit-log-detail-dialog";
-import { useAppState } from "@/context/app-state-context";
-import { AuditEntityType, AuditLog } from "@/types";
+import {
+  useProjectsWorkflowState,
+  useUserUiState,
+} from "@/context/app-state-context";
+import { getAuditLogsPageAction } from "@/server/actions/state-slices";
+import type { AuditEntityType, AuditLog } from "@/types";
 
 const WIB_FORMATTER = new Intl.DateTimeFormat("id-ID", {
   day: "2-digit",
@@ -36,81 +40,105 @@ const ENTITY_FILTER_OPTIONS: Array<{ value: "ALL" | AuditEntityType; label: stri
   { value: "COMMENT", label: "Diskusi & Lampiran" },
 ];
 
+function mapEntityFilterToTypes(filter: string): AuditEntityType[] | undefined {
+  if (filter === "ALL") return undefined;
+  if (filter === "PO") {
+    return ["PO", "GR", "GOODS_HANDOVER", "VENDOR_EVALUATION"];
+  }
+  if (filter === "USPK") {
+    return ["USPK", "SPK", "TECHNICAL_EVALUATION", "SERVICE_HANDOVER"];
+  }
+  if (filter === "WORK_ITEM") {
+    return ["WORK_ITEM", "BOQ_ITEM", "SCHEDULE_REVISION"];
+  }
+  if (filter === "COMMENT") {
+    return ["COMMENT", "ATTACHMENT"];
+  }
+  return [filter as AuditEntityType];
+}
+
 export default function HistoryTab() {
   const params = useParams();
   const projectId = params?.projectId as string;
-  const { projects, auditLogs } = useAppState();
+  const { projects } = useProjectsWorkflowState();
+  const { isLoading: isBootstrapLoading, canManageSystem } = useUserUiState();
 
   const [entityFilter, setEntityFilter] = useState<string>("ALL");
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [sortOrder, setSortOrder] = useState<"desc" | "asc">("desc");
   const [page, setPage] = useState(1);
   const PAGE_SIZE = 25;
+
+  const [logs, setLogs] = useState<AuditLog[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [isFetching, setIsFetching] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+
   const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
+  const reqSeqRef = useRef(0);
 
   const project = projects.find((p) => p.id === projectId);
 
-  const filteredLogs = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    return auditLogs
-      .filter((log) => log.projectId === projectId)
-      .filter((log) => {
-        if (entityFilter === "ALL") return true;
-        if (entityFilter === "PO") {
-          return (
-            log.entityType === "PO" ||
-            log.entityType === "GR" ||
-            log.entityType === "GOODS_HANDOVER" ||
-            log.entityType === "VENDOR_EVALUATION"
-          );
-        }
-        if (entityFilter === "USPK") {
-          return (
-            log.entityType === "USPK" ||
-            log.entityType === "SPK" ||
-            log.entityType === "TECHNICAL_EVALUATION" ||
-            log.entityType === "SERVICE_HANDOVER"
-          );
-        }
-        if (entityFilter === "WORK_ITEM") {
-          return (
-            log.entityType === "WORK_ITEM" ||
-            log.entityType === "BOQ_ITEM" ||
-            log.entityType === "SCHEDULE_REVISION"
-          );
-        }
-        if (entityFilter === "COMMENT") {
-          return log.entityType === "COMMENT" || log.entityType === "ATTACHMENT";
-        }
-        return log.entityType === entityFilter;
-      })
-      .filter((log) => {
-        if (!query) return true;
-        return (
-          (log.entityTitle || "").toLowerCase().includes(query) ||
-          (log.userName || "").toLowerCase().includes(query) ||
-          (log.notes || "").toLowerCase().includes(query) ||
-          log.action.toLowerCase().includes(query)
-        );
-      })
-      .sort((a, b) => {
-        const ta = new Date(a.createdAt).getTime();
-        const tb = new Date(b.createdAt).getTime();
-        return sortOrder === "desc" ? tb - ta : ta - tb;
-      });
-  }, [auditLogs, projectId, entityFilter, searchQuery, sortOrder]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchQuery.trim());
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [searchQuery]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredLogs.length / PAGE_SIZE));
-  const safePage = Math.min(page, totalPages);
-  const paginatedLogs = useMemo(
-    () => filteredLogs.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
-    [filteredLogs, safePage]
-  );
-
-  React.useEffect(() => {
+  useEffect(() => {
     setPage(1);
-  }, [entityFilter, searchQuery, sortOrder]);
+  }, [entityFilter, debouncedSearch, sortOrder]);
+
+  const fetchHistoryPage = useCallback(async () => {
+    if (!projectId || !canManageSystem) {
+      setIsFetching(false);
+      return;
+    }
+    const seq = ++reqSeqRef.current;
+    setIsFetching(true);
+    setFetchError(null);
+    try {
+      const entityTypes = mapEntityFilterToTypes(entityFilter);
+      const res = await getAuditLogsPageAction({
+        projectId,
+        entityTypes,
+        search: debouncedSearch || undefined,
+        sortOrder,
+        page,
+        pageSize: PAGE_SIZE,
+      });
+      if (seq !== reqSeqRef.current) return;
+      if (res.success && res.data) {
+        setLogs(res.data.items);
+        setTotalCount(res.data.totalCount);
+        if (res.data.page !== page) {
+          setPage(res.data.page);
+        }
+      } else if (!res.success) {
+        setFetchError(res.error || "Gagal memuat riwayat audit proyek.");
+      }
+    } catch {
+      if (seq === reqSeqRef.current) {
+        setFetchError("Gagal menghubungi server untuk riwayat audit proyek.");
+      }
+    } finally {
+      if (seq === reqSeqRef.current) {
+        setIsFetching(false);
+      }
+    }
+  }, [projectId, canManageSystem, entityFilter, debouncedSearch, sortOrder, page]);
+
+  useEffect(() => {
+    if (!isBootstrapLoading) {
+      void fetchHistoryPage();
+    }
+  }, [isBootstrapLoading, fetchHistoryPage]);
+
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
 
   if (!project) return null;
 
@@ -189,7 +217,7 @@ export default function HistoryTab() {
           <div>
             <CardTitle className="text-sm font-semibold text-ink-primary flex items-center gap-2">
               <History className="w-4 h-4 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
-              Jejak Audit &amp; Riwayat Aktivitas Proyek ({filteredLogs.length})
+              Jejak Audit &amp; Riwayat Aktivitas Proyek ({totalCount})
             </CardTitle>
             <p className="text-xs text-ink-secondary mt-0.5">
               Rekaman audit aktual dari basis data untuk seluruh perubahan proyek{" "}
@@ -209,76 +237,87 @@ export default function HistoryTab() {
         </CardHeader>
 
         <CardContent className="p-4 space-y-4">
-          <div className="flex flex-col md:flex-row gap-3 md:items-center justify-between">
-            <div className="flex flex-wrap items-center gap-1.5">
-              {ENTITY_FILTER_OPTIONS.map((opt) => (
-                <Button
-                  key={opt.value}
-                  type="button"
-                  size="sm"
-                  variant={entityFilter === opt.value ? "default" : "outline"}
-                  onClick={() => setEntityFilter(opt.value)}
-                  className="h-8 text-xs"
-                >
-                  {opt.label}
-                </Button>
-              ))}
+          {!canManageSystem ? (
+            <div className="rounded-lg border border-line bg-sidebar p-4 text-xs text-ink-secondary">
+              Riwayat jejak audit terperinci hanya tersedia untuk akun Administrator.
             </div>
+          ) : (
+            <>
+              <div className="flex flex-col md:flex-row gap-3 md:items-center justify-between">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {ENTITY_FILTER_OPTIONS.map((opt) => (
+                    <Button
+                      key={opt.value}
+                      type="button"
+                      size="sm"
+                      variant={entityFilter === opt.value ? "default" : "outline"}
+                      onClick={() => setEntityFilter(opt.value)}
+                      className="h-8 text-xs"
+                    >
+                      {opt.label}
+                    </Button>
+                  ))}
+                </div>
 
-            <div className="relative w-full md:w-72">
-              <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-2.5" strokeWidth={1.75} aria-hidden="true" />
-              <Input
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari aktor, entitas, catatan..."
-                aria-label="Cari riwayat audit proyek"
-                className="pl-8 h-9 text-xs"
-              />
-            </div>
-          </div>
-
-          <CompactTable
-            columns={columns}
-            data={paginatedLogs}
-            keyExtractor={(log) => log.id}
-            emptyState={{
-              title: "Belum ada log audit yang cocok",
-              description: "Setiap perubahan proyek, AFCE, pengadaan, jadwal, dan progres tercatat otomatis pada tabel ini.",
-            }}
-          />
-
-          {filteredLogs.length > PAGE_SIZE && (
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-3 text-xs text-ink-secondary">
-              <span className="tabular-nums">
-                Menampilkan {(safePage - 1) * PAGE_SIZE + 1}-
-                {Math.min(safePage * PAGE_SIZE, filteredLogs.length)} dari {filteredLogs.length} catatan
-              </span>
-              <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={safePage <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  className="h-8 text-xs"
-                >
-                  Sebelumnya
-                </Button>
-                <span className="px-2 font-mono tabular-nums text-ink-primary">
-                  {safePage} / {totalPages}
-                </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={safePage >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  className="h-8 text-xs"
-                >
-                  Berikutnya
-                </Button>
+                <div className="relative w-full md:w-72">
+                  <Search className="w-3.5 h-3.5 text-ink-muted absolute left-3 top-2.5" strokeWidth={1.75} aria-hidden="true" />
+                  <Input
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Cari aktor, entitas, catatan..."
+                    aria-label="Cari riwayat audit proyek"
+                    className="pl-8 h-9 text-xs"
+                  />
+                </div>
               </div>
-            </div>
+
+              <CompactTable
+                columns={columns}
+                data={logs}
+                keyExtractor={(log) => log.id}
+                isLoading={isBootstrapLoading || isFetching}
+                loadingMessage="Memuat riwayat audit proyek..."
+                error={fetchError}
+                emptyState={{
+                  title: "Belum ada log audit yang cocok",
+                  description: "Setiap perubahan proyek, AFCE, pengadaan, jadwal, dan progres tercatat otomatis pada tabel ini.",
+                }}
+              />
+
+              {totalCount > PAGE_SIZE && (
+                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-3 text-xs text-ink-secondary">
+                  <span className="tabular-nums">
+                    Menampilkan {(safePage - 1) * PAGE_SIZE + 1}-
+                    {Math.min(safePage * PAGE_SIZE, totalCount)} dari {totalCount} catatan
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={safePage <= 1 || isFetching}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      className="h-8 text-xs"
+                    >
+                      Sebelumnya
+                    </Button>
+                    <span className="px-2 font-mono tabular-nums text-ink-primary">
+                      {safePage} / {totalPages}
+                    </span>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={safePage >= totalPages || isFetching}
+                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                      className="h-8 text-xs"
+                    >
+                      Berikutnya
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </CardContent>
       </Card>

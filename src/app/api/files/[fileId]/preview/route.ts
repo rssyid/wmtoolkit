@@ -2,11 +2,18 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   downloadFileFromStorage,
   extractStorageFileId,
+  isR2FileId,
   isStorageConfigured,
 } from "@/server/storage";
+import {
+  getR2ObjectHead,
+  isMatchingEtag,
+  isR2Configured,
+} from "@/server/cloudflare-r2";
 import { getCurrentUser } from "@/server/auth-guard";
 import { authorizeStorageFileAccess } from "@/server/document-attachments";
 import { normalizeMimeType } from "@/lib/upload-validation";
+import { measureServerTiming } from "@/server/perf-logger";
 import { Readable } from "stream";
 
 export const dynamic = "force-dynamic";
@@ -57,7 +64,29 @@ export async function GET(
       );
     }
 
-    const driveFile = await downloadFileFromStorage(cleanFileId);
+    const ifNoneMatch = req.headers.get("if-none-match");
+    if (ifNoneMatch && isR2FileId(cleanFileId) && isR2Configured()) {
+      const { result: head, headerValue } = await measureServerTiming(
+        "r2_head_etag",
+        () => getR2ObjectHead(cleanFileId)
+      );
+      if (head?.etag && isMatchingEtag(ifNoneMatch, head.etag)) {
+        return new Response(null, {
+          status: 304,
+          headers: {
+            ETag: head.etag,
+            "Cache-Control": "private, max-age=300, must-revalidate",
+            Vary: "Cookie",
+            "Server-Timing": headerValue,
+          },
+        });
+      }
+    }
+
+    const { result: driveFile, headerValue } = await measureServerTiming(
+      "storage_preview_stream",
+      () => downloadFileFromStorage(cleanFileId)
+    );
     if (!driveFile) {
       return NextResponse.json(
         {
@@ -81,9 +110,12 @@ export async function GET(
         "Content-Type": contentType,
         "Content-Disposition": `${disposition}; filename="${encodeURIComponent(fileName)}"`,
         ...(driveFile.size ? { "Content-Length": String(driveFile.size) } : {}),
+        ...(driveFile.etag ? { ETag: driveFile.etag } : {}),
         "Content-Security-Policy": "default-src 'none'; sandbox; frame-ancestors 'self'",
         "X-Content-Type-Options": "nosniff",
-        "Cache-Control": "private, no-store",
+        "Cache-Control": "private, max-age=300, must-revalidate",
+        Vary: "Cookie",
+        "Server-Timing": headerValue,
       },
     });
   } catch (error: unknown) {
