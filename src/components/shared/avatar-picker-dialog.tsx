@@ -333,9 +333,10 @@ export function AvatarPickerDialog({
                       <button
                         key={bg.id}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => setBgColor(bg.id)}
                         className={cn(
-                          "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] border transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+                          "flex items-center gap-1.5 px-2.5 py-1.5 sm:py-1 min-h-[44px] sm:min-h-0 rounded-md text-[11px] border transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
                           isSelected
                             ? "border-brand bg-brand-subtle text-brand-subtle-text font-semibold"
                             : "border-line hover:border-line-strong text-ink-secondary bg-surface"
@@ -378,6 +379,7 @@ export function AvatarPickerDialog({
                   <button
                     key={presetSeed}
                     type="button"
+                    aria-pressed={isCurrentSeed}
                     onClick={() => setSeed(presetSeed)}
                     className={cn(
                       "group relative flex flex-col items-center justify-center p-2 rounded-lg border transition-colors duration-150 text-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
@@ -418,7 +420,7 @@ export function AvatarPickerDialog({
             variant="outline"
             size="sm"
             onClick={() => onOpenChange(false)}
-            className="text-xs"
+            className="h-11 sm:h-8 text-xs"
           >
             Batal
           </Button>
@@ -426,7 +428,7 @@ export function AvatarPickerDialog({
             type="button"
             size="sm"
             onClick={handleApply}
-            className="text-xs gap-1.5"
+            className="h-11 sm:h-8 text-xs gap-1.5"
           >
             <Check className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
             Gunakan Avatar Ini

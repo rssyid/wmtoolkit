@@ -351,7 +351,7 @@ export function NotificationCenter() {
             className="gap-1.5 text-xs"
             title="Atur preferensi sakelar notifikasi"
           >
-            <Link href="/settings">
+            <Link href="/settings?tab=notifications">
               <Settings className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>Setelan</span>
             </Link>
