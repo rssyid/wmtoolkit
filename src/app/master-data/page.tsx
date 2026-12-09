@@ -30,6 +30,7 @@ import { CompactTable, type CompactColumn } from "@/components/shared/compact-ta
 import { StatusPill } from "@/components/shared/status-pill";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useAppState } from "@/context/app-state-context";
+import { buildMasterDataAlerts } from "@/lib/master-data-utils";
 import { cn, formatIDDate, formatIDR, formatWibTime } from "@/lib/utils";
 
 type DomainKey = "OPERASIONAL" | "KLASIFIKASI" | "LOGISTIK" | "TATA_KELOLA";
@@ -93,6 +94,11 @@ function formatAuditAction(action: string): string {
     default:
       return action;
   }
+}
+
+function formatInactiveSuffix(active: number, total: number): string {
+  const inactive = Math.max(0, total - active);
+  return inactive > 0 ? `, ${inactive} nonaktif` : "";
 }
 
 export default function MasterDataHubPage() {
@@ -209,7 +215,7 @@ export default function MasterDataHubPage() {
         domainLabel: DOMAIN_LABELS.KLASIFIKASI,
         activeCount: activeCategories,
         totalCount: projectCategories?.length || 0,
-        activeCountLabel: `${activeCategories} kategori aktif`,
+        activeCountLabel: `${activeCategories} kategori aktif${formatInactiveSuffix(activeCategories, projectCategories?.length || 0)}`,
         metaSummary: `${projectCategories?.length || 0} total kategori terdaftar`,
         deepLinks: [],
       },
@@ -224,7 +230,7 @@ export default function MasterDataHubPage() {
         domainLabel: DOMAIN_LABELS.KLASIFIKASI,
         activeCount: activeProjectTypes,
         totalCount: projectTypes?.length || 0,
-        activeCountLabel: `${activeProjectTypes} tipe aktif`,
+        activeCountLabel: `${activeProjectTypes} tipe aktif${formatInactiveSuffix(activeProjectTypes, projectTypes?.length || 0)}`,
         metaSummary: `${projectTypes?.length || 0} total tipe terdaftar`,
         deepLinks: [],
       },
@@ -239,7 +245,7 @@ export default function MasterDataHubPage() {
         domainLabel: DOMAIN_LABELS.KLASIFIKASI,
         activeCount: activeProcurementTypes,
         totalCount: procurementTypes?.length || 0,
-        activeCountLabel: `${activeProcurementTypes} metode aktif`,
+        activeCountLabel: `${activeProcurementTypes} metode aktif${formatInactiveSuffix(activeProcurementTypes, procurementTypes?.length || 0)}`,
         metaSummary: `${procurementTypes?.length || 0} total metode terdaftar`,
         deepLinks: [],
       },
@@ -254,7 +260,7 @@ export default function MasterDataHubPage() {
         domainLabel: DOMAIN_LABELS.LOGISTIK,
         activeCount: activeMaterials,
         totalCount: materials.length,
-        activeCountLabel: `${activeMaterials} material aktif`,
+        activeCountLabel: `${activeMaterials} material aktif${formatInactiveSuffix(activeMaterials, materials.length)}`,
         metaSummary: `${materials.length} item dalam katalog SAP`,
         deepLinks: [],
       },
@@ -269,7 +275,7 @@ export default function MasterDataHubPage() {
         domainLabel: DOMAIN_LABELS.LOGISTIK,
         activeCount: activeSuppliers,
         totalCount: suppliers.length,
-        activeCountLabel: `${activeSuppliers} vendor aktif`,
+        activeCountLabel: `${activeSuppliers} vendor aktif${formatInactiveSuffix(activeSuppliers, suppliers.length)}`,
         metaSummary: `${suppliers.length} rekanan terdaftar`,
         deepLinks: [],
       },
@@ -284,7 +290,7 @@ export default function MasterDataHubPage() {
         domainLabel: DOMAIN_LABELS.TATA_KELOLA,
         activeCount: activeUsers,
         totalCount: users.length,
-        activeCountLabel: `${activeUsers} akun aktif`,
+        activeCountLabel: `${activeUsers} akun aktif${formatInactiveSuffix(activeUsers, users.length)}`,
         metaSummary: `${users.length} total akun terdaftar`,
         deepLinks: [{ label: "Atur Matriks RBAC", href: "/master-data/rbac" }],
       },
@@ -457,6 +463,36 @@ export default function MasterDataHubPage() {
       .slice(0, 5);
   }, [auditLogs]);
 
+  const governanceAlerts = useMemo(
+    () =>
+      buildMasterDataAlerts({
+        regions,
+        companies,
+        locations,
+        blocks,
+        materials,
+        suppliers,
+        users,
+        approvalMatrix,
+        projectCategories: projectCategories || [],
+        projectTypes: projectTypes || [],
+        procurementTypes: procurementTypes || [],
+      }),
+    [
+      regions,
+      companies,
+      locations,
+      blocks,
+      materials,
+      suppliers,
+      users,
+      approvalMatrix,
+      projectCategories,
+      projectTypes,
+      procurementTypes,
+    ]
+  );
+
   const masterTableColumns: CompactColumn<MasterModuleItem>[] = useMemo(
     () => [
       {
@@ -533,7 +569,7 @@ export default function MasterDataHubPage() {
         accessor: (mod) => (
           <Link
             href={mod.href}
-            className="inline-flex items-center justify-center min-h-[34px] px-2.5 rounded-md text-xs font-semibold text-brand-subtle-text hover:bg-brand-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] transition-colors duration-150 whitespace-nowrap"
+            className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[32px] px-2.5 rounded-md text-xs font-semibold text-brand-subtle-text hover:bg-brand-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] transition-colors duration-150 whitespace-nowrap"
           >
             Buka Modul
           </Link>
@@ -677,6 +713,62 @@ export default function MasterDataHubPage() {
             Mode baca aktif. Perubahan data master hanya dapat dilakukan oleh pengguna dengan peran Admin.
           </p>
         </div>
+      )}
+
+      {/* Perhatian Tata Kelola Kontekstual (Hanya tampil jika ada temuan nyata) */}
+      {governanceAlerts.length > 0 && (
+        <section
+          aria-labelledby="governance-alerts-heading"
+          className="rounded-lg border border-line bg-surface p-3.5 space-y-2.5"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2
+              id="governance-alerts-heading"
+              className="text-xs font-semibold uppercase tracking-[0.04em] text-ink-secondary flex items-center gap-1.5"
+            >
+              <AlertTriangle className="w-3.5 h-3.5 text-status-warning-text" strokeWidth={1.75} aria-hidden="true" />
+              <span>Perhatian Tata Kelola ({governanceAlerts.length})</span>
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+            {governanceAlerts.map((alert) => (
+              <div
+                key={alert.id}
+                role={alert.severity === "danger" ? "alert" : "status"}
+                className={cn(
+                  "rounded-md border px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5",
+                  alert.severity === "danger"
+                    ? "border-status-danger-border bg-status-danger-bg"
+                    : "border-status-warning-border bg-status-warning-bg"
+                )}
+              >
+                <div className="min-w-0 space-y-0.5">
+                  <p
+                    className={cn(
+                      "text-xs font-semibold",
+                      alert.severity === "danger"
+                        ? "text-status-danger-text"
+                        : "text-status-warning-text"
+                    )}
+                  >
+                    {alert.title}
+                  </p>
+                  <p className="text-[11px] text-ink-secondary leading-relaxed">
+                    {alert.description}
+                  </p>
+                </div>
+                <Link
+                  href={alert.href}
+                  className={cn(
+                    "inline-flex items-center justify-center min-h-[44px] sm:min-h-[32px] px-3 rounded-md border border-line bg-surface text-xs font-semibold text-ink-primary hover:bg-surface-hover transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                  )}
+                >
+                  {alert.actionLabel}
+                </Link>
+              </div>
+            ))}
+          </div>
+        </section>
       )}
 
       {/* 2. Domain Summary Filter Bar Interaktif */}
@@ -879,8 +971,8 @@ export default function MasterDataHubPage() {
             </h2>
           </div>
           <Link
-            href="/dashboard"
-            className="text-xs font-semibold text-brand-subtle-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded self-start sm:self-auto"
+            href="/dashboard?tab=audit-log"
+            className="inline-flex items-center min-h-[44px] sm:min-h-0 text-xs font-semibold text-brand-subtle-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded self-start sm:self-auto"
           >
             Lihat jejak audit di Dashboard
           </Link>
@@ -1009,7 +1101,7 @@ function ModuleCard({
               <Link
                 key={chip.href}
                 href={chip.href}
-                className="inline-flex items-center min-h-[36px] sm:min-h-[30px] px-2.5 py-1 rounded-md border border-line bg-sidebar text-xs sm:text-[11px] font-mono tabular-nums text-ink-primary hover:border-brand-border hover:bg-brand-subtle hover:text-brand-subtle-text transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                className="inline-flex items-center min-h-[44px] sm:min-h-[30px] px-2.5 py-1 rounded-md border border-line bg-sidebar text-xs sm:text-[11px] font-mono tabular-nums text-ink-primary hover:border-brand-border hover:bg-brand-subtle hover:text-brand-subtle-text transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
                 {chip.label}
               </Link>
@@ -1023,7 +1115,7 @@ function ModuleCard({
 
         <Link
           href={mod.href}
-          className="inline-flex items-center min-h-[36px] px-2.5 -mr-2.5 rounded-md text-xs font-semibold text-brand-subtle-text hover:bg-brand-subtle hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] transition-colors duration-150 shrink-0"
+          className="inline-flex items-center min-h-[44px] sm:min-h-[36px] px-2.5 -mr-2.5 rounded-md text-xs font-semibold text-brand-subtle-text hover:bg-brand-subtle hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] transition-colors duration-150 shrink-0"
         >
           Buka Modul
         </Link>

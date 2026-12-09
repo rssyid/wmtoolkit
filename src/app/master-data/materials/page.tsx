@@ -1,36 +1,55 @@
 "use client";
 
-import React, { useState } from "react";
-import Link from "next/link";
-import {
-  Package,
-  Plus,
-  Search,
-  Edit2,
-  Trash2,
-  ChevronLeft,
-} from "lucide-react";
+import React, { useId, useMemo, useState } from "react";
+import { Package, Plus } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/components/ui/dialog";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { CompactTable, type CompactColumn } from "@/components/shared/compact-table";
-import { StatusPill } from "@/components/shared/status-pill";
 import { CurrencyText } from "@/components/shared/currency-text";
+import { SlideOverDrawer } from "@/components/shared/slide-over-drawer";
+import { StatusPill } from "@/components/shared/status-pill";
+import {
+  MasterDataDeleteDialog,
+  MasterDataFormField,
+  MasterDataPageHeader,
+  MasterDataRowActions,
+  MasterDataToolbar,
+} from "@/components/master-data";
 import { useAppState } from "@/context/app-state-context";
-import { MaterialCatalogItem } from "@/types";
-import { formatIDDate } from "@/lib/utils";
-import { toast } from "sonner";
+import {
+  buildMaterialUsageCounts,
+  compareTextId,
+  getMaterialUsageCount,
+  isDuplicateCode,
+  matchesStatusFilter,
+  toggleSortState,
+  type SortState,
+  type StatusFilterValue,
+} from "@/lib/master-data-utils";
+import { cn, formatIDDate, formatIDR } from "@/lib/utils";
+import type { MaterialCatalogItem } from "@/types";
+
+type MaterialSortKey =
+  | "sapCode"
+  | "name"
+  | "category"
+  | "standardPrice"
+  | "usage"
+  | "status"
+  | "updatedAt";
 
 export default function MasterDataMaterialsPage() {
   const {
     materials,
+    pos,
     isLoading,
     loadError,
     refreshFromDatabase,
@@ -41,29 +60,137 @@ export default function MasterDataMaterialsPage() {
     deleteMasterDataMaterial,
   } = useAppState();
 
+  const formId = useId();
+  const sapCodeId = useId();
+  const unitId = useId();
+  const unitListId = useId();
+  const nameId = useId();
+  const categoryId = useId();
+  const categoryListId = useId();
+  const priceId = useId();
+
   const [search, setSearch] = useState("");
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState<StatusFilterValue>("ALL");
+  const [sort, setSort] = useState<SortState<MaterialSortKey>>({
+    key: "sapCode",
+    direction: "asc",
+  });
+
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<MaterialCatalogItem | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<MaterialCatalogItem | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
-  // Form states
   const [sapCode, setSapCode] = useState("");
   const [name, setName] = useState("");
   const [category, setCategory] = useState("Bahan Bangunan");
   const [unit, setUnit] = useState("M3");
-  const [standardPrice, setStandardPrice] = useState<number>(250000);
+  const [standardPrice, setStandardPrice] = useState<string>("250000");
+  const [errors, setErrors] = useState<{
+    sapCode?: string;
+    name?: string;
+    standardPrice?: string;
+  }>({});
 
-  const filteredMaterials = materials.filter((mat) => {
-    const q = search.toLowerCase();
-    return (
-      mat.sapCode.toLowerCase().includes(q) ||
-      mat.name.toLowerCase().includes(q) ||
-      mat.category.toLowerCase().includes(q)
-    );
-  });
+  const materialUsage = useMemo(() => buildMaterialUsageCounts(pos), [pos]);
+
+  const uniqueCategories = useMemo(
+    () =>
+      Array.from(
+        new Set(materials.map((m) => m.category.trim()).filter(Boolean))
+      ).sort(compareTextId),
+    [materials]
+  );
+
+  const uniqueUnits = useMemo(
+    () =>
+      Array.from(
+        new Set(materials.map((m) => m.unit.trim()).filter(Boolean))
+      ).sort(compareTextId),
+    [materials]
+  );
+
+  const statusCounts = useMemo(() => {
+    const active = materials.filter((m) => m.status === "Active").length;
+    return {
+      all: materials.length,
+      active,
+      inactive: materials.length - active,
+    };
+  }, [materials]);
+
+  const summaryStats = useMemo(() => {
+    const activeItems = materials.filter((m) => m.status === "Active");
+    const usedCount = materials.filter(
+      (m) => getMaterialUsageCount(m, materialUsage) > 0
+    ).length;
+    const avgPrice =
+      activeItems.length > 0
+        ? Math.round(
+            activeItems.reduce((sum, m) => sum + (Number(m.standardPrice) || 0), 0) /
+              activeItems.length
+          )
+        : 0;
+    return {
+      usedCount,
+      avgPrice,
+    };
+  }, [materials, materialUsage]);
+
+  const filteredAndSorted = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const filtered = materials.filter((mat) => {
+      if (!matchesStatusFilter(mat.status, statusFilter)) return false;
+      if (categoryFilter !== "ALL" && mat.category !== categoryFilter) return false;
+      if (!q) return true;
+      return (
+        mat.sapCode.toLowerCase().includes(q) ||
+        mat.name.toLowerCase().includes(q) ||
+        mat.category.toLowerCase().includes(q) ||
+        mat.unit.toLowerCase().includes(q)
+      );
+    });
+
+    const dir = sort.direction === "asc" ? 1 : -1;
+    return [...filtered].sort((a, b) => {
+      switch (sort.key) {
+        case "sapCode":
+          return compareTextId(a.sapCode, b.sapCode) * dir;
+        case "name":
+          return compareTextId(a.name, b.name) * dir;
+        case "category":
+          return compareTextId(a.category, b.category) * dir || compareTextId(a.name, b.name);
+        case "standardPrice":
+          return (a.standardPrice - b.standardPrice) * dir;
+        case "usage":
+          return (
+            (getMaterialUsageCount(a, materialUsage) -
+              getMaterialUsageCount(b, materialUsage)) *
+            dir
+          );
+        case "status":
+          return compareTextId(a.status, b.status) * dir || compareTextId(a.sapCode, b.sapCode);
+        case "updatedAt":
+          return compareTextId(a.updatedAt, b.updatedAt) * dir;
+        default:
+          return 0;
+      }
+    });
+  }, [materials, search, statusFilter, categoryFilter, sort, materialUsage]);
+
+  const hasActiveFilters =
+    search.trim().length > 0 ||
+    categoryFilter !== "ALL" ||
+    statusFilter !== "ALL";
+
+  const resetFilters = () => {
+    setSearch("");
+    setCategoryFilter("ALL");
+    setStatusFilter("ALL");
+  };
 
   const handleOpenAdd = () => {
     setEditingItem(null);
@@ -71,8 +198,9 @@ export default function MasterDataMaterialsPage() {
     setName("");
     setCategory("Bahan Bangunan");
     setUnit("M3");
-    setStandardPrice(250000);
-    setDialogOpen(true);
+    setStandardPrice("250000");
+    setErrors({});
+    setDrawerOpen(true);
   };
 
   const handleOpenEdit = (mat: MaterialCatalogItem) => {
@@ -81,18 +209,19 @@ export default function MasterDataMaterialsPage() {
     setName(mat.name);
     setCategory(mat.category);
     setUnit(mat.unit);
-    setStandardPrice(mat.standardPrice);
-    setDialogOpen(true);
+    setStandardPrice(String(mat.standardPrice));
+    setErrors({});
+    setDrawerOpen(true);
   };
 
   const handleToggleStatus = async (mat: MaterialCatalogItem) => {
     setTogglingId(mat.id);
     try {
-      const newStatus = mat.status === "Active" ? "Inactive" : "Active";
-      const ok = await updateMasterDataMaterial(mat.id, { status: newStatus });
+      const nextStatus = mat.status === "Active" ? "Inactive" : "Active";
+      const ok = await updateMasterDataMaterial(mat.id, { status: nextStatus });
       if (ok) {
         toast.success(
-          `Status material ${mat.name} diubah menjadi ${newStatus === "Active" ? "Aktif" : "Nonaktif"}`
+          `Status material "${mat.name}" diubah menjadi ${nextStatus === "Active" ? "Aktif" : "Nonaktif"}`
         );
       }
     } finally {
@@ -106,7 +235,7 @@ export default function MasterDataMaterialsPage() {
     try {
       const ok = await deleteMasterDataMaterial(deleteTarget.id);
       if (ok) {
-        toast.success(`Material ${deleteTarget.name} berhasil dihapus.`);
+        toast.success(`Material "${deleteTarget.name}" berhasil dihapus.`);
         setDeleteTarget(null);
       }
     } finally {
@@ -114,38 +243,63 @@ export default function MasterDataMaterialsPage() {
     }
   };
 
-  const handleSave = async () => {
-    if (!sapCode.trim() || !name.trim()) {
-      toast.error("Kode SAP dan deskripsi material wajib diisi");
-      return;
+  const handleDeactivateInstead = async () => {
+    if (!deleteTarget) return;
+    const target = deleteTarget;
+    setDeleteTarget(null);
+    await handleToggleStatus(target);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const nextErrors: typeof errors = {};
+    const trimmedCode = sapCode.trim();
+    const trimmedName = name.trim();
+    const parsedPrice = Number(standardPrice);
+
+    if (!trimmedCode) {
+      nextErrors.sapCode = "Kode material SAP wajib diisi.";
+    } else if (
+      isDuplicateCode(materials, (m) => m.sapCode, trimmedCode, editingItem?.id)
+    ) {
+      nextErrors.sapCode = `Kode SAP "${trimmedCode}" sudah terdaftar pada material lain.`;
     }
+    if (!trimmedName) {
+      nextErrors.name = "Deskripsi / nama material wajib diisi.";
+    }
+    if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
+      nextErrors.standardPrice = "Harga standar tidak boleh negatif.";
+    }
+
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
 
     setIsSubmitting(true);
     try {
       if (editingItem) {
         const ok = await updateMasterDataMaterial(editingItem.id, {
-          sapCode: sapCode.trim(),
-          name: name.trim(),
-          category: category.trim(),
-          unit: unit.trim(),
-          standardPrice,
+          sapCode: trimmedCode,
+          name: trimmedName,
+          category: category.trim() || "Bahan Bangunan",
+          unit: unit.trim() || "Unit",
+          standardPrice: parsedPrice,
         });
         if (ok) {
-          toast.success("Katalog material berhasil diperbarui!");
-          setDialogOpen(false);
+          toast.success("Katalog material berhasil diperbarui.");
+          setDrawerOpen(false);
         }
       } else {
         const ok = await addMasterDataMaterial({
-          sapCode: sapCode.trim(),
-          name: name.trim(),
-          category: category.trim(),
-          unit: unit.trim(),
-          standardPrice,
+          sapCode: trimmedCode,
+          name: trimmedName,
+          category: category.trim() || "Bahan Bangunan",
+          unit: unit.trim() || "Unit",
+          standardPrice: parsedPrice,
           status: "Active",
         });
         if (ok) {
-          toast.success("Material baru berhasil ditambahkan!");
-          setDialogOpen(false);
+          toast.success("Material baru berhasil ditambahkan.");
+          setDrawerOpen(false);
         }
       }
     } finally {
@@ -158,6 +312,10 @@ export default function MasterDataMaterialsPage() {
       key: "sapCode",
       header: "Kode SAP",
       width: "110px",
+      sortable: true,
+      sortActive: sort.key === "sapCode",
+      sortDirection: sort.direction,
+      onSort: () => setSort((prev) => toggleSortState(prev, "sapCode")),
       accessor: (mat) => (
         <span className="font-mono tabular-nums font-bold text-ink-primary whitespace-nowrap">
           {mat.sapCode}
@@ -167,6 +325,10 @@ export default function MasterDataMaterialsPage() {
     {
       key: "name",
       header: "Deskripsi Material",
+      sortable: true,
+      sortActive: sort.key === "name",
+      sortDirection: sort.direction,
+      onSort: () => setSort((prev) => toggleSortState(prev, "name")),
       accessor: (mat) => (
         <span className="font-semibold text-ink-primary">{mat.name}</span>
       ),
@@ -174,7 +336,11 @@ export default function MasterDataMaterialsPage() {
     {
       key: "category",
       header: "Kategori",
-      width: "140px",
+      width: "145px",
+      sortable: true,
+      sortActive: sort.key === "category",
+      sortDirection: sort.direction,
+      onSort: () => setSort((prev) => toggleSortState(prev, "category")),
       accessor: (mat) => (
         <span className="text-[11px] px-2 py-0.5 rounded bg-sidebar border border-line-subtle text-ink-secondary whitespace-nowrap">
           {mat.category}
@@ -195,6 +361,10 @@ export default function MasterDataMaterialsPage() {
       align: "right",
       numeric: true,
       width: "140px",
+      sortable: true,
+      sortActive: sort.key === "standardPrice",
+      sortDirection: sort.direction,
+      onSort: () => setSort((prev) => toggleSortState(prev, "standardPrice", "desc")),
       accessor: (mat) => (
         <CurrencyText
           value={mat.standardPrice}
@@ -203,15 +373,47 @@ export default function MasterDataMaterialsPage() {
       ),
     },
     {
+      key: "usage",
+      header: "Pemakaian PO",
+      align: "center",
+      numeric: true,
+      width: "110px",
+      sortable: true,
+      sortActive: sort.key === "usage",
+      sortDirection: sort.direction,
+      onSort: () => setSort((prev) => toggleSortState(prev, "usage", "desc")),
+      accessor: (mat) => {
+        const count = getMaterialUsageCount(mat, materialUsage);
+        return (
+          <span
+            className={cn(
+              "font-mono tabular-nums text-xs whitespace-nowrap",
+              count > 0 ? "font-semibold text-ink-primary" : "text-ink-muted"
+            )}
+          >
+            {count} PO
+          </span>
+        );
+      },
+    },
+    {
       key: "status",
       header: "Status",
-      width: "100px",
+      width: "95px",
+      sortable: true,
+      sortActive: sort.key === "status",
+      sortDirection: sort.direction,
+      onSort: () => setSort((prev) => toggleSortState(prev, "status")),
       accessor: (mat) => <StatusPill status={mat.status} size="sm" />,
     },
     {
       key: "updatedAt",
       header: "Diperbarui",
-      width: "115px",
+      width: "110px",
+      sortable: true,
+      sortActive: sort.key === "updatedAt",
+      sortDirection: sort.direction,
+      onSort: () => setSort((prev) => toggleSortState(prev, "updatedAt", "desc")),
       accessor: (mat) => (
         <span className="font-mono tabular-nums text-ink-muted whitespace-nowrap">
           {formatIDDate(mat.updatedAt)}
@@ -223,225 +425,284 @@ export default function MasterDataMaterialsPage() {
       header: "Aksi",
       align: "right",
       width: "190px",
-      accessor: (mat) => canManageSystem ? (
-        <div className="flex items-center justify-end gap-1">
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => handleOpenEdit(mat)}
-            className="h-7 text-xs px-2"
-          >
-            <Edit2 className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} aria-hidden="true" /> Ubah
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            disabled={togglingId === mat.id}
-            onClick={() => handleToggleStatus(mat)}
-            className={`h-7 text-xs px-2 ${
-              mat.status === "Active"
-                ? "text-status-warning-text hover:bg-status-warning-bg"
-                : "text-status-success-text hover:bg-status-success-bg"
-            }`}
-          >
-            {mat.status === "Active" ? "Nonaktifkan" : "Aktifkan"}
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label={`Hapus material ${mat.name}`}
-            onClick={() => setDeleteTarget(mat)}
-            className="h-7 text-xs px-2 text-status-danger-text hover:bg-status-danger-bg"
-          >
-            <Trash2 className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} aria-hidden="true" /> Hapus
-          </Button>
-        </div>
-      ) : (
-        <span className="text-[11px] text-ink-muted">Hanya baca</span>
+      accessor: (mat) => (
+        <MasterDataRowActions
+          canManageSystem={canManageSystem}
+          isActive={mat.status === "Active"}
+          entityName={`material ${mat.name}`}
+          onEdit={() => handleOpenEdit(mat)}
+          onToggleStatus={() => void handleToggleStatus(mat)}
+          onDelete={() => setDeleteTarget(mat)}
+          isToggling={togglingId === mat.id}
+        />
       ),
     },
   ];
 
+  const deletePoCount = deleteTarget
+    ? getMaterialUsageCount(deleteTarget, materialUsage)
+    : 0;
+  const deleteWarning =
+    deletePoCount > 0
+      ? `Material ini tercatat pada ${deletePoCount} Purchase Order (PO) aktif. Penghapusan ditolak server jika masih terpakai di item PO; Anda dapat menonaktifkannya saja.`
+      : null;
+
+  const numericPricePreview = Number(standardPrice);
+
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <Link
-            href="/master-data"
-            className="text-xs text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1 mb-1 transition-colors duration-150 rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Kembali ke Master Data
-          </Link>
-          <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary flex items-center gap-2">
-            <Package className="w-5 h-5 text-brand" strokeWidth={1.75} aria-hidden="true" />
-            Katalog Material Standar SAP
-          </h1>
-          <p className="text-xs text-ink-secondary">
-            Daftar material konstruksi, precast, baja, pupuk, dan harga satuan standar referensi PO.
-          </p>
-        </div>
+      <MasterDataPageHeader
+        title="Katalog Material Standar SAP"
+        description="Daftar material konstruksi, precast, baja, pipa drainase, dan harga satuan standar referensi PO."
+        icon={Package}
+        canManageSystem={canManageSystem}
+        actions={
+          canManageSystem ? (
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleOpenAdd}
+              className="min-h-[44px] sm:min-h-0 sm:h-8 gap-1.5"
+            >
+              <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <span>Tambah Material Baru</span>
+            </Button>
+          ) : undefined
+        }
+        summaryItems={[
+          {
+            label: "Material Aktif",
+            value: `${statusCounts.active}/${statusCounts.all}`,
+            tone: statusCounts.active > 0 ? "success" : "warning",
+            hint: `${statusCounts.inactive} nonaktif`,
+          },
+          {
+            label: "Kategori Material",
+            value: uniqueCategories.length,
+            hint: "Kelompok spesifikasi SAP",
+          },
+          {
+            label: "Terpakai di PO",
+            value: summaryStats.usedCount,
+            hint: "Item dengan referensi PO aktif",
+          },
+          {
+            label: "Rata-Rata Harga Standar",
+            value: statusCounts.active > 0 ? formatIDR(summaryStats.avgPrice) : "-",
+            hint: "Basis katalog aktif",
+          },
+        ]}
+      />
 
-        {canManageSystem && (
-          <Button
-            size="sm"
-            onClick={handleOpenAdd}
-            className="min-h-[44px] sm:min-h-0 sm:h-8 gap-1.5"
-          >
-            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah Material Baru
-          </Button>
-        )}
-      </div>
+      <MasterDataToolbar
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Cari kode SAP, nama material, kategori, atau satuan..."
+        searchAriaLabel="Cari kode SAP atau nama material"
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
+        statusCounts={statusCounts}
+        resultLabel={`${filteredAndSorted.length} dari ${materials.length} Material`}
+        hasActiveFilters={hasActiveFilters}
+        onResetFilters={resetFilters}
+        filters={
+          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <SelectTrigger
+              aria-label="Filter kategori material"
+              className="h-11 sm:h-8 w-full sm:w-[190px] text-xs"
+            >
+              <SelectValue placeholder="Semua Kategori" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">Semua Kategori</SelectItem>
+              {uniqueCategories.map((cat) => (
+                <SelectItem key={cat} value={cat}>
+                  {cat}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        }
+      />
 
-      {!canManageSystem && (
-        <div role="status" className="rounded-lg border border-status-info-border bg-status-info-bg px-3.5 py-2.5 text-xs text-status-info-text">
-          Mode baca saja: hanya peran Admin yang dapat menambah, mengubah, atau menghapus Master Data.
-        </div>
-      )}
-
-      {/* Filter Bar */}
-      <div className="rounded-lg border border-line bg-surface p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div className="relative w-full sm:w-72">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
-          <Input
-            type="text"
-            aria-label="Cari kode SAP atau nama material"
-            placeholder="Cari kode SAP atau nama material..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 h-8 text-xs"
-          />
-        </div>
-        <span className="text-xs text-ink-muted font-mono tabular-nums">
-          {filteredMaterials.length} Item Material Terdaftar
-        </span>
-      </div>
-
-      {/* CompactTable */}
       <CompactTable
         columns={materialColumns}
-        data={filteredMaterials}
+        data={filteredAndSorted}
         keyExtractor={(mat) => mat.id}
         density={tableDensity}
         isLoading={isLoading}
         error={loadError}
         onRetry={() => void refreshFromDatabase()}
+        onRowClick={canManageSystem ? handleOpenEdit : undefined}
+        selectedRowKey={drawerOpen && editingItem ? editingItem.id : null}
         emptyState={{
           title: "Tidak ada material yang cocok",
-          description: search ? "Ubah kata kunci pencarian Anda." : "Tambahkan material baru ke katalog SAP.",
-          actionLabel: search ? "Reset Pencarian" : undefined,
-          onAction: search ? () => setSearch("") : undefined,
+          description: hasActiveFilters
+            ? "Ubah kata kunci pencarian atau reset filter kategori/status."
+            : "Tambahkan material baru ke katalog SAP.",
+          actionLabel: hasActiveFilters ? "Reset Filter" : undefined,
+          onAction: hasActiveFilters ? resetFilters : undefined,
         }}
       />
 
-      {/* Add / Edit Dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base">
-              {editingItem ? "Ubah Katalog Material" : "Tambah Material Baru"}
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              Konfigurasi kode material SAP, satuan, dan estimasi harga standar.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-3 py-1 text-xs">
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="font-semibold text-ink-primary block mb-1">
-                  Kode Material SAP <span className="text-status-danger-text">*</span>
-                </label>
-                <Input
-                  value={sapCode}
-                  onChange={(e) => setSapCode(e.target.value)}
-                  placeholder="10023..."
-                  className="font-mono"
-                />
-              </div>
-
-              <div>
-                <label className="font-semibold text-ink-primary block mb-1">Satuan</label>
-                <Input
-                  value={unit}
-                  onChange={(e) => setUnit(e.target.value)}
-                  placeholder="Sak / M3 / Batang"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="font-semibold text-ink-primary block mb-1">
-                Deskripsi / Nama Material <span className="text-status-danger-text">*</span>
-              </label>
-              <Input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Contoh: Semen Portland Tipe 1 (50kg)"
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="font-semibold text-ink-primary block mb-1">Kategori</label>
-                <Input
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  placeholder="Bahan Bangunan / Besi"
-                />
-              </div>
-
-              <div>
-                <label className="font-semibold text-ink-primary block mb-1">
-                  Harga Satuan Standar (Rp)
-                </label>
-                <Input
-                  type="number"
-                  value={standardPrice}
-                  onChange={(e) => setStandardPrice(Number(e.target.value))}
-                  className="font-mono tabular-nums"
-                />
-              </div>
-            </div>
-          </div>
-
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" size="sm" onClick={() => setDialogOpen(false)} disabled={isSubmitting}>
-              Batal
-            </Button>
-            <Button size="sm" onClick={handleSave} disabled={isSubmitting}>
-              {isSubmitting ? "Menyimpan..." : "Simpan Material"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Delete Confirmation Dialog */}
-      <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="text-base text-status-danger-text">
-              Konfirmasi Hapus Material
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              Apakah Anda yakin ingin menghapus material &quot;{deleteTarget?.name}&quot; ({deleteTarget?.sapCode}) dari sistem? Tindakan ini tidak dapat dibatalkan.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="outline" size="sm" onClick={() => setDeleteTarget(null)} disabled={isDeleting}>
+      <SlideOverDrawer
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        size="md"
+        code={editingItem?.sapCode}
+        status={editingItem ? <StatusPill status={editingItem.status} size="sm" /> : undefined}
+        title={editingItem ? "Ubah Katalog Material" : "Tambah Material Baru"}
+        description="Konfigurasi kode material SAP, satuan, kategori, dan estimasi harga standar referensi PO."
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setDrawerOpen(false)}
+              disabled={isSubmitting}
+              className="min-h-[44px] sm:min-h-0"
+            >
               Batal
             </Button>
             <Button
+              type="submit"
+              form={formId}
               size="sm"
-              variant="destructive"
-              onClick={handleDelete}
-              disabled={isDeleting}
+              isLoading={isSubmitting}
+              className="min-h-[44px] sm:min-h-0"
             >
-              {isDeleting ? "Menghapus..." : "Ya, Hapus Material"}
+              {editingItem ? "Simpan Perubahan" : "Simpan Material"}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </>
+        }
+      >
+        <form id={formId} noValidate onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <MasterDataFormField
+              id={sapCodeId}
+              label="Kode Material SAP"
+              required
+              error={errors.sapCode}
+            >
+              <Input
+                id={sapCodeId}
+                value={sapCode}
+                onChange={(e) => {
+                  setSapCode(e.target.value);
+                  if (errors.sapCode) setErrors((prev) => ({ ...prev, sapCode: undefined }));
+                }}
+                placeholder="10023..."
+                error={Boolean(errors.sapCode)}
+                aria-describedby={errors.sapCode ? `${sapCodeId}-error` : undefined}
+                className="h-9 font-mono text-xs"
+              />
+            </MasterDataFormField>
+
+            <MasterDataFormField id={unitId} label="Satuan">
+              <Input
+                id={unitId}
+                list={unitListId}
+                value={unit}
+                onChange={(e) => setUnit(e.target.value)}
+                placeholder="Sak / M3 / Batang"
+                className="h-9 text-xs"
+              />
+              <datalist id={unitListId}>
+                {uniqueUnits.map((u) => (
+                  <option key={u} value={u} />
+                ))}
+              </datalist>
+            </MasterDataFormField>
+          </div>
+
+          <MasterDataFormField
+            id={nameId}
+            label="Deskripsi / Nama Material"
+            required
+            error={errors.name}
+          >
+            <Input
+              id={nameId}
+              value={name}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
+              }}
+              placeholder="Contoh: Semen Portland Tipe 1 (50kg)"
+              error={Boolean(errors.name)}
+              aria-describedby={errors.name ? `${nameId}-error` : undefined}
+              className="h-9 text-xs"
+            />
+          </MasterDataFormField>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <MasterDataFormField id={categoryId} label="Kategori">
+              <Input
+                id={categoryId}
+                list={categoryListId}
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                placeholder="Bahan Bangunan / Besi"
+                className="h-9 text-xs"
+              />
+              <datalist id={categoryListId}>
+                {uniqueCategories.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+            </MasterDataFormField>
+
+            <MasterDataFormField
+              id={priceId}
+              label="Harga Satuan Standar (Rp)"
+              error={errors.standardPrice}
+            >
+              <Input
+                id={priceId}
+                type="number"
+                min={0}
+                value={standardPrice}
+                onChange={(e) => {
+                  setStandardPrice(e.target.value);
+                  if (errors.standardPrice)
+                    setErrors((prev) => ({ ...prev, standardPrice: undefined }));
+                }}
+                error={Boolean(errors.standardPrice)}
+                aria-describedby={errors.standardPrice ? `${priceId}-error` : undefined}
+                className="h-9 font-mono tabular-nums text-xs"
+              />
+            </MasterDataFormField>
+          </div>
+
+          {!Number.isNaN(numericPricePreview) && numericPricePreview >= 0 && (
+            <div className="rounded-md border border-line-subtle bg-sidebar px-3 py-2 text-xs text-ink-secondary flex items-center justify-between">
+              <span>Pratinjau Harga Standar:</span>
+              <span className="font-mono tabular-nums font-semibold text-ink-primary">
+                {formatIDR(numericPricePreview)} / {unit.trim() || "Unit"}
+              </span>
+            </div>
+          )}
+        </form>
+      </SlideOverDrawer>
+
+      <MasterDataDeleteDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="Konfirmasi Hapus Material"
+        entityLabel="material"
+        entityName={deleteTarget?.name}
+        entityCode={deleteTarget?.sapCode}
+        usageWarning={deleteWarning}
+        isDeleting={isDeleting}
+        onConfirm={() => void handleDelete()}
+        onDeactivateInstead={
+          deleteTarget?.status === "Active" && Boolean(deleteWarning)
+            ? () => void handleDeactivateInstead()
+            : undefined
+        }
+        confirmLabel="Hapus Material"
+      />
     </div>
   );
 }

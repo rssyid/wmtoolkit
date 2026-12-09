@@ -1,26 +1,18 @@
 "use client";
 
-import React, { useState } from "react";
-import Link from "next/link";
+import React, { useId, useMemo, useState } from "react";
 import {
+  AlertTriangle,
+  Calculator,
   CheckCircle2,
   Circle,
-  ChevronLeft,
-  Info,
+  Loader2,
   Plus,
-  Edit2,
-  Trash2,
+  ShieldCheck,
 } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-  DialogDescription,
-} from "@/components/ui/dialog";
 import {
   Tooltip,
   TooltipContent,
@@ -28,46 +20,75 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { CompactTable, type CompactColumn } from "@/components/shared/compact-table";
-import { StatusPill } from "@/components/shared/status-pill";
 import { CurrencyText } from "@/components/shared/currency-text";
+import { SlideOverDrawer } from "@/components/shared/slide-over-drawer";
+import { StatusPill } from "@/components/shared/status-pill";
+import {
+  MasterDataDeleteDialog,
+  MasterDataFormField,
+  MasterDataPageHeader,
+  MasterDataRowActions,
+  MasterDataToolbar,
+} from "@/components/master-data";
 import { useAppState } from "@/context/app-state-context";
 import {
-  ApprovalMatrixRule,
-  ApprovalLevel,
+  findMatchingApprovalTier,
+  getActiveLevelsFromTier,
+} from "@/lib/approval-matrix-utils";
+import {
+  analyzeApprovalMatrixCoverage,
+  checkTierRangeOverlap,
+  matchesStatusFilter,
+  UNLIMITED_APPROVAL_MAX,
+  UNLIMITED_APPROVAL_THRESHOLD,
+  type StatusFilterValue,
+} from "@/lib/master-data-utils";
+import { cn, formatIDR } from "@/lib/utils";
+import {
   APPROVAL_LEVEL_LABELS,
   APPROVAL_LEVEL_ORDER,
+  type ApprovalLevel,
+  type ApprovalMatrixRule,
 } from "@/types";
-import { formatIDR, cn } from "@/lib/utils";
-import { toast } from "sonner";
 
-// Level Toggle Cell
 interface LevelCellProps {
   tierId: string;
   levelIndex: number;
   isActive: boolean;
+  isUpdating: boolean;
   roleName: string;
   disabled?: boolean;
   onToggle: (tierId: string, levelIndex: number) => void;
 }
 
-function LevelCell({ tierId, levelIndex, isActive, roleName, disabled = false, onToggle }: LevelCellProps) {
+function LevelCell({
+  tierId,
+  levelIndex,
+  isActive,
+  isUpdating,
+  roleName,
+  disabled = false,
+  onToggle,
+}: LevelCellProps) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <button
           type="button"
-          disabled={disabled}
+          disabled={disabled || isUpdating}
           aria-pressed={isActive}
           onClick={() => onToggle(tierId, levelIndex)}
           className={cn(
-            "flex items-center justify-center w-8 h-8 rounded-md transition-colors duration-150 mx-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-60 disabled:cursor-not-allowed",
+            "flex items-center justify-center w-9 h-9 sm:w-8 sm:h-8 rounded-md transition-colors duration-150 mx-auto cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-60 disabled:cursor-not-allowed",
             isActive
               ? "bg-status-success-bg text-status-success-text hover:bg-brand-subtle ring-1 ring-[var(--status-success-border)]"
               : "bg-sidebar text-ink-muted hover:bg-surface-hover hover:text-ink-primary"
           )}
           aria-label={`${isActive ? "Nonaktifkan" : "Aktifkan"} Level ${levelIndex + 1}: ${roleName}`}
         >
-          {isActive ? (
+          {isUpdating ? (
+            <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+          ) : isActive ? (
             <CheckCircle2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
           ) : (
             <Circle className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -77,20 +98,35 @@ function LevelCell({ tierId, levelIndex, isActive, roleName, disabled = false, o
       <TooltipContent side="top" className="text-xs">
         {isActive ? (
           <span>
-            <strong>Level {levelIndex + 1}: {roleName}</strong> aktif - klik untuk nonaktifkan
+            <strong>
+              Level {levelIndex + 1}: {roleName}
+            </strong>{" "}
+            aktif - klik untuk nonaktifkan
           </span>
         ) : (
-          <span>Klik untuk aktifkan <strong>Level {levelIndex + 1}: {roleName}</strong></span>
+          <span>
+            Klik untuk aktifkan{" "}
+            <strong>
+              Level {levelIndex + 1}: {roleName}
+            </strong>
+          </span>
         )}
       </TooltipContent>
     </Tooltip>
   );
 }
 
-// Main Page
+const SIMULATOR_PRESETS = [
+  { label: "Rp 50 Jt", value: 50_000_000 },
+  { label: "Rp 250 Jt", value: 250_000_000 },
+  { label: "Rp 1 M", value: 1_000_000_000 },
+  { label: "Rp 5 M", value: 5_000_000_000 },
+];
+
 export default function MasterDataApprovalMatrixPage() {
   const {
     approvalMatrix,
+    afces,
     isLoading,
     loadError,
     refreshFromDatabase,
@@ -102,32 +138,131 @@ export default function MasterDataApprovalMatrixPage() {
     deleteApprovalMatrixRule,
   } = useAppState();
 
-  const [dialogOpen, setDialogOpen] = useState(false);
+  const formId = useId();
+  const tierNameId = useId();
+  const minValId = useId();
+  const maxValId = useId();
+  const unlimitedId = useId();
+  const simInputId = useId();
+
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilterValue>("ALL");
+  const [simInput, setSimInput] = useState("");
+
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingTier, setEditingTier] = useState<ApprovalMatrixRule | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ApprovalMatrixRule | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [togglingKey, setTogglingKey] = useState<string | null>(null);
+  const [togglingTierId, setTogglingTierId] = useState<string | null>(null);
 
-  // Dialog form states (only name + range)
   const [tierName, setTierName] = useState("");
-  const [minValue, setMinValue] = useState<number>(0);
-  const [maxValue, setMaxValue] = useState<number>(100000000);
+  const [minValue, setMinValue] = useState<string>("0");
+  const [maxValue, setMaxValue] = useState<string>("100000000");
+  const [isUnlimitedMax, setIsUnlimitedMax] = useState(false);
+  const [errors, setErrors] = useState<{
+    tierName?: string;
+    minValue?: string;
+    maxValue?: string;
+  }>({});
+
+  const statusCounts = useMemo(() => {
+    const active = approvalMatrix.filter((t) => t.active).length;
+    return {
+      all: approvalMatrix.length,
+      active,
+      inactive: approvalMatrix.length - active,
+    };
+  }, [approvalMatrix]);
+
+  const activeAfcesCount = useMemo(
+    () => (afces || []).filter((a) => !a.deletedAt).length,
+    [afces]
+  );
+
+  const maxCeilingLabel = useMemo(() => {
+    const active = approvalMatrix.filter((t) => t.active);
+    if (active.length === 0) return "-";
+    const maxVal = Math.max(...active.map((t) => Number(t.maxValue) || 0));
+    return maxVal > UNLIMITED_APPROVAL_THRESHOLD
+      ? "Tak Terbatas"
+      : formatIDR(maxVal);
+  }, [approvalMatrix]);
+
+  const coverageIssues = useMemo(
+    () => analyzeApprovalMatrixCoverage(approvalMatrix),
+    [approvalMatrix]
+  );
+
+  const simNumericValue = useMemo(() => {
+    const cleaned = simInput.replace(/[^\d]/g, "");
+    if (!cleaned) return null;
+    const val = Number(cleaned);
+    return Number.isFinite(val) && val > 0 ? val : null;
+  }, [simInput]);
+
+  const simulatedMatch = useMemo(() => {
+    if (simNumericValue === null) return null;
+    const activeOnly = approvalMatrix.filter((t) => t.active);
+    const tier = findMatchingApprovalTier(simNumericValue, activeOnly);
+    if (!tier) return { tier: null, levels: [] as ApprovalLevel[] };
+    const matchesRange =
+      simNumericValue >= tier.minValue && simNumericValue <= tier.maxValue;
+    if (!matchesRange) {
+      return { tier: null, levels: [] as ApprovalLevel[] };
+    }
+    return {
+      tier,
+      levels: getActiveLevelsFromTier(tier),
+    };
+  }, [simNumericValue, approvalMatrix]);
+
+  const filteredMatrix = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return approvalMatrix.filter((tier) => {
+      if (!matchesStatusFilter(tier.active, statusFilter)) return false;
+      if (!q) return true;
+      return tier.tierName.toLowerCase().includes(q);
+    });
+  }, [approvalMatrix, search, statusFilter]);
+
+  const hasActiveFilters = search.trim().length > 0 || statusFilter !== "ALL";
 
   const handleOpenAdd = () => {
     setEditingTier(null);
     setTierName(`Tier Khusus ${approvalMatrix.length + 1}`);
-    setMinValue(500000000);
-    setMaxValue(1000000000);
-    setDialogOpen(true);
+    setMinValue("500000000");
+    setMaxValue("1000000000");
+    setIsUnlimitedMax(false);
+    setErrors({});
+    setDrawerOpen(true);
   };
 
   const handleOpenEdit = (tier: ApprovalMatrixRule) => {
+    const unlimited = tier.maxValue > UNLIMITED_APPROVAL_THRESHOLD;
     setEditingTier(tier);
     setTierName(tier.tierName);
-    setMinValue(tier.minValue);
-    setMaxValue(tier.maxValue);
-    setDialogOpen(true);
+    setMinValue(String(tier.minValue));
+    setMaxValue(unlimited ? String(UNLIMITED_APPROVAL_MAX) : String(tier.maxValue));
+    setIsUnlimitedMax(unlimited);
+    setErrors({});
+    setDrawerOpen(true);
+  };
+
+  const handleToggleTierStatus = async (tier: ApprovalMatrixRule) => {
+    setTogglingTierId(tier.id);
+    try {
+      const nextActive = !tier.active;
+      const ok = await updateApprovalMatrixRule(tier.id, { active: nextActive });
+      if (ok) {
+        toast.success(
+          `Tier "${tier.tierName}" diubah menjadi ${nextActive ? "Aktif" : "Nonaktif"}`
+        );
+      }
+    } finally {
+      setTogglingTierId(null);
+    }
   };
 
   const handleDelete = async () => {
@@ -136,7 +271,7 @@ export default function MasterDataApprovalMatrixPage() {
     try {
       const ok = await deleteApprovalMatrixRule(deleteTarget.id);
       if (ok) {
-        toast.success(`Tingkatan ${deleteTarget.tierName} berhasil dihapus.`);
+        toast.success(`Tingkatan "${deleteTarget.tierName}" berhasil dihapus.`);
         setDeleteTarget(null);
       }
     } finally {
@@ -144,44 +279,11 @@ export default function MasterDataApprovalMatrixPage() {
     }
   };
 
-  const handleSave = async () => {
-    if (!tierName.trim()) {
-      toast.error("Nama tingkatan wajib diisi");
-      return;
-    }
-    if (minValue < 0 || maxValue < minValue) {
-      toast.error("Batas Max harus lebih besar atau sama dengan Batas Min (min >= 0)");
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      if (editingTier) {
-        const ok = await updateApprovalMatrixRule(editingTier.id, {
-          tierName: tierName.trim(),
-          minValue,
-          maxValue,
-        });
-        if (ok) {
-          toast.success("Parameter tier berhasil diperbarui!");
-          setDialogOpen(false);
-        }
-      } else {
-        const ok = await addApprovalMatrixRule({
-          tierName: tierName.trim(),
-          minValue,
-          maxValue,
-          levels: Array(9).fill(null) as (ApprovalLevel | null)[],
-          active: true,
-        });
-        if (ok) {
-          toast.success("Tingkatan persetujuan baru ditambahkan! Aktifkan level via toggle di tabel.");
-          setDialogOpen(false);
-        }
-      }
-    } finally {
-      setIsSubmitting(false);
-    }
+  const handleDeactivateInstead = async () => {
+    if (!deleteTarget) return;
+    const target = deleteTarget;
+    setDeleteTarget(null);
+    await handleToggleTierStatus(target);
   };
 
   const handleToggleLevel = async (tierId: string, levelIndex: number) => {
@@ -194,14 +296,76 @@ export default function MasterDataApprovalMatrixPage() {
     }
   };
 
-  // Count active tiers
-  const activeTierCount = approvalMatrix.filter((t) => t.active).length;
+  const parsedMin = Number(minValue);
+  const parsedMax = isUnlimitedMax ? UNLIMITED_APPROVAL_MAX : Number(maxValue);
+
+  const liveOverlapTiers = useMemo(() => {
+    if (!drawerOpen) return [];
+    if (Number.isNaN(parsedMin) || Number.isNaN(parsedMax)) return [];
+    if (parsedMin < 0 || parsedMax < parsedMin) return [];
+    return checkTierRangeOverlap(
+      { minValue: parsedMin, maxValue: parsedMax },
+      approvalMatrix,
+      editingTier?.id
+    );
+  }, [drawerOpen, parsedMin, parsedMax, approvalMatrix, editingTier]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const nextErrors: typeof errors = {};
+    const trimmedName = tierName.trim();
+
+    if (!trimmedName) {
+      nextErrors.tierName = "Nama tingkatan wajib diisi.";
+    }
+    if (Number.isNaN(parsedMin) || parsedMin < 0) {
+      nextErrors.minValue = "Nilai minimum harus berupa angka >= 0.";
+    }
+    if (!isUnlimitedMax && (Number.isNaN(parsedMax) || parsedMax < parsedMin)) {
+      nextErrors.maxValue =
+        "Nilai maksimum harus lebih besar atau sama dengan nilai minimum.";
+    }
+
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) return;
+
+    setIsSubmitting(true);
+    try {
+      if (editingTier) {
+        const ok = await updateApprovalMatrixRule(editingTier.id, {
+          tierName: trimmedName,
+          minValue: parsedMin,
+          maxValue: parsedMax,
+        });
+        if (ok) {
+          toast.success("Parameter tier berhasil diperbarui.");
+          setDrawerOpen(false);
+        }
+      } else {
+        const ok = await addApprovalMatrixRule({
+          tierName: trimmedName,
+          minValue: parsedMin,
+          maxValue: parsedMax,
+          levels: Array(9).fill(null) as (ApprovalLevel | null)[],
+          active: true,
+        });
+        if (ok) {
+          toast.success(
+            "Tingkatan baru ditambahkan. Aktifkan pejabat penyetuju melalui tombol level di tabel."
+          );
+          setDrawerOpen(false);
+        }
+      }
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   const matrixColumns: CompactColumn<ApprovalMatrixRule>[] = [
     {
       key: "tierName",
       header: "Tingkatan (Tier)",
-      width: "190px",
+      width: "195px",
       headerClassName: "sm:sticky sm:left-0 z-10 bg-sidebar border-r border-line",
       cellClassName: "sm:sticky sm:left-0 z-10 bg-surface border-r border-line",
       accessor: (tier) => {
@@ -212,11 +376,16 @@ export default function MasterDataApprovalMatrixPage() {
         return (
           <div className="flex items-center gap-2 whitespace-nowrap">
             <span className="font-semibold text-ink-primary">{tier.tierName}</span>
-            {activeCount > 0 && (
-              <span className="text-[10px] text-brand-subtle-text font-mono tabular-nums bg-brand-subtle border border-brand-border px-1.5 py-0.5 rounded">
-                {activeCount} level
-              </span>
-            )}
+            <span
+              className={cn(
+                "text-[10px] font-mono tabular-nums px-1.5 py-0.5 rounded border",
+                activeCount > 0
+                  ? "text-brand-subtle-text bg-brand-subtle border-brand-border"
+                  : "text-status-warning-text bg-status-warning-bg border-status-warning-border"
+              )}
+            >
+              {activeCount} level
+            </span>
           </div>
         );
       },
@@ -226,9 +395,12 @@ export default function MasterDataApprovalMatrixPage() {
       header: "Batas Min",
       align: "right",
       numeric: true,
-      width: "125px",
+      width: "130px",
       accessor: (tier) => (
-        <CurrencyText value={tier.minValue} className="font-mono text-ink-secondary whitespace-nowrap" />
+        <CurrencyText
+          value={tier.minValue}
+          className="font-mono text-ink-secondary whitespace-nowrap"
+        />
       ),
     },
     {
@@ -236,12 +408,17 @@ export default function MasterDataApprovalMatrixPage() {
       header: "Batas Max",
       align: "right",
       numeric: true,
-      width: "130px",
+      width: "135px",
       accessor: (tier) =>
-        tier.maxValue > 10000000000 ? (
-          <span className="font-mono text-ink-primary font-medium whitespace-nowrap">Tak Terbatas</span>
+        tier.maxValue > UNLIMITED_APPROVAL_THRESHOLD ? (
+          <span className="font-mono text-ink-primary font-medium whitespace-nowrap">
+            Tak Terbatas
+          </span>
         ) : (
-          <CurrencyText value={tier.maxValue} className="font-mono font-medium text-ink-primary whitespace-nowrap" />
+          <CurrencyText
+            value={tier.maxValue}
+            className="font-mono font-medium text-ink-primary whitespace-nowrap"
+          />
         ),
     },
     ...APPROVAL_LEVEL_ORDER.map(
@@ -249,7 +426,7 @@ export default function MasterDataApprovalMatrixPage() {
         key: `level-${role}`,
         header: `L${levelIndex + 1} ${role}`,
         align: "center",
-        width: "58px",
+        width: "60px",
         accessor: (tier) => {
           const isActive = (tier.levels?.[levelIndex] ?? null) !== null;
           return (
@@ -257,9 +434,10 @@ export default function MasterDataApprovalMatrixPage() {
               tierId={tier.id}
               levelIndex={levelIndex}
               isActive={isActive}
+              isUpdating={togglingKey === `${tier.id}-${levelIndex}`}
               roleName={APPROVAL_LEVEL_LABELS[role]}
-              disabled={!canManageSystem || togglingKey === `${tier.id}-${levelIndex}`}
-              onToggle={handleToggleLevel}
+              disabled={!canManageSystem}
+              onToggle={(id, idx) => void handleToggleLevel(id, idx)}
             />
           );
         },
@@ -269,7 +447,7 @@ export default function MasterDataApprovalMatrixPage() {
       key: "status",
       header: "Status",
       align: "center",
-      width: "85px",
+      width: "90px",
       accessor: (tier) => (
         <StatusPill status={tier.active ? "Active" : "Inactive"} size="sm" />
       ),
@@ -278,231 +456,472 @@ export default function MasterDataApprovalMatrixPage() {
       key: "actions",
       header: "Aksi",
       align: "right",
-      width: "110px",
-      accessor: (tier) => canManageSystem ? (
-        <div className="flex items-center justify-end gap-1">
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => handleOpenEdit(tier)}
-            className="h-7 text-xs px-2"
-          >
-            <Edit2 className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} aria-hidden="true" /> Ubah
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label={`Hapus tier ${tier.tierName}`}
-            onClick={() => setDeleteTarget(tier)}
-            className="h-7 text-xs px-2 text-status-danger-text hover:bg-status-danger-bg"
-          >
-            <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-          </Button>
-        </div>
-      ) : (
-        <span className="text-[11px] text-ink-muted">Hanya baca</span>
+      width: "190px",
+      accessor: (tier) => (
+        <MasterDataRowActions
+          canManageSystem={canManageSystem}
+          isActive={tier.active}
+          entityName={`tier ${tier.tierName}`}
+          onEdit={() => handleOpenEdit(tier)}
+          onToggleStatus={() => void handleToggleTierStatus(tier)}
+          onDelete={() => setDeleteTarget(tier)}
+          isToggling={togglingTierId === tier.id}
+        />
       ),
     },
   ];
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <Link
-            href="/master-data"
-            className="text-xs text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1 mb-1 transition-colors duration-150 rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-          >
-            <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Kembali ke Master Data
-          </Link>
-          <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary">
-            Konfigurasi Matriks Persetujuan AFCE
-          </h1>
-          <p className="text-xs text-ink-secondary">
-            Standar Operasional Prosedur (SOP) batasan wewenang otorisasi anggaran belanja modal
-            teknik perkebunan.
-          </p>
-        </div>
+      <MasterDataPageHeader
+        title="Konfigurasi Matriks Persetujuan AFCE"
+        description="Standar Operasional Prosedur (SOP) batasan wewenang otorisasi anggaran belanja modal teknik perkebunan."
+        icon={ShieldCheck}
+        canManageSystem={canManageSystem}
+        readOnlyMessage="Mode baca saja: hanya peran Admin yang dapat mengubah konfigurasi Matriks Persetujuan AFCE."
+        actions={
+          canManageSystem ? (
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleOpenAdd}
+              className="min-h-[44px] sm:min-h-0 sm:h-8 gap-1.5"
+            >
+              <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <span>Tambah Tingkatan Baru</span>
+            </Button>
+          ) : undefined
+        }
+        summaryItems={[
+          {
+            label: "Tier Aktif",
+            value: `${statusCounts.active}/${statusCounts.all}`,
+            tone: statusCounts.active > 0 ? "success" : "danger",
+            hint: `${statusCounts.inactive} nonaktif`,
+          },
+          {
+            label: "Pagu Tertinggi Aktif",
+            value: maxCeilingLabel,
+            hint: "Batas atas tier berlaku",
+          },
+          {
+            label: "Hierarki Pejabat",
+            value: "9 Level",
+            hint: "WM hingga Chairman",
+          },
+          {
+            label: "Dokumen AFCE",
+            value: activeAfcesCount,
+            hint: "Mengacu pada matriks ini",
+          },
+        ]}
+      />
 
-        {canManageSystem && (
-          <Button
-            size="sm"
-            onClick={handleOpenAdd}
-            className="min-h-[44px] sm:min-h-0 sm:h-8 gap-1.5"
-          >
-            <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah Tingkatan Baru
-          </Button>
-        )}
-      </div>
-
-      {!canManageSystem && (
-        <div role="status" className="rounded-lg border border-status-info-border bg-status-info-bg px-3.5 py-2.5 text-xs text-status-info-text">
-          Mode baca saja: hanya peran Admin yang dapat mengubah konfigurasi Matriks Persetujuan AFCE.
+      {/* Panel Kesehatan Cakupan Rentang */}
+      {coverageIssues.length > 0 ? (
+        <section
+          role="alert"
+          aria-label="Peringatan kesehatan cakupan matriks"
+          className="rounded-lg border border-status-warning-border bg-status-warning-bg p-3.5 space-y-2"
+        >
+          <div className="flex items-center gap-2 text-xs font-semibold text-status-warning-text">
+            <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+            <span>
+              Ditemukan {coverageIssues.length} catatan pada cakupan rentang pagu Matriks Approval:
+            </span>
+          </div>
+          <ul className="space-y-1 text-xs text-ink-primary pl-6 list-disc">
+            {coverageIssues.map((issue, idx) => (
+              <li
+                key={`${issue.type}-${idx}`}
+                className={cn(
+                  "leading-relaxed",
+                  issue.severity === "danger"
+                    ? "text-status-danger-text font-medium"
+                    : "text-ink-secondary"
+                )}
+              >
+                {issue.message}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : (
+        <div
+          role="status"
+          className="rounded-lg border border-status-success-border bg-status-success-bg px-3.5 py-2.5 flex items-center gap-2 text-xs text-status-success-text"
+        >
+          <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
+          <span>
+            Cakupan rentang pagu aktif terverifikasi berkesinambungan tanpa celah atau tumpang tindih.
+          </span>
         </div>
       )}
 
-      {/* Info Card */}
-      <div className="p-3.5 rounded-lg border border-brand-border bg-brand-subtle text-xs text-brand-subtle-text flex items-start gap-2.5">
-        <Info className="w-4 h-4 text-brand shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
-        <div className="space-y-1">
-          <p className="font-semibold">Cara Penggunaan Matriks Persetujuan:</p>
-          <p className="text-ink-secondary leading-relaxed">
-            Klik ikon centang atau lingkaran pada setiap kolom level untuk mengaktifkan atau menonaktifkan pejabat
-            penyetuju per tier nilai. Level dapat diaktifkan secara bebas tanpa harus berurutan -
-            misalnya Tier tertentu bisa mengharuskan persetujuan WM, GEM, dan CFO saja. Terdapat{" "}
-            <strong className="text-ink-primary">9 level hierarki</strong>:{" "}
-            {"WM -> EM -> GEM -> RH -> PH -> MCA -> CFO -> COO -> Chairman."}
-          </p>
-        </div>
-      </div>
-
-      {/* Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-4 text-xs text-ink-secondary px-0.5">
-        <div className="flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-1.5">
-            <span className="flex items-center justify-center w-6 h-6 rounded bg-status-success-bg ring-1 ring-[var(--status-success-border)]">
-              <CheckCircle2 className="w-3.5 h-3.5 text-status-success-text" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-            <span>Level aktif (wajib approve)</span>
+      {/* Simulator Pagu AFCE Interaktif */}
+      <section
+        aria-labelledby="afce-simulator-heading"
+        className="rounded-lg border border-line bg-surface p-3.5 space-y-3"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <div className="size-8 rounded-md border border-line bg-sidebar text-brand flex items-center justify-center shrink-0 mt-0.5">
+              <Calculator className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+            </div>
+            <div>
+              <h2
+                id="afce-simulator-heading"
+                className="text-xs font-semibold text-ink-primary"
+              >
+                Simulator Pagu AFCE
+              </h2>
+              <p className="text-[11px] text-ink-secondary">
+                Masukkan nominal usulan AFCE untuk menguji tier yang cocok beserta urutan pejabat penyetujunya.
+              </p>
+            </div>
           </div>
-          <div className="flex items-center gap-1.5">
-            <span className="flex items-center justify-center w-6 h-6 rounded bg-sidebar border border-line-subtle">
-              <Circle className="w-3 h-3 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
-            </span>
-            <span>Tidak aktif (klik untuk aktifkan)</span>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:w-52">
+              <label htmlFor={simInputId} className="sr-only">
+                Nominal simulasi pagu AFCE dalam Rupiah
+              </label>
+              <Input
+                id={simInputId}
+                type="number"
+                min={0}
+                placeholder="Masukkan nominal Rp..."
+                value={simInput}
+                onChange={(e) => setSimInput(e.target.value)}
+                className="h-10 sm:h-8 font-mono tabular-nums text-xs"
+              />
+            </div>
+
+            {SIMULATOR_PRESETS.map((preset) => (
+              <Button
+                key={preset.value}
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setSimInput(String(preset.value))}
+                className={cn(
+                  "min-h-[40px] sm:min-h-0 sm:h-8 text-xs font-mono tabular-nums",
+                  simNumericValue === preset.value &&
+                    "border-brand-border bg-brand-subtle text-brand-subtle-text"
+                )}
+              >
+                {preset.label}
+              </Button>
+            ))}
+
+            {simInput && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setSimInput("")}
+                className="min-h-[40px] sm:min-h-0 sm:h-8 text-xs"
+              >
+                Reset
+              </Button>
+            )}
           </div>
         </div>
-        <span className="text-xs text-ink-muted font-mono tabular-nums">
-          {activeTierCount} Tingkatan Aktif
-        </span>
-      </div>
 
-      {/* Table */}
+        {simulatedMatch && simNumericValue !== null && (
+          <div className="rounded-md border border-line-subtle bg-sidebar px-3 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+            {simulatedMatch.tier ? (
+              <>
+                <div className="space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-ink-secondary">
+                      Nominal{" "}
+                      <strong className="font-mono tabular-nums text-ink-primary">
+                        {formatIDR(simNumericValue)}
+                      </strong>{" "}
+                      masuk ke:
+                    </span>
+                    <span className="font-semibold text-brand-subtle-text">
+                      {simulatedMatch.tier.tierName}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {simulatedMatch.levels.map((lvl, idx) => (
+                    <React.Fragment key={lvl}>
+                      <span className="px-2 py-0.5 rounded border border-brand-border bg-brand-subtle text-brand-subtle-text font-mono text-[11px] font-semibold">
+                        {lvl}
+                      </span>
+                      {idx < simulatedMatch.levels.length - 1 && (
+                        <span className="text-ink-muted text-[11px]" aria-hidden="true">
+                          &gt;
+                        </span>
+                      )}
+                    </React.Fragment>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <p className="text-status-danger-text font-medium">
+                Tidak ada tier aktif yang mencakup nominal{" "}
+                <span className="font-mono tabular-nums">
+                  {formatIDR(simNumericValue)}
+                </span>
+                . Periksa rentang tier di tabel.
+              </p>
+            )}
+          </div>
+        )}
+      </section>
+
+      <MasterDataToolbar
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Cari nama tingkatan (tier)..."
+        searchAriaLabel="Cari nama tingkatan matriks approval"
+        statusFilter={statusFilter}
+        onStatusFilterChange={setStatusFilter}
+        statusCounts={statusCounts}
+        resultLabel={`${filteredMatrix.length} dari ${approvalMatrix.length} Tingkatan`}
+        hasActiveFilters={hasActiveFilters}
+        onResetFilters={() => {
+          setSearch("");
+          setStatusFilter("ALL");
+        }}
+        filters={
+          <div className="flex flex-wrap items-center gap-3 text-xs text-ink-secondary pl-1">
+            <span className="inline-flex items-center gap-1.5">
+              <CheckCircle2
+                className="w-3.5 h-3.5 text-status-success-text"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>Level aktif</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Circle
+                className="w-3.5 h-3.5 text-ink-muted"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <span>Nonaktif</span>
+            </span>
+          </div>
+        }
+      />
+
       <TooltipProvider delayDuration={200}>
         <CompactTable
           columns={matrixColumns}
-          data={approvalMatrix}
+          data={filteredMatrix}
           keyExtractor={(tier) => tier.id}
           density={tableDensity}
           isLoading={isLoading}
           error={loadError}
           onRetry={() => void refreshFromDatabase()}
+          selectedRowKey={
+            drawerOpen && editingTier
+              ? editingTier.id
+              : simulatedMatch?.tier?.id ?? null
+          }
           emptyState={{
-            title: "Belum ada tingkatan persetujuan",
-            description: 'Klik "+ Tambah Tingkatan Baru" untuk membuat aturan matriks SOP.',
+            title: hasActiveFilters
+              ? "Tidak ada tingkatan yang cocok"
+              : "Belum ada tingkatan persetujuan",
+            description: hasActiveFilters
+              ? "Ubah kata kunci pencarian atau reset filter status."
+              : 'Klik "Tambah Tingkatan Baru" untuk membuat aturan matriks SOP.',
+            actionLabel: hasActiveFilters ? "Reset Filter" : undefined,
+            onAction: hasActiveFilters
+              ? () => {
+                  setSearch("");
+                  setStatusFilter("ALL");
+                }
+              : undefined,
           }}
         />
       </TooltipProvider>
 
-      {/* Add / Edit Tier Dialog */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="text-base">
-              {editingTier ? "Ubah Parameter Tier" : "Tambah Tingkatan Baru"}
-            </DialogTitle>
-            <DialogDescription className="text-xs">
-              {editingTier
-                ? "Sesuaikan nama dan batasan nilai nominal tier ini."
-                : "Isi nama dan rentang nilai. Level penyetuju dapat diatur via toggle di tabel setelah tier tersimpan."}
-            </DialogDescription>
-          </DialogHeader>
+      <SlideOverDrawer
+        open={drawerOpen}
+        onOpenChange={setDrawerOpen}
+        size="sm"
+        status={
+          editingTier ? (
+            <StatusPill
+              status={editingTier.active ? "Active" : "Inactive"}
+              size="sm"
+            />
+          ) : undefined
+        }
+        title={editingTier ? "Ubah Parameter Tier" : "Tambah Tingkatan Baru"}
+        description={
+          editingTier
+            ? "Sesuaikan nama tingkatan dan rentang batas pagu anggaran AFCE."
+            : "Tentukan nama dan rentang nominal. Level pejabat penyetuju dapat diaktifkan di tabel setelah tersimpan."
+        }
+        footer={
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setDrawerOpen(false)}
+              disabled={isSubmitting}
+              className="min-h-[44px] sm:min-h-0"
+            >
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              form={formId}
+              size="sm"
+              isLoading={isSubmitting}
+              className="min-h-[44px] sm:min-h-0"
+            >
+              {editingTier ? "Simpan Perubahan" : "Simpan Tier"}
+            </Button>
+          </>
+        }
+      >
+        <form id={formId} noValidate onSubmit={handleSubmit} className="space-y-4">
+          <MasterDataFormField
+            id={tierNameId}
+            label="Nama Tingkatan (Tier)"
+            required
+            error={errors.tierName}
+          >
+            <Input
+              id={tierNameId}
+              value={tierName}
+              onChange={(e) => {
+                setTierName(e.target.value);
+                if (errors.tierName)
+                  setErrors((prev) => ({ ...prev, tierName: undefined }));
+              }}
+              placeholder="Contoh: Belanja Modal Skala Mega"
+              error={Boolean(errors.tierName)}
+              aria-describedby={errors.tierName ? `${tierNameId}-error` : undefined}
+              className="h-9 text-xs"
+            />
+          </MasterDataFormField>
 
-          <div className="space-y-3 py-1 text-xs">
-            <div>
-              <label className="font-semibold text-ink-primary block mb-1">
-                Nama Tingkatan (Tier) <span className="text-status-danger-text">*</span>
-              </label>
-              <Input
-                value={tierName}
-                onChange={(e) => setTierName(e.target.value)}
-                placeholder="Contoh: Belanja Modal Skala Mega"
-                className="text-xs"
+          <MasterDataFormField
+            id={minValId}
+            label="Nilai Minimum (Rp)"
+            error={errors.minValue}
+          >
+            <Input
+              id={minValId}
+              type="number"
+              min={0}
+              value={minValue}
+              onChange={(e) => {
+                setMinValue(e.target.value);
+                if (errors.minValue)
+                  setErrors((prev) => ({ ...prev, minValue: undefined }));
+              }}
+              error={Boolean(errors.minValue)}
+              aria-describedby={errors.minValue ? `${minValId}-error` : undefined}
+              className="h-9 font-mono tabular-nums text-xs"
+            />
+          </MasterDataFormField>
+
+          <div className="space-y-2">
+            <label
+              htmlFor={unlimitedId}
+              className="inline-flex items-center gap-2 text-xs font-medium text-ink-primary cursor-pointer"
+            >
+              <input
+                id={unlimitedId}
+                type="checkbox"
+                checked={isUnlimitedMax}
+                onChange={(e) => {
+                  const checked = e.target.checked;
+                  setIsUnlimitedMax(checked);
+                  if (checked) {
+                    setMaxValue(String(UNLIMITED_APPROVAL_MAX));
+                    setErrors((prev) => ({ ...prev, maxValue: undefined }));
+                  } else if (Number(maxValue) > UNLIMITED_APPROVAL_THRESHOLD) {
+                    setMaxValue(String(Math.max(parsedMin || 0, 1_000_000_000)));
+                  }
+                }}
+                className="h-4 w-4 rounded-xs border-line-strong accent-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               />
-            </div>
+              <span>Tanpa batas atas (Tak Terbatas)</span>
+            </label>
 
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <label className="font-semibold text-ink-primary block mb-1">Nilai Min (Rp)</label>
-                <Input
-                  type="number"
-                  value={minValue}
-                  onChange={(e) => setMinValue(Number(e.target.value))}
-                  className="font-mono tabular-nums text-xs"
-                  min={0}
-                />
-              </div>
-              <div>
-                <label className="font-semibold text-ink-primary block mb-1">Nilai Max (Rp)</label>
-                <Input
-                  type="number"
-                  value={maxValue}
-                  onChange={(e) => setMaxValue(Number(e.target.value))}
-                  className="font-mono tabular-nums text-xs"
-                  min={0}
-                />
-              </div>
-            </div>
-
-            {minValue > 0 && maxValue > 0 && (
-              <div className="rounded bg-sidebar border border-line-subtle px-3 py-2 text-ink-secondary font-mono tabular-nums text-[11px]">
-                {formatIDR(minValue)} - {maxValue > 10000000000 ? "Tak Terbatas" : formatIDR(maxValue)}
-              </div>
-            )}
+            <MasterDataFormField
+              id={maxValId}
+              label="Nilai Maksimum (Rp)"
+              error={errors.maxValue}
+            >
+              <Input
+                id={maxValId}
+                type="number"
+                min={0}
+                disabled={isUnlimitedMax}
+                value={isUnlimitedMax ? String(UNLIMITED_APPROVAL_MAX) : maxValue}
+                onChange={(e) => {
+                  setMaxValue(e.target.value);
+                  if (errors.maxValue)
+                    setErrors((prev) => ({ ...prev, maxValue: undefined }));
+                }}
+                error={Boolean(errors.maxValue)}
+                aria-describedby={errors.maxValue ? `${maxValId}-error` : undefined}
+                className="h-9 font-mono tabular-nums text-xs"
+              />
+            </MasterDataFormField>
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDialogOpen(false)}
-              disabled={isSubmitting}
-            >
-              Batal
-            </Button>
-            <Button
-              size="sm"
-              onClick={handleSave}
-              disabled={isSubmitting}
-            >
-              {isSubmitting ? "Menyimpan..." : editingTier ? "Simpan Perubahan" : "Simpan Tier"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          {!Number.isNaN(parsedMin) &&
+            !Number.isNaN(parsedMax) &&
+            parsedMin >= 0 &&
+            parsedMax >= parsedMin && (
+              <div className="rounded-md bg-sidebar border border-line-subtle px-3 py-2 text-xs space-y-1">
+                <p className="text-ink-muted">Pratinjau Rentang Tier:</p>
+                <p className="font-mono tabular-nums font-semibold text-ink-primary">
+                  {formatIDR(parsedMin)} s.d.{" "}
+                  {isUnlimitedMax || parsedMax > UNLIMITED_APPROVAL_THRESHOLD
+                    ? "Tak Terbatas"
+                    : formatIDR(parsedMax)}
+                </p>
+              </div>
+            )}
 
-      {/* Delete Confirmation Dialog */}
-      <Dialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="text-base text-status-danger-text">Hapus Tingkatan Persetujuan</DialogTitle>
-            <DialogDescription className="text-xs">
-              Apakah Anda yakin ingin menghapus tingkatan{" "}
-              <strong className="text-ink-primary">{deleteTarget?.tierName}</strong> dari database?
-              Aturan otorisasi untuk rentang nilai ini akan dihapus.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter className="gap-2 sm:gap-0 mt-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDeleteTarget(null)}
-              disabled={isDeleting}
+          {liveOverlapTiers.length > 0 && (
+            <div
+              role="note"
+              className="rounded-md border border-status-warning-border bg-status-warning-bg px-3 py-2 text-xs text-status-warning-text space-y-1"
             >
-              Batal
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={handleDelete}
-              disabled={isDeleting}
-            >
-              {isDeleting ? "Menghapus..." : "Hapus Tingkatan"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+              <p className="font-semibold">Rentang berpotensi tumpang tindih:</p>
+              <p className="leading-relaxed">
+                Rentang ini beririsan dengan{" "}
+                {liveOverlapTiers.map((t) => `"${t.tierName}"`).join(", ")}.
+              </p>
+            </div>
+          )}
+        </form>
+      </SlideOverDrawer>
+
+      <MasterDataDeleteDialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+        title="Hapus Tingkatan Persetujuan"
+        entityLabel="tingkatan persetujuan"
+        entityName={deleteTarget?.tierName}
+        usageWarning={
+          deleteTarget?.active
+            ? "Tingkatan ini sedang aktif. Menonaktifkan tier lebih aman jika masih dipakai sebagai referensi historis AFCE."
+            : null
+        }
+        isDeleting={isDeleting}
+        onConfirm={() => void handleDelete()}
+        onDeactivateInstead={
+          deleteTarget?.active ? () => void handleDeactivateInstead() : undefined
+        }
+        confirmLabel="Hapus Tingkatan"
+      />
     </div>
   );
 }
