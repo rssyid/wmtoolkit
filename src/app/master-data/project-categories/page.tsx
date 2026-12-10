@@ -24,21 +24,21 @@ export default function MasterDataProjectCategoriesPage() {
 
   return (
     <ClassificationMasterView
-      title="Master Data Kategori Proyek"
-      description="Daftar pengelompokan pekerjaan teknik perkebunan (Bangunan Air, Tanggul, Desilting, Jembatan, Jalan)."
+      title="Master data kategori proyek"
+      description="Kelompok pekerjaan teknik perkebunan, seperti bangunan air, tanggul, desilting, jembatan, dan jalan."
       icon={Tags}
-      entitySingular="Kategori Proyek"
-      entityPlural="Kategori Proyek"
-      codeLabel="Kode Kategori"
-      nameLabel="Nama Kategori"
-      descLabel="Deskripsi & Ruang Lingkup"
-      codePlaceholder="Contoh: CAT-BA, CAT-TGL, CAT-DSL"
+      entitySingular="kategori proyek"
+      entityPlural="kategori proyek"
+      codeLabel="Kode kategori"
+      nameLabel="Nama kategori"
+      descLabel="Deskripsi dan ruang lingkup"
+      codePlaceholder="Contoh: CAT-BA"
       namePlaceholder="Contoh: Bangunan Air"
-      descPlaceholder="Contoh: Infrastruktur pintu air, klep otomatis, saluran, dan water intake..."
+      descPlaceholder="Contoh: Infrastruktur pintu air, klep otomatis, saluran, dan water intake"
       defaultCodePrefix="CAT"
-      addButtonLabel="Tambah Kategori Proyek"
-      drawerCreateDesc="Tentukan kode dan nama kategori pekerjaan teknik untuk pengelompokan proyek kebun."
-      drawerEditDesc="Perbarui kode, nama, atau deskripsi ruang lingkup kategori pekerjaan teknik."
+      addButtonLabel="Tambah kategori proyek"
+      drawerCreateDesc="Tentukan kode dan nama kategori pekerjaan untuk mengelompokkan proyek kebun."
+      drawerEditDesc="Perbarui kode, nama, atau ruang lingkup kategori pekerjaan teknik."
       items={projectCategories || []}
       usageByKey={usage.byCategoryId}
       getUsageKey={(item) => item.id}

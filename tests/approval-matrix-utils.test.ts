@@ -79,10 +79,10 @@ describe("approval-matrix-utils", () => {
 
   it("membentuk teks status approval awal dengan benar", () => {
     const levels = generateMatrixLevelsFromTier(TIERS[0], "afce-3", "Pending Approval");
-    assert.match(getInitialApprovalStatus(levels, "Pending Approval"), /Level 1:/);
-    assert.equal(getInitialApprovalStatus(levels, "Draft"), "Penyusunan Draf AFCE");
+    assert.match(getInitialApprovalStatus(levels, "Pending Approval"), /level 1:/);
+    assert.equal(getInitialApprovalStatus(levels, "Draft"), "Penyusunan draf AFCE");
     assert.match(getInitialApprovalStatus(levels, "Approved"), /^Disetujui oleh /);
-    assert.equal(getInitialApprovalStatus([], "Pending Approval"), "Menunggu Pengajuan Persetujuan");
+    assert.equal(getInitialApprovalStatus([], "Pending Approval"), "Menunggu pengajuan persetujuan");
   });
 
   it("mendeteksi sinkronisasi level AFCE terhadap aturan matriks terbaru", () => {
@@ -130,7 +130,7 @@ describe("approval-matrix-utils", () => {
     assert.equal(formatApprovalChainSummary([]), "-");
     assert.equal(
       formatApprovalChainSummary(["WM", "EM", "CFO"]),
-      "WM > EM > CFO (3 Level Wajib)"
+      "WM > EM > CFO (3 level wajib)"
     );
   });
 });

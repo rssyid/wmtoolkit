@@ -59,14 +59,15 @@ function resolveSystemRole(roleStr?: string): SystemRole {
 }
 
 function getRoleBadge(roleStr: string): {
-  label: SystemRole;
+  status: SystemRole;
+  label: string;
   tone: "neutral" | "info" | "success" | "warning" | "danger";
 } {
   const role = resolveSystemRole(roleStr);
-  if (role === "ADMIN") return { label: "ADMIN", tone: "neutral" };
-  if (role === "APPROVER") return { label: "APPROVER", tone: "warning" };
-  if (role === "VIEWER") return { label: "VIEWER", tone: "info" };
-  return { label: "PIC", tone: "success" };
+  if (role === "ADMIN") return { status: "ADMIN", label: "Admin", tone: "neutral" };
+  if (role === "APPROVER") return { status: "APPROVER", label: "Approver", tone: "warning" };
+  if (role === "VIEWER") return { status: "VIEWER", label: "Viewer", tone: "info" };
+  return { status: "PIC", label: "PIC", tone: "success" };
 }
 
 function getInitials(name?: string) {
@@ -343,7 +344,7 @@ function MasterDataUsersContent() {
       const ok = await updateMasterDataUser(user.id, { status: nextStatus });
       if (ok) {
         toast.success(
-          `Status pengguna "${user.name}" diubah menjadi ${nextStatus === "Active" ? "Aktif" : "Nonaktif"}`
+          `Status pengguna "${user.name}" diubah menjadi ${nextStatus === "Active" ? "Aktif" : "Nonaktif"}.`
         );
       }
     } finally {
@@ -388,7 +389,7 @@ function MasterDataUsersContent() {
     if (!trimmedEmail) {
       nextErrors.email = "Alamat email resmi wajib diisi.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      nextErrors.email = "Format alamat email tidak valid.";
+      nextErrors.email = "Format alamat email belum valid. Contoh: nama@perusahaan.co.id.";
     } else {
       const duplicateEmail = users.some(
         (u) =>
@@ -407,7 +408,7 @@ function MasterDataUsersContent() {
       role !== "ADMIN"
     ) {
       nextErrors.role =
-        "Anda tidak dapat menurunkan peran akun ADMIN yang sedang Anda gunakan.";
+        "Anda tidak dapat menurunkan peran akun Admin yang sedang Anda gunakan.";
     }
 
     setErrors(nextErrors);
@@ -455,7 +456,7 @@ function MasterDataUsersContent() {
   const userColumns: CompactColumn<AppUser>[] = [
     {
       key: "name",
-      header: "Nama Lengkap",
+      header: "Nama lengkap",
       width: "225px",
       sortable: true,
       sortActive: sort.key === "name",
@@ -502,7 +503,7 @@ function MasterDataUsersContent() {
         const roleBadge = getRoleBadge(u.systemRole || u.role);
         return (
           <StatusPill
-            status={roleBadge.label}
+            status={roleBadge.status}
             tone={roleBadge.tone}
             label={roleBadge.label}
             size="sm"
@@ -514,7 +515,7 @@ function MasterDataUsersContent() {
     },
     {
       key: "jabatan",
-      header: "Jabatan & Kebun",
+      header: "Jabatan dan kebun",
       width: "185px",
       accessor: (u) => (
         <div className="whitespace-nowrap">
@@ -550,7 +551,7 @@ function MasterDataUsersContent() {
             <StatusPill
               status="Belum Ditugaskan"
               tone="warning"
-              label="Belum Ditugaskan"
+              label="Belum ditugaskan"
               size="sm"
               showDot={false}
             />
@@ -658,17 +659,17 @@ function MasterDataUsersContent() {
     : 0;
   const deleteWarning =
     deletePicProjectCount > 0
-      ? `Pengguna ini tercatat sebagai PIC pada ${deletePicProjectCount} proyek aktif. Pertimbangkan menonaktifkan akun saja agar jejak PIC pada dokumen dan audit tetap utuh.`
+      ? `Pengguna ini tercatat sebagai PIC pada ${deletePicProjectCount} proyek aktif. Sebaiknya nonaktifkan akun saja agar jejak PIC pada dokumen dan audit tetap utuh.`
       : null;
 
   return (
     <div className="space-y-5">
       <MasterDataPageHeader
-        title="Daftar Pengguna & Otoritas Peran"
-        description="Manajemen personil internal, penetapan peran sistem (Admin, PIC, Approver, Viewer), dan cakupan akses perusahaan (PT)."
+        title="Daftar pengguna dan otoritas peran"
+        description="Kelola personil internal, penetapan peran sistem (Admin, PIC, Approver, Viewer), dan akses perusahaan (PT)."
         icon={Users2}
         canManageSystem={canManageSystem}
-        readOnlyMessage="Mode baca saja: hanya peran Admin yang dapat menambah, mengubah, atau menghapus data pengguna."
+        readOnlyMessage="Mode baca aktif. Hanya Admin yang dapat menambah, mengubah, atau menghapus data pengguna."
         actions={
           <>
             <Button
@@ -679,7 +680,7 @@ function MasterDataUsersContent() {
             >
               <Link href="/master-data/rbac">
                 <Shield className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Atur Matriks RBAC</span>
+                <span>Atur matriks RBAC</span>
               </Link>
             </Button>
             {canManageSystem && (
@@ -690,34 +691,34 @@ function MasterDataUsersContent() {
                 className="min-h-[44px] sm:min-h-0 sm:h-8 gap-1.5"
               >
                 <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Tambah Pengguna Baru</span>
+                <span>Tambah pengguna baru</span>
               </Button>
             )}
           </>
         }
         summaryItems={[
           {
-            label: "Akun Aktif",
+            label: "Akun aktif",
             value: `${statusCounts.active}/${statusCounts.all}`,
             tone: statusCounts.active > 0 ? "success" : "warning",
             hint: `${statusCounts.inactive} nonaktif`,
           },
           {
-            label: "Distribusi Peran Aktif",
+            label: "Distribusi peran aktif",
             value: `${summaryStats.admin}A / ${summaryStats.pic}P / ${summaryStats.approver}Ap / ${summaryStats.viewer}V`,
             hint: "Admin, PIC, Approver, Viewer",
           },
           {
-            label: "Belum Ada Akses PT",
+            label: "Belum ada akses PT",
             value: summaryStats.unassignedNonAdmins,
             tone: summaryStats.unassignedNonAdmins > 0 ? "warning" : "success",
             hint:
               summaryStats.unassignedNonAdmins > 0
-                ? "Akun non-Admin aktif (fail-closed)"
+                ? "Akun non-Admin aktif tanpa PT"
                 : "Semua akun non-Admin terpetakan",
           },
           {
-            label: "Proyek Ber-PIC",
+            label: "Proyek ber-PIC",
             value: summaryStats.totalPicProjects,
             hint: "Total penugasan PIC aktif",
           },
@@ -732,7 +733,7 @@ function MasterDataUsersContent() {
           <div className="flex items-start gap-2.5 text-status-warning-text">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
             <p className="leading-relaxed">
-              Terdapat <strong>{summaryStats.unassignedNonAdmins}</strong> akun aktif non-Admin yang belum ditugaskan ke PT mana pun sehingga tidak dapat melihat proyek (fail-closed).
+              Ada {summaryStats.unassignedNonAdmins} akun aktif non-Admin yang belum punya tugas PT sehingga belum dapat melihat proyek apa pun.
             </p>
           </div>
           <Button
@@ -746,7 +747,7 @@ function MasterDataUsersContent() {
             }}
             className="min-h-[44px] sm:min-h-0 sm:h-7 bg-surface text-xs shrink-0"
           >
-            Tampilkan Akun Belum Ditugaskan
+            Tampilkan akun tanpa PT
           </Button>
         </div>
       )}
@@ -755,11 +756,11 @@ function MasterDataUsersContent() {
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Cari nama, email, jabatan, atau kebun..."
-        searchAriaLabel="Cari nama, email, role, atau jabatan pengguna"
+        searchAriaLabel="Cari nama, email, peran, atau jabatan pengguna"
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
         statusCounts={statusCounts}
-        resultLabel={`${filteredAndSorted.length} dari ${users.length} Pengguna`}
+        resultLabel={`${filteredAndSorted.length} dari ${users.length} pengguna`}
         hasActiveFilters={hasActiveFilters}
         onResetFilters={resetFilters}
         filters={
@@ -772,14 +773,14 @@ function MasterDataUsersContent() {
                 aria-label="Filter peran pengguna"
                 className="h-11 sm:h-8 w-full sm:w-[140px] text-xs"
               >
-                <SelectValue placeholder="Semua Peran" />
+                <SelectValue placeholder="Semua peran" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">Semua Peran</SelectItem>
-                <SelectItem value="ADMIN">ADMIN</SelectItem>
+                <SelectItem value="ALL">Semua peran</SelectItem>
+                <SelectItem value="ADMIN">Admin</SelectItem>
                 <SelectItem value="PIC">PIC</SelectItem>
-                <SelectItem value="APPROVER">APPROVER</SelectItem>
-                <SelectItem value="VIEWER">VIEWER</SelectItem>
+                <SelectItem value="APPROVER">Approver</SelectItem>
+                <SelectItem value="VIEWER">Viewer</SelectItem>
               </SelectContent>
             </Select>
 
@@ -788,11 +789,11 @@ function MasterDataUsersContent() {
                 aria-label="Filter akses PT pengguna"
                 className="h-11 sm:h-8 w-full sm:w-[185px] text-xs"
               >
-                <SelectValue placeholder="Semua Akses PT" />
+                <SelectValue placeholder="Semua akses PT" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">Semua Akses PT</SelectItem>
-                <SelectItem value="UNASSIGNED">Belum Ditugaskan PT</SelectItem>
+                <SelectItem value="ALL">Semua akses PT</SelectItem>
+                <SelectItem value="UNASSIGNED">Belum ditugaskan PT</SelectItem>
                 {companies.map((c) => (
                   <SelectItem key={c.id} value={c.id}>
                     {c.code} - {c.name}
@@ -817,9 +818,9 @@ function MasterDataUsersContent() {
         emptyState={{
           title: "Tidak ada pengguna yang cocok",
           description: hasActiveFilters
-            ? "Ubah kata kunci pencarian atau reset filter peran/akses PT/status."
+            ? "Ubah kata kunci pencarian atau reset filter peran, akses PT, atau status."
             : "Tambahkan akun pengguna internal.",
-          actionLabel: hasActiveFilters ? "Reset Filter" : undefined,
+          actionLabel: hasActiveFilters ? "Reset filter" : undefined,
           onAction: hasActiveFilters ? resetFilters : undefined,
         }}
       />
@@ -830,8 +831,8 @@ function MasterDataUsersContent() {
         size="md"
         code={editingItem ? resolveSystemRole(editingItem.systemRole || editingItem.role) : undefined}
         status={editingItem ? <StatusPill status={editingItem.status} size="sm" /> : undefined}
-        title={editingItem ? "Ubah Data Pengguna" : "Tambah Pengguna Baru"}
-        description="Atur identitas akun, peran otorisasi RBAC, jabatan kedinasan, dan cakupan akses PT."
+        title={editingItem ? "Ubah data pengguna" : "Tambah pengguna baru"}
+        description="Atur identitas akun, peran RBAC, jabatan kedinasan, dan cakupan akses PT."
         footer={
           <>
             <Button
@@ -851,7 +852,7 @@ function MasterDataUsersContent() {
               isLoading={isSubmitting}
               className="min-h-[44px] sm:min-h-0"
             >
-              {editingItem ? "Simpan Perubahan" : "Simpan Pengguna"}
+              {editingItem ? "Simpan perubahan" : "Simpan pengguna"}
             </Button>
           </>
         }
@@ -874,7 +875,7 @@ function MasterDataUsersContent() {
               </Avatar>
               <div className="flex-1 space-y-1 min-w-0">
                 <span className="font-semibold text-ink-primary block text-xs">
-                  Avatar Karakter
+                  Avatar profil
                 </span>
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
@@ -885,7 +886,7 @@ function MasterDataUsersContent() {
                     onClick={() => setIsAvatarPickerOpen(true)}
                   >
                     <Camera className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
-                    <span>{avatarUrl ? "Ganti Avatar" : "Pilih Avatar"}</span>
+                    <span>{avatarUrl ? "Ganti avatar" : "Pilih avatar"}</span>
                   </Button>
                   {avatarUrl && (
                     <Button
@@ -906,7 +907,7 @@ function MasterDataUsersContent() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <MasterDataFormField
                 id={nameId}
-                label="Nama Lengkap & Gelar"
+                label="Nama lengkap dan gelar"
                 required
                 error={errors.name}
               >
@@ -926,7 +927,7 @@ function MasterDataUsersContent() {
 
               <MasterDataFormField
                 id={emailId}
-                label="Alamat Email Resmi"
+                label="Alamat email resmi"
                 required
                 error={errors.email}
               >
@@ -938,7 +939,7 @@ function MasterDataUsersContent() {
                     setEmail(e.target.value);
                     if (errors.email) setErrors((prev) => ({ ...prev, email: undefined }));
                   }}
-                  placeholder="nama@perusahaan.co.id"
+                  placeholder="Contoh: nama@perusahaan.co.id"
                   error={Boolean(errors.email)}
                   aria-describedby={errors.email ? `${emailId}-error` : undefined}
                   className="h-9 text-xs font-mono"
@@ -948,7 +949,7 @@ function MasterDataUsersContent() {
 
             {!editingItem && (
               <p className="text-[11px] text-ink-muted">
-                Akun baru menggunakan sandi bawaan sistem untuk login perdana sebelum diubah oleh pengguna.
+                Akun baru memakai kata sandi bawaan sistem untuk masuk pertama kali sebelum diganti pengguna.
               </p>
             )}
           </div>
@@ -957,17 +958,17 @@ function MasterDataUsersContent() {
           <div className="space-y-3 pt-3 border-t border-line-subtle">
             <MasterDataFormField
               id={roleId}
-              label="Peran Otoritas (Role)"
+              label="Peran sistem"
               required
               error={errors.role}
               hint={
                 role === "ADMIN"
-                  ? "Administrator sistem (akses penuh seluruh PT, modul proyek, dan master data)."
+                  ? "Admin sistem punya akses penuh seluruh PT, modul proyek, dan master data."
                   : role === "PIC"
-                  ? "Person in Charge (kelola proyek milik sendiri, PR/PO, USPK/SPK, dan progress)."
+                  ? "PIC mengelola proyek miliknya sendiri, PR, PO, USPK, SPK, dan progres."
                   : role === "APPROVER"
-                  ? "Pejabat persetujuan AFCE (SAP) dan evaluasi teknis pada PT tugasnya."
-                  : "Pemantau read-only (dashboard, laporan, dan komentar diskusi tanpa hak ubah)."
+                  ? "Approver mencatat persetujuan AFCE (SAP) dan evaluasi teknis pada PT tugasnya."
+                  : "Viewer hanya dapat melihat Dasbor, laporan, dan memberi komentar diskusi."
               }
             >
               <Select
@@ -978,27 +979,27 @@ function MasterDataUsersContent() {
                 }}
               >
                 <SelectTrigger id={roleId} className="w-full h-9 text-xs">
-                  <SelectValue placeholder="Pilih Peran Sistem..." />
+                  <SelectValue placeholder="Pilih peran sistem" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="ADMIN">
-                    <span className="font-semibold text-brand-subtle-text">ADMIN</span>
+                    <span className="font-semibold text-brand-subtle-text">Admin</span>
                   </SelectItem>
                   <SelectItem value="PIC">
                     <span className="font-semibold text-status-success-text">PIC</span>
                   </SelectItem>
                   <SelectItem value="APPROVER">
-                    <span className="font-semibold text-status-warning-text">APPROVER</span>
+                    <span className="font-semibold text-status-warning-text">Approver</span>
                   </SelectItem>
                   <SelectItem value="VIEWER">
-                    <span className="font-semibold text-status-info-text">VIEWER</span>
+                    <span className="font-semibold text-status-info-text">Viewer</span>
                   </SelectItem>
                 </SelectContent>
               </Select>
             </MasterDataFormField>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <MasterDataFormField id={jabatanId} label="Jabatan Kedinasan">
+              <MasterDataFormField id={jabatanId} label="Jabatan kedinasan">
                 <Input
                   id={jabatanId}
                   value={jabatan}
@@ -1008,13 +1009,13 @@ function MasterDataUsersContent() {
                 />
               </MasterDataFormField>
 
-              <MasterDataFormField id={estateId} label="Unit Kerja / Kebun">
+              <MasterDataFormField id={estateId} label="Unit kerja atau kebun">
                 <Input
                   id={estateId}
                   list={estateListId}
                   value={estateName}
                   onChange={(e) => setEstateName(e.target.value)}
-                  placeholder="Nama kebun atau unit kerja"
+                  placeholder="Contoh: Kebun Sei Silau"
                   className="h-9 text-xs"
                 />
                 <datalist id={estateListId}>
@@ -1030,7 +1031,7 @@ function MasterDataUsersContent() {
           <div className="space-y-2 pt-3 border-t border-line-subtle">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-semibold text-ink-primary">
-                Akses PT / Perusahaan ({role === "ADMIN" ? "Semua PT" : `${assignedCompanyIds.length} dipilih`})
+                Akses perusahaan (PT) ({role === "ADMIN" ? "Semua PT" : `${assignedCompanyIds.length} dipilih`})
               </span>
               {role !== "ADMIN" && companies.length > 0 && (
                 <div className="flex items-center gap-2 text-[11px]">
@@ -1039,7 +1040,7 @@ function MasterDataUsersContent() {
                     onClick={() => setAssignedCompanyIds(companies.map((c) => c.id))}
                     className="text-brand-subtle-text hover:underline cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                   >
-                    Pilih Semua
+                    Pilih semua
                   </button>
                   <span className="text-line-strong" aria-hidden="true">|</span>
                   <button
@@ -1055,11 +1056,11 @@ function MasterDataUsersContent() {
 
             {role === "ADMIN" ? (
               <div className="rounded-md border border-brand-border bg-brand-subtle px-3 py-2 text-[11px] text-brand-subtle-text">
-                Peran Administrator otomatis memiliki akses penuh ke seluruh PT / Perusahaan tanpa batasan.
+                Peran Admin otomatis memiliki akses penuh ke seluruh PT tanpa batasan.
               </div>
             ) : companies.length === 0 ? (
               <div className="rounded-md border border-line bg-sidebar px-3 py-2 text-[11px] text-ink-muted">
-                Belum ada data PT / Perusahaan di Master Data.
+                Belum ada data perusahaan (PT) di Master data.
               </div>
             ) : (
               <div className="space-y-2">
@@ -1077,7 +1078,7 @@ function MasterDataUsersContent() {
                       id={companySearchId}
                       value={companySearch}
                       onChange={(e) => setCompanySearch(e.target.value)}
-                      placeholder="Saring daftar PT..."
+                      placeholder="Cari kode atau nama PT..."
                       className="h-8 pl-8 text-xs"
                     />
                   </div>
@@ -1118,7 +1119,7 @@ function MasterDataUsersContent() {
                 </div>
 
                 <p className="text-[11px] text-ink-muted leading-relaxed">
-                  Pengguna hanya dapat melihat proyek dan dokumen milik PT yang dicentang. Jika kosong, akun tidak melihat proyek apa pun.
+                  Pengguna hanya bisa melihat proyek dan dokumen milik PT yang dicentang. Jika kosong, akun tidak melihat proyek apa pun.
                 </p>
               </div>
             )}
@@ -1129,7 +1130,7 @@ function MasterDataUsersContent() {
       <MasterDataDeleteDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Hapus Data Pengguna"
+        title="Hapus data pengguna"
         entityLabel="akun pengguna"
         entityName={deleteTarget?.name}
         entityCode={deleteTarget?.email}
@@ -1141,7 +1142,7 @@ function MasterDataUsersContent() {
             ? () => void handleDeactivateInstead()
             : undefined
         }
-        confirmLabel="Hapus Pengguna"
+        confirmLabel="Hapus pengguna"
       />
 
       <AvatarPickerDialog

@@ -224,7 +224,7 @@ export function LocationsBlocksTab({
       const ok = await onUpdate(blk.id, { status: nextStatus });
       if (ok) {
         toast.success(
-          `Status blok "${blk.code}" diubah menjadi ${nextStatus === "Active" ? "Aktif" : "Nonaktif"}`
+          `Status blok "${blk.code}" diubah menjadi ${nextStatus === "Active" ? "Aktif" : "Nonaktif"}.`
         );
       }
     } finally {
@@ -276,10 +276,10 @@ export function LocationsBlocksTab({
       nextErrors.code = `Kode blok "${trimmedCode}" sudah terdaftar.`;
     }
     if (!trimmedName) {
-      nextErrors.name = "Nama / keterangan petak wajib diisi.";
+      nextErrors.name = "Nama atau keterangan petak wajib diisi.";
     }
     if (Number.isNaN(parsedYear) || parsedYear < 1950 || parsedYear > 2100) {
-      nextErrors.plantingYear = "Tahun tanam harus di antara 1950 hingga 2100.";
+      nextErrors.plantingYear = "Tahun tanam harus antara 1950 hingga 2100.";
     }
     if (Number.isNaN(parsedHa) || parsedHa < 0) {
       nextErrors.hectares = "Luas hektar tidak boleh bernilai negatif.";
@@ -328,7 +328,7 @@ export function LocationsBlocksTab({
   const columns: CompactColumn<EstateBlock>[] = [
     {
       key: "code",
-      header: "Kode Blok",
+      header: "Kode blok",
       width: "120px",
       sortable: true,
       sortActive: sort.key === "code",
@@ -342,7 +342,7 @@ export function LocationsBlocksTab({
     },
     {
       key: "name",
-      header: "Nama / Petak",
+      header: "Nama petak",
       width: "170px",
       sortable: true,
       sortActive: sort.key === "name",
@@ -356,7 +356,7 @@ export function LocationsBlocksTab({
     },
     {
       key: "estate",
-      header: "Kebun Induk (Estate)",
+      header: "Kebun induk",
       width: "170px",
       accessor: (blk) => {
         const est = estateMap.get(blk.estateId);
@@ -393,7 +393,7 @@ export function LocationsBlocksTab({
     },
     {
       key: "plantingYear",
-      header: "Thn Tanam",
+      header: "Tahun tanam",
       align: "center",
       numeric: true,
       width: "100px",
@@ -481,7 +481,7 @@ export function LocationsBlocksTab({
     : 0;
   const deleteWarning =
     deleteProjectCount > 0
-      ? `Blok kebun ini masih dipakai oleh ${deleteProjectCount} proyek aktif. Anda dapat menonaktifkannya saja agar tetap tercatat di riwayat proyek.`
+      ? `Blok kebun ini masih dipakai oleh ${deleteProjectCount} proyek aktif. Anda dapat menonaktifkannya saja agar riwayat proyek tetap tercatat.`
       : null;
 
   return (
@@ -494,18 +494,18 @@ export function LocationsBlocksTab({
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
         statusCounts={statusCounts}
-        resultLabel={`${filteredAndSorted.length} dari ${blocks.length} Blok Kebun`}
+        resultLabel={`${filteredAndSorted.length} dari ${blocks.length} blok kebun`}
         hasActiveFilters={hasActiveFilters}
         onResetFilters={resetFilters}
         filters={
           <SearchableSelect
             value={estateFilter}
             onValueChange={setEstateFilter}
-            placeholder="Semua Kebun Induk"
+            placeholder="Semua kebun induk"
             searchPlaceholder="Cari kebun..."
             triggerClassName="h-11 sm:h-8 text-xs w-full sm:w-[205px]"
             options={[
-              { value: "ALL", label: "Semua Kebun Induk" },
+              { value: "ALL", label: "Semua kebun induk" },
               ...locations.map((loc) => ({
                 value: loc.id,
                 label: loc.name,
@@ -529,9 +529,9 @@ export function LocationsBlocksTab({
         emptyState={{
           title: "Tidak ada blok yang cocok",
           description: hasActiveFilters
-            ? "Ubah kata kunci pencarian atau reset filter kebun induk/status."
+            ? "Ubah kata kunci pencarian atau reset filter kebun induk atau status."
             : "Tambahkan blok petak tanam HGU baru.",
-          actionLabel: hasActiveFilters ? "Reset Filter" : undefined,
+          actionLabel: hasActiveFilters ? "Reset filter" : undefined,
           onAction: hasActiveFilters ? resetFilters : undefined,
         }}
       />
@@ -542,8 +542,8 @@ export function LocationsBlocksTab({
         size="md"
         code={editingBlock?.code}
         status={editingBlock ? <StatusPill status={editingBlock.status} size="sm" /> : undefined}
-        title={editingBlock ? "Ubah Blok Kebun" : "Tambah Blok Kebun Baru"}
-        description="Petak tanam HGU unit kebun terkecil beserta afdeling, komoditas, dan tahun tanam."
+        title={editingBlock ? "Ubah blok kebun" : "Tambah blok kebun baru"}
+        description="Petak tanam HGU unit kebun beserta afdeling, komoditas, dan tahun tanam."
         footer={
           <>
             <Button
@@ -563,7 +563,7 @@ export function LocationsBlocksTab({
               isLoading={isSubmitting}
               className="min-h-[44px] sm:min-h-0"
             >
-              {editingBlock ? "Simpan Perubahan" : "Simpan Blok Kebun"}
+              {editingBlock ? "Simpan perubahan" : "Simpan blok kebun"}
             </Button>
           </>
         }
@@ -571,7 +571,7 @@ export function LocationsBlocksTab({
         <form id={formId} noValidate onSubmit={handleSubmit} className="space-y-4">
           <MasterDataFormField
             id={estateFieldId}
-            label="Kebun Induk (Estate)"
+            label="Kebun induk"
             required
             error={errors.estateId}
           >
@@ -582,7 +582,7 @@ export function LocationsBlocksTab({
                 setBlockEstateId(val);
                 if (errors.estateId) setErrors((prev) => ({ ...prev, estateId: undefined }));
               }}
-              placeholder="Pilih Kebun..."
+              placeholder="Pilih kebun..."
               searchPlaceholder="Cari kebun..."
               triggerClassName="h-9 text-xs"
               options={locations.map((loc) => ({
@@ -607,7 +607,7 @@ export function LocationsBlocksTab({
                   setBlockAfdeling(e.target.value);
                   if (errors.afdeling) setErrors((prev) => ({ ...prev, afdeling: undefined }));
                 }}
-                placeholder="Afdeling I"
+                placeholder="Contoh: Afdeling I"
                 error={Boolean(errors.afdeling)}
                 aria-describedby={errors.afdeling ? `${afdelingId}-error` : undefined}
                 className="h-9 text-xs"
@@ -616,7 +616,7 @@ export function LocationsBlocksTab({
 
             <MasterDataFormField
               id={codeId}
-              label="Kode Blok"
+              label="Kode blok"
               required
               error={errors.code}
             >
@@ -637,7 +637,7 @@ export function LocationsBlocksTab({
 
           <MasterDataFormField
             id={nameId}
-            label="Nama / Keterangan Petak"
+            label="Nama atau keterangan petak"
             required
             error={errors.name}
           >
@@ -661,14 +661,14 @@ export function LocationsBlocksTab({
                 id={cropId}
                 value={blockCropType}
                 onChange={(e) => setBlockCropType(e.target.value)}
-                placeholder="Kelapa Sawit"
+                placeholder="Contoh: Kelapa Sawit"
                 className="h-9 text-xs"
               />
             </MasterDataFormField>
 
             <MasterDataFormField
               id={yearId}
-              label="Tahun Tanam"
+              label="Tahun tanam"
               error={errors.plantingYear}
             >
               <Input
@@ -714,7 +714,7 @@ export function LocationsBlocksTab({
       <MasterDataDeleteDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Hapus Blok Kebun"
+        title="Hapus blok kebun"
         entityLabel="blok kebun"
         entityName={deleteTarget?.name}
         entityCode={deleteTarget?.code}
@@ -726,7 +726,7 @@ export function LocationsBlocksTab({
             ? () => void handleDeactivateInstead()
             : undefined
         }
-        confirmLabel="Hapus Blok"
+        confirmLabel="Hapus blok"
       />
     </div>
   );

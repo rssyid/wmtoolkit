@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/server/auth-guard";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Master Data",
+  title: "Master data",
   description: "Pengelolaan master data operasional proyek teknis perkebunan kelapa sawit.",
 };
 

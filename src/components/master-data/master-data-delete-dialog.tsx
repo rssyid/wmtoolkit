@@ -40,7 +40,7 @@ export function MasterDataDeleteDialog({
   isDeleting,
   onConfirm,
   onDeactivateInstead,
-  confirmLabel = "Hapus Permanen",
+  confirmLabel = "Hapus permanen",
 }: MasterDataDeleteDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -53,15 +53,15 @@ export function MasterDataDeleteDialog({
           <DialogDescription className="text-xs leading-relaxed pt-1">
             {description ?? (
               <>
-                Apakah Anda yakin ingin menghapus {entityLabel}{" "}
-                <strong className="text-ink-primary">{entityName}</strong>
+                Hapus {entityLabel}{" "}
+                <span className="font-medium text-ink-primary">{entityName}</span>
                 {entityCode ? (
                   <>
                     {" "}
                     (<span className="font-mono">{entityCode}</span>)
                   </>
-                ) : null}{" "}
-                dari basis data? Tindakan ini tidak dapat dibatalkan.
+                ) : null}
+                ? Data yang sudah dihapus tidak dapat dikembalikan dan tidak lagi tersedia di pilihan proyek.
               </>
             )}
           </DialogDescription>
@@ -72,7 +72,7 @@ export function MasterDataDeleteDialog({
             role="note"
             className="rounded-md border border-status-warning-border bg-status-warning-bg px-3 py-2.5 text-xs text-status-warning-text space-y-1"
           >
-            <p className="font-semibold">Perhatian keterpakaian relasi:</p>
+            <p className="font-semibold">Catatan pemakaian data</p>
             <p className="leading-relaxed">{usageWarning}</p>
           </div>
         )}
@@ -97,7 +97,7 @@ export function MasterDataDeleteDialog({
               disabled={isDeleting}
               className="min-h-[40px] sm:min-h-0"
             >
-              Nonaktifkan Saja
+              Nonaktifkan saja
             </Button>
           )}
           <Button

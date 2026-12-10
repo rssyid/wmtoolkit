@@ -196,7 +196,7 @@ export function LocationsRegionsTab({
       const ok = await onUpdate(reg.id, { status: nextStatus });
       if (ok) {
         toast.success(
-          `Status wilayah "${reg.name}" diubah menjadi ${nextStatus === "Active" ? "Aktif" : "Nonaktif"}`
+          `Status wilayah "${reg.name}" diubah menjadi ${nextStatus === "Active" ? "Aktif" : "Nonaktif"}.`
         );
       }
     } finally {
@@ -277,7 +277,7 @@ export function LocationsRegionsTab({
   const columns: CompactColumn<Region>[] = [
     {
       key: "code",
-      header: "Kode Wilayah",
+      header: "Kode wilayah",
       width: "115px",
       sortable: true,
       sortActive: sort.key === "code",
@@ -291,7 +291,7 @@ export function LocationsRegionsTab({
     },
     {
       key: "name",
-      header: "Nama Wilayah (Region)",
+      header: "Nama wilayah",
       width: "200px",
       sortable: true,
       sortActive: sort.key === "name",
@@ -305,7 +305,7 @@ export function LocationsRegionsTab({
     },
     {
       key: "description",
-      header: "Deskripsi / Cakupan Operasional",
+      header: "Deskripsi dan cakupan operasional",
       accessor: (r) => (
         <span className="text-ink-secondary line-clamp-2">
           {r.description || "-"}
@@ -314,7 +314,7 @@ export function LocationsRegionsTab({
     },
     {
       key: "companies",
-      header: "Perusahaan Aktif",
+      header: "Perusahaan aktif",
       width: "175px",
       accessor: (r) => {
         const stat = regionStats[r.id] || { companyIds: new Set() };
@@ -354,14 +354,14 @@ export function LocationsRegionsTab({
         const stat = regionStats[r.id] || { estateCount: 0 };
         return (
           <span className="font-mono tabular-nums font-medium whitespace-nowrap text-ink-primary">
-            {stat.estateCount} Kebun
+            {stat.estateCount} kebun
           </span>
         );
       },
     },
     {
       key: "totalHa",
-      header: "Total Luas",
+      header: "Total luas",
       align: "right",
       numeric: true,
       width: "115px",
@@ -439,7 +439,7 @@ export function LocationsRegionsTab({
     : 0;
   const deleteWarning =
     deleteEstateCount > 0 || deleteProjectCount > 0
-      ? `Wilayah ini masih membawahi ${deleteEstateCount} kebun dan ${deleteProjectCount} proyek aktif. Penghapusan akan ditolak server selama masih memiliki kebun terkait.`
+      ? `Wilayah ini masih membawahi ${deleteEstateCount} kebun dan ${deleteProjectCount} proyek aktif. Data tidak bisa dihapus selama masih terhubung dengan kebun.`
       : null;
 
   return (
@@ -452,7 +452,7 @@ export function LocationsRegionsTab({
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
         statusCounts={statusCounts}
-        resultLabel={`${filteredAndSorted.length} dari ${regions.length} Wilayah`}
+        resultLabel={`${filteredAndSorted.length} dari ${regions.length} wilayah`}
         hasActiveFilters={hasActiveFilters}
         onResetFilters={() => {
           setSearch("");
@@ -475,7 +475,7 @@ export function LocationsRegionsTab({
           description: hasActiveFilters
             ? "Ubah kata kunci pencarian atau reset filter status."
             : "Tambahkan wilayah operasional perkebunan baru.",
-          actionLabel: hasActiveFilters ? "Reset Filter" : undefined,
+          actionLabel: hasActiveFilters ? "Reset filter" : undefined,
           onAction: hasActiveFilters
             ? () => {
                 setSearch("");
@@ -491,8 +491,8 @@ export function LocationsRegionsTab({
         size="sm"
         code={editingRegion?.code}
         status={editingRegion ? <StatusPill status={editingRegion.status} size="sm" /> : undefined}
-        title={editingRegion ? "Ubah Wilayah (Region)" : "Tambah Wilayah Baru"}
-        description="Divisi operasional wilayah geografis perkebunan tempat kebun berada."
+        title={editingRegion ? "Ubah wilayah" : "Tambah wilayah baru"}
+        description="Wilayah operasional perkebunan tempat kebun berada."
         footer={
           <>
             <Button
@@ -512,7 +512,7 @@ export function LocationsRegionsTab({
               isLoading={isSubmitting}
               className="min-h-[44px] sm:min-h-0"
             >
-              {editingRegion ? "Simpan Perubahan" : "Simpan Wilayah"}
+              {editingRegion ? "Simpan perubahan" : "Simpan wilayah"}
             </Button>
           </>
         }
@@ -520,7 +520,7 @@ export function LocationsRegionsTab({
         <form id={formId} noValidate onSubmit={handleSubmit} className="space-y-4">
           <MasterDataFormField
             id={codeId}
-            label="Kode Wilayah"
+            label="Kode wilayah"
             required
             error={errors.code}
           >
@@ -540,7 +540,7 @@ export function LocationsRegionsTab({
 
           <MasterDataFormField
             id={nameId}
-            label="Nama Wilayah (Region)"
+            label="Nama wilayah"
             required
             error={errors.name}
           >
@@ -560,14 +560,14 @@ export function LocationsRegionsTab({
 
           <MasterDataFormField
             id={descId}
-            label="Deskripsi / Cakupan Operasional"
+            label="Deskripsi dan cakupan operasional"
           >
             <Textarea
               id={descId}
               rows={3}
               value={regionDesc}
               onChange={(e) => setRegionDesc(e.target.value)}
-              placeholder="Wilayah operasional perkebunan Sumatera Utara dan Aceh"
+              placeholder="Contoh: Wilayah operasional perkebunan Sumatera Utara dan Aceh"
               className="border-line-strong text-xs"
             />
           </MasterDataFormField>
@@ -577,7 +577,7 @@ export function LocationsRegionsTab({
       <MasterDataDeleteDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Hapus Data Wilayah"
+        title="Hapus data wilayah"
         entityLabel="wilayah"
         entityName={deleteTarget?.name}
         entityCode={deleteTarget?.code}
@@ -589,7 +589,7 @@ export function LocationsRegionsTab({
             ? () => void handleDeactivateInstead()
             : undefined
         }
-        confirmLabel="Hapus Wilayah"
+        confirmLabel="Hapus wilayah"
       />
     </div>
   );

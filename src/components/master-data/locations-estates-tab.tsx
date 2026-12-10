@@ -238,7 +238,7 @@ export function LocationsEstatesTab({
       const ok = await onUpdate(loc.id, { status: nextStatus });
       if (ok) {
         toast.success(
-          `Status kebun "${loc.name}" diubah menjadi ${nextStatus === "Active" ? "Aktif" : "Nonaktif"}`
+          `Status kebun "${loc.name}" diubah menjadi ${nextStatus === "Active" ? "Aktif" : "Nonaktif"}.`
         );
       }
     } finally {
@@ -339,7 +339,7 @@ export function LocationsEstatesTab({
   const columns: CompactColumn<EstateLocation>[] = [
     {
       key: "code",
-      header: "Kode Kebun",
+      header: "Kode kebun",
       width: "105px",
       sortable: true,
       sortActive: sort.key === "code",
@@ -353,7 +353,7 @@ export function LocationsEstatesTab({
     },
     {
       key: "name",
-      header: "Nama Kebun",
+      header: "Nama kebun",
       width: "180px",
       sortable: true,
       sortActive: sort.key === "name",
@@ -433,7 +433,7 @@ export function LocationsEstatesTab({
             title={`Lihat ${count} blok di ${loc.name}`}
             className="inline-flex items-center justify-center min-h-[36px] sm:min-h-0 px-2 py-0.5 rounded border border-line bg-sidebar font-mono tabular-nums text-[11px] font-medium text-ink-primary hover:border-brand-border hover:bg-brand-subtle hover:text-brand-subtle-text transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
-            {count} Blok
+            {count} blok
           </button>
         );
       },
@@ -513,7 +513,7 @@ export function LocationsEstatesTab({
     : 0;
   const deleteWarning =
     deleteBlockCount > 0 || deleteProjectCount > 0
-      ? `Kebun ini masih terhubung dengan ${deleteBlockCount} blok HGU dan ${deleteProjectCount} proyek aktif. Penghapusan akan ditolak server selama masih memiliki relasi.`
+      ? `Kebun ini masih terhubung dengan ${deleteBlockCount} blok HGU dan ${deleteProjectCount} proyek aktif. Data tidak bisa dihapus selama masih terhubung.`
       : null;
 
   return (
@@ -526,7 +526,7 @@ export function LocationsEstatesTab({
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
         statusCounts={statusCounts}
-        resultLabel={`${filteredAndSorted.length} dari ${locations.length} Kebun`}
+        resultLabel={`${filteredAndSorted.length} dari ${locations.length} kebun`}
         hasActiveFilters={hasActiveFilters}
         onResetFilters={resetFilters}
         filters={
@@ -534,22 +534,22 @@ export function LocationsEstatesTab({
             <SearchableSelect
               value={regionFilter}
               onValueChange={setRegionFilter}
-              placeholder="Semua Wilayah"
+              placeholder="Semua wilayah"
               searchPlaceholder="Cari wilayah..."
               triggerClassName="h-11 sm:h-8 text-xs w-full sm:w-[170px]"
               options={[
-                { value: "ALL", label: "Semua Wilayah" },
+                { value: "ALL", label: "Semua wilayah" },
                 ...regions.map((r) => ({ value: r.id, label: r.name, subLabel: r.code })),
               ]}
             />
             <SearchableSelect
               value={companyFilter}
               onValueChange={setCompanyFilter}
-              placeholder="Semua Perusahaan"
+              placeholder="Semua perusahaan"
               searchPlaceholder="Cari perusahaan..."
               triggerClassName="h-11 sm:h-8 text-xs w-full sm:w-[195px]"
               options={[
-                { value: "ALL", label: "Semua Perusahaan" },
+                { value: "ALL", label: "Semua perusahaan" },
                 ...companies.map((c) => ({ value: c.id, label: c.name, subLabel: c.code })),
               ]}
             />
@@ -570,9 +570,9 @@ export function LocationsEstatesTab({
         emptyState={{
           title: "Tidak ada kebun yang cocok",
           description: hasActiveFilters
-            ? "Ubah kata kunci pencarian atau reset filter wilayah/perusahaan/status."
+            ? "Ubah kata kunci pencarian atau reset filter wilayah, perusahaan, atau status."
             : "Tambahkan kebun baru sebagai lokasi operasional proyek.",
-          actionLabel: hasActiveFilters ? "Reset Filter" : undefined,
+          actionLabel: hasActiveFilters ? "Reset filter" : undefined,
           onAction: hasActiveFilters ? resetFilters : undefined,
         }}
       />
@@ -583,8 +583,8 @@ export function LocationsEstatesTab({
         size="md"
         code={editingEstate?.code}
         status={editingEstate ? <StatusPill status={editingEstate.status} size="sm" /> : undefined}
-        title={editingEstate ? "Ubah Data Kebun (Estate)" : "Tambah Kebun Baru"}
-        description="Masukkan identitas kebun, luas areal, perusahaan pemilik (PT), dan wilayah operasional."
+        title={editingEstate ? "Ubah data kebun" : "Tambah kebun baru"}
+        description="Isi identitas kebun, luas areal, perusahaan pemilik (PT), dan wilayah operasional."
         footer={
           <>
             <Button
@@ -604,7 +604,7 @@ export function LocationsEstatesTab({
               isLoading={isSubmitting}
               className="min-h-[44px] sm:min-h-0"
             >
-              {editingEstate ? "Simpan Perubahan" : "Simpan Data Kebun"}
+              {editingEstate ? "Simpan perubahan" : "Simpan data kebun"}
             </Button>
           </>
         }
@@ -613,7 +613,7 @@ export function LocationsEstatesTab({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <MasterDataFormField
               id={codeId}
-              label="Kode Kebun"
+              label="Kode kebun"
               required
               error={errors.code}
             >
@@ -633,7 +633,7 @@ export function LocationsEstatesTab({
 
             <MasterDataFormField
               id={haId}
-              label="Luas Hektar (Ha)"
+              label="Luas hektar (Ha)"
               error={errors.hectares}
             >
               <Input
@@ -655,7 +655,7 @@ export function LocationsEstatesTab({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <MasterDataFormField
               id={nameId}
-              label="Nama Kebun (Estate)"
+              label="Nama kebun"
               required
               error={errors.name}
             >
@@ -673,7 +673,7 @@ export function LocationsEstatesTab({
               />
             </MasterDataFormField>
 
-            <MasterDataFormField id={districtId} label="Kabupaten / Distrik">
+            <MasterDataFormField id={districtId} label="Kabupaten atau distrik">
               <Input
                 id={districtId}
                 value={estateDistrict}
@@ -711,7 +711,7 @@ export function LocationsEstatesTab({
 
             <MasterDataFormField
               id={regionFieldId}
-              label="Wilayah (Region)"
+              label="Wilayah"
               required
               error={errors.regionId}
             >
@@ -722,7 +722,7 @@ export function LocationsEstatesTab({
                   setEstateRegionId(val);
                   if (errors.regionId) setErrors((prev) => ({ ...prev, regionId: undefined }));
                 }}
-                placeholder="Pilih Region..."
+                placeholder="Pilih wilayah..."
                 searchPlaceholder="Cari wilayah..."
                 triggerClassName="h-9 text-xs"
                 options={regions.map((r) => ({
@@ -739,7 +739,7 @@ export function LocationsEstatesTab({
       <MasterDataDeleteDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Hapus Data Kebun"
+        title="Hapus data kebun"
         entityLabel="kebun"
         entityName={deleteTarget?.name}
         entityCode={deleteTarget?.code}
@@ -751,7 +751,7 @@ export function LocationsEstatesTab({
             ? () => void handleDeactivateInstead()
             : undefined
         }
-        confirmLabel="Hapus Kebun"
+        confirmLabel="Hapus kebun"
       />
     </div>
   );

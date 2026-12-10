@@ -321,7 +321,7 @@ export function analyzeApprovalMatrixCoverage(
       type: "NO_ACTIVE_TIER",
       severity: "danger",
       message:
-        "Belum ada tier persetujuan AFCE yang aktif. Aktifkan minimal satu tier agar pengajuan AFCE memiliki alur persetujuan.",
+        "Belum ada tier persetujuan AFCE yang aktif. Aktifkan minimal satu tier agar pengajuan AFCE punya alur persetujuan.",
       tierIds: [],
     });
     return issues;
@@ -333,7 +333,7 @@ export function analyzeApprovalMatrixCoverage(
       issues.push({
         type: "EMPTY_LEVELS",
         severity: "warning",
-        message: `Tier "${tier.tierName}" aktif tetapi belum memiliki level penyetuju wajib. Klik kolom level untuk memilih pejabat penyetuju.`,
+        message: `Tier "${tier.tierName}" aktif, tetapi belum memiliki level penyetuju wajib. Klik kolom level untuk memilih pejabat penyetuju.`,
         tierIds: [tier.id],
       });
     }
@@ -351,12 +351,12 @@ export function analyzeApprovalMatrixCoverage(
     if (next.minValue <= prev.maxValue) {
       const prevMaxLabel =
         prev.maxValue > UNLIMITED_APPROVAL_THRESHOLD
-          ? "Tak Terbatas"
+          ? "Tak terbatas"
           : formatIDR(prev.maxValue);
       issues.push({
         type: "OVERLAP",
         severity: "danger",
-        message: `Rentang "${prev.tierName}" (s.d. ${prevMaxLabel}) tumpang tindih dengan "${next.tierName}" (mulai ${formatIDR(next.minValue)}).`,
+        message: `Rentang "${prev.tierName}" (hingga ${prevMaxLabel}) tumpang tindih dengan "${next.tierName}" (mulai ${formatIDR(next.minValue)}).`,
         tierIds: [prev.id, next.id],
       });
     } else if (
@@ -366,7 +366,7 @@ export function analyzeApprovalMatrixCoverage(
       issues.push({
         type: "GAP",
         severity: "warning",
-        message: `Terdapat celah pagu antara "${prev.tierName}" dan "${next.tierName}" pada rentang ${formatIDR(prev.maxValue + 1)} s.d. ${formatIDR(next.minValue - 1)}.`,
+        message: `Ada celah pagu antara "${prev.tierName}" dan "${next.tierName}" pada ${formatIDR(prev.maxValue + 1)} sampai ${formatIDR(next.minValue - 1)}.`,
         tierIds: [prev.id, next.id],
       });
     }
@@ -433,9 +433,9 @@ export function buildMasterDataAlerts(
       severity: "warning",
       title: `${unassignedActiveUsers.length} pengguna aktif non-Admin belum memiliki akses PT`,
       description:
-        "Akun PIC, Approver, atau Viewer tanpa penugasan PT tidak dapat melihat proyek apa pun (fail-closed).",
+        "Akun PIC, Approver, atau Viewer tanpa penugasan PT tidak dapat melihat proyek apa pun.",
       href: "/master-data/users?scope=unassigned",
-      actionLabel: "Atur Akses PT",
+      actionLabel: "Atur akses PT",
     });
   }
 
@@ -445,10 +445,10 @@ export function buildMasterDataAlerts(
     alerts.push({
       id: "approval-matrix-coverage",
       severity: hasDanger ? "danger" : "warning",
-      title: `${matrixIssues.length} temuan pada cakupan Matriks Approval AFCE`,
+      title: `${matrixIssues.length} temuan pada cakupan matriks persetujuan AFCE`,
       description: matrixIssues[0].message,
       href: "/master-data/approval-matrix",
-      actionLabel: "Periksa Matriks",
+      actionLabel: "Periksa matriks",
     });
   }
 
@@ -466,19 +466,19 @@ export function buildMasterDataAlerts(
     emptyModules.push({ label: "Blok HGU", href: "/master-data/locations?tab=blocks" });
   }
   if (input.projectCategories.filter((c) => c.status === "Active").length === 0) {
-    emptyModules.push({ label: "Kategori Proyek", href: "/master-data/project-categories" });
+    emptyModules.push({ label: "Kategori proyek", href: "/master-data/project-categories" });
   }
   if (input.projectTypes.filter((t) => t.status === "Active").length === 0) {
-    emptyModules.push({ label: "Tipe Proyek", href: "/master-data/project-types" });
+    emptyModules.push({ label: "Tipe proyek", href: "/master-data/project-types" });
   }
   if (input.procurementTypes.filter((p) => p.status === "Active").length === 0) {
-    emptyModules.push({ label: "Tipe Pengadaan", href: "/master-data/procurement-types" });
+    emptyModules.push({ label: "Tipe pengadaan", href: "/master-data/procurement-types" });
   }
   if (input.materials.filter((m) => m.status === "Active").length === 0) {
-    emptyModules.push({ label: "Katalog Material", href: "/master-data/materials" });
+    emptyModules.push({ label: "Katalog material", href: "/master-data/materials" });
   }
   if (input.suppliers.filter((s) => s.status === "Active").length === 0) {
-    emptyModules.push({ label: "Supplier Rekanan", href: "/master-data/suppliers" });
+    emptyModules.push({ label: "Supplier rekanan", href: "/master-data/suppliers" });
   }
 
   if (emptyModules.length > 0) {
@@ -488,7 +488,7 @@ export function buildMasterDataAlerts(
       id: "empty-core-modules",
       severity: "warning",
       title: `${emptyModules.length} daftar master data inti belum memiliki entri aktif`,
-      description: `Lengkapi ${names}${extra} agar form pembuatan proyek dan pengadaan dapat memilih referensi standar.`,
+      description: `Lengkapi ${names}${extra} agar formulir proyek dan pengadaan dapat memilih referensi standar.`,
       href: emptyModules[0].href,
       actionLabel: `Buka ${emptyModules[0].label}`,
     });

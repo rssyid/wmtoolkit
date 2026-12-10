@@ -221,7 +221,7 @@ export default function MasterDataMaterialsPage() {
       const ok = await updateMasterDataMaterial(mat.id, { status: nextStatus });
       if (ok) {
         toast.success(
-          `Status material "${mat.name}" diubah menjadi ${nextStatus === "Active" ? "Aktif" : "Nonaktif"}`
+          `Status material "${mat.name}" diubah menjadi ${nextStatus === "Active" ? "Aktif" : "Nonaktif"}.`
         );
       }
     } finally {
@@ -265,10 +265,10 @@ export default function MasterDataMaterialsPage() {
       nextErrors.sapCode = `Kode SAP "${trimmedCode}" sudah terdaftar pada material lain.`;
     }
     if (!trimmedName) {
-      nextErrors.name = "Deskripsi / nama material wajib diisi.";
+      nextErrors.name = "Nama atau deskripsi material wajib diisi.";
     }
     if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
-      nextErrors.standardPrice = "Harga standar tidak boleh negatif.";
+      nextErrors.standardPrice = "Harga standar harus bernilai 0 atau lebih.";
     }
 
     setErrors(nextErrors);
@@ -324,7 +324,7 @@ export default function MasterDataMaterialsPage() {
     },
     {
       key: "name",
-      header: "Deskripsi Material",
+      header: "Deskripsi material",
       sortable: true,
       sortActive: sort.key === "name",
       sortDirection: sort.direction,
@@ -357,7 +357,7 @@ export default function MasterDataMaterialsPage() {
     },
     {
       key: "standardPrice",
-      header: "Harga Standar",
+      header: "Harga standar",
       align: "right",
       numeric: true,
       width: "140px",
@@ -444,7 +444,7 @@ export default function MasterDataMaterialsPage() {
     : 0;
   const deleteWarning =
     deletePoCount > 0
-      ? `Material ini tercatat pada ${deletePoCount} Purchase Order (PO) aktif. Penghapusan ditolak server jika masih terpakai di item PO; Anda dapat menonaktifkannya saja.`
+      ? `Material ini tercatat pada ${deletePoCount} PO aktif. Data tidak bisa dihapus selama masih terpakai di item PO, tetapi Anda dapat menonaktifkannya.`
       : null;
 
   const numericPricePreview = Number(standardPrice);
@@ -452,7 +452,7 @@ export default function MasterDataMaterialsPage() {
   return (
     <div className="space-y-5">
       <MasterDataPageHeader
-        title="Katalog Material Standar SAP"
+        title="Katalog material standar SAP"
         description="Daftar material konstruksi, precast, baja, pipa drainase, dan harga satuan standar referensi PO."
         icon={Package}
         canManageSystem={canManageSystem}
@@ -465,19 +465,19 @@ export default function MasterDataMaterialsPage() {
               className="min-h-[44px] sm:min-h-0 sm:h-8 gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Tambah Material Baru</span>
+              <span>Tambah material baru</span>
             </Button>
           ) : undefined
         }
         summaryItems={[
           {
-            label: "Material Aktif",
+            label: "Material aktif",
             value: `${statusCounts.active}/${statusCounts.all}`,
             tone: statusCounts.active > 0 ? "success" : "warning",
             hint: `${statusCounts.inactive} nonaktif`,
           },
           {
-            label: "Kategori Material",
+            label: "Kategori material",
             value: uniqueCategories.length,
             hint: "Kelompok spesifikasi SAP",
           },
@@ -487,7 +487,7 @@ export default function MasterDataMaterialsPage() {
             hint: "Item dengan referensi PO aktif",
           },
           {
-            label: "Rata-Rata Harga Standar",
+            label: "Rata-rata harga standar",
             value: statusCounts.active > 0 ? formatIDR(summaryStats.avgPrice) : "-",
             hint: "Basis katalog aktif",
           },
@@ -502,7 +502,7 @@ export default function MasterDataMaterialsPage() {
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
         statusCounts={statusCounts}
-        resultLabel={`${filteredAndSorted.length} dari ${materials.length} Material`}
+        resultLabel={`${filteredAndSorted.length} dari ${materials.length} material`}
         hasActiveFilters={hasActiveFilters}
         onResetFilters={resetFilters}
         filters={
@@ -511,10 +511,10 @@ export default function MasterDataMaterialsPage() {
               aria-label="Filter kategori material"
               className="h-11 sm:h-8 w-full sm:w-[190px] text-xs"
             >
-              <SelectValue placeholder="Semua Kategori" />
+              <SelectValue placeholder="Semua kategori" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ALL">Semua Kategori</SelectItem>
+              <SelectItem value="ALL">Semua kategori</SelectItem>
               {uniqueCategories.map((cat) => (
                 <SelectItem key={cat} value={cat}>
                   {cat}
@@ -538,9 +538,9 @@ export default function MasterDataMaterialsPage() {
         emptyState={{
           title: "Tidak ada material yang cocok",
           description: hasActiveFilters
-            ? "Ubah kata kunci pencarian atau reset filter kategori/status."
+            ? "Ubah kata kunci pencarian atau reset filter kategori atau status."
             : "Tambahkan material baru ke katalog SAP.",
-          actionLabel: hasActiveFilters ? "Reset Filter" : undefined,
+          actionLabel: hasActiveFilters ? "Reset filter" : undefined,
           onAction: hasActiveFilters ? resetFilters : undefined,
         }}
       />
@@ -551,8 +551,8 @@ export default function MasterDataMaterialsPage() {
         size="md"
         code={editingItem?.sapCode}
         status={editingItem ? <StatusPill status={editingItem.status} size="sm" /> : undefined}
-        title={editingItem ? "Ubah Katalog Material" : "Tambah Material Baru"}
-        description="Konfigurasi kode material SAP, satuan, kategori, dan estimasi harga standar referensi PO."
+        title={editingItem ? "Ubah katalog material" : "Tambah material baru"}
+        description="Atur kode material SAP, satuan, kategori, dan harga standar referensi PO."
         footer={
           <>
             <Button
@@ -572,7 +572,7 @@ export default function MasterDataMaterialsPage() {
               isLoading={isSubmitting}
               className="min-h-[44px] sm:min-h-0"
             >
-              {editingItem ? "Simpan Perubahan" : "Simpan Material"}
+              {editingItem ? "Simpan perubahan" : "Simpan material"}
             </Button>
           </>
         }
@@ -581,7 +581,7 @@ export default function MasterDataMaterialsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <MasterDataFormField
               id={sapCodeId}
-              label="Kode Material SAP"
+              label="Kode material SAP"
               required
               error={errors.sapCode}
             >
@@ -592,7 +592,7 @@ export default function MasterDataMaterialsPage() {
                   setSapCode(e.target.value);
                   if (errors.sapCode) setErrors((prev) => ({ ...prev, sapCode: undefined }));
                 }}
-                placeholder="10023..."
+                placeholder="Contoh: 10023420"
                 error={Boolean(errors.sapCode)}
                 aria-describedby={errors.sapCode ? `${sapCodeId}-error` : undefined}
                 className="h-9 font-mono text-xs"
@@ -605,7 +605,7 @@ export default function MasterDataMaterialsPage() {
                 list={unitListId}
                 value={unit}
                 onChange={(e) => setUnit(e.target.value)}
-                placeholder="Sak / M3 / Batang"
+                placeholder="Contoh: Sak, M3, atau Batang"
                 className="h-9 text-xs"
               />
               <datalist id={unitListId}>
@@ -618,7 +618,7 @@ export default function MasterDataMaterialsPage() {
 
           <MasterDataFormField
             id={nameId}
-            label="Deskripsi / Nama Material"
+            label="Nama atau deskripsi material"
             required
             error={errors.name}
           >
@@ -629,7 +629,7 @@ export default function MasterDataMaterialsPage() {
                 setName(e.target.value);
                 if (errors.name) setErrors((prev) => ({ ...prev, name: undefined }));
               }}
-              placeholder="Contoh: Semen Portland Tipe 1 (50kg)"
+              placeholder="Contoh: Semen Portland Tipe 1 (50 kg)"
               error={Boolean(errors.name)}
               aria-describedby={errors.name ? `${nameId}-error` : undefined}
               className="h-9 text-xs"
@@ -643,7 +643,7 @@ export default function MasterDataMaterialsPage() {
                 list={categoryListId}
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                placeholder="Bahan Bangunan / Besi"
+                placeholder="Contoh: Bahan Bangunan"
                 className="h-9 text-xs"
               />
               <datalist id={categoryListId}>
@@ -655,7 +655,7 @@ export default function MasterDataMaterialsPage() {
 
             <MasterDataFormField
               id={priceId}
-              label="Harga Satuan Standar (Rp)"
+              label="Harga satuan standar (Rp)"
               error={errors.standardPrice}
             >
               <Input
@@ -677,7 +677,7 @@ export default function MasterDataMaterialsPage() {
 
           {!Number.isNaN(numericPricePreview) && numericPricePreview >= 0 && (
             <div className="rounded-md border border-line-subtle bg-sidebar px-3 py-2 text-xs text-ink-secondary flex items-center justify-between">
-              <span>Pratinjau Harga Standar:</span>
+              <span>Pratinjau harga standar</span>
               <span className="font-mono tabular-nums font-semibold text-ink-primary">
                 {formatIDR(numericPricePreview)} / {unit.trim() || "Unit"}
               </span>
@@ -689,7 +689,7 @@ export default function MasterDataMaterialsPage() {
       <MasterDataDeleteDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Konfirmasi Hapus Material"
+        title="Hapus material"
         entityLabel="material"
         entityName={deleteTarget?.name}
         entityCode={deleteTarget?.sapCode}
@@ -701,7 +701,7 @@ export default function MasterDataMaterialsPage() {
             ? () => void handleDeactivateInstead()
             : undefined
         }
-        confirmLabel="Hapus Material"
+        confirmLabel="Hapus material"
       />
     </div>
   );

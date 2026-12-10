@@ -97,6 +97,9 @@ export function ClassificationMasterView<T extends ClassificationItemBase>({
   onUpdate,
   onDelete,
 }: ClassificationMasterViewProps<T>) {
+  const entityTitle =
+    entitySingular.charAt(0).toUpperCase() + entitySingular.slice(1);
+
   const formId = useId();
   const codeFieldId = useId();
   const nameFieldId = useId();
@@ -196,7 +199,7 @@ export function ClassificationMasterView<T extends ClassificationItemBase>({
       const ok = await onUpdate(item.id, { status: nextStatus });
       if (ok) {
         toast.success(
-          `Status ${entitySingular} "${item.name}" diubah menjadi ${nextStatus === "Active" ? "Aktif" : "Nonaktif"}`
+          `Status ${entitySingular} "${item.name}" diubah menjadi ${nextStatus === "Active" ? "Aktif" : "Nonaktif"}.`
         );
       }
     } finally {
@@ -210,7 +213,7 @@ export function ClassificationMasterView<T extends ClassificationItemBase>({
     try {
       const ok = await onDelete(deleteTarget.id);
       if (ok) {
-        toast.success(`${entitySingular} "${deleteTarget.name}" berhasil dihapus.`);
+        toast.success(`${entityTitle} "${deleteTarget.name}" berhasil dihapus.`);
         setDeleteTarget(null);
       }
     } finally {
@@ -236,7 +239,7 @@ export function ClassificationMasterView<T extends ClassificationItemBase>({
     } else if (
       isDuplicateCode(items, (it) => it.code, trimmedCode, editingItem?.id)
     ) {
-      nextErrors.code = `${codeLabel} "${trimmedCode}" sudah digunakan entri lain.`;
+      nextErrors.code = `${codeLabel} "${trimmedCode}" sudah dipakai entri lain.`;
     }
 
     if (!trimmedName) {
@@ -266,7 +269,7 @@ export function ClassificationMasterView<T extends ClassificationItemBase>({
           status: "Active",
         });
         if (ok) {
-          toast.success(`${entitySingular} baru berhasil ditambahkan.`);
+          toast.success(`${entityTitle} baru berhasil ditambahkan.`);
           setDrawerOpen(false);
         }
       }
@@ -315,7 +318,7 @@ export function ClassificationMasterView<T extends ClassificationItemBase>({
     },
     {
       key: "usage",
-      header: "Dipakai Proyek",
+      header: "Dipakai proyek",
       align: "center",
       numeric: true,
       width: "125px",
@@ -411,20 +414,20 @@ export function ClassificationMasterView<T extends ClassificationItemBase>({
             hint: "Seluruh entri terdaftar",
           },
           {
-            label: "Status Aktif",
+            label: "Status aktif",
             value: statusCounts.active,
             tone: statusCounts.active > 0 ? "success" : "warning",
             hint: "Tersedia pada pilihan proyek",
           },
           {
-            label: "Status Nonaktif",
+            label: "Status nonaktif",
             value: statusCounts.inactive,
             hint: "Disembunyikan dari pilihan baru",
           },
           {
-            label: "Terpakai di Proyek",
+            label: "Terpakai di proyek",
             value: usedCount,
-            hint: "Entri dengan proyek aktif terkait",
+            hint: "Entri yang dipakai proyek aktif",
           },
         ]}
       />
@@ -458,9 +461,9 @@ export function ClassificationMasterView<T extends ClassificationItemBase>({
         emptyState={{
           title: `Tidak ada ${entitySingular} yang cocok`,
           description: hasActiveFilters
-            ? "Ubah kata kunci pencarian atau reset filter status yang aktif."
-            : `Tambahkan ${entitySingular} baru untuk mulai digunakan pada form proyek.`,
-          actionLabel: hasActiveFilters ? "Reset Filter" : undefined,
+            ? "Ubah kata kunci pencarian atau reset filter status."
+            : `Tambahkan ${entitySingular} baru untuk digunakan pada formulir proyek.`,
+          actionLabel: hasActiveFilters ? "Reset filter" : undefined,
           onAction: hasActiveFilters
             ? () => {
                 setSearch("");
@@ -476,7 +479,7 @@ export function ClassificationMasterView<T extends ClassificationItemBase>({
         size="sm"
         code={editingItem?.code}
         status={editingItem ? <StatusPill status={editingItem.status} size="sm" /> : undefined}
-        title={editingItem ? `Ubah ${entitySingular}` : `Tambah ${entitySingular} Baru`}
+        title={editingItem ? `Ubah ${entitySingular}` : `Tambah ${entitySingular} baru`}
         description={editingItem ? drawerEditDesc : drawerCreateDesc}
         footer={
           <>
@@ -497,7 +500,7 @@ export function ClassificationMasterView<T extends ClassificationItemBase>({
               isLoading={isSubmitting}
               className="min-h-[44px] sm:min-h-0"
             >
-              {editingItem ? "Simpan Perubahan" : `Simpan ${entitySingular}`}
+              {editingItem ? "Simpan perubahan" : `Simpan ${entitySingular}`}
             </Button>
           </>
         }
@@ -508,7 +511,7 @@ export function ClassificationMasterView<T extends ClassificationItemBase>({
             label={codeLabel}
             required
             error={errors.code}
-            hint="Gunakan kode singkat unik sebagai referensi standar."
+            hint="Gunakan kode singkat dan unik sebagai referensi standar."
           >
             <Input
               id={codeFieldId}
@@ -547,7 +550,7 @@ export function ClassificationMasterView<T extends ClassificationItemBase>({
           <MasterDataFormField
             id={descFieldId}
             label={descLabel}
-            hint="Opsional, membantu tim memilih klasifikasi yang tepat saat input proyek."
+            hint="Opsional. Membantu tim memilih klasifikasi yang tepat saat mengisi proyek."
           >
             <Textarea
               id={descFieldId}
@@ -570,7 +573,7 @@ export function ClassificationMasterView<T extends ClassificationItemBase>({
         entityCode={deleteTarget?.code}
         usageWarning={
           deleteUsageCount > 0
-            ? `${entitySingular} ini masih dipakai pada ${deleteUsageCount} proyek aktif. Penghapusan akan ditolak server selama masih ada relasi; Anda dapat menonaktifkannya saja agar tidak dipilih pada proyek baru.`
+            ? `${entityTitle} ini masih dipakai pada ${deleteUsageCount} proyek aktif. Data tidak bisa dihapus selama masih terhubung, tetapi Anda dapat menonaktifkannya agar tidak muncul di pilihan proyek baru.`
             : null
         }
         isDeleting={isDeleting}

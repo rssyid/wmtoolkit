@@ -27,20 +27,20 @@ export default function MasterDataProcurementTypesPage() {
 
   return (
     <ClassificationMasterView
-      title="Master Data Tipe Pengadaan"
-      description="Metode pengadaan standar: Tender Lelang, Swakelola Divisi Teknik Kebun, dan Pembelian Langsung."
+      title="Master data tipe pengadaan"
+      description="Metode pengadaan standar: tender lelang, Swakelola divisi teknik kebun, dan pembelian langsung."
       icon={FolderGit2}
-      entitySingular="Metode Pengadaan"
-      entityPlural="Metode Pengadaan"
-      codeLabel="Kode Metode"
-      nameLabel="Nama Metode Pengadaan"
-      descLabel="Penjelasan Alur SOP"
+      entitySingular="metode pengadaan"
+      entityPlural="metode pengadaan"
+      codeLabel="Kode metode"
+      nameLabel="Nama metode pengadaan"
+      descLabel="Penjelasan alur SOP"
       codePlaceholder="Contoh: PROC-DIRECT"
       namePlaceholder="Contoh: Swakelola Mandiri Divisi Teknik"
-      descPlaceholder="Deskripsikan proses tender lelang, evaluasi, atau pembelian langsung..."
+      descPlaceholder="Contoh: Proses pengadaan langsung untuk pekerjaan darurat di kebun"
       defaultCodePrefix="PROC"
-      addButtonLabel="Tambah Metode Pengadaan"
-      drawerCreateDesc="Konfigurasi metode pengadaan barang dan jasa teknik kebun."
+      addButtonLabel="Tambah metode pengadaan"
+      drawerCreateDesc="Atur kode, nama, dan alur SOP metode pengadaan barang dan jasa."
       drawerEditDesc="Perbarui kode, nama, atau penjelasan alur SOP metode pengadaan."
       items={procurementTypes || []}
       usageByKey={usage.byProcurementTypeName}

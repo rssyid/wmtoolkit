@@ -101,7 +101,7 @@ function LevelCell({
             <strong>
               Level {levelIndex + 1}: {roleName}
             </strong>{" "}
-            aktif - klik untuk nonaktifkan
+            aktif, klik untuk nonaktifkan
           </span>
         ) : (
           <span>
@@ -117,10 +117,10 @@ function LevelCell({
 }
 
 const SIMULATOR_PRESETS = [
-  { label: "Rp 50 Jt", value: 50_000_000 },
-  { label: "Rp 250 Jt", value: 250_000_000 },
-  { label: "Rp 1 M", value: 1_000_000_000 },
-  { label: "Rp 5 M", value: 5_000_000_000 },
+  { label: "Rp50 juta", value: 50_000_000 },
+  { label: "Rp250 juta", value: 250_000_000 },
+  { label: "Rp1 miliar", value: 1_000_000_000 },
+  { label: "Rp5 miliar", value: 5_000_000_000 },
 ];
 
 export default function MasterDataApprovalMatrixPage() {
@@ -186,7 +186,7 @@ export default function MasterDataApprovalMatrixPage() {
     if (active.length === 0) return "-";
     const maxVal = Math.max(...active.map((t) => Number(t.maxValue) || 0));
     return maxVal > UNLIMITED_APPROVAL_THRESHOLD
-      ? "Tak Terbatas"
+      ? "Tak terbatas"
       : formatIDR(maxVal);
   }, [approvalMatrix]);
 
@@ -257,7 +257,7 @@ export default function MasterDataApprovalMatrixPage() {
       const ok = await updateApprovalMatrixRule(tier.id, { active: nextActive });
       if (ok) {
         toast.success(
-          `Tier "${tier.tierName}" diubah menjadi ${nextActive ? "Aktif" : "Nonaktif"}`
+          `Tier "${tier.tierName}" diubah menjadi ${nextActive ? "Aktif" : "Nonaktif"}.`
         );
       }
     } finally {
@@ -319,11 +319,11 @@ export default function MasterDataApprovalMatrixPage() {
       nextErrors.tierName = "Nama tingkatan wajib diisi.";
     }
     if (Number.isNaN(parsedMin) || parsedMin < 0) {
-      nextErrors.minValue = "Nilai minimum harus berupa angka >= 0.";
+      nextErrors.minValue = "Nilai minimum harus 0 atau lebih.";
     }
     if (!isUnlimitedMax && (Number.isNaN(parsedMax) || parsedMax < parsedMin)) {
       nextErrors.maxValue =
-        "Nilai maksimum harus lebih besar atau sama dengan nilai minimum.";
+        "Nilai maksimum harus sama dengan atau lebih besar dari nilai minimum.";
     }
 
     setErrors(nextErrors);
@@ -351,7 +351,7 @@ export default function MasterDataApprovalMatrixPage() {
         });
         if (ok) {
           toast.success(
-            "Tingkatan baru ditambahkan. Aktifkan pejabat penyetuju melalui tombol level di tabel."
+            "Tingkatan baru ditambahkan. Aktifkan pejabat penyetuju lewat tombol level di tabel."
           );
           setDrawerOpen(false);
         }
@@ -364,7 +364,7 @@ export default function MasterDataApprovalMatrixPage() {
   const matrixColumns: CompactColumn<ApprovalMatrixRule>[] = [
     {
       key: "tierName",
-      header: "Tingkatan (Tier)",
+      header: "Tingkatan (tier)",
       width: "195px",
       headerClassName: "sm:sticky sm:left-0 z-10 bg-sidebar border-r border-line",
       cellClassName: "sm:sticky sm:left-0 z-10 bg-surface border-r border-line",
@@ -392,7 +392,7 @@ export default function MasterDataApprovalMatrixPage() {
     },
     {
       key: "minValue",
-      header: "Batas Min",
+      header: "Batas minimum",
       align: "right",
       numeric: true,
       width: "130px",
@@ -405,14 +405,14 @@ export default function MasterDataApprovalMatrixPage() {
     },
     {
       key: "maxValue",
-      header: "Batas Max",
+      header: "Batas maksimum",
       align: "right",
       numeric: true,
       width: "135px",
       accessor: (tier) =>
         tier.maxValue > UNLIMITED_APPROVAL_THRESHOLD ? (
           <span className="font-mono text-ink-primary font-medium whitespace-nowrap">
-            Tak Terbatas
+            Tak terbatas
           </span>
         ) : (
           <CurrencyText
@@ -474,11 +474,11 @@ export default function MasterDataApprovalMatrixPage() {
   return (
     <div className="space-y-5">
       <MasterDataPageHeader
-        title="Konfigurasi Matriks Persetujuan AFCE"
-        description="Standar Operasional Prosedur (SOP) batasan wewenang otorisasi anggaran belanja modal teknik perkebunan."
+        title="Konfigurasi matriks persetujuan AFCE"
+        description="Aturan batas wewenang persetujuan anggaran belanja modal teknik perkebunan."
         icon={ShieldCheck}
         canManageSystem={canManageSystem}
-        readOnlyMessage="Mode baca saja: hanya peran Admin yang dapat mengubah konfigurasi Matriks Persetujuan AFCE."
+        readOnlyMessage="Mode baca aktif. Hanya Admin yang dapat mengubah konfigurasi matriks persetujuan AFCE."
         actions={
           canManageSystem ? (
             <Button
@@ -488,25 +488,25 @@ export default function MasterDataApprovalMatrixPage() {
               className="min-h-[44px] sm:min-h-0 sm:h-8 gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Tambah Tingkatan Baru</span>
+              <span>Tambah tingkatan baru</span>
             </Button>
           ) : undefined
         }
         summaryItems={[
           {
-            label: "Tier Aktif",
+            label: "Tier aktif",
             value: `${statusCounts.active}/${statusCounts.all}`,
             tone: statusCounts.active > 0 ? "success" : "danger",
             hint: `${statusCounts.inactive} nonaktif`,
           },
           {
-            label: "Pagu Tertinggi Aktif",
+            label: "Pagu tertinggi aktif",
             value: maxCeilingLabel,
             hint: "Batas atas tier berlaku",
           },
           {
-            label: "Hierarki Pejabat",
-            value: "9 Level",
+            label: "Hierarki pejabat",
+            value: "9 level",
             hint: "WM hingga Chairman",
           },
           {
@@ -527,7 +527,7 @@ export default function MasterDataApprovalMatrixPage() {
           <div className="flex items-center gap-2 text-xs font-semibold text-status-warning-text">
             <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>
-              Ditemukan {coverageIssues.length} catatan pada cakupan rentang pagu Matriks Approval:
+              Ditemukan {coverageIssues.length} catatan pada cakupan rentang pagu matriks persetujuan:
             </span>
           </div>
           <ul className="space-y-1 text-xs text-ink-primary pl-6 list-disc">
@@ -573,10 +573,10 @@ export default function MasterDataApprovalMatrixPage() {
                 id="afce-simulator-heading"
                 className="text-xs font-semibold text-ink-primary"
               >
-                Simulator Pagu AFCE
+                Simulator pagu AFCE
               </h2>
               <p className="text-[11px] text-ink-secondary">
-                Masukkan nominal usulan AFCE untuk menguji tier yang cocok beserta urutan pejabat penyetujunya.
+                Masukkan nominal usulan AFCE untuk menguji tier yang cocok dan urutan pejabat penyetujunya.
               </p>
             </div>
           </div>
@@ -590,7 +590,7 @@ export default function MasterDataApprovalMatrixPage() {
                 id={simInputId}
                 type="number"
                 min={0}
-                placeholder="Masukkan nominal Rp..."
+                placeholder="Contoh: 250000000"
                 value={simInput}
                 onChange={(e) => setSimInput(e.target.value)}
                 className="h-10 sm:h-8 font-mono tabular-nums text-xs"
@@ -678,11 +678,11 @@ export default function MasterDataApprovalMatrixPage() {
         search={search}
         onSearchChange={setSearch}
         searchPlaceholder="Cari nama tingkatan (tier)..."
-        searchAriaLabel="Cari nama tingkatan matriks approval"
+        searchAriaLabel="Cari nama tingkatan matriks persetujuan"
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
         statusCounts={statusCounts}
-        resultLabel={`${filteredMatrix.length} dari ${approvalMatrix.length} Tingkatan`}
+        resultLabel={`${filteredMatrix.length} dari ${approvalMatrix.length} tingkatan`}
         hasActiveFilters={hasActiveFilters}
         onResetFilters={() => {
           setSearch("");
@@ -730,8 +730,8 @@ export default function MasterDataApprovalMatrixPage() {
               : "Belum ada tingkatan persetujuan",
             description: hasActiveFilters
               ? "Ubah kata kunci pencarian atau reset filter status."
-              : 'Klik "Tambah Tingkatan Baru" untuk membuat aturan matriks SOP.',
-            actionLabel: hasActiveFilters ? "Reset Filter" : undefined,
+              : 'Pilih "Tambah tingkatan baru" untuk membuat aturan matriks SOP.',
+            actionLabel: hasActiveFilters ? "Reset filter" : undefined,
             onAction: hasActiveFilters
               ? () => {
                   setSearch("");
@@ -754,11 +754,11 @@ export default function MasterDataApprovalMatrixPage() {
             />
           ) : undefined
         }
-        title={editingTier ? "Ubah Parameter Tier" : "Tambah Tingkatan Baru"}
+        title={editingTier ? "Ubah parameter tier" : "Tambah tingkatan baru"}
         description={
           editingTier
             ? "Sesuaikan nama tingkatan dan rentang batas pagu anggaran AFCE."
-            : "Tentukan nama dan rentang nominal. Level pejabat penyetuju dapat diaktifkan di tabel setelah tersimpan."
+            : "Tentukan nama dan rentang nominal. Level pejabat penyetuju dapat diaktifkan di tabel setelah disimpan."
         }
         footer={
           <>
@@ -779,7 +779,7 @@ export default function MasterDataApprovalMatrixPage() {
               isLoading={isSubmitting}
               className="min-h-[44px] sm:min-h-0"
             >
-              {editingTier ? "Simpan Perubahan" : "Simpan Tier"}
+              {editingTier ? "Simpan perubahan" : "Simpan tier"}
             </Button>
           </>
         }
@@ -787,7 +787,7 @@ export default function MasterDataApprovalMatrixPage() {
         <form id={formId} noValidate onSubmit={handleSubmit} className="space-y-4">
           <MasterDataFormField
             id={tierNameId}
-            label="Nama Tingkatan (Tier)"
+            label="Nama tingkatan (tier)"
             required
             error={errors.tierName}
           >
@@ -808,7 +808,7 @@ export default function MasterDataApprovalMatrixPage() {
 
           <MasterDataFormField
             id={minValId}
-            label="Nilai Minimum (Rp)"
+            label="Nilai minimum (Rp)"
             error={errors.minValue}
           >
             <Input
@@ -848,12 +848,12 @@ export default function MasterDataApprovalMatrixPage() {
                 }}
                 className="h-4 w-4 rounded-xs border-line-strong accent-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               />
-              <span>Tanpa batas atas (Tak Terbatas)</span>
+              <span>Tanpa batas atas (tak terbatas)</span>
             </label>
 
             <MasterDataFormField
               id={maxValId}
-              label="Nilai Maksimum (Rp)"
+              label="Nilai maksimum (Rp)"
               error={errors.maxValue}
             >
               <Input
@@ -879,11 +879,11 @@ export default function MasterDataApprovalMatrixPage() {
             parsedMin >= 0 &&
             parsedMax >= parsedMin && (
               <div className="rounded-md bg-sidebar border border-line-subtle px-3 py-2 text-xs space-y-1">
-                <p className="text-ink-muted">Pratinjau Rentang Tier:</p>
+                <p className="text-ink-muted">Pratinjau rentang tier</p>
                 <p className="font-mono tabular-nums font-semibold text-ink-primary">
-                  {formatIDR(parsedMin)} s.d.{" "}
+                  {formatIDR(parsedMin)} sampai{" "}
                   {isUnlimitedMax || parsedMax > UNLIMITED_APPROVAL_THRESHOLD
-                    ? "Tak Terbatas"
+                    ? "Tak terbatas"
                     : formatIDR(parsedMax)}
                 </p>
               </div>
@@ -894,7 +894,7 @@ export default function MasterDataApprovalMatrixPage() {
               role="note"
               className="rounded-md border border-status-warning-border bg-status-warning-bg px-3 py-2 text-xs text-status-warning-text space-y-1"
             >
-              <p className="font-semibold">Rentang berpotensi tumpang tindih:</p>
+              <p className="font-semibold">Rentang berpotensi tumpang tindih</p>
               <p className="leading-relaxed">
                 Rentang ini beririsan dengan{" "}
                 {liveOverlapTiers.map((t) => `"${t.tierName}"`).join(", ")}.
@@ -907,12 +907,12 @@ export default function MasterDataApprovalMatrixPage() {
       <MasterDataDeleteDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Hapus Tingkatan Persetujuan"
+        title="Hapus tingkatan persetujuan"
         entityLabel="tingkatan persetujuan"
         entityName={deleteTarget?.tierName}
         usageWarning={
           deleteTarget?.active
-            ? "Tingkatan ini sedang aktif. Menonaktifkan tier lebih aman jika masih dipakai sebagai referensi historis AFCE."
+            ? "Tingkatan ini sedang aktif. Sebaiknya nonaktifkan saja jika masih dipakai sebagai referensi historis AFCE."
             : null
         }
         isDeleting={isDeleting}
@@ -920,7 +920,7 @@ export default function MasterDataApprovalMatrixPage() {
         onDeactivateInstead={
           deleteTarget?.active ? () => void handleDeactivateInstead() : undefined
         }
-        confirmLabel="Hapus Tingkatan"
+        confirmLabel="Hapus tingkatan"
       />
     </div>
   );

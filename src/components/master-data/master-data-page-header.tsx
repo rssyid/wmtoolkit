@@ -44,10 +44,10 @@ export function MasterDataPageHeader({
   description,
   icon: Icon,
   backHref = "/master-data",
-  backLabel = "Kembali ke Master Data",
+  backLabel = "Kembali ke Master data",
   actions,
   canManageSystem = true,
-  readOnlyMessage = "Mode baca aktif: hanya peran Admin yang dapat menambah, mengubah, atau menghapus Master Data.",
+  readOnlyMessage = "Mode baca aktif. Hanya Admin yang dapat menambah, mengubah, atau menghapus master data.",
   summaryItems,
 }: MasterDataPageHeaderProps) {
   return (

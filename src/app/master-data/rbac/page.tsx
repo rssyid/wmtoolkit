@@ -54,13 +54,13 @@ interface PermissionRow {
 
 const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = [
   {
-    category: "1. Manajemen Proyek & Jadwal",
+    category: "1. Manajemen proyek dan jadwal",
     permissions: [
       {
         module: "Proyek",
-        action: "Buat Proyek Baru",
+        action: "Buat proyek baru",
         description:
-          "Inisiasi proyek teknik baru, kode proyek, klasifikasi, dan penugasan kebun.",
+          "Membuat proyek teknik baru, kode proyek, klasifikasi, dan penugasan kebun.",
         admin: true,
         pic: true,
         approver: false,
@@ -68,9 +68,9 @@ const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = 
       },
       {
         module: "Proyek",
-        action: "Ubah Informasi & Target Proyek",
+        action: "Ubah informasi dan target proyek",
         description:
-          "Memperbarui data teknis, target volume fisik, dan tanggal perencanaan proyek.",
+          "Memperbarui data teknis, target volume fisik, dan tanggal rencana proyek.",
         admin: true,
         pic: true,
         approver: false,
@@ -78,9 +78,9 @@ const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = 
       },
       {
         module: "Jadwal",
-        action: "Revisi Jadwal & Kurva S",
+        action: "Revisi jadwal dan Kurva-S",
         description:
-          "Mencatat revisi baseline timeline dan deviasi durasi pelaksanaan pekerjaan.",
+          "Mencatat revisi jadwal dasar dan selisih durasi pelaksanaan pekerjaan.",
         admin: true,
         pic: true,
         approver: false,
@@ -88,9 +88,9 @@ const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = 
       },
       {
         module: "Proyek",
-        action: "Hapus Sementara (Soft Delete) & Pulihkan Proyek",
+        action: "Hapus sementara dan pulihkan proyek",
         description:
-          "Memindahkan proyek ke Recycle Bin dan memulihkan proyek dari arsip terhapus.",
+          "Memindahkan proyek ke arsip terhapus dan memulihkannya kembali.",
         admin: true,
         pic: true,
         approver: false,
@@ -98,9 +98,9 @@ const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = 
       },
       {
         module: "Proyek",
-        action: "Hapus Permanen Proyek & Kosongkan Recycle Bin",
+        action: "Hapus permanen dan kosongkan arsip hapus",
         description:
-          "Menghapus proyek beserta seluruh turunannya secara permanen dari basis data.",
+          "Menghapus proyek beserta seluruh data turunannya secara permanen dari basis data.",
         admin: true,
         pic: false,
         approver: false,
@@ -109,13 +109,13 @@ const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = 
     ],
   },
   {
-    category: "2. Dokumen & Persetujuan AFCE",
+    category: "2. Dokumen dan persetujuan AFCE",
     permissions: [
       {
         module: "AFCE",
-        action: "Input & Catat Dokumen AFCE",
+        action: "Input dan catat dokumen AFCE",
         description:
-          "Pencatatan nomor otorisasi belanja modal dan pagu anggaran resmi proyek.",
+          "Mencatat nomor otorisasi belanja modal dan pagu anggaran resmi proyek.",
         admin: true,
         pic: true,
         approver: false,
@@ -123,9 +123,9 @@ const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = 
       },
       {
         module: "AFCE",
-        action: "Catat Realisasi Approval AFCE Berjenjang (SAP)",
+        action: "Catat realisasi persetujuan AFCE berjenjang (SAP)",
         description:
-          "Mencatat persetujuan, permintaan revisi, atau penolakan resmi per level berdasarkan data SAP.",
+          "Mencatat persetujuan, permintaan revisi, atau penolakan resmi per level dari data SAP.",
         admin: true,
         pic: true,
         approver: true,
@@ -134,11 +134,11 @@ const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = 
     ],
   },
   {
-    category: "3. Jalur Pengadaan Barang (PR & PO)",
+    category: "3. Jalur pengadaan barang (PR dan PO)",
     permissions: [
       {
-        module: "Pengadaan Barang",
-        action: "Catat Nomor PR SAP",
+        module: "Pengadaan barang",
+        action: "Catat nomor PR SAP",
         description:
           "Mencatat rilis Purchase Requisition material sesuai standar SAP.",
         admin: true,
@@ -147,8 +147,8 @@ const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = 
         viewer: false,
       },
       {
-        module: "Pengadaan Barang",
-        action: "Catat Evaluasi Rekanan / Vendor",
+        module: "Pengadaan barang",
+        action: "Catat evaluasi rekanan atau vendor",
         description:
           "Mencatat perbandingan penawaran harga dan rekomendasi supplier.",
         admin: true,
@@ -157,20 +157,20 @@ const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = 
         viewer: false,
       },
       {
-        module: "Pengadaan Barang",
-        action: "Terbitkan & Catat PO SAP",
+        module: "Pengadaan barang",
+        action: "Terbitkan dan catat PO SAP",
         description:
-          "Pencatatan nomor Purchase Order dan konfirmasi jadwal kirim rekanan.",
+          "Mencatat nomor Purchase Order dan konfirmasi jadwal kirim rekanan.",
         admin: true,
         pic: true,
         approver: false,
         viewer: false,
       },
       {
-        module: "Pengadaan Barang",
-        action: "Catat BAST & Good Receipt (GR)",
+        module: "Pengadaan barang",
+        action: "Catat BAST dan Goods Receipt (GR)",
         description:
-          "Mencatat serah terima barang fisik di kebun dan verifikasi kuantitas.",
+          "Mencatat serah terima barang fisik di kebun dan verifikasi jumlah.",
         admin: true,
         pic: true,
         approver: false,
@@ -179,21 +179,21 @@ const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = 
     ],
   },
   {
-    category: "4. Jalur Pengadaan Jasa (USPK & SPK)",
+    category: "4. Jalur pengadaan jasa (USPK dan SPK)",
     permissions: [
       {
-        module: "Kontrak Jasa",
-        action: "Catat Usulan SPK (USPK)",
+        module: "Kontrak jasa",
+        action: "Catat usulan SPK (USPK)",
         description:
-          "Menyusun draft ruang lingkup pekerjaan borongan teknik dan target volume.",
+          "Menyusun draf ruang lingkup pekerjaan borongan teknik dan target volume.",
         admin: true,
         pic: true,
         approver: false,
         viewer: false,
       },
       {
-        module: "Kontrak Jasa",
-        action: "Catat Evaluasi Teknis Vendor",
+        module: "Kontrak jasa",
+        action: "Catat evaluasi teknis vendor",
         description:
           "Mencatat evaluasi kesiapan alat berat, tenaga kerja, dan metode kerja.",
         admin: true,
@@ -202,10 +202,10 @@ const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = 
         viewer: false,
       },
       {
-        module: "Kontrak Jasa",
-        action: "Penerbitan Kontrak SPK Rekanan",
+        module: "Kontrak jasa",
+        action: "Penerbitan kontrak SPK rekanan",
         description:
-          "Mencatat nomor SPK legalitas, nilai kontrak, dan periode pelaksanaan.",
+          "Mencatat nomor kontrak SPK, nilai kontrak, dan masa pelaksanaan.",
         admin: true,
         pic: true,
         approver: false,
@@ -214,11 +214,11 @@ const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = 
     ],
   },
   {
-    category: "5. Pelaksanaan Fisik & Monitoring Lapangan",
+    category: "5. Pelaksanaan fisik dan pemantauan lapangan",
     permissions: [
       {
-        module: "Progress",
-        action: "Input Laporan Progress Harian & Mingguan",
+        module: "Progres",
+        action: "Input laporan progres harian dan mingguan",
         description:
           "Mencatat realisasi volume fisik lapangan, persentase kemajuan, dan kendala cuaca.",
         admin: true,
@@ -228,19 +228,19 @@ const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = 
       },
       {
         module: "Dokumentasi",
-        action: "Unggah Foto Dokumentasi Lapangan & Berkas Proyek",
+        action: "Unggah foto dokumentasi lapangan dan berkas proyek",
         description:
-          "Menyimpan foto fisik milestone, lampiran transaksi, dan dokumen pendukung proyek.",
+          "Menyimpan foto progres fisik, lampiran transaksi, dan dokumen pendukung proyek.",
         admin: true,
         pic: true,
         approver: true,
         viewer: false,
       },
       {
-        module: "Kolaborasi",
-        action: "Beri Komentar & Mention Pengguna",
+        module: "Diskusi",
+        action: "Beri komentar dan sebut pengguna",
         description:
-          "Berpartisipasi dalam diskusi teknis proyek dan koordinasi internal.",
+          "Berpartisipasi dalam diskusi teknis proyek dan koordinasi tim.",
         admin: true,
         pic: true,
         approver: true,
@@ -248,9 +248,9 @@ const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = 
       },
       {
         module: "Pemantauan",
-        action: "Lihat Dashboard, Kurva S, & Unduh Laporan",
+        action: "Lihat Dasbor, Kurva-S, dan unduh laporan",
         description:
-          "Akses monitoring visual, grafik performa, dan ekspor data laporan.",
+          "Melihat grafik performa, progres visual, dan mengekspor data laporan.",
         admin: true,
         pic: true,
         approver: true,
@@ -259,11 +259,11 @@ const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = 
     ],
   },
   {
-    category: "6. Master Data & Tata Kelola Sistem",
+    category: "6. Master data dan tata kelola sistem",
     permissions: [
       {
-        module: "Master Data",
-        action: "Kelola Struktur Organisasi Kebun (Estate/Blok)",
+        module: "Master data",
+        action: "Kelola struktur organisasi kebun",
         description:
           "Menambah dan mengubah data wilayah, PT, kebun, dan blok HGU kebun.",
         admin: true,
@@ -272,50 +272,50 @@ const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = 
         viewer: false,
       },
       {
-        module: "Master Data",
-        action: "Kelola Katalog Material & Supplier",
+        module: "Master data",
+        action: "Kelola katalog material dan supplier",
         description:
-          "Mengelola database material SAP dan direktori rekanan vendor.",
+          "Mengelola basis data material SAP dan direktori rekanan vendor.",
         admin: true,
         pic: false,
         approver: false,
         viewer: false,
       },
       {
-        module: "Master Data",
-        action: "Konfigurasi Matriks Approval AFCE",
+        module: "Master data",
+        action: "Atur matriks persetujuan AFCE",
         description:
-          "Mengatur aturan tier nilai anggaran dan batasan wewenang WM hingga Chairman.",
+          "Mengatur tier nilai anggaran dan batas wewenang WM hingga Chairman.",
         admin: true,
         pic: false,
         approver: false,
         viewer: false,
       },
       {
-        module: "RBAC & User",
-        action: "Kelola Akun Pengguna & Hak Akses (RBAC)",
+        module: "RBAC dan pengguna",
+        action: "Kelola akun pengguna dan hak akses (RBAC)",
         description:
-          "Menetapkan peran Admin, PIC, Approver, Viewer, dan mengelola akses PT.",
+          "Menetapkan peran Admin, PIC, Approver, dan Viewer serta akses PT.",
         admin: true,
         pic: false,
         approver: false,
         viewer: false,
       },
       {
-        module: "Audit & Transparansi",
-        action: "Lihat Riwayat Audit Log Sistem",
+        module: "Audit dan transparansi",
+        action: "Lihat riwayat log audit sistem",
         description:
-          "Memantau rekam jejak transaksi immutable seluruh personil dan diff JSON (khusus Admin).",
+          "Memantau rekam jejak transaksi seluruh personil dan perubahan data khusus Admin.",
         admin: true,
         pic: false,
         approver: false,
         viewer: false,
       },
       {
-        module: "Pemeliharaan Sistem",
-        action: "Sinkronisasi Master Data & Reset Basis Data",
+        module: "Pemeliharaan sistem",
+        action: "Sinkronisasi master data dan reset basis data",
         description:
-          "Menjalankan pembersihan data demo, reset produksi, dan reset onboarding seluruh pengguna.",
+          "Menjalankan pembersihan data demo, reset produksi, dan reset panduan awal pengguna.",
         admin: true,
         pic: false,
         approver: false,
@@ -324,6 +324,13 @@ const PERMISSION_MATRIX: { category: string; permissions: PermissionRow[] }[] = 
     ],
   },
 ];
+
+const ROLE_DISPLAY_LABELS: Record<SystemRole, string> = {
+  ADMIN: "Admin",
+  PIC: "PIC",
+  APPROVER: "Approver",
+  VIEWER: "Viewer",
+};
 
 const ROLES_INFO: {
   role: SystemRole;
@@ -339,7 +346,7 @@ const ROLES_INFO: {
     title: "Administrator WM-Toolkit",
     badgeClass: "bg-brand-subtle text-brand-subtle-text border-brand-border",
     activeCardClass: "border-brand bg-brand-subtle/40",
-    desc: "Akses penuh seluruh PT, konfigurasi master data kebun, matriks approval, RBAC, dan rekam audit log sistem.",
+    desc: "Akses penuh seluruh PT, pengaturan master data kebun, matriks persetujuan, RBAC, dan log audit sistem.",
   },
   {
     role: "PIC",
@@ -347,23 +354,23 @@ const ROLES_INFO: {
     title: "Person in Charge (Pengelola Proyek)",
     badgeClass: "bg-status-success-bg text-status-success-text border-status-success-border",
     activeCardClass: "border-status-success-dot bg-status-success-bg/40",
-    desc: "Menginisiasi dan mengelola proyek miliknya (PR/PO, USPK/SPK, progres) dalam PT yang ditugaskan Admin.",
+    desc: "Membuat dan mengelola proyek miliknya (PR, PO, USPK, SPK, progres) pada PT yang ditugaskan Admin.",
   },
   {
     role: "APPROVER",
     key: "approver",
-    title: "Pejabat Persetujuan (Approver AFCE)",
+    title: "Pejabat persetujuan (Approver AFCE)",
     badgeClass: "bg-status-warning-bg text-status-warning-text border-status-warning-border",
     activeCardClass: "border-status-warning-dot bg-status-warning-bg/40",
-    desc: "Otoritas verifikasi dan pencatatan persetujuan AFCE berdasarkan data SAP serta evaluasi teknis rekanan.",
+    desc: "Memverifikasi dan mencatat persetujuan AFCE dari data SAP serta evaluasi teknis rekanan.",
   },
   {
     role: "VIEWER",
     key: "viewer",
-    title: "Pemantau & Diskusi (Read + Komentar)",
+    title: "Pemantau dan diskusi (baca dan komentar)",
     badgeClass: "bg-status-info-bg text-status-info-text border-status-info-border",
     activeCardClass: "border-status-info-dot bg-status-info-bg/40",
-    desc: "Memantau dashboard, kurva S, jadwal Gantt, dan laporan pada PT yang ditugaskan serta mengirim komentar.",
+    desc: "Memantau Dasbor, Kurva-S, jadwal Gantt, dan laporan pada PT tugasnya serta mengirim komentar.",
   },
 ];
 
@@ -541,7 +548,7 @@ function MasterDataRbacContent() {
   const handleRoleChange = async (user: AppUser, newRole: SystemRole) => {
     if (activeUserId && user.id === activeUserId && newRole !== "ADMIN") {
       toast.error(
-        "Anda tidak dapat menurunkan peran akun ADMIN yang sedang Anda gunakan sendiri."
+        "Anda tidak dapat menurunkan peran akun Admin yang sedang Anda gunakan."
       );
       return;
     }
@@ -552,7 +559,9 @@ function MasterDataRbacContent() {
         systemRole: newRole,
       });
       if (ok) {
-        toast.success(`Peran ${user.name} berhasil diubah menjadi ${newRole}`);
+        toast.success(
+          `Peran ${user.name} berhasil diubah menjadi ${ROLE_DISPLAY_LABELS[newRole]}.`
+        );
       }
     } finally {
       setUpdatingUserId(null);
@@ -575,7 +584,7 @@ function MasterDataRbacContent() {
       return (
         <span
           className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-status-info-bg text-status-info-text border border-status-info-border"
-          title="Hanya Baca & Komentar"
+          title="Hanya baca dan komentar"
         >
           <Check className="w-3.5 h-3.5" strokeWidth={2.25} aria-hidden="true" />
           <span className="sr-only">Diizinkan terbatas</span>
@@ -593,7 +602,7 @@ function MasterDataRbacContent() {
   const permissionColumns: CompactColumn<FlatPermissionRow>[] = [
     {
       key: "action",
-      header: "Modul & Aksi Operasional",
+      header: "Modul dan aksi operasional",
       width: "290px",
       accessor: (p) => (
         <div className="py-1">
@@ -608,7 +617,7 @@ function MasterDataRbacContent() {
     },
     {
       key: "description",
-      header: "Deskripsi Kebijakan Wewenang",
+      header: "Deskripsi kebijakan wewenang",
       accessor: (p) => (
         <span className="text-[11px] text-ink-secondary leading-relaxed">
           {p.description}
@@ -617,7 +626,7 @@ function MasterDataRbacContent() {
     },
     {
       key: "admin",
-      header: "ADMIN",
+      header: "Admin",
       align: "center",
       width: "90px",
       headerClassName:
@@ -637,7 +646,7 @@ function MasterDataRbacContent() {
     },
     {
       key: "approver",
-      header: "APPROVER",
+      header: "Approver",
       align: "center",
       width: "95px",
       headerClassName:
@@ -649,7 +658,7 @@ function MasterDataRbacContent() {
     },
     {
       key: "viewer",
-      header: "VIEWER",
+      header: "Viewer",
       align: "center",
       width: "90px",
       headerClassName:
@@ -662,7 +671,7 @@ function MasterDataRbacContent() {
   const userRoleColumns: CompactColumn<AppUser>[] = [
     {
       key: "name",
-      header: "Nama Lengkap & Email",
+      header: "Nama lengkap dan email",
       width: "245px",
       accessor: (u) => {
         const isSelf = Boolean(activeUserId) && u.id === activeUserId;
@@ -695,7 +704,7 @@ function MasterDataRbacContent() {
     },
     {
       key: "jabatan",
-      header: "Jabatan & Kebun",
+      header: "Jabatan dan kebun",
       width: "185px",
       accessor: (u) => (
         <div className="whitespace-nowrap">
@@ -727,7 +736,7 @@ function MasterDataRbacContent() {
             <StatusPill
               status="Belum Ditugaskan"
               tone="warning"
-              label="Belum Ditugaskan"
+              label="Belum ditugaskan"
               size="sm"
               showDot={false}
             />
@@ -745,7 +754,7 @@ function MasterDataRbacContent() {
     },
     {
       key: "role",
-      header: "Peran Sistem (Role)",
+      header: "Peran sistem",
       width: "195px",
       accessor: (u) => {
         const currentRole = resolveUserRole(u.systemRole || u.role);
@@ -767,16 +776,16 @@ function MasterDataRbacContent() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="ADMIN">
-                  <span className="font-semibold font-mono text-brand-subtle-text">ADMIN</span>
+                  <span className="font-semibold font-mono text-brand-subtle-text">Admin</span>
                 </SelectItem>
                 <SelectItem value="PIC">
                   <span className="font-semibold font-mono text-status-success-text">PIC</span>
                 </SelectItem>
                 <SelectItem value="APPROVER">
-                  <span className="font-semibold font-mono text-status-warning-text">APPROVER</span>
+                  <span className="font-semibold font-mono text-status-warning-text">Approver</span>
                 </SelectItem>
                 <SelectItem value="VIEWER">
-                  <span className="font-semibold font-mono text-status-info-text">VIEWER</span>
+                  <span className="font-semibold font-mono text-status-info-text">Viewer</span>
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -798,11 +807,11 @@ function MasterDataRbacContent() {
   return (
     <div className="space-y-5">
       <MasterDataPageHeader
-        title="Manajemen Hak Akses & Otoritas Peran (RBAC)"
-        description="Konfigurasi matriks wewenang berbasis peran (Admin, PIC, Approver, Viewer) dan penetapan peran pengguna cepat."
+        title="Manajemen hak akses dan peran (RBAC)"
+        description="Atur matriks wewenang untuk Admin, PIC, Approver, dan Viewer serta ubah peran pengguna dengan cepat."
         icon={Shield}
         canManageSystem={canManageSystem}
-        readOnlyMessage="Mode baca saja: hanya peran Admin yang dapat mengubah penetapan peran RBAC."
+        readOnlyMessage="Mode baca aktif. Hanya Admin yang dapat mengubah penetapan peran RBAC."
         actions={
           <Button
             asChild
@@ -812,30 +821,33 @@ function MasterDataRbacContent() {
           >
             <Link href="/master-data/users">
               <Users2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Kelola Data Pengguna</span>
+              <span>Kelola data pengguna</span>
             </Link>
           </Button>
         }
         summaryItems={[
           {
-            label: "Peran Baku Sistem",
+            label: "Peran baku sistem",
             value: 4,
-            hint: "ADMIN, PIC, APPROVER, VIEWER",
+            hint: "Admin, PIC, Approver, Viewer",
           },
           {
-            label: "Izin Operasional",
+            label: "Izin operasional",
             value: FLAT_PERMISSION_ROWS.length,
             hint: `${PERMISSION_MATRIX.length} kategori modul`,
           },
           {
-            label: "Akun Aktif Terpetakan",
+            label: "Akun aktif terpetakan",
             value: `${activeUsersCount}/${users.length}`,
             tone: activeUsersCount > 0 ? "success" : "warning",
             hint: "Terdaftar pada sistem",
           },
           {
-            label: "Fokus Peran Aktif",
-            value: selectedRoleFilter === "ALL" ? "Semua Peran" : selectedRoleFilter,
+            label: "Fokus peran aktif",
+            value:
+              selectedRoleFilter === "ALL"
+                ? "Semua peran"
+                : ROLE_DISPLAY_LABELS[selectedRoleFilter],
             hint:
               selectedRoleFilter === "ALL"
                 ? "Klik kartu peran untuk menyaring"
@@ -879,7 +891,7 @@ function MasterDataRbacContent() {
                       r.badgeClass
                     )}
                   >
-                    {r.role}
+                    {ROLE_DISPLAY_LABELS[r.role]}
                   </Badge>
                   <span className="text-[11px] font-mono tabular-nums font-semibold text-ink-primary">
                     {allowedPermsCount}/{FLAT_PERMISSION_ROWS.length} izin
@@ -892,7 +904,7 @@ function MasterDataRbacContent() {
                 <div className="pt-2 border-t border-line-subtle w-full">
                   <div className="flex items-center justify-between gap-2 mb-1">
                     <span className="text-[10px] font-medium text-ink-muted">
-                      Personil Aktif:
+                      Personil aktif
                     </span>
                     <span className="text-[11px] font-mono tabular-nums font-semibold text-ink-primary">
                       {usersWithRole.length} akun
@@ -932,11 +944,11 @@ function MasterDataRbacContent() {
           <TabsList variant="view-switcher" className="h-11 w-full justify-start overflow-x-auto">
             <TabsTrigger value="matrix" className="min-h-[44px] sm:min-h-0 text-xs gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Matriks Hak Akses Modul</span>
+              <span>Matriks hak akses modul</span>
             </TabsTrigger>
             <TabsTrigger value="assignment" className="min-h-[44px] sm:min-h-0 text-xs gap-1.5">
               <UserCheck className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Penetapan Peran Pengguna Cepat</span>
+              <span>Penetapan peran cepat</span>
               <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-sidebar border border-line text-ink-secondary font-mono tabular-nums">
                 {users.length}
               </span>
@@ -983,10 +995,10 @@ function MasterDataRbacContent() {
                     aria-label="Filter kategori modul RBAC"
                     className="h-11 sm:h-8 w-full sm:w-[235px] text-xs"
                   >
-                    <SelectValue placeholder="Semua Kategori Modul" />
+                    <SelectValue placeholder="Semua kategori modul" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ALL">Semua Kategori Modul</SelectItem>
+                    <SelectItem value="ALL">Semua kategori modul</SelectItem>
                     {PERMISSION_MATRIX.map((group) => (
                       <SelectItem key={group.category} value={group.category}>
                         {group.category}
@@ -1007,7 +1019,7 @@ function MasterDataRbacContent() {
                         : "border-line bg-sidebar text-ink-secondary hover:text-ink-primary"
                     )}
                   >
-                    Hanya izin {selectedRoleFilter}
+                    Hanya izin {ROLE_DISPLAY_LABELS[selectedRoleFilter]}
                   </button>
                 )}
               </div>
@@ -1048,8 +1060,8 @@ function MasterDataRbacContent() {
             stickyHeader
             emptyState={{
               title: "Tidak ada baris izin yang cocok",
-              description: "Ubah kata kunci pencarian atau reset filter kategori/peran.",
-              actionLabel: hasMatrixFilters ? "Reset Filter" : undefined,
+              description: "Ubah kata kunci pencarian atau reset filter kategori atau peran.",
+              actionLabel: hasMatrixFilters ? "Reset filter" : undefined,
               onAction: hasMatrixFilters ? resetMatrixFilters : undefined,
             }}
           />
@@ -1065,7 +1077,7 @@ function MasterDataRbacContent() {
             statusFilter={statusFilter}
             onStatusFilterChange={setStatusFilter}
             statusCounts={userStatusCounts}
-            resultLabel={`${filteredUsers.length} dari ${users.length} Pengguna`}
+            resultLabel={`${filteredUsers.length} dari ${users.length} pengguna`}
             hasActiveFilters={hasUserFilters}
             onResetFilters={() => {
               setSearchUser("");
@@ -1081,14 +1093,14 @@ function MasterDataRbacContent() {
                   aria-label="Filter peran cepat"
                   className="h-11 sm:h-8 w-full sm:w-[145px] text-xs"
                 >
-                  <SelectValue placeholder="Semua Peran" />
+                  <SelectValue placeholder="Semua peran" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">Semua Peran</SelectItem>
-                  <SelectItem value="ADMIN">ADMIN</SelectItem>
+                  <SelectItem value="ALL">Semua peran</SelectItem>
+                  <SelectItem value="ADMIN">Admin</SelectItem>
                   <SelectItem value="PIC">PIC</SelectItem>
-                  <SelectItem value="APPROVER">APPROVER</SelectItem>
-                  <SelectItem value="VIEWER">VIEWER</SelectItem>
+                  <SelectItem value="APPROVER">Approver</SelectItem>
+                  <SelectItem value="VIEWER">Viewer</SelectItem>
                 </SelectContent>
               </Select>
             }
@@ -1105,9 +1117,9 @@ function MasterDataRbacContent() {
             emptyState={{
               title: "Tidak ada pengguna yang cocok",
               description: hasUserFilters
-                ? "Ubah kata kunci pencarian atau reset filter peran/status."
+                ? "Ubah kata kunci pencarian atau reset filter peran atau status."
                 : "Belum ada pengguna terdaftar.",
-              actionLabel: hasUserFilters ? "Reset Filter" : undefined,
+              actionLabel: hasUserFilters ? "Reset filter" : undefined,
               onAction: hasUserFilters
                 ? () => {
                     setSearchUser("");

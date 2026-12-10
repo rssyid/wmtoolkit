@@ -27,20 +27,20 @@ export default function MasterDataProjectTypesPage() {
 
   return (
     <ClassificationMasterView
-      title="Master Data Tipe Proyek"
-      description="Klasifikasi lingkup pekerjaan fisik infrastruktur kebun, pengadaan material, dan paket terpadu."
+      title="Master data tipe proyek"
+      description="Klasifikasi lingkup pekerjaan fisik kebun, pengadaan material, dan paket terpadu."
       icon={Layers}
-      entitySingular="Tipe Proyek"
-      entityPlural="Tipe Proyek"
-      codeLabel="Kode Tipe"
-      nameLabel="Nama Tipe Proyek"
-      descLabel="Ruang Lingkup & Deskripsi"
+      entitySingular="tipe proyek"
+      entityPlural="tipe proyek"
+      codeLabel="Kode tipe"
+      nameLabel="Nama tipe proyek"
+      descLabel="Ruang lingkup dan deskripsi"
       codePlaceholder="Contoh: PT-CIVIL"
-      namePlaceholder="Contoh: Pekerjaan Sipil Jalan & Jembatan"
-      descPlaceholder="Jelaskan jenis pekerjaan fisik atau belanja modal yang termasuk..."
+      namePlaceholder="Contoh: Pekerjaan Sipil Jalan dan Jembatan"
+      descPlaceholder="Contoh: Pekerjaan konstruksi fisik infrastruktur kebun dan belanja modal"
       defaultCodePrefix="PT"
-      addButtonLabel="Tambah Tipe Proyek"
-      drawerCreateDesc="Tambahkan klasifikasi tipe proyek untuk standarisasi alur AFCE dan pengadaan."
+      addButtonLabel="Tambah tipe proyek"
+      drawerCreateDesc="Tambahkan tipe proyek untuk menyeragamkan alur AFCE dan pengadaan."
       drawerEditDesc="Perbarui kode, nama, atau ruang lingkup tipe proyek."
       items={projectTypes || []}
       usageByKey={usage.byProjectTypeName}

@@ -195,7 +195,7 @@ export function LocationsCompaniesTab({
       const ok = await onUpdate(cmp.id, { status: nextStatus });
       if (ok) {
         toast.success(
-          `Status perusahaan "${cmp.name}" diubah menjadi ${nextStatus === "Active" ? "Aktif" : "Nonaktif"}`
+          `Status perusahaan "${cmp.name}" diubah menjadi ${nextStatus === "Active" ? "Aktif" : "Nonaktif"}.`
         );
       }
     } finally {
@@ -290,7 +290,7 @@ export function LocationsCompaniesTab({
     },
     {
       key: "name",
-      header: "Nama Perusahaan / Entitas",
+      header: "Nama perusahaan",
       width: "220px",
       sortable: true,
       sortActive: sort.key === "name",
@@ -314,7 +314,7 @@ export function LocationsCompaniesTab({
     },
     {
       key: "coverage",
-      header: "Cakupan Wilayah",
+      header: "Cakupan wilayah",
       accessor: (c) => {
         const stat = companyStats[c.id] || {
           estateCount: 0,
@@ -343,7 +343,7 @@ export function LocationsCompaniesTab({
             )}
             {regionIdsArr.length > 1 && (
               <span className="px-1.5 py-0.5 rounded text-[10px] font-bold font-mono tabular-nums bg-status-warning-bg text-status-warning-text border border-status-warning-border">
-                Multi-Region ({regionIdsArr.length})
+                Multiwilayah ({regionIdsArr.length})
               </span>
             )}
           </div>
@@ -364,14 +364,14 @@ export function LocationsCompaniesTab({
         const stat = companyStats[c.id] || { estateCount: 0 };
         return (
           <span className="font-mono tabular-nums font-medium whitespace-nowrap text-ink-primary">
-            {stat.estateCount} Kebun
+            {stat.estateCount} kebun
           </span>
         );
       },
     },
     {
       key: "totalHa",
-      header: "Total Luas",
+      header: "Total luas",
       align: "right",
       numeric: true,
       width: "115px",
@@ -449,7 +449,7 @@ export function LocationsCompaniesTab({
     : 0;
   const deleteWarning =
     deleteEstateCount > 0 || deleteProjectCount > 0
-      ? `Perusahaan ini menaungi ${deleteEstateCount} kebun dan ${deleteProjectCount} proyek aktif. Penghapusan akan ditolak server selama masih memiliki kebun terkait.`
+      ? `Perusahaan ini menaungi ${deleteEstateCount} kebun dan ${deleteProjectCount} proyek aktif. Data tidak bisa dihapus selama masih terhubung dengan kebun.`
       : null;
 
   return (
@@ -462,7 +462,7 @@ export function LocationsCompaniesTab({
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
         statusCounts={statusCounts}
-        resultLabel={`${filteredAndSorted.length} dari ${companies.length} Perusahaan`}
+        resultLabel={`${filteredAndSorted.length} dari ${companies.length} perusahaan`}
         hasActiveFilters={hasActiveFilters}
         onResetFilters={() => {
           setSearch("");
@@ -485,7 +485,7 @@ export function LocationsCompaniesTab({
           description: hasActiveFilters
             ? "Ubah kata kunci pencarian atau reset filter status."
             : "Tambahkan entitas perusahaan (PT) baru.",
-          actionLabel: hasActiveFilters ? "Reset Filter" : undefined,
+          actionLabel: hasActiveFilters ? "Reset filter" : undefined,
           onAction: hasActiveFilters
             ? () => {
                 setSearch("");
@@ -501,8 +501,8 @@ export function LocationsCompaniesTab({
         size="sm"
         code={editingCompany?.code}
         status={editingCompany ? <StatusPill status={editingCompany.status} size="sm" /> : undefined}
-        title={editingCompany ? "Ubah Perusahaan (PT)" : "Tambah Perusahaan Baru"}
-        description="Entitas badan hukum pemilik aset kebun perkebunan dan pembatas akses data (scope PT)."
+        title={editingCompany ? "Ubah perusahaan (PT)" : "Tambah perusahaan baru"}
+        description="Badan hukum pemilik aset kebun dan pembatas akses data per PT."
         footer={
           <>
             <Button
@@ -522,7 +522,7 @@ export function LocationsCompaniesTab({
               isLoading={isSubmitting}
               className="min-h-[44px] sm:min-h-0"
             >
-              {editingCompany ? "Simpan Perubahan" : "Simpan Perusahaan"}
+              {editingCompany ? "Simpan perubahan" : "Simpan perusahaan"}
             </Button>
           </>
         }
@@ -530,7 +530,7 @@ export function LocationsCompaniesTab({
         <form id={formId} noValidate onSubmit={handleSubmit} className="space-y-4">
           <MasterDataFormField
             id={codeId}
-            label="Kode Perusahaan"
+            label="Kode perusahaan"
             required
             error={errors.code}
           >
@@ -541,7 +541,7 @@ export function LocationsCompaniesTab({
                 setCompanyCode(e.target.value);
                 if (errors.code) setErrors((prev) => ({ ...prev, code: undefined }));
               }}
-              placeholder="Contoh: PTPN4 / CMP-01"
+              placeholder="Contoh: PTPN4"
               error={Boolean(errors.code)}
               aria-describedby={errors.code ? `${codeId}-error` : undefined}
               className="h-9 font-mono text-xs uppercase"
@@ -550,7 +550,7 @@ export function LocationsCompaniesTab({
 
           <MasterDataFormField
             id={nameId}
-            label="Nama Perusahaan / PT"
+            label="Nama perusahaan (PT)"
             required
             error={errors.name}
           >
@@ -571,13 +571,13 @@ export function LocationsCompaniesTab({
           <MasterDataFormField
             id={npwpId}
             label="Nomor Pokok Wajib Pajak (NPWP)"
-            hint="Opsional, format standar 15/16 digit pajak."
+            hint="Opsional. Gunakan format 15 atau 16 digit NPWP."
           >
             <Input
               id={npwpId}
               value={companyNpwp}
               onChange={(e) => setCompanyNpwp(e.target.value)}
-              placeholder="01.001.234.5-012.000"
+              placeholder="Contoh: 01.001.234.5-012.000"
               className="h-9 font-mono text-xs"
             />
           </MasterDataFormField>
@@ -587,7 +587,7 @@ export function LocationsCompaniesTab({
       <MasterDataDeleteDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Hapus Data Perusahaan"
+        title="Hapus data perusahaan"
         entityLabel="perusahaan"
         entityName={deleteTarget?.name}
         entityCode={deleteTarget?.code}
@@ -599,7 +599,7 @@ export function LocationsCompaniesTab({
             ? () => void handleDeactivateInstead()
             : undefined
         }
-        confirmLabel="Hapus Perusahaan"
+        confirmLabel="Hapus perusahaan"
       />
     </div>
   );

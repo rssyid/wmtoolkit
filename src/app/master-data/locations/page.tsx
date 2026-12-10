@@ -126,19 +126,19 @@ function MasterDataLocationsContent() {
   }, [locations, companies, regions, blocks]);
 
   const addButtonLabelByTab: Record<LocationTabKey, string> = {
-    estates: "Tambah Kebun Baru",
-    companies: "Tambah Perusahaan Baru",
-    regions: "Tambah Wilayah Baru",
-    blocks: "Tambah Blok Kebun",
+    estates: "Tambah kebun baru",
+    companies: "Tambah perusahaan baru",
+    regions: "Tambah wilayah baru",
+    blocks: "Tambah blok kebun",
   };
 
   return (
     <div className="space-y-5">
       <MasterDataPageHeader
-        title="Struktur Organisasi & Lokasi Kebun"
-        description="Hierarki Wilayah (Region), Perusahaan (PT), Kebun (Estate), dan Blok HGU dengan dukungan perusahaan multi-region."
+        title="Struktur organisasi dan lokasi kebun"
+        description="Hierarki wilayah, perusahaan (PT), kebun, dan blok HGU dengan dukungan perusahaan multiwilayah."
         icon={MapPin}
-        backLabel="Kembali ke Hub Master Data"
+        backLabel="Kembali ke hub master data"
         canManageSystem={canManageSystem}
         actions={
           canManageSystem ? (
@@ -155,23 +155,23 @@ function MasterDataLocationsContent() {
         }
         summaryItems={[
           {
-            label: "Kebun Aktif",
+            label: "Kebun aktif",
             value: `${summaryStats.activeEstatesCount}/${locations.length}`,
             tone: summaryStats.activeEstatesCount > 0 ? "success" : "warning",
             hint: "Unit kebun operasional",
           },
           {
-            label: "Total Luas Kebun Aktif",
+            label: "Total luas kebun aktif",
             value: `${summaryStats.totalHa.toLocaleString("id-ID")} Ha`,
             hint: "Akumulasi areal terdaftar",
           },
           {
-            label: "Perusahaan & Wilayah",
-            value: `${summaryStats.activeCompanies} PT / ${summaryStats.activeRegions} Reg`,
+            label: "Perusahaan dan wilayah",
+            value: `${summaryStats.activeCompanies} PT / ${summaryStats.activeRegions} wilayah`,
             hint: `${companies.length} PT, ${regions.length} wilayah total`,
           },
           {
-            label: "Blok HGU Aktif",
+            label: "Blok HGU aktif",
             value: `${summaryStats.activeBlocks}/${blocks.length}`,
             hint: "Petak tanam unit kebun",
           },
@@ -186,7 +186,7 @@ function MasterDataLocationsContent() {
           >
             <TabsTrigger value="estates" className="min-h-[44px] sm:min-h-0 gap-1.5 text-xs">
               <MapPin className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Kebun (Estates)</span>
+              <span>Kebun</span>
               <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-sidebar border border-line text-ink-secondary font-mono tabular-nums">
                 {locations.length}
               </span>
@@ -200,14 +200,14 @@ function MasterDataLocationsContent() {
             </TabsTrigger>
             <TabsTrigger value="regions" className="min-h-[44px] sm:min-h-0 gap-1.5 text-xs">
               <Globe2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Wilayah (Regions)</span>
+              <span>Wilayah</span>
               <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-sidebar border border-line text-ink-secondary font-mono tabular-nums">
                 {regions.length}
               </span>
             </TabsTrigger>
             <TabsTrigger value="blocks" className="min-h-[44px] sm:min-h-0 gap-1.5 text-xs">
               <Grid className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Blok Kebun (Blocks)</span>
+              <span>Blok kebun</span>
               <span className="ml-1 px-1.5 py-0.5 rounded-full text-[10px] bg-sidebar border border-line text-ink-secondary font-mono tabular-nums">
                 {blocks.length}
               </span>

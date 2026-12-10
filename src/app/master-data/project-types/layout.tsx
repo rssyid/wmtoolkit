@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Tipe Proyek",
+  title: "Tipe proyek",
 };
 
 export default function SegmentLayout({ children }: { children: React.ReactNode }) {

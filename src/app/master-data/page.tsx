@@ -67,11 +67,11 @@ const DOMAIN_ORDER: DomainKey[] = [
 ];
 
 const DOMAIN_LABELS: Record<DomainFilter, string> = {
-  ALL: "Semua Modul",
-  OPERASIONAL: "Organisasi & Wilayah",
-  KLASIFIKASI: "Klasifikasi Proyek",
-  LOGISTIK: "Logistik & Vendor SAP",
-  TATA_KELOLA: "Tata Kelola & Akses",
+  ALL: "Semua modul",
+  OPERASIONAL: "Organisasi dan wilayah",
+  KLASIFIKASI: "Klasifikasi proyek",
+  LOGISTIK: "Logistik dan vendor SAP",
+  TATA_KELOLA: "Tata kelola dan akses",
 };
 
 const DOMAIN_DESCRIPTIONS: Record<DomainKey, string> = {
@@ -185,9 +185,9 @@ export default function MasterDataHubPage() {
     () => [
       {
         id: "locations",
-        title: "Struktur Organisasi & Lokasi Kebun",
-        shortTitle: "Organisasi & Kebun",
-        desc: "Hierarki Wilayah, Perusahaan (PT), Kebun (Estate), dan Blok petak tanam HGU perkebunan.",
+        title: "Struktur organisasi dan lokasi kebun",
+        shortTitle: "Organisasi dan kebun",
+        desc: "Hierarki wilayah, perusahaan (PT), kebun, dan blok petak tanam HGU perkebunan.",
         href: "/master-data/locations",
         icon: MapPin,
         domain: "OPERASIONAL",
@@ -206,9 +206,9 @@ export default function MasterDataHubPage() {
       },
       {
         id: "project-categories",
-        title: "Kategori Proyek Teknik Kebun",
-        shortTitle: "Kategori Proyek",
-        desc: "Klasifikasi standar kelompok pekerjaan teknik sipil kebun (bangunan air, tanggul, desilting, jembatan, dan jalan).",
+        title: "Kategori proyek teknik kebun",
+        shortTitle: "Kategori proyek",
+        desc: "Klasifikasi standar pekerjaan sipil kebun, seperti bangunan air, tanggul, desilting, jembatan, dan jalan.",
         href: "/master-data/project-categories",
         icon: Tags,
         domain: "KLASIFIKASI",
@@ -221,9 +221,9 @@ export default function MasterDataHubPage() {
       },
       {
         id: "project-types",
-        title: "Tipe Proyek & Konstruksi",
-        shortTitle: "Tipe Proyek",
-        desc: "Klasifikasi lingkup konstruksi fisik infrastruktur kebun, pengadaan material, atau paket gabungan.",
+        title: "Tipe proyek dan konstruksi",
+        shortTitle: "Tipe proyek",
+        desc: "Klasifikasi lingkup konstruksi fisik kebun, pengadaan material, atau paket gabungan.",
         href: "/master-data/project-types",
         icon: Layers,
         domain: "KLASIFIKASI",
@@ -236,9 +236,9 @@ export default function MasterDataHubPage() {
       },
       {
         id: "procurement-types",
-        title: "Metode & Tipe Pengadaan",
-        shortTitle: "Tipe Pengadaan",
-        desc: "Pengaturan metode tender rekanan kontraktor, swakelola tim internal kebun, dan pembelian langsung.",
+        title: "Metode dan tipe pengadaan",
+        shortTitle: "Tipe pengadaan",
+        desc: "Pengaturan metode tender rekanan, Swakelola tim internal kebun, dan pembelian langsung.",
         href: "/master-data/procurement-types",
         icon: FolderGit2,
         domain: "KLASIFIKASI",
@@ -251,9 +251,9 @@ export default function MasterDataHubPage() {
       },
       {
         id: "materials",
-        title: "Katalog Material Standar SAP",
-        shortTitle: "Katalog Material",
-        desc: "Daftar material konstruksi sipil, pipa drainase, batu kali, beton, beserta kode dan harga standar SAP.",
+        title: "Katalog material standar SAP",
+        shortTitle: "Katalog material",
+        desc: "Daftar material konstruksi sipil, pipa drainase, batu kali, dan beton beserta kode dan harga standar SAP.",
         href: "/master-data/materials",
         icon: Package,
         domain: "LOGISTIK",
@@ -266,9 +266,9 @@ export default function MasterDataHubPage() {
       },
       {
         id: "suppliers",
-        title: "Direktori Rekanan & Vendor",
-        shortTitle: "Supplier Rekanan",
-        desc: "Daftar kontraktor rekanan, pemasok material, nomor NPWP, kontak PIC, dan catatan penilaian performa.",
+        title: "Direktori rekanan dan vendor",
+        shortTitle: "Supplier rekanan",
+        desc: "Daftar kontraktor rekanan, pemasok material, NPWP, kontak PIC, dan catatan penilaian performa.",
         href: "/master-data/suppliers",
         icon: Truck,
         domain: "LOGISTIK",
@@ -281,9 +281,9 @@ export default function MasterDataHubPage() {
       },
       {
         id: "users",
-        title: "Pengguna & Penugasan Kebun",
-        shortTitle: "User & Role",
-        desc: "Manajemen akun Manager Kebun, Area Engineer, Direksi HO, Procurement Officer, serta penempatan lokasi.",
+        title: "Pengguna dan penugasan kebun",
+        shortTitle: "Pengguna dan peran",
+        desc: "Kelola akun Manager Kebun, Area Engineer, Direksi HO, dan staf pengadaan beserta penempatan lokasi.",
         href: "/master-data/users",
         icon: Users2,
         domain: "TATA_KELOLA",
@@ -292,11 +292,11 @@ export default function MasterDataHubPage() {
         totalCount: users.length,
         activeCountLabel: `${activeUsers} akun aktif${formatInactiveSuffix(activeUsers, users.length)}`,
         metaSummary: `${users.length} total akun terdaftar`,
-        deepLinks: [{ label: "Atur Matriks RBAC", href: "/master-data/rbac" }],
+        deepLinks: [{ label: "Atur matriks RBAC", href: "/master-data/rbac" }],
       },
       {
         id: "rbac",
-        title: "Matriks Izin Peran (RBAC)",
+        title: "Matriks izin peran (RBAC)",
         shortTitle: "Matriks RBAC",
         desc: "Pengaturan hak akses modul untuk empat peran baku sistem: Admin, PIC, Approver, dan Viewer.",
         href: "/master-data/rbac",
@@ -311,9 +311,9 @@ export default function MasterDataHubPage() {
       },
       {
         id: "approval-matrix",
-        title: "Matriks Approval AFCE",
-        shortTitle: "Matriks Approval",
-        desc: "Pengaturan tier pagu anggaran AFCE dan hierarki persetujuan berjenjang level 1 hingga 9.",
+        title: "Matriks persetujuan AFCE",
+        shortTitle: "Matriks persetujuan",
+        desc: "Pengaturan tier pagu anggaran AFCE dan urutan persetujuan level 1 hingga 9.",
         href: "/master-data/approval-matrix",
         icon: ShieldCheck,
         domain: "TATA_KELOLA",
@@ -497,7 +497,7 @@ export default function MasterDataHubPage() {
     () => [
       {
         key: "module",
-        header: "Modul Master Data",
+        header: "Modul master data",
         width: "260px",
         accessor: (mod) => {
           const Icon = mod.icon;
@@ -533,7 +533,7 @@ export default function MasterDataHubPage() {
       },
       {
         key: "summary",
-        header: "Ringkasan Data",
+        header: "Ringkasan data",
         accessor: (mod) => (
           <div className="space-y-1.5 py-1">
             <p className="text-xs text-ink-primary tabular-nums">{mod.metaSummary}</p>
@@ -571,7 +571,7 @@ export default function MasterDataHubPage() {
             href={mod.href}
             className="inline-flex items-center justify-center min-h-[44px] sm:min-h-[32px] px-2.5 rounded-md text-xs font-semibold text-brand-subtle-text hover:bg-brand-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] transition-colors duration-150 whitespace-nowrap"
           >
-            Buka Modul
+            Buka modul
           </Link>
         ),
       },
@@ -637,7 +637,7 @@ export default function MasterDataHubPage() {
           />
           <div className="space-y-1">
             <h1 className="text-base font-bold text-ink-primary">
-              Gagal Memuat Master Data
+              Gagal memuat master data
             </h1>
             <p className="text-sm text-ink-secondary leading-relaxed">
               {loadError}
@@ -652,7 +652,7 @@ export default function MasterDataHubPage() {
             className="min-h-[44px] gap-2"
           >
             <RotateCcw className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-            <span>Muat Ulang Halaman</span>
+            <span>Muat ulang halaman</span>
           </Button>
         </div>
       </div>
@@ -665,7 +665,7 @@ export default function MasterDataHubPage() {
       <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b border-line pb-4">
         <div className="space-y-1">
           <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary">
-            Master Data Operasional
+            Master data operasional
           </h1>
           <p className="text-xs sm:text-sm text-ink-secondary max-w-2xl leading-relaxed">
             Referensi wilayah kebun, klasifikasi pekerjaan teknik, katalog material SAP, rekanan vendor, dan aturan wewenang AFCE.
@@ -710,7 +710,7 @@ export default function MasterDataHubPage() {
         >
           <Lock className="w-4 h-4 text-ink-muted shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
           <p className="leading-relaxed">
-            Mode baca aktif. Perubahan data master hanya dapat dilakukan oleh pengguna dengan peran Admin.
+            Mode baca aktif. Hanya Admin yang dapat mengubah master data.
           </p>
         </div>
       )}
@@ -727,7 +727,7 @@ export default function MasterDataHubPage() {
               className="text-xs font-semibold uppercase tracking-[0.04em] text-ink-secondary flex items-center gap-1.5"
             >
               <AlertTriangle className="w-3.5 h-3.5 text-status-warning-text" strokeWidth={1.75} aria-hidden="true" />
-              <span>Perhatian Tata Kelola ({governanceAlerts.length})</span>
+              <span>Perhatian tata kelola ({governanceAlerts.length})</span>
             </h2>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
@@ -935,7 +935,7 @@ export default function MasterDataHubPage() {
           keyExtractor={(mod) => mod.id}
           density="comfortable"
           emptyState={{
-            title: "Modul Master Data Tidak Ditemukan",
+            title: "Modul master data tidak ditemukan",
             description: "Ubah kata kunci pencarian atau filter domain.",
           }}
         />
@@ -945,9 +945,9 @@ export default function MasterDataHubPage() {
       {filteredModules.length === 0 && (
         <EmptyState
           icon={<Database className="w-8 h-8" strokeWidth={1.75} aria-hidden="true" />}
-          title="Modul Master Data Tidak Ditemukan"
+          title="Modul master data tidak ditemukan"
           description={`Tidak ada modul pada kategori "${DOMAIN_LABELS[selectedDomain]}"${search.trim() ? ` yang cocok dengan kata kunci "${search.trim()}"` : ""}.`}
-          actionLabel="Reset Semua Filter"
+          actionLabel="Reset semua filter"
           onAction={() => {
             setSearch("");
             setSelectedDomain("ALL");
@@ -967,20 +967,20 @@ export default function MasterDataHubPage() {
               id="recent-master-changes-heading"
               className="text-sm font-bold text-ink-primary"
             >
-              Perubahan Master Data Terakhir
+              Perubahan master data terakhir
             </h2>
           </div>
           <Link
             href="/dashboard?tab=audit-log"
             className="inline-flex items-center min-h-[44px] sm:min-h-0 text-xs font-semibold text-brand-subtle-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded self-start sm:self-auto"
           >
-            Lihat jejak audit di Dashboard
+            Buka jejak audit di Dasbor
           </Link>
         </div>
 
         {recentMasterLogs.length === 0 ? (
           <p className="text-xs text-ink-muted py-2">
-            Belum ada catatan perubahan master data yang terekam pada sistem.
+            Belum ada catatan perubahan master data di sistem.
           </p>
         ) : (
           <ul className="divide-y divide-line-subtle">
@@ -1117,7 +1117,7 @@ function ModuleCard({
           href={mod.href}
           className="inline-flex items-center min-h-[44px] sm:min-h-[36px] px-2.5 -mr-2.5 rounded-md text-xs font-semibold text-brand-subtle-text hover:bg-brand-subtle hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] transition-colors duration-150 shrink-0"
         >
-          Buka Modul
+          Buka modul
         </Link>
       </div>
     </article>

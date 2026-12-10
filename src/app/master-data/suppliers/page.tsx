@@ -237,7 +237,7 @@ export default function MasterDataSuppliersPage() {
       const ok = await updateMasterDataSupplier(sup.id, { status: nextStatus });
       if (ok) {
         toast.success(
-          `Status rekanan "${sup.name}" diubah menjadi ${nextStatus === "Active" ? "Aktif" : "Nonaktif"}`
+          `Status rekanan "${sup.name}" diubah menjadi ${nextStatus === "Active" ? "Aktif" : "Nonaktif"}.`
         );
       }
     } finally {
@@ -330,7 +330,7 @@ export default function MasterDataSuppliersPage() {
   const supplierColumns: CompactColumn<Supplier>[] = [
     {
       key: "code",
-      header: "Kode Vendor",
+      header: "Kode vendor",
       width: "110px",
       sortable: true,
       sortActive: sort.key === "code",
@@ -344,7 +344,7 @@ export default function MasterDataSuppliersPage() {
     },
     {
       key: "name",
-      header: "Nama Perusahaan Rekanan",
+      header: "Nama perusahaan rekanan",
       sortable: true,
       sortActive: sort.key === "name",
       sortDirection: sort.direction,
@@ -355,7 +355,7 @@ export default function MasterDataSuppliersPage() {
     },
     {
       key: "category",
-      header: "Kualifikasi / Bidang",
+      header: "Bidang kualifikasi",
       width: "165px",
       sortable: true,
       sortActive: sort.key === "category",
@@ -369,7 +369,7 @@ export default function MasterDataSuppliersPage() {
     },
     {
       key: "contactPerson",
-      header: "PIC & Kontak",
+      header: "PIC dan kontak",
       width: "155px",
       accessor: (sup) => (
         <div className="whitespace-nowrap">
@@ -430,7 +430,7 @@ export default function MasterDataSuppliersPage() {
               stat.totalCount > 0 ? "font-medium text-ink-primary" : "text-ink-muted"
             )}
           >
-            {stat.poCount} PO, {stat.evalCount} Eval
+            {stat.poCount} PO, {stat.evalCount} evaluasi
           </span>
         );
       },
@@ -467,14 +467,14 @@ export default function MasterDataSuppliersPage() {
   const deleteStat = deleteTarget ? supplierUsage[deleteTarget.id] : undefined;
   const deleteWarning =
     deleteStat && deleteStat.totalCount > 0
-      ? `Rekanan ini memiliki ${deleteStat.poCount} Purchase Order (PO) dan ${deleteStat.evalCount} catatan evaluasi vendor. Penghapusan akan ditolak server selama masih memiliki riwayat transaksi.`
+      ? `Rekanan ini punya ${deleteStat.poCount} PO dan ${deleteStat.evalCount} catatan evaluasi vendor. Data tidak bisa dihapus selama masih memiliki riwayat transaksi.`
       : null;
 
   return (
     <div className="space-y-5">
       <MasterDataPageHeader
-        title="Daftar Rekanan & Supplier (Vendors)"
-        description="Direktori kontraktor sipil, penyedia material, precast, alat berat, beserta evaluasi rating kinerja."
+        title="Daftar rekanan dan supplier"
+        description="Direktori kontraktor sipil, penyedia material, precast, dan alat berat beserta evaluasi rating kinerja."
         icon={Truck}
         canManageSystem={canManageSystem}
         actions={
@@ -486,19 +486,19 @@ export default function MasterDataSuppliersPage() {
               className="min-h-[44px] sm:min-h-0 sm:h-8 gap-1.5"
             >
               <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Tambah Rekanan Baru</span>
+              <span>Tambah rekanan baru</span>
             </Button>
           ) : undefined
         }
         summaryItems={[
           {
-            label: "Rekanan Aktif",
+            label: "Rekanan aktif",
             value: `${statusCounts.active}/${statusCounts.all}`,
             tone: statusCounts.active > 0 ? "success" : "warning",
             hint: `${statusCounts.inactive} nonaktif`,
           },
           {
-            label: "Rata-Rata Rating",
+            label: "Rata-rata rating",
             value:
               summaryStats.avgRating !== null
                 ? `${summaryStats.avgRating.toFixed(1)} / 5.0`
@@ -506,12 +506,12 @@ export default function MasterDataSuppliersPage() {
             hint: "Dari rekanan berstatus aktif",
           },
           {
-            label: "Bidang Kualifikasi",
+            label: "Bidang kualifikasi",
             value: uniqueCategories.length,
-            hint: "Spesialisasi kontraktor & pemasok",
+            hint: "Spesialisasi kontraktor dan pemasok",
           },
           {
-            label: "Riwayat PO & Evaluasi",
+            label: "Riwayat PO dan evaluasi",
             value: summaryStats.totalHistory,
             hint: "Total keterlibatan pengadaan",
           },
@@ -526,7 +526,7 @@ export default function MasterDataSuppliersPage() {
         statusFilter={statusFilter}
         onStatusFilterChange={setStatusFilter}
         statusCounts={statusCounts}
-        resultLabel={`${filteredAndSorted.length} dari ${suppliers.length} Rekanan`}
+        resultLabel={`${filteredAndSorted.length} dari ${suppliers.length} rekanan`}
         hasActiveFilters={hasActiveFilters}
         onResetFilters={resetFilters}
         filters={
@@ -536,10 +536,10 @@ export default function MasterDataSuppliersPage() {
                 aria-label="Filter bidang kualifikasi"
                 className="h-11 sm:h-8 w-full sm:w-[190px] text-xs"
               >
-                <SelectValue placeholder="Semua Bidang" />
+                <SelectValue placeholder="Semua bidang" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">Semua Bidang</SelectItem>
+                <SelectItem value="ALL">Semua bidang</SelectItem>
                 {uniqueCategories.map((cat) => (
                   <SelectItem key={cat} value={cat}>
                     {cat}
@@ -556,13 +556,13 @@ export default function MasterDataSuppliersPage() {
                 aria-label="Filter rating kinerja"
                 className="h-11 sm:h-8 w-full sm:w-[155px] text-xs"
               >
-                <SelectValue placeholder="Semua Rating" />
+                <SelectValue placeholder="Semua rating" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="ALL">Semua Rating</SelectItem>
-                <SelectItem value="TOP">Rating &gt;= 4.5</SelectItem>
-                <SelectItem value="GOOD">Rating 4.0 - 4.4</SelectItem>
-                <SelectItem value="REVIEW">Rating &lt; 4.0</SelectItem>
+                <SelectItem value="ALL">Semua rating</SelectItem>
+                <SelectItem value="TOP">Rating 4,5 ke atas</SelectItem>
+                <SelectItem value="GOOD">Rating 4,0 sampai 4,4</SelectItem>
+                <SelectItem value="REVIEW">Rating di bawah 4,0</SelectItem>
               </SelectContent>
             </Select>
           </>
@@ -582,9 +582,9 @@ export default function MasterDataSuppliersPage() {
         emptyState={{
           title: "Tidak ada rekanan yang cocok",
           description: hasActiveFilters
-            ? "Ubah kata kunci pencarian atau reset filter bidang/rating/status."
-            : "Tambahkan rekanan/supplier baru ke direktori.",
-          actionLabel: hasActiveFilters ? "Reset Filter" : undefined,
+            ? "Ubah kata kunci pencarian atau reset filter bidang, rating, atau status."
+            : "Tambahkan rekanan atau supplier baru ke direktori.",
+          actionLabel: hasActiveFilters ? "Reset filter" : undefined,
           onAction: hasActiveFilters ? resetFilters : undefined,
         }}
       />
@@ -595,7 +595,7 @@ export default function MasterDataSuppliersPage() {
         size="md"
         code={editingItem?.code}
         status={editingItem ? <StatusPill status={editingItem.status} size="sm" /> : undefined}
-        title={editingItem ? "Ubah Data Rekanan" : "Tambah Rekanan Baru"}
+        title={editingItem ? "Ubah data rekanan" : "Tambah rekanan baru"}
         description="Masukkan kode vendor SAP, kualifikasi bidang, NPWP resmi, dan kontak PIC aktif."
         footer={
           <>
@@ -616,7 +616,7 @@ export default function MasterDataSuppliersPage() {
               isLoading={isSubmitting}
               className="min-h-[44px] sm:min-h-0"
             >
-              {editingItem ? "Simpan Perubahan" : "Simpan Data Rekanan"}
+              {editingItem ? "Simpan perubahan" : "Simpan data rekanan"}
             </Button>
           </>
         }
@@ -625,7 +625,7 @@ export default function MasterDataSuppliersPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <MasterDataFormField
               id={codeId}
-              label="Kode Vendor"
+              label="Kode vendor"
               required
               error={errors.code}
             >
@@ -636,7 +636,7 @@ export default function MasterDataSuppliersPage() {
                   setCode(e.target.value);
                   if (errors.code) setErrors((prev) => ({ ...prev, code: undefined }));
                 }}
-                placeholder="VND-0001"
+                placeholder="Contoh: VND-0001"
                 error={Boolean(errors.code)}
                 aria-describedby={errors.code ? `${codeId}-error` : undefined}
                 className="h-9 font-mono text-xs uppercase"
@@ -645,7 +645,7 @@ export default function MasterDataSuppliersPage() {
 
             <MasterDataFormField
               id={ratingId}
-              label="Rating Kinerja (0 - 5)"
+              label="Rating kinerja (0 sampai 5)"
               error={errors.rating}
             >
               <Input
@@ -669,7 +669,7 @@ export default function MasterDataSuppliersPage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <MasterDataFormField
               id={nameId}
-              label="Nama Perusahaan Rekanan"
+              label="Nama perusahaan rekanan"
               required
               error={errors.name}
             >
@@ -687,13 +687,13 @@ export default function MasterDataSuppliersPage() {
               />
             </MasterDataFormField>
 
-            <MasterDataFormField id={categoryId} label="Kualifikasi / Spesialisasi">
+            <MasterDataFormField id={categoryId} label="Kualifikasi atau spesialisasi">
               <Input
                 id={categoryId}
                 list={categoryListId}
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                placeholder="Kontraktor Sipil & Tata Air"
+                placeholder="Contoh: Kontraktor Sipil dan Tata Air"
                 className="h-9 text-xs"
               />
               <datalist id={categoryListId}>
@@ -705,22 +705,22 @@ export default function MasterDataSuppliersPage() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <MasterDataFormField id={contactId} label="Contact Person (PIC)">
+            <MasterDataFormField id={contactId} label="Narahubung (PIC)">
               <Input
                 id={contactId}
                 value={contactPerson}
                 onChange={(e) => setContactPerson(e.target.value)}
-                placeholder="Nama PIC rekanan"
+                placeholder="Contoh: Andi Pratama"
                 className="h-9 text-xs"
               />
             </MasterDataFormField>
 
-            <MasterDataFormField id={phoneId} label="Nomor Telepon / WA">
+            <MasterDataFormField id={phoneId} label="Nomor telepon atau WhatsApp">
               <Input
                 id={phoneId}
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                placeholder="0812-..."
+                placeholder="Contoh: 081234567890"
                 className="h-9 font-mono text-xs"
               />
             </MasterDataFormField>
@@ -735,7 +735,7 @@ export default function MasterDataSuppliersPage() {
               id={npwpId}
               value={npwp}
               onChange={(e) => setNpwp(e.target.value)}
-              placeholder="01.423.854.2-121.000"
+              placeholder="Contoh: 01.423.854.2-121.000"
               className="h-9 font-mono text-xs"
             />
           </MasterDataFormField>
@@ -745,7 +745,7 @@ export default function MasterDataSuppliersPage() {
       <MasterDataDeleteDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Hapus Data Rekanan"
+        title="Hapus data rekanan"
         entityLabel="rekanan"
         entityName={deleteTarget?.name}
         entityCode={deleteTarget?.code}
@@ -757,7 +757,7 @@ export default function MasterDataSuppliersPage() {
             ? () => void handleDeactivateInstead()
             : undefined
         }
-        confirmLabel="Hapus Rekanan"
+        confirmLabel="Hapus rekanan"
       />
     </div>
   );

@@ -71,13 +71,13 @@ export function getInitialApprovalStatus(
     return `Disetujui oleh ${lastRole}`;
   }
   if (status === "Draft") {
-    return "Penyusunan Draf AFCE";
+    return "Penyusunan draf AFCE";
   }
   if (levels.length > 0) {
     const firstRole = levels[0]?.label || "Water Management";
-    return `Menunggu Persetujuan Level 1: ${firstRole}`;
+    return `Menunggu persetujuan level 1: ${firstRole}`;
   }
-  return "Menunggu Pengajuan Persetujuan";
+  return "Menunggu pengajuan persetujuan";
 }
 
 export function isAfceLevelsOutOfSync(
@@ -107,5 +107,5 @@ export function isAfceLevelsOutOfSync(
 export function formatApprovalChainSummary(codes: ApprovalLevel[]): string {
   if (!codes || codes.length === 0) return "-";
   const chain = codes.join(" > ");
-  return `${chain} (${codes.length} Level Wajib)`;
+  return `${chain} (${codes.length} level wajib)`;
 }

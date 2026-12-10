@@ -148,7 +148,7 @@ export function MasterDataToolbar({
               className="min-h-[36px] sm:min-h-0 sm:h-7 px-2 text-xs text-ink-secondary hover:text-ink-primary gap-1"
             >
               <RotateCcw className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
-              <span>Reset Filter</span>
+              <span>Reset filter</span>
             </Button>
           )}
         </div>
