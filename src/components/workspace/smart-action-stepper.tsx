@@ -96,19 +96,19 @@ export function SmartActionStepper({
   const steps = [
     {
       id: "init",
-      title: "Inisiasi Proyek",
-      desc: "Data teknis & anggaran",
+      title: "Inisiasi proyek",
+      desc: "Data teknis dan anggaran",
       status: "done",
     },
     {
       id: "afce",
-      title: "Otorisasi AFCE",
+      title: "Persetujuan AFCE",
       desc: isAfceApproved
         ? "Disetujui SAP"
         : project.afceStatus === "Pending Approval"
-        ? `Menunggu (${afce?.currentApproverRole || "Reviewer"})`
+        ? `Menunggu (${afce?.currentApproverRole || "penyetuju"})`
         : project.afceStatus === "Draft"
-        ? "Draft Pengajuan"
+        ? "Draf pengajuan"
         : project.afceStatus,
       status: isAfceApproved
         ? "done"
@@ -118,13 +118,13 @@ export function SmartActionStepper({
     },
     {
       id: "procurement",
-      title: "Pengadaan & Kontrak",
+      title: "Pengadaan dan kontrak",
       desc: hasPoOrSpk
         ? `${pos.length} PO / ${spkContracts.length} SPK`
         : hasPrOrUspk
-        ? "Proses Evaluasi"
+        ? "Proses evaluasi"
         : isAfceApproved
-        ? "Siap Dimulai"
+        ? "Siap dimulai"
         : "Menunggu AFCE",
       status: hasPoOrSpk
         ? "done"
@@ -136,14 +136,14 @@ export function SmartActionStepper({
     },
     {
       id: "execution",
-      title: "Pelaksanaan Lapangan",
+      title: "Pelaksanaan lapangan",
       desc: isCompleted
-        ? "Fisik 100% Selesai"
+        ? "Fisik 100% selesai"
         : isPhysicalProgressStarted
         ? `Progres: ${project.progress}%`
         : hasPoOrSpk
-        ? "Siap Dilaksanakan"
-        : "Menunggu Kontrak",
+        ? "Siap dilaksanakan"
+        : "Menunggu kontrak",
       status: isCompleted
         ? "done"
         : isPhysicalProgressStarted
@@ -154,8 +154,8 @@ export function SmartActionStepper({
     },
     {
       id: "closing",
-      title: "Serah Terima (BAST)",
-      desc: isCompleted ? "Proyek Selesai" : "Evaluasi Akhir",
+      title: "Serah terima (BAST)",
+      desc: isCompleted ? "Proyek selesai" : "Evaluasi akhir",
       status: isCompleted ? "done" : "waiting",
     },
   ];
@@ -177,61 +177,61 @@ export function SmartActionStepper({
     recommendation = {
       badge: "Langkah 1: Pengajuan AFCE",
       badgeVariant: "default",
-      title: "Dokumen AFCE Masih Berstatus Draft",
+      title: "Dokumen AFCE masih berstatus draf",
       description:
-        "Ajukan dokumen AFCE ke alur pencatatan persetujuan berjenjang sesuai kewenangan nilai anggaran SAP.",
-      primaryActionLabel: canEditProjects ? "Ajukan Approval AFCE" : undefined,
+        "Ajukan dokumen AFCE ke alur persetujuan berjenjang sesuai batas nilai anggaran SAP.",
+      primaryActionLabel: canEditProjects ? "Ajukan AFCE" : undefined,
       onPrimaryAction: canEditProjects ? (onSubmitDraftAfce || onOpenAfceAction) : undefined,
       icon: <Send className="w-5 h-5 text-status-info-text" strokeWidth={1.75} aria-hidden="true" />,
     };
   } else if (project.afceStatus === "Pending Approval") {
     recommendation = {
-      badge: "Menunggu Otorisasi",
+      badge: "Menunggu persetujuan",
       badgeVariant: "default",
-      title: `Menunggu Persetujuan Otorisator: ${afce?.currentApproverRole || "Reviewer SAP"}`,
+      title: `Menunggu persetujuan ${afce?.currentApproverRole || "penyetuju SAP"}`,
       description:
-        "Catat realisasi persetujuan dan nomor otorisasi SAP setelah dokumen ditandatangani oleh pejabat terkait.",
+        "Catat hasil persetujuan dan nomor referensi SAP setelah dokumen ditandatangani pejabat berwenang.",
       primaryActionLabel: canApproveAfce
-        ? `Input Otorisasi SAP (${afce?.currentApproverRole || "Reviewer"})`
+        ? `Catat persetujuan SAP (${afce?.currentApproverRole || "penyetuju"})`
         : undefined,
       onPrimaryAction: canApproveAfce ? onOpenAfceAction : undefined,
       icon: <ShieldCheck className="w-5 h-5 text-status-warning-text" strokeWidth={1.75} aria-hidden="true" />,
     };
   } else if (project.afceStatus === "Need Revision") {
     recommendation = {
-      badge: "Perlu Revisi",
+      badge: "Perlu revisi",
       badgeVariant: "destructive",
-      title: "Dokumen AFCE Memerlukan Perbaikan",
+      title: "Dokumen AFCE perlu diperbaiki",
       description:
-        "Otorisator meminta revisi atau klarifikasi data teknis/anggaran sebelum AFCE dapat diajukan ulang dan disetujui.",
-      primaryActionLabel: canEditProjects ? "Perbaiki Data AFCE" : undefined,
+        "Pejabat penyetuju meminta perbaikan data teknis atau anggaran sebelum AFCE diajukan ulang.",
+      primaryActionLabel: canEditProjects ? "Perbaiki data AFCE" : undefined,
       onPrimaryAction: canEditProjects ? (onOpenAfceEdit || onOpenAfceAction) : undefined,
       icon: <AlertCircle className="w-5 h-5 text-status-danger-text" strokeWidth={1.75} aria-hidden="true" />,
     };
   } else if (project.afceStatus === "Rejected" || !afce) {
     recommendation = {
-      badge: project.afceStatus === "Rejected" ? "AFCE Ditolak" : "Belum Ada AFCE Aktif",
+      badge: project.afceStatus === "Rejected" ? "AFCE ditolak" : "Belum ada AFCE aktif",
       badgeVariant: "destructive",
       title:
         project.afceStatus === "Rejected"
-          ? "Dokumen AFCE Sebelumnya Ditolak"
-          : "Dokumen AFCE Aktif Belum Tersedia",
+          ? "Dokumen AFCE sebelumnya ditolak"
+          : "Dokumen AFCE aktif belum tersedia",
       description:
-        "Pengadaan Barang/Jasa dan pencatatan progres fisik terkunci. Buat pengajuan dokumen AFCE baru atau revisi anggaran terlebih dahulu.",
-      primaryActionLabel: canEditProjects && onOpenCreateAfce ? "Buat Dokumen AFCE Baru" : undefined,
+        "Pengadaan barang atau jasa dan pencatatan progres fisik belum bisa dibuka. Buat pengajuan AFCE baru terlebih dahulu.",
+      primaryActionLabel: canEditProjects && onOpenCreateAfce ? "Buat dokumen AFCE baru" : undefined,
       onPrimaryAction: canEditProjects ? onOpenCreateAfce : undefined,
       icon: <AlertCircle className="w-5 h-5 text-status-danger-text" strokeWidth={1.75} aria-hidden="true" />,
     };
   } else if (isAfceApproved && prs.length === 0 && uspks.length === 0) {
     recommendation = {
-      badge: "Langkah 2: Mulai Pengadaan",
+      badge: "Langkah 2: Mulai pengadaan",
       badgeVariant: "default",
-      title: "AFCE Disetujui! Anggaran Siap Dialokasikan",
+      title: "AFCE disetujui, anggaran siap digunakan",
       description:
-        "Mulai alur pengadaan sesuai kebutuhan proyek: Pengadaan Barang (PR) atau Pekerjaan Jasa Kontraktor (USPK).",
-      primaryActionLabel: canEditProjects ? "Buat PR (Jalur Barang)" : undefined,
+        "Mulai alur pengadaan sesuai kebutuhan proyek: pengadaan barang (PR) atau pekerjaan jasa (USPK).",
+      primaryActionLabel: canEditProjects ? "Buat PR (jalur barang)" : undefined,
       onPrimaryAction: canEditProjects ? onOpenPrDialog : undefined,
-      secondaryActionLabel: canEditProjects ? "Buat USPK (Jalur Jasa)" : undefined,
+      secondaryActionLabel: canEditProjects ? "Buat USPK (jalur jasa)" : undefined,
       onSecondaryAction: canEditProjects ? onOpenUspkDialog : undefined,
       icon: <ShoppingCart className="w-5 h-5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />,
     };
@@ -259,12 +259,12 @@ export function SmartActionStepper({
 
     if (prNeedingEval) {
       recommendation = {
-        badge: "Evaluasi Rekanan Diperlukan",
+        badge: "Perlu evaluasi vendor",
         badgeVariant: "default",
-        title: `PR ${prNeedingEval.prNumber} Menunggu Evaluasi Rekanan`,
+        title: `PR ${prNeedingEval.prNumber} menunggu evaluasi vendor`,
         description:
-          "Catat hasil evaluasi harga dan spesifikasi vendor sebelum menerbitkan Purchase Order.",
-        primaryActionLabel: canEditProjects ? "Input Evaluasi Rekanan" : undefined,
+          "Catat hasil evaluasi harga dan spesifikasi vendor sebelum menerbitkan PO.",
+        primaryActionLabel: canEditProjects ? "Catat evaluasi vendor" : undefined,
         onPrimaryAction: canEditProjects && onOpenVendorEvalDialog
           ? () => onOpenVendorEvalDialog(prNeedingEval)
           : undefined,
@@ -272,12 +272,12 @@ export function SmartActionStepper({
       };
     } else if (recommendedEvalWithoutPo) {
       recommendation = {
-        badge: "Siap Terbitkan PO",
+        badge: "Siap terbitkan PO",
         badgeVariant: "default",
-        title: `Evaluasi Selesai untuk ${recommendedEvalWithoutPo.supplierName}`,
+        title: `Evaluasi selesai untuk ${recommendedEvalWithoutPo.supplierName}`,
         description:
-          "Rekanan telah direkomendasikan. Terbitkan Purchase Order (PO) untuk pengadaan material.",
-        primaryActionLabel: canEditProjects ? "Terbitkan PO Sekarang" : undefined,
+          "Vendor sudah direkomendasikan. Terbitkan PO untuk pengadaan material.",
+        primaryActionLabel: canEditProjects ? "Terbitkan PO" : undefined,
         onPrimaryAction: canEditProjects
           ? () => {
               if (onOpenPoDialog) onOpenPoDialog(recommendedEvalWithoutPo.prId);
@@ -287,12 +287,12 @@ export function SmartActionStepper({
       };
     } else if (uspkNeedingEval) {
       recommendation = {
-        badge: "Evaluasi Teknis Jasa",
+        badge: "Perlu evaluasi teknis",
         badgeVariant: "default",
-        title: `USPK ${uspkNeedingEval.uspkNumber} Menunggu Evaluasi Teknis`,
+        title: `USPK ${uspkNeedingEval.uspkNumber} menunggu evaluasi teknis`,
         description:
-          "Catat hasil evaluasi kelayakan teknis, metode kerja, dan kapasitas kontraktor.",
-        primaryActionLabel: canEditProjects ? "Catat Evaluasi Teknis" : undefined,
+          "Catat hasil evaluasi teknis, metode kerja, dan kapasitas kontraktor.",
+        primaryActionLabel: canEditProjects ? "Catat evaluasi teknis" : undefined,
         onPrimaryAction: canEditProjects && onOpenTechEvalDialog
           ? () => onOpenTechEvalDialog(uspkNeedingEval)
           : undefined,
@@ -300,12 +300,12 @@ export function SmartActionStepper({
       };
     } else if (recommendedTechEvalWithoutSpk) {
       recommendation = {
-        badge: "Siap Rilis SPK",
+        badge: "Siap terbitkan SPK",
         badgeVariant: "default",
-        title: `Evaluasi Teknis Disetujui: Rekanan Siap Kontrak SPK`,
+        title: "Evaluasi teknis selesai, kontraktor siap kontrak SPK",
         description:
-          "Terbitkan Surat Perintah Kerja (SPK) resmi agar rekanan dapat memulai pekerjaan di lapangan.",
-        primaryActionLabel: canEditProjects ? "Rilis Kontrak SPK" : undefined,
+          "Terbitkan SPK agar kontraktor bisa memulai pekerjaan di lapangan.",
+        primaryActionLabel: canEditProjects ? "Terbitkan SPK" : undefined,
         onPrimaryAction: canEditProjects
           ? () => {
               if (onOpenSpkDialog) onOpenSpkDialog(recommendedTechEvalWithoutSpk.uspkId);
@@ -315,33 +315,33 @@ export function SmartActionStepper({
       };
     } else if (project.progress >= 100 && project.status !== "Completed") {
       recommendation = {
-        badge: "Siap Penutupan Proyek",
+        badge: "Siap penutupan proyek",
         badgeVariant: "default",
-        title: "Capaian Pekerjaan Fisik Telah 100%",
+        title: "Capaian pekerjaan fisik sudah 100%",
         description:
-          "Verifikasi kelengkapan BAST Barang, penutupan kontrak SPK/PHO-FHO, dan tanggal selesai aktual sebelum menutup proyek menjadi Completed.",
-        primaryActionLabel: onOpenCloseProject ? "Verifikasi & Tutup Proyek" : undefined,
+          "Periksa kelengkapan BAST barang, penutupan SPK atau PHO/FHO, dan tanggal selesai aktual sebelum menutup proyek.",
+        primaryActionLabel: onOpenCloseProject ? "Periksa dan tutup proyek" : undefined,
         onPrimaryAction: onOpenCloseProject,
         icon: <PackageCheck className="w-5 h-5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />,
       };
     } else if (!isCompleted) {
       recommendation = {
-        badge: "Pelaksanaan Berjalan",
+        badge: "Pelaksanaan berjalan",
         badgeVariant: "default",
-        title: `Pekerjaan Fisik Sedang Berjalan (Kemajuan: ${project.progress}%)`,
+        title: `Pekerjaan fisik sedang berjalan (progres ${project.progress}%)`,
         description:
-          "Pantau realisasi Kurva S harian/mingguan dan catat kemajuan fisik volume serta dokumentasi foto.",
-        primaryActionLabel: "Input Progres Harian/Mingguan",
+          "Pantau realisasi Kurva-S dan catat progres fisik harian atau mingguan beserta foto lapangan.",
+        primaryActionLabel: "Catat progres lapangan",
         onPrimaryAction: onOpenProgressDialog,
         icon: <TrendingUp className="w-5 h-5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />,
       };
     } else {
       recommendation = {
-        badge: "Proyek Selesai",
+        badge: "Proyek selesai",
         badgeVariant: "default",
-        title: "Seluruh Item Pekerjaan Telah Mencapai 100%",
+        title: "Semua item pekerjaan sudah mencapai 100%",
         description:
-          "Pekerjaan fisik telah tuntas. Pastikan seluruh Berita Acara Serah Terima (BAST) dan penutupan kontrak SPK telah terdokumentasi.",
+          "Pekerjaan fisik sudah selesai. Pastikan seluruh BAST dan penutupan kontrak SPK sudah terdokumentasi.",
         primaryActionLabel: undefined,
         icon: <PackageCheck className="w-5 h-5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />,
       };
@@ -355,10 +355,10 @@ export function SmartActionStepper({
         <div className="flex items-center justify-between mb-2">
           <span className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
             <Layers className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
-            Alur Lifecycle Proyek
+            Tahapan proyek
           </span>
           <span className="text-[11px] text-ink-muted font-mono tabular-nums">
-            Status Terkini: <strong className="text-ink-primary">{project.status}</strong>
+            Status saat ini: <strong className="text-ink-primary">{project.status}</strong>
           </span>
         </div>
 

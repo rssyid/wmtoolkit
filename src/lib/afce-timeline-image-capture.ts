@@ -41,7 +41,7 @@ function getLevelVisualStyle(status: AFCEApprovalLevelItem["status"]): LevelVisu
       };
     case "Pending":
       return {
-        badgeLabel: "Sedang Diproses",
+        badgeLabel: "Sedang diproses",
         badgeBg: "#111827",
         badgeText: "#ffffff",
         badgeBorder: null,
@@ -49,7 +49,7 @@ function getLevelVisualStyle(status: AFCEApprovalLevelItem["status"]): LevelVisu
       };
     case "Need Revision":
       return {
-        badgeLabel: "Perlu Revisi",
+        badgeLabel: "Perlu revisi",
         badgeBg: "#fff7ed",
         badgeText: "#9a3412",
         badgeBorder: "#fed7aa",
@@ -65,7 +65,7 @@ function getLevelVisualStyle(status: AFCEApprovalLevelItem["status"]): LevelVisu
       };
     default:
       return {
-        badgeLabel: "Menunggu Giliran",
+        badgeLabel: "Menunggu giliran",
         badgeBg: "#ffffff",
         badgeText: "#596370",
         badgeBorder: "#d1d5db",
@@ -196,7 +196,7 @@ export async function renderAfceTimelineToPngBlob(
   const contentMaxWidth = CANVAS_WIDTH - contentX - PADDING_X;
 
   const approvedCount = levels.filter((lvl) => lvl.status === "Approved").length;
-  const summaryBadgeText = `${approvedCount}/${levels.length} Level Disetujui`;
+  const summaryBadgeText = `${approvedCount}/${levels.length} tingkat disetujui`;
   const subTitleParts = [
     meta.projectCode || null,
     afce.afceNumber,
@@ -239,7 +239,7 @@ export async function renderAfceTimelineToPngBlob(
     if (hasDecision && item.note) {
       descriptionText = `"${item.note}"`;
     } else if (item.status === "Pending") {
-      descriptionText = "Menunggu input hasil evaluasi SAP kebun/holding.";
+      descriptionText = "Menunggu pencatatan hasil persetujuan SAP.";
     } else if (item.status === "Waiting") {
       descriptionText = "Akan aktif setelah level sebelumnya disetujui.";
     }
@@ -302,7 +302,7 @@ export async function renderAfceTimelineToPngBlob(
   ctx.textAlign = "left";
   ctx.fillStyle = "#111827";
   ctx.font = `700 16px ${FONT_FAMILY}`;
-  ctx.fillText("Alur Persetujuan Berjenjang SAP", PADDING_X, cursorY + 12);
+  ctx.fillText("Alur persetujuan berjenjang SAP", PADDING_X, cursorY + 12);
 
   // Pil progres di kanan header
   ctx.font = `600 11.5px ${FONT_MONO}`;
@@ -533,7 +533,7 @@ export async function copyAfceTimelinePngToClipboard(
     return {
       copied: false,
       downloadedFileName: fileName,
-      fallbackReason: "Browser tidak mendukung clipboard gambar, file PNG diunduh otomatis.",
+      fallbackReason: "Peramban tidak mendukung penyalinan gambar ke papan klip. Berkas PNG diunduh otomatis.",
     };
   }
 
@@ -546,7 +546,7 @@ export async function copyAfceTimelinePngToClipboard(
     return {
       copied: false,
       downloadedFileName: fileName,
-      fallbackReason: "Izin clipboard dibatasi, file PNG diunduh otomatis.",
+      fallbackReason: "Izin papan klip dibatasi peramban. Berkas PNG diunduh otomatis.",
     };
   }
 }

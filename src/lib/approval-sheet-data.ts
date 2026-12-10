@@ -190,7 +190,7 @@ function formatProjectTypeLabel(projectType: string | undefined): string {
     case "Material Purchase":
       return "Pengadaan Material";
     case "Combined":
-      return "Gabungan Fisik & Material";
+      return "Gabungan Fisik dan Material";
     default:
       return sanitizeDocumentText(projectType);
   }
@@ -272,7 +272,7 @@ export function buildProjectApprovalSheetData(
     ],
     [
       {
-        label: "Jenis / Pengadaan",
+        label: "Jenis dan Pengadaan",
         value: `${formatProjectTypeLabel(project.projectType)} / ${sanitizeDocumentText(
           project.procurementType
         )}`,
@@ -323,7 +323,7 @@ export function buildProjectApprovalSheetData(
     ],
     [
       {
-        label: "Tgl Pengajuan AFCE",
+        label: "Tanggal Pengajuan AFCE",
         value: afce?.submittedAt
           ? sanitizeDocumentText(formatIDDate(afce.submittedAt))
           : "-",
@@ -337,7 +337,7 @@ export function buildProjectApprovalSheetData(
     no: idx + 1,
     name: sanitizeDocumentText(wi.name),
     typeLabel: wi.type === "Material" ? "Material" : "Fisik",
-    periodLabel: `${formatIDDate(wi.startDate)} s/d ${formatIDDate(wi.endDate)}`,
+    periodLabel: `${formatIDDate(wi.startDate)} sampai ${formatIDDate(wi.endDate)}`,
     weightLabel: `${formatNumberID(wi.weight)}%`,
   }));
   const totalWeight = workItemsList.reduce(

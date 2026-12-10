@@ -228,8 +228,8 @@ export function MentionSuggestionPopover({
         </div>
 
         <div className="hidden sm:flex items-center justify-between border-t border-line-subtle bg-sidebar px-2.5 py-1 text-[10px] text-ink-muted">
-          <span>Panah atas/bawah pilih</span>
-          <span>Enter atau Tab sisipkan / Esc tutup</span>
+          <span>Panah atas/bawah untuk memilih</span>
+          <span>Enter atau Tab untuk menyisipkan, Esc untuk tutup</span>
         </div>
       </PopoverContent>
     </Popover>

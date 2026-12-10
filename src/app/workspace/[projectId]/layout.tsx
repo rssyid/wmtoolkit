@@ -150,7 +150,7 @@ export default function ProjectDetailLayout({
             <AlertTriangle className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
           </div>
           <h2 className="text-sm font-semibold text-ink-primary">
-            Gagal Memuat Data Proyek
+            Gagal memuat data proyek
           </h2>
           <p className="text-xs leading-relaxed text-ink-secondary">
             {loadError}
@@ -171,7 +171,7 @@ export default function ProjectDetailLayout({
                 }
               }}
             >
-              Coba Muat Ulang
+              Muat ulang
             </Button>
             <Button
               type="button"
@@ -179,7 +179,7 @@ export default function ProjectDetailLayout({
               size="sm"
               onClick={() => router.push("/workspace")}
             >
-              Kembali ke Workspace
+              Kembali ke daftar proyek
             </Button>
           </div>
         </div>
@@ -192,8 +192,8 @@ export default function ProjectDetailLayout({
       <div className="py-12">
         <EmptyState
           title="Proyek tidak ditemukan"
-          description={`Proyek dengan ID ${projectId} tidak tersedia pada basis data atau sudah dihapus permanen.`}
-          actionLabel="Kembali ke Workspace"
+          description={`Proyek dengan ID ${projectId} tidak ditemukan atau sudah dihapus permanen.`}
+          actionLabel="Kembali ke daftar proyek"
           onAction={() => router.push("/workspace")}
         />
       </div>
@@ -304,7 +304,7 @@ export default function ProjectDetailLayout({
         reportNotes: editReportNotes.trim() || null,
       });
       if (ok) {
-        toast.success("Informasi proyek berhasil diperbarui.");
+        toast.success("Data proyek sudah diperbarui.");
         setEditDialogOpen(false);
       }
     } finally {
@@ -320,12 +320,12 @@ export default function ProjectDetailLayout({
       matchPrefixes: [`/workspace/${projectId}`],
     },
     {
-      label: "Otorisasi AFCE",
+      label: "Persetujuan AFCE",
       href: `/workspace/${projectId}/afce`,
       matchPrefixes: [`/workspace/${projectId}/afce`],
     },
     {
-      label: "Pengadaan Barang & Jasa",
+      label: "Pengadaan barang dan jasa",
       href: `/workspace/${projectId}/procurement`,
       matchPrefixes: [
         `/workspace/${projectId}/procurement`,
@@ -338,7 +338,7 @@ export default function ProjectDetailLayout({
       ],
     },
     {
-      label: "Pelaksanaan & Kurva-S",
+      label: "Pelaksanaan dan Kurva-S",
       href: `/workspace/${projectId}/execution`,
       matchPrefixes: [
         `/workspace/${projectId}/execution`,
@@ -351,7 +351,7 @@ export default function ProjectDetailLayout({
     ...(canManageSystem
       ? [
           {
-            label: "Riwayat Audit",
+            label: "Riwayat audit",
             href: `/workspace/${projectId}/history`,
             matchPrefixes: [`/workspace/${projectId}/history`],
           },
@@ -392,7 +392,7 @@ export default function ProjectDetailLayout({
                 }}
                 className="h-9 text-xs gap-1.5 border-brand-border bg-surface text-brand-subtle-text hover:bg-brand-subtle font-semibold"
               >
-                <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Pulihkan Proyek
+                <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Pulihkan proyek
               </Button>
               {canManageSystem && (
                 <Button
@@ -401,7 +401,7 @@ export default function ProjectDetailLayout({
                   onClick={() => setHardDeleteDialogOpen(true)}
                   className="h-9 text-xs gap-1.5 font-semibold"
                 >
-                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Hapus Permanen
+                  <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Hapus permanen
                 </Button>
               )}
             </div>
@@ -415,7 +415,7 @@ export default function ProjectDetailLayout({
           href="/workspace"
           className="hover:text-ink-primary inline-flex items-center gap-1 font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded"
         >
-          <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Kembali ke Workspace
+          <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Kembali ke daftar proyek
         </Link>
         <div className="flex flex-wrap items-center gap-1.5 font-mono tabular-nums text-[11px]">
           {project.regionName && (
@@ -508,7 +508,7 @@ export default function ProjectDetailLayout({
 
             <div className="text-left sm:text-right sm:border-l sm:border-line-subtle sm:pl-5 shrink-0">
               <span className="text-[11px] text-ink-muted block font-medium">
-                Kemajuan Fisik Total
+                Progres fisik total
               </span>
               <span className="text-2xl font-bold font-mono tabular-nums text-brand-subtle-text">
                 {project.progress}%
@@ -522,13 +522,13 @@ export default function ProjectDetailLayout({
           <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-line-subtle">
             {isViewerOnly ? (
               <span className="text-xs px-2.5 py-1.5 rounded bg-status-info-bg text-status-info-text border border-status-info-border font-medium inline-flex items-center gap-1.5">
-                <Eye className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Mode Pantau &amp; Diskusi
+                <Eye className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Mode pantau dan diskusi
               </span>
             ) : (
               <>
                 {!canEditProjects && (
                   <span className="text-xs px-2.5 py-1.5 rounded bg-status-info-bg text-status-info-text border border-status-info-border font-medium inline-flex items-center gap-1.5">
-                    <Eye className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Mode Pantau &amp; Diskusi (Proyek PIC Lain)
+                    <Eye className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Mode pantau dan diskusi (proyek PIC lain)
                   </span>
                 )}
                 {canApproveAfce && project.afceStatus === "Pending Approval" && (
@@ -540,7 +540,7 @@ export default function ProjectDetailLayout({
                     }}
                     className="h-9 text-xs gap-1.5 border border-status-warning-border bg-status-warning-bg text-status-warning-text hover:bg-status-warning-bg/80 font-semibold"
                   >
-                    <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Approval AFCE
+                    <ShieldCheck className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Catat persetujuan AFCE
                   </Button>
                 )}
 
@@ -575,7 +575,7 @@ export default function ProjectDetailLayout({
                 {isAfceApproved && (
                   <span className="h-9 px-2.5 rounded-md bg-status-success-bg text-status-success-text border border-status-success-border inline-flex items-center gap-1 text-xs font-semibold">
                     <CheckCircle className="w-3.5 h-3.5 text-status-success-dot" strokeWidth={1.75} aria-hidden="true" />{" "}
-                    AFCE Disetujui
+                    AFCE disetujui
                   </span>
                 )}
 
@@ -587,7 +587,7 @@ export default function ProjectDetailLayout({
                       onClick={handleOpenEditProject}
                       className="h-9 text-xs gap-1"
                     >
-                      <Edit className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Edit Proyek
+                      <Edit className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Edit proyek
                     </Button>
 
                     <Button
@@ -597,7 +597,7 @@ export default function ProjectDetailLayout({
                       title={
                         !isAfceApproved
                           ? "Menunggu AFCE disetujui sebelum mencatat PR"
-                          : "Tambah PR Barang"
+                          : "Tambah PR barang"
                       }
                       onClick={() => setPrDialogOpen(true)}
                       className="h-9 text-xs gap-1"
@@ -613,8 +613,8 @@ export default function ProjectDetailLayout({
                         !isAfceApproved
                           ? "Menunggu AFCE disetujui"
                           : !hasRecommendedPr
-                          ? "Memerlukan PR dengan Evaluasi Rekanan Direkomendasikan"
-                          : "Buat Purchase Order"
+                          ? "Memerlukan PR dengan evaluasi vendor direkomendasikan"
+                          : "Buat PO"
                       }
                       onClick={() => setPoDialogOpen(true)}
                       className="h-9 text-xs gap-1"
@@ -628,12 +628,12 @@ export default function ProjectDetailLayout({
                       title={
                         !isAfceApproved
                           ? "Menunggu AFCE disetujui sebelum mencatat progres"
-                          : "Input Progres Lapangan"
+                          : "Catat progres lapangan"
                       }
                       onClick={() => setProgressDialogOpen(true)}
                       className="h-9 text-xs gap-1"
                     >
-                      <TrendingUp className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Input Progres
+                      <TrendingUp className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Catat progres
                     </Button>
 
                     {!project.deletedAt && (
@@ -668,7 +668,7 @@ export default function ProjectDetailLayout({
               className="h-9 text-xs gap-1.5 border-dashed border-line hover:border-brand-border hover:bg-brand-subtle"
             >
               <MessageSquare className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
-              <span className="hidden sm:inline">Berkas &amp; Diskusi</span>
+              <span className="hidden sm:inline">Berkas dan diskusi</span>
               <span className="sm:hidden">Diskusi</span>
               {projectCommentsCount + projectAttachmentsCount > 0 && (
                 <span className="h-4 min-w-[16px] px-1 rounded-full bg-brand text-[10px] text-ink-on-accent font-mono tabular-nums flex items-center justify-center font-bold">
@@ -714,9 +714,9 @@ export default function ProjectDetailLayout({
       <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
         <DialogContent scrollable className="sm:max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="text-sm font-semibold">Edit Informasi Proyek</DialogTitle>
+            <DialogTitle className="text-sm font-semibold">Edit data proyek</DialogTitle>
             <DialogDescription className="text-xs text-ink-secondary">
-              Perbarui nama, deskripsi, PIC, status operasional, lokasi kebun, dan jadwal proyek{" "}
+              Perbarui nama, deskripsi, PIC, status proyek, lokasi kebun, dan jadwal proyek{" "}
               <strong className="font-mono">{project.code}</strong>.
             </DialogDescription>
           </DialogHeader>
@@ -725,7 +725,7 @@ export default function ProjectDetailLayout({
             <DialogBody className="space-y-3 text-xs">
             <div>
               <label htmlFor="edit-proj-name" className="font-semibold block mb-1">
-                Nama Proyek <span className="text-status-danger-text">*</span>
+                Nama proyek <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 id="edit-proj-name"
@@ -737,7 +737,7 @@ export default function ProjectDetailLayout({
 
             <div>
               <label htmlFor="edit-proj-desc" className="font-semibold block mb-1">
-                Uraian Teknis Proyek
+                Uraian teknis proyek
               </label>
               <Textarea
                 id="edit-proj-desc"
@@ -751,11 +751,11 @@ export default function ProjectDetailLayout({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label htmlFor="edit-proj-pic" className="font-semibold block mb-1">
-                  PIC Proyek
+                  PIC proyek
                 </label>
                 <Select value={editPicId} onValueChange={setEditPicId}>
                   <SelectTrigger id="edit-proj-pic" className="h-9 text-xs">
-                    <SelectValue placeholder="Pilih PIC Proyek" />
+                    <SelectValue placeholder="Pilih PIC proyek" />
                   </SelectTrigger>
                   <SelectContent>
                     {picCandidates.map((u) => (
@@ -769,7 +769,7 @@ export default function ProjectDetailLayout({
 
               <div>
                 <label htmlFor="edit-proj-status" className="font-semibold block mb-1">
-                  Status Operasional
+                  Status proyek
                 </label>
                 <Select
                   value={editStatus}
@@ -779,11 +779,11 @@ export default function ProjectDetailLayout({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Planned">Direncanakan (Planned)</SelectItem>
-                    <SelectItem value="In Progress">Sedang Berjalan (In Progress)</SelectItem>
-                    <SelectItem value="On Hold">Ditunda (On Hold)</SelectItem>
-                    <SelectItem value="Completed">Selesai (Completed)</SelectItem>
-                    <SelectItem value="Cancelled">Dibatalkan (Cancelled)</SelectItem>
+                    <SelectItem value="Planned">Direncanakan</SelectItem>
+                    <SelectItem value="In Progress">Sedang berjalan</SelectItem>
+                    <SelectItem value="On Hold">Ditunda</SelectItem>
+                    <SelectItem value="Completed">Selesai</SelectItem>
+                    <SelectItem value="Cancelled">Dibatalkan</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -791,7 +791,7 @@ export default function ProjectDetailLayout({
 
             <div>
               <span className="font-semibold block mb-1.5 text-ink-primary">
-                Lokasi Kebun Proyek ({editLocationIds.length} dipilih)
+                Lokasi kebun proyek ({editLocationIds.length} dipilih)
               </span>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto p-2 rounded-md border border-line-subtle bg-sidebar/60">
                 {locations.map((loc) => {
@@ -820,7 +820,7 @@ export default function ProjectDetailLayout({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label htmlFor="edit-base-start" className="font-semibold block mb-1">
-                  Mulai Baseline
+                  Mulai baseline
                 </label>
                 <Input
                   id="edit-base-start"
@@ -832,7 +832,7 @@ export default function ProjectDetailLayout({
               </div>
               <div>
                 <label htmlFor="edit-base-end" className="font-semibold block mb-1">
-                  Selesai Baseline
+                  Selesai baseline
                 </label>
                 <Input
                   id="edit-base-end"
@@ -844,7 +844,7 @@ export default function ProjectDetailLayout({
               </div>
               <div>
                 <label htmlFor="edit-target-end" className="font-semibold block mb-1">
-                  Target Selesai Saat Ini
+                  Target selesai saat ini
                 </label>
                 <Input
                   id="edit-target-end"
@@ -858,12 +858,12 @@ export default function ProjectDetailLayout({
 
             <div className="border-t border-line-subtle pt-3 space-y-3">
               <p className="text-[11px] font-semibold uppercase tracking-wide text-ink-secondary">
-                Ringkasan Laporan Summary Project WM (Opsional)
+                Ringkasan laporan proyek WM (opsional)
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
                   <label htmlFor="edit-unit-count" className="font-semibold block mb-1">
-                    Jumlah Unit
+                    Jumlah unit
                   </label>
                   <Input
                     id="edit-unit-count"
@@ -878,7 +878,7 @@ export default function ProjectDetailLayout({
                 </div>
                 <div>
                   <label htmlFor="edit-po-deadline" className="font-semibold block mb-1">
-                    Deadline PO
+                    Tenggat PO
                   </label>
                   <Input
                     id="edit-po-deadline"
@@ -890,7 +890,7 @@ export default function ProjectDetailLayout({
                 </div>
                 <div>
                   <label htmlFor="edit-mat-deadline" className="font-semibold block mb-1">
-                    Deadline Material
+                    Tenggat material
                   </label>
                   <Input
                     id="edit-mat-deadline"
@@ -902,7 +902,7 @@ export default function ProjectDetailLayout({
                 </div>
                 <div>
                   <label htmlFor="edit-monthly-risk" className="font-semibold block mb-1">
-                    Status Risiko Bulanan
+                    Status risiko bulanan
                   </label>
                   <Select value={editMonthlyRisk} onValueChange={setEditMonthlyRisk}>
                     <SelectTrigger id="edit-monthly-risk" className="h-9 text-xs">
@@ -910,24 +910,24 @@ export default function ProjectDetailLayout({
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="__auto__">Otomatis</SelectItem>
-                      <SelectItem value="Done">Done</SelectItem>
-                      <SelectItem value="On Track">On Track</SelectItem>
-                      <SelectItem value="WIP">WIP</SelectItem>
-                      <SelectItem value="Delay">Delay</SelectItem>
-                      <SelectItem value="Postpone">Postpone</SelectItem>
+                      <SelectItem value="Done">Selesai</SelectItem>
+                      <SelectItem value="On Track">Sesuai jadwal</SelectItem>
+                      <SelectItem value="WIP">Dalam proses</SelectItem>
+                      <SelectItem value="Delay">Terlambat</SelectItem>
+                      <SelectItem value="Postpone">Ditunda</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
               <div>
                 <label htmlFor="edit-report-notes" className="font-semibold block mb-1">
-                  Keterangan Laporan
+                  Keterangan laporan
                 </label>
                 <Input
                   id="edit-report-notes"
                   value={editReportNotes}
                   onChange={(e) => setEditReportNotes(e.target.value)}
-                  placeholder="Kosongkan untuk menarik catatan penerimaan/progres terbaru secara otomatis"
+                  placeholder="Kosongkan agar catatan penerimaan dan progres terbaru ditarik otomatis"
                   className="h-9 text-xs"
                 />
               </div>
@@ -952,7 +952,7 @@ export default function ProjectDetailLayout({
                 disabled={isSavingEdit}
                 className="h-9 text-xs"
               >
-                {isSavingEdit ? "Menyimpan..." : "Simpan Perubahan"}
+                {isSavingEdit ? "Menyimpan perubahan..." : "Simpan perubahan"}
               </Button>
             </DialogFooter>
           </form>
@@ -992,11 +992,11 @@ export default function ProjectDetailLayout({
             <div className="flex items-center gap-2 text-status-danger-text">
               <Trash2 className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
               <DialogTitle className="text-base font-semibold">
-                Pindahkan Proyek ke Recycle Bin
+                Pindahkan proyek ke Recycle Bin
               </DialogTitle>
             </div>
             <DialogDescription className="text-xs pt-1">
-              Apakah Anda yakin ingin memindahkan proyek ini ke Recycle Bin?
+              Proyek ini akan dipindahkan ke Recycle Bin dan disembunyikan dari daftar proyek aktif.
             </DialogDescription>
           </DialogHeader>
 
@@ -1010,7 +1010,7 @@ export default function ProjectDetailLayout({
           </div>
 
           <p className="text-[11px] text-ink-secondary leading-relaxed">
-            Proyek dapat dipulihkan kembali melalui tab <strong>Recycle Bin</strong> di halaman Workspace.
+            Proyek ini tidak langsung dihapus permanen. Anda bisa memulihkannya kapan saja melalui tab Recycle Bin.
           </p>
 
           <DialogFooter className="gap-2 sm:gap-0">
@@ -1057,11 +1057,11 @@ export default function ProjectDetailLayout({
             <div className="flex items-center gap-2 text-status-danger-text">
               <AlertTriangle className="w-5 h-5" strokeWidth={1.75} aria-hidden="true" />
               <DialogTitle className="text-base font-semibold">
-                Hapus Proyek Secara Permanen
+                Hapus proyek secara permanen
               </DialogTitle>
             </div>
             <DialogDescription className="text-xs pt-1">
-              Tindakan ini bersifat destruktif dan <strong>tidak dapat dibatalkan</strong>.
+              Proyek dan seluruh data terkaitnya akan dihapus permanen dan tidak bisa dikembalikan.
             </DialogDescription>
           </DialogHeader>
 
@@ -1105,7 +1105,7 @@ export default function ProjectDetailLayout({
               className="h-9 text-xs font-semibold gap-1.5"
             >
               <Trash2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>{isHardDeleting ? "Menghapus..." : "Ya, Hapus Permanen"}</span>
+              <span>{isHardDeleting ? "Menghapus proyek..." : "Hapus permanen"}</span>
             </Button>
           </DialogFooter>
         </DialogContent>

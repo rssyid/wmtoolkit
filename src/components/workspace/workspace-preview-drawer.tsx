@@ -114,7 +114,7 @@ export function ProjectPreviewDrawer({
           <Button asChild variant="outline" size="sm">
             <Link href={`/workspace/${project.id}/execution?tab=work-items`}>
               <ListTodo className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Kelola WI</span>
+              <span>Kelola WBS</span>
             </Link>
           </Button>
           <Button asChild variant="outline" size="sm">
@@ -125,7 +125,7 @@ export function ProjectPreviewDrawer({
           </Button>
           <Button asChild size="sm">
             <Link href={`/workspace/${project.id}`}>
-              <span>Buka Proyek</span>
+              <span>Buka proyek</span>
               <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             </Link>
           </Button>
@@ -136,7 +136,7 @@ export function ProjectPreviewDrawer({
         <div className="grid grid-cols-2 gap-3 rounded-lg border border-line-subtle bg-sidebar p-3 text-xs">
           <div className="space-y-1">
             <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-              PIC &amp; Urgensi
+              PIC dan urgensi
             </span>
             <div className="flex items-center gap-2">
               <AvatarGroup users={assignees} size="xs" />
@@ -150,7 +150,7 @@ export function ProjectPreviewDrawer({
 
           <div className="space-y-1">
             <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-              Target &amp; Deviasi
+              Target dan deviasi
             </span>
             <div className="font-medium text-ink-primary tabular-nums">
               {formatIDDate(project.targetEndDate)}
@@ -169,7 +169,7 @@ export function ProjectPreviewDrawer({
 
           <div className="space-y-1">
             <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-              Nomor AFCE &amp; Nilai
+              Nomor AFCE dan nilai
             </span>
             <div className="font-mono font-medium text-ink-primary tabular-nums">
               {project.afceNumber}
@@ -181,10 +181,10 @@ export function ProjectPreviewDrawer({
 
           <div className="space-y-1">
             <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-              No. Dokumen SAP &amp; Approval
+              Nomor SAP dan persetujuan
             </span>
             <div className="font-mono text-ink-primary tabular-nums">
-              {project.sapDocNumber || afceDoc?.sapDocNumber || "Draft"}
+              {project.sapDocNumber || afceDoc?.sapDocNumber || "Draf"}
             </div>
             <div className="pt-0.5">
               <StatusPill status={project.afceStatus} size="sm" showDot={false} />
@@ -195,7 +195,7 @@ export function ProjectPreviewDrawer({
         <div className="rounded-lg border border-line-subtle bg-surface p-3 text-xs">
           <div className="mb-1 flex items-center gap-1.5 font-semibold text-ink-primary">
             <FileCheck2 className="h-3.5 w-3.5 text-brand" strokeWidth={1.75} aria-hidden="true" />
-            <span>Catatan Persetujuan AFCE</span>
+            <span>Catatan persetujuan AFCE</span>
           </div>
           {latestApproval ? (
             <p className="text-ink-secondary">
@@ -205,7 +205,7 @@ export function ProjectPreviewDrawer({
               &ldquo;{latestApproval.note || "Disetujui"}&rdquo;
             </p>
           ) : (
-            <p className="italic text-ink-muted">
+            <p className="text-ink-muted">
               {project.approvalStatus || "Menunggu verifikasi lapangan."}
             </p>
           )}
@@ -215,10 +215,10 @@ export function ProjectPreviewDrawer({
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line-subtle pb-2">
             <div>
               <h3 className="text-xs font-semibold text-ink-primary">
-                Work Items (WBS)
+                Item pekerjaan (WBS)
               </h3>
               <p className="text-[11px] text-ink-muted tabular-nums">
-                {completedCount} dari {workItems.length} selesai ({openCount} open) / Bobot{" "}
+                {completedCount} dari {workItems.length} selesai ({openCount} berjalan) | Bobot{" "}
                 {totalWeight}%
               </p>
             </div>
@@ -236,17 +236,17 @@ export function ProjectPreviewDrawer({
           {workItems.length === 0 ? (
             <div className="space-y-2 rounded-lg border border-dashed border-line bg-sidebar/50 p-5 text-center">
               <p className="text-xs text-ink-secondary">
-                Belum ada Work Item (WBS) yang terdaftar untuk proyek ini.
+                Belum ada item pekerjaan (WBS) pada proyek ini.
               </p>
               <Button asChild size="xs" variant="outline">
                 <Link href={`/workspace/${project.id}/execution?tab=work-items`}>
-                  Tambah Work Item
+                  Tambah item pekerjaan
                 </Link>
               </Button>
             </div>
           ) : filteredWorkItems.length === 0 ? (
             <div className="rounded-lg border border-dashed border-line bg-sidebar/50 p-4 text-center text-xs text-ink-secondary">
-              Semua Work Item telah selesai (100%). Nonaktifkan opsi sembunyikan untuk melihat seluruh daftar.
+              Semua item pekerjaan sudah selesai (100%). Matikan opsi sembunyikan untuk melihat seluruh daftar.
             </div>
           ) : (
             <div className="space-y-2">
@@ -276,7 +276,7 @@ export function ProjectPreviewDrawer({
 
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[11px] tabular-nums">
-                      <span className="text-ink-secondary">Realisasi Progres</span>
+                      <span className="text-ink-secondary">Realisasi progres</span>
                       <span className="font-mono font-semibold text-ink-primary">
                         {wi.progress}%
                       </span>

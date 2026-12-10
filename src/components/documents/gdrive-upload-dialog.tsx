@@ -37,11 +37,11 @@ interface GDriveUploadDialogProps {
 const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 
 const CATEGORY_OPTIONS = [
-  "Survey Lapangan & Kontur",
+  "Survey Lapangan dan Kontur",
   "Spesifikasi Teknis Material",
-  "Gambar As-Built / DED",
+  "Gambar As-Built atau DED",
   "Dokumen PR SAP",
-  "Dokumen PO & Kontrak",
+  "Dokumen PO dan Kontrak",
   "SPK Kontraktor Rekanan",
   "Berita Acara (BAST)",
   "Laporan Uji Laboratorium",
@@ -94,12 +94,12 @@ export function GDriveUploadDialog({
     e.preventDefault();
 
     if (!selectedFile) {
-      toast.error("Pilih berkas nyata dari perangkat Anda terlebih dahulu.");
+      toast.error("Pilih berkas dari perangkat Anda terlebih dahulu.");
       return;
     }
 
     if (!fileName.trim()) {
-      toast.error("Nama berkas dokumen wajib diisi.");
+      toast.error("Isi nama dokumen terlebih dahulu.");
       return;
     }
 
@@ -139,12 +139,12 @@ export function GDriveUploadDialog({
       } else {
         const saved = await addAttachment(newAttachmentData);
         if (!saved) {
-          throw new Error("Berkas terunggah, namun gagal mencatat metadata lampiran.");
+          throw new Error("Berkas sudah diunggah, tetapi datanya belum tercatat di proyek. Silakan coba lagi.");
         }
         toast.success(
-          `Dokumen berhasil diunggah ke penyimpanan proyek: ${
-            uploadedData.folderName || project?.name || "Proyek"
-          }.`
+          `Dokumen sudah diunggah ke penyimpanan proyek ${
+            uploadedData.folderName || project?.name || ""
+          }.`.trim()
         );
       }
 
@@ -158,7 +158,7 @@ export function GDriveUploadDialog({
     } catch (err: unknown) {
       console.error("Upload error:", err);
       toast.error(
-        err instanceof Error ? err.message : "Terjadi kesalahan saat mengunggah berkas."
+        err instanceof Error ? err.message : "Berkas belum bisa diunggah. Periksa koneksi Anda lalu coba lagi."
       );
       setUploading(false);
       setUploadProgress(0);
@@ -174,9 +174,9 @@ export function GDriveUploadDialog({
               <UploadCloud className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <DialogTitle className="text-base">Unggah Dokumen ke Cloud Storage</DialogTitle>
+              <DialogTitle className="text-base">Unggah dokumen proyek</DialogTitle>
               <DialogDescription className="text-xs truncate">
-                Direktori tujuan:{" "}
+                Folder tujuan:{" "}
                 <span className="font-mono tabular-nums text-brand-subtle-text font-semibold">
                   [{project?.code || "PROYEK"}] {project?.name || ""}
                 </span>
@@ -211,7 +211,7 @@ export function GDriveUploadDialog({
                     Pilih berkas dari perangkat Anda
                   </p>
                   <p className="text-[11px] text-ink-muted">
-                    PDF, PNG, JPG, WebP, XLSX, CSV, DOCX, DWG (maks. 15 MB)
+                    PDF, PNG, JPG, WebP, XLSX, CSV, DOCX, atau DWG (maksimal 15 MB)
                   </p>
                 </div>
               )}
@@ -219,7 +219,7 @@ export function GDriveUploadDialog({
 
             <div className="space-y-1">
               <label htmlFor="gdrive-upload-name" className="font-semibold text-ink-primary block">
-                Nama Tampilan Berkas <span className="text-status-danger-text">*</span>
+                Nama tampilan berkas <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 id="gdrive-upload-name"
@@ -234,7 +234,7 @@ export function GDriveUploadDialog({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label htmlFor="gdrive-upload-cat" className="font-semibold text-ink-primary block">
-                  Kategori Dokumen
+                  Kategori dokumen
                 </label>
                 <Select value={category} onValueChange={setCategory}>
                   <SelectTrigger id="gdrive-upload-cat" className="text-xs h-9">
@@ -252,7 +252,7 @@ export function GDriveUploadDialog({
 
               <div className="space-y-1">
                 <label htmlFor="gdrive-upload-doc" className="font-semibold text-ink-primary block">
-                  Nomor Registrasi / SAP
+                  Nomor registrasi atau SAP
                 </label>
                 <Input
                   id="gdrive-upload-doc"
@@ -269,7 +269,7 @@ export function GDriveUploadDialog({
                 <div className="flex items-center justify-between text-[11px] text-ink-muted">
                   <span className="flex items-center gap-1.5 font-medium text-ink-primary">
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-brand" strokeWidth={1.75} aria-hidden="true" />
-                    Mengunggah berkas ke Cloud Storage...
+                    Mengunggah berkas...
                   </span>
                   <span className="font-mono tabular-nums">{uploadProgress}%</span>
                 </div>
@@ -280,7 +280,7 @@ export function GDriveUploadDialog({
             <div className="rounded-md border border-line-subtle px-3 py-2 bg-sidebar flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-brand-subtle-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <div className="text-[11px] text-ink-secondary">
-                Berkas disimpan aman di penyimpanan cloud proyek (Cloudflare R2 / Google Drive, maks. 15 MB).
+                Berkas disimpan di penyimpanan proyek (Cloudflare R2 atau Google Drive, maksimal 15 MB).
               </div>
             </div>
           </DialogBody>
@@ -304,10 +304,10 @@ export function GDriveUploadDialog({
             >
               {uploading ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Mengunggah...
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Mengunggah berkas...
                 </>
               ) : (
-                "Unggah Sekarang"
+                "Unggah berkas"
               )}
             </Button>
           </DialogFooter>

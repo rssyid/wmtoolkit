@@ -58,11 +58,11 @@ export function ApprovalSheetDownloadButton({
           ? await exportProjectApprovalSheetPdf(project, afce, meta)
           : await exportProjectApprovalSheetDocx(project, afce, meta);
 
-      toast.success(`Lembar Persetujuan diunduh sebagai ${fileName}.`);
+      toast.success(`Lembar persetujuan diunduh sebagai ${fileName}.`);
     } catch (error) {
       console.error("Gagal mengunduh Lembar Persetujuan Proyek:", error);
       toast.error(
-        "Gagal membuat dokumen Lembar Persetujuan. Silakan coba lagi."
+        "Dokumen lembar persetujuan belum bisa dibuat. Silakan coba lagi."
       );
     } finally {
       setDownloadingFormat(null);
@@ -74,7 +74,7 @@ export function ApprovalSheetDownloadButton({
       ? "Menyiapkan PDF..."
       : downloadingFormat === "docx"
       ? "Menyiapkan Word..."
-      : "Lembar Persetujuan";
+      : "Lembar persetujuan";
 
   return (
     <DropdownMenu>
@@ -85,7 +85,7 @@ export function ApprovalSheetDownloadButton({
           size={size}
           isLoading={isBusy}
           disabled={isBusy}
-          aria-label="Unduh Lembar Persetujuan Proyek (PDF atau Word)"
+          aria-label="Unduh lembar persetujuan proyek (PDF atau Word)"
           className={cn("cursor-pointer gap-1.5", className)}
         >
           {!isBusy && (
@@ -114,7 +114,7 @@ export function ApprovalSheetDownloadButton({
       </DropdownMenuTrigger>
 
       <DropdownMenuContent align={align} className="w-60">
-        <DropdownMenuLabel>Format Lembar Persetujuan</DropdownMenuLabel>
+        <DropdownMenuLabel>Format lembar persetujuan</DropdownMenuLabel>
         <DropdownMenuSeparator />
 
         <DropdownMenuItem
@@ -154,7 +154,7 @@ export function ApprovalSheetDownloadButton({
               Unduh Word (.docx)
             </div>
             <div className="text-[11px] text-ink-muted">
-              Dapat diedit di Microsoft Word
+              Bisa diedit di Microsoft Word
             </div>
           </div>
         </DropdownMenuItem>

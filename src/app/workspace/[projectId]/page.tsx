@@ -126,7 +126,7 @@ export default function ProjectOverviewTab() {
       "Pengajuan dokumen AFCE dari ringkasan proyek."
     );
     if (ok) {
-      toast.success("Permintaan persetujuan AFCE berhasil diajukan.");
+      toast.success("Pengajuan persetujuan AFCE sudah dikirim.");
     }
   };
 
@@ -182,33 +182,33 @@ export default function ProjectOverviewTab() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <Card className="p-4 border-line bg-surface">
           <span className="text-xs text-ink-secondary font-medium block">
-            Nilai Anggaran AFCE
+            Nilai anggaran AFCE
           </span>
           <span className="text-lg font-bold font-mono tabular-nums text-ink-primary mt-1 block">
             <CurrencyText value={project.afceValue} />
           </span>
           <div className="flex items-center justify-between text-[11px] mt-2 pt-2 border-t border-line-subtle text-ink-secondary">
-            <span className="font-mono tabular-nums">Doc: {project.afceNumber}</span>
+            <span className="font-mono tabular-nums">Dokumen: {project.afceNumber}</span>
             <StatusPill status={project.afceStatus} size="sm" />
           </div>
         </Card>
 
         <Card className="p-4 border-line bg-surface">
           <span className="text-xs text-ink-secondary font-medium block">
-            Durasi &amp; Target Selesai
+            Durasi dan target selesai
           </span>
           <span className="text-lg font-bold font-mono tabular-nums text-ink-primary mt-1 block">
-            {project.durationDays} Hari
+            {project.durationDays} hari
           </span>
           <div className="flex items-center justify-between text-[11px] mt-2 pt-2 border-t border-line-subtle text-ink-secondary tabular-nums">
             <span className="font-mono tabular-nums">Target: {formatIDDate(project.targetEndDate)}</span>
             {project.scheduleVarianceDays > 7 ? (
               <span className="text-status-danger-text font-semibold font-mono tabular-nums">
-                +{project.scheduleVarianceDays} hr
+                +{project.scheduleVarianceDays} hari
               </span>
             ) : (
               <span className="text-brand-subtle-text font-semibold">
-                Tepat Waktu
+                Tepat waktu
               </span>
             )}
           </div>
@@ -216,7 +216,7 @@ export default function ProjectOverviewTab() {
 
         <Card className="p-4 border-line bg-surface">
           <span className="text-xs text-ink-secondary font-medium block">
-            Pengadaan &amp; Kontrak
+            Pengadaan dan kontrak
           </span>
           <div className="flex items-baseline gap-2 mt-1">
             <span className="text-lg font-bold font-mono tabular-nums text-ink-primary">
@@ -229,14 +229,14 @@ export default function ProjectOverviewTab() {
               href={`/workspace/${projectId}/procurement`}
               className="text-brand-subtle-text hover:underline font-medium"
             >
-              Buka Hub &gt;
+              Buka pengadaan
             </Link>
           </div>
         </Card>
 
         <Card className="p-4 border-line bg-surface">
           <span className="text-xs text-ink-secondary font-medium block">
-            Progres Fisik Lapangan
+            Progres fisik lapangan
           </span>
           <span className="text-lg font-bold font-mono tabular-nums text-brand-subtle-text mt-1 block">
             {project.progress}%
@@ -253,15 +253,15 @@ export default function ProjectOverviewTab() {
             <CardHeader className="pb-3 border-b border-line-subtle flex flex-row items-center justify-between">
               <div>
                 <CardTitle className="text-sm font-semibold text-ink-primary">
-                  Progres Item Pekerjaan (WBS)
+                  Progres item pekerjaan (WBS)
                 </CardTitle>
                 <p className="text-xs text-ink-secondary mt-0.5">
-                  Kemajuan fisik masing-masing komponen kerja berbobot.
+                  Kemajuan fisik tiap item pekerjaan berbobot.
                 </p>
               </div>
               <Button asChild size="sm" variant="outline" className="h-8 text-xs">
                 <Link href={`/workspace/${projectId}/execution?tab=work-items`}>
-                  Kelola WBS &gt;
+                  Kelola WBS
                 </Link>
               </Button>
             </CardHeader>
@@ -269,7 +269,7 @@ export default function ProjectOverviewTab() {
               {(project.workItems || []).length === 0 ? (
                 <EmptyState
                   title="Belum ada item pekerjaan yang terdaftar"
-                  description="Tambahkan item pekerjaan (WBS) di tab Pelaksanaan & Kurva-S."
+                  description="Tambahkan item pekerjaan (WBS) di tab Pelaksanaan dan Kurva-S."
                 />
               ) : (
                 (project.workItems || []).map((wi) => (
@@ -298,7 +298,7 @@ export default function ProjectOverviewTab() {
                     />
                     <div className="flex items-center justify-between text-[11px] text-ink-secondary">
                       <span className="font-mono tabular-nums">
-                        Jadwal: {formatIDDate(wi.startDate)} s/d {formatIDDate(wi.endDate)}
+                        Jadwal: {formatIDDate(wi.startDate)} sampai {formatIDDate(wi.endDate)}
                       </span>
                       <StatusPill status={wi.status} size="sm" showDot={false} />
                     </div>
@@ -311,15 +311,15 @@ export default function ProjectOverviewTab() {
           <Card className="border-line bg-surface">
             <CardHeader className="pb-2 border-b border-line-subtle">
               <CardTitle className="text-sm font-semibold text-ink-primary">
-                Spesifikasi &amp; Uraian Teknis Proyek
+                Spesifikasi dan uraian teknis proyek
               </CardTitle>
             </CardHeader>
             <CardContent className="p-4 text-xs space-y-3 leading-relaxed text-ink-secondary">
-              <p>{project.description || "Belum ada deskripsi uraian teknis proyek."}</p>
+              <p>{project.description || "Belum ada uraian teknis proyek."}</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-t border-line-subtle pt-3 text-ink-primary">
                 <div>
                   <span className="text-ink-muted block text-[11px]">
-                    Lokasi Kebun &amp; Blok:
+                    Lokasi kebun dan blok
                   </span>
                   <div className="flex flex-wrap items-center gap-1 mt-0.5">
                     {project.locationNames && project.locationNames.length > 0 ? (
@@ -342,13 +342,13 @@ export default function ProjectOverviewTab() {
                 </div>
                 <div>
                   <span className="text-ink-muted block text-[11px]">
-                    PIC Proyek:
+                    PIC proyek
                   </span>
                   <span className="font-semibold">{project.picName || "-"}</span>
                 </div>
                 <div>
                   <span className="text-ink-muted block text-[11px]">
-                    Kategori Proyek:
+                    Kategori proyek
                   </span>
                   <span className="font-semibold text-brand-subtle-text">
                     {project.projectCategoryName || "-"}
@@ -356,7 +356,7 @@ export default function ProjectOverviewTab() {
                 </div>
                 <div>
                   <span className="text-ink-muted block text-[11px]">
-                    Jenis &amp; Pengadaan:
+                    Jenis dan pengadaan
                   </span>
                   <span className="font-semibold">
                     {project.projectType} / {project.procurementType}
@@ -370,7 +370,7 @@ export default function ProjectOverviewTab() {
         <div className="space-y-4">
           <Card className="border-status-warning-border bg-surface">
             <CardHeader className="pb-2 border-b border-line-subtle">
-              <CardTitle className="text-sm font-semibold text-ink-primary">Status Otorisasi AFCE</CardTitle>
+              <CardTitle className="text-sm font-semibold text-ink-primary">Status persetujuan AFCE</CardTitle>
             </CardHeader>
             <CardContent className="p-3.5 space-y-2 text-xs">
               <div className="flex items-start justify-between">
@@ -379,7 +379,7 @@ export default function ProjectOverviewTab() {
                     {project.approvalStatus}
                   </span>
                   <span className="text-[11px] text-ink-muted mt-0.5 block">
-                    Level Penyetuju: {afce?.currentApproverRole || "Water Management"}
+                    Tingkat penyetuju: {afce?.currentApproverRole || "Water Management"}
                   </span>
                 </div>
                 <StatusPill status={project.afceStatus} size="sm" />
@@ -394,14 +394,14 @@ export default function ProjectOverviewTab() {
                   >
                     <Link href={`/workspace/${projectId}/afce`}>
                       {project.afceStatus === "Pending Approval"
-                        ? "Buka Pencatatan Approval AFCE"
-                        : "Buka Modul AFCE"}
+                        ? "Catat persetujuan AFCE"
+                        : "Buka modul AFCE"}
                     </Link>
                   </Button>
                 </div>
               ) : (
                 <div className="pt-1.5 flex items-center justify-between text-[11px] text-ink-secondary border-t border-line-subtle">
-                  <span>Tanggal Disahkan:</span>
+                  <span>Tanggal disahkan</span>
                   <span className="font-mono tabular-nums font-bold text-brand-subtle-text">
                     {formatIDDate(afce?.approvedAt || project.lastUpdated)}
                   </span>
@@ -415,14 +415,14 @@ export default function ProjectOverviewTab() {
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
                 <CardTitle className="text-sm font-semibold text-ink-primary">
-                  Aktivitas Lapangan Terkini
+                  Aktivitas lapangan terbaru
                 </CardTitle>
               </div>
               <Link
                 href={`/workspace/${projectId}/execution?tab=progress`}
                 className="text-xs text-brand-subtle-text hover:underline font-medium"
               >
-                Semua
+                Lihat semua
               </Link>
             </CardHeader>
             <CardContent className="p-3 divide-y divide-line-subtle">
@@ -441,8 +441,8 @@ export default function ProjectOverviewTab() {
                     </div>
                     <p className="font-medium text-ink-primary">{log.activity}</p>
                     <div className="flex items-center gap-3 text-[11px] text-ink-secondary tabular-nums">
-                      {log.manpower !== undefined && <span>Tenaga: {log.manpower} org</span>}
-                      <span>Progres WI: {log.progressPercent}%</span>
+                      {log.manpower !== undefined && <span>Tenaga: {log.manpower} orang</span>}
+                      <span>Progres WBS: {log.progressPercent}%</span>
                     </div>
                   </div>
                 ))

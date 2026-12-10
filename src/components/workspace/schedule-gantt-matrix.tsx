@@ -262,7 +262,7 @@ export function ScheduleGanttMatrix({
 
     await persistGroups(
       updatedGroups,
-      `Status ${task.code}. ${task.name} pada ${weekKey} berhasil diperbarui.`
+      `Status ${task.code}. ${task.name} pada minggu ${weekKey} sudah diperbarui.`
     );
   };
 
@@ -285,7 +285,7 @@ export function ScheduleGanttMatrix({
 
     await persistGroups(
       updatedGroups,
-      `Sel ${task.code}. ${task.name} pada ${weekKey} dikembalikan ke sinkronisasi otomatis.`
+      `Sel ${task.code}. ${task.name} pada minggu ${weekKey} dikembalikan ke data otomatis.`
     );
   };
 
@@ -303,17 +303,17 @@ export function ScheduleGanttMatrix({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <CardTitle className="text-sm font-bold text-ink-primary">
-                  Jadwal Pekerjaan &amp; Matriks Gantt Mingguan
+                  Jadwal pekerjaan dan matriks Gantt mingguan
                 </CardTitle>
                 <Badge
                   variant="success"
                   className="text-[10px] font-mono tabular-nums py-0"
                 >
-                  {weeks.length} Minggu ({weeks[0]?.dateLabel || "-"})
+                  {weeks.length} minggu ({weeks[0]?.dateLabel || "-"})
                 </Badge>
               </div>
               <p className="text-[11px] text-ink-secondary mt-0.5">
-                Simbol # muncul saat progres mingguan/harian dicatat (atau GR material parsial); tanda centang muncul saat tuntas 100%.
+                Tanda # muncul saat ada catatan progres atau GR parsial. Tanda centang muncul saat pekerjaan selesai 100%.
               </p>
             </div>
           </div>
@@ -322,11 +322,11 @@ export function ScheduleGanttMatrix({
             <SearchableSelect
               value={selectedGroupFilter}
               onValueChange={setSelectedGroupFilter}
-              placeholder="Semua Kategori"
+              placeholder="Semua kategori"
               searchPlaceholder="Cari kategori..."
               triggerClassName="h-9 text-xs w-[170px] bg-surface"
               options={[
-                { value: "all", label: `Semua Kategori (${groups.length})` },
+                { value: "all", label: `Semua kategori (${groups.length})` },
                 ...groups.map((g) => ({
                   value: g.id,
                   label: `${g.number}. ${g.title}`,
@@ -341,7 +341,7 @@ export function ScheduleGanttMatrix({
               className="h-9 text-xs gap-1.5 border-status-danger-border bg-status-danger-bg text-status-danger-text hover:opacity-90"
             >
               <MapPin className="w-3.5 h-3.5 text-status-danger-dot" strokeWidth={1.75} aria-hidden="true" />
-              <span>Fokus Minggu Ini ({currentWeek?.label || "-"})</span>
+              <span>Fokus minggu ini ({currentWeek?.label || "-"})</span>
             </Button>
           </div>
         </CardHeader>
@@ -365,7 +365,7 @@ export function ScheduleGanttMatrix({
                   rowSpan={3}
                   className="sm:sticky sm:left-10 sm:z-40 bg-sidebar px-3 py-2 text-left font-bold border-r border-line min-w-[200px] sm:min-w-[250px] max-w-[300px]"
                 >
-                  Job Item (WBS)
+                  Item pekerjaan (WBS)
                 </th>
                 <th
                   rowSpan={3}
@@ -377,7 +377,7 @@ export function ScheduleGanttMatrix({
                   colSpan={2}
                   className="px-2 py-1 text-center font-bold border-r border-line bg-sidebar"
                 >
-                  Plan
+                  Rencana
                 </th>
                 {monthSpans.map((ms, idx) => (
                   <th
@@ -396,7 +396,7 @@ export function ScheduleGanttMatrix({
                   colSpan={2}
                   className="px-1 py-0.5 text-center text-[10px] text-ink-muted border-r border-line bg-sidebar"
                 >
-                  Jadwal Kontrak
+                  Jadwal kontrak
                 </th>
                 {weeks.map((w) => {
                   const isCurrent = w.isCurrentWeek;
@@ -420,10 +420,10 @@ export function ScheduleGanttMatrix({
               {/* Row 3: Start / End & Tanggal Minggu */}
               <tr className="text-[10px] font-mono tabular-nums border-b-2 border-line-strong">
                 <th className="px-2 py-1 text-center font-semibold text-ink-secondary border-r border-line-subtle w-16 min-w-16">
-                  Start
+                  Mulai
                 </th>
                 <th className="px-2 py-1 text-center font-semibold text-ink-secondary border-r border-line w-16 min-w-16">
-                  End
+                  Selesai
                 </th>
                 {weeks.map((w) => {
                   const isCurrent = w.isCurrentWeek;
@@ -454,10 +454,10 @@ export function ScheduleGanttMatrix({
                     <div className="flex flex-col items-center gap-2">
                       <Layers className="w-7 h-7 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
                       <p className="font-semibold text-ink-primary">
-                        Belum ada item pekerjaan WBS untuk ditampilkan pada Gantt Chart
+                        Belum ada item pekerjaan WBS untuk jadwal Gantt
                       </p>
                       <p className="max-w-md text-[11px] text-ink-secondary">
-                        Tambahkan komponen pekerjaan beserta tanggal mulai dan selesai pada tab Item Pekerjaan WBS agar jadwal mingguan terbentuk otomatis.
+                        Tambahkan item pekerjaan beserta tanggal mulai dan selesai di tab Item pekerjaan WBS agar jadwal mingguan terbentuk otomatis.
                       </p>
                       {canEdit && onGoToWorkItems && (
                         <Button
@@ -466,7 +466,7 @@ export function ScheduleGanttMatrix({
                           onClick={onGoToWorkItems}
                           className="h-8 text-xs mt-1"
                         >
-                          Buka Tab Item Pekerjaan WBS
+                          Buka tab Item pekerjaan WBS
                         </Button>
                       )}
                     </div>
@@ -681,24 +681,24 @@ export function ScheduleGanttMatrix({
           <div className="flex flex-wrap items-center gap-4 sm:gap-5 font-medium">
             <div className="flex items-center gap-1.5">
               <span className="w-6 h-5 rounded-none bg-surface-active border border-line inline-block" />
-              <span className="text-ink-primary">Plan</span>
+              <span className="text-ink-primary">Rencana awal</span>
             </div>
 
             <div className="flex items-center gap-1.5">
               <span className="w-6 h-5 rounded-none bg-status-info-bg border border-status-info-border inline-block" />
-              <span className="text-ink-primary">Revised Target</span>
+              <span className="text-ink-primary">Target revisi</span>
             </div>
 
             <div className="flex items-center gap-1.5">
               <span className="w-6 h-5 rounded-none bg-status-warning-bg border border-status-warning-border inline-block" />
-              <span className="text-ink-primary">Revisi Lanjutan</span>
+              <span className="text-ink-primary">Revisi lanjutan</span>
             </div>
 
             <div className="flex items-center gap-1.5">
               <span className="w-6 h-5 rounded-none border border-line bg-surface-active text-ink-primary flex items-center justify-center font-mono font-bold text-xs">
                 #
               </span>
-              <span className="text-ink-primary">Sedang Progress</span>
+              <span className="text-ink-primary">Sedang berjalan</span>
             </div>
 
             <div className="flex items-center gap-1.5">
@@ -711,7 +711,7 @@ export function ScheduleGanttMatrix({
             <div className="flex items-center gap-1.5">
               <span className="w-1.5 h-5 bg-status-danger-dot rounded-none inline-block" />
               <span className="text-status-danger-text font-semibold font-mono tabular-nums">
-                Minggu Ini ({currentWeek?.label || "-"} : {currentWeek?.dateLabel || "-"})
+                Minggu ini ({currentWeek?.label || "-"} : {currentWeek?.dateLabel || "-"})
               </span>
             </div>
           </div>
@@ -720,8 +720,8 @@ export function ScheduleGanttMatrix({
             <Info className="w-3.5 h-3.5 text-ink-muted shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>
               {canEdit
-                ? "Klik sel pada tabel untuk menyesuaikan status secara manual"
-                : "Mode pantau: hanya PIC atau Admin yang dapat mengubah sel jadwal"}
+                ? "Klik sel pada tabel untuk mengubah status minggu secara manual."
+                : "Mode pantau: hanya PIC atau Admin yang bisa mengubah sel jadwal."}
             </span>
           </div>
         </div>
@@ -736,7 +736,7 @@ export function ScheduleGanttMatrix({
               <DialogHeader>
                 <DialogTitle className="text-sm font-bold flex items-center gap-2">
                   <Edit2 className="w-4 h-4 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
-                  Sesuaikan Sel Timeline: {editingTask.weekKey}
+                  Sesuaikan sel jadwal: {editingTask.weekKey}
                 </DialogTitle>
                 <DialogDescription className="text-xs">
                   {editingTask.task.code}. {editingTask.task.name}
@@ -746,7 +746,7 @@ export function ScheduleGanttMatrix({
               <div className="space-y-4 py-2 text-xs">
                 <div className="space-y-1.5">
                   <label className="font-semibold text-ink-primary block">
-                    Tipe Target / Warna Sel:
+                    Tipe target atau warna sel
                   </label>
                   <SearchableSelect
                     value={cellType}
@@ -755,46 +755,46 @@ export function ScheduleGanttMatrix({
                         val as "plan" | "revised" | "extended-revised" | "this-week-revised" | "empty"
                       )
                     }
-                    placeholder="Pilih Tipe Warna..."
+                    placeholder="Pilih tipe warna..."
                     searchPlaceholder="Cari tipe sel..."
                     triggerClassName="h-9 text-xs"
                     options={[
-                      { value: "plan", label: "Plan (Netral - Jadwal Baseline Awal)" },
-                      { value: "revised", label: "Revised Target (Info - Target Addendum 1)" },
+                      { value: "plan", label: "Rencana awal (jadwal baseline)" },
+                      { value: "revised", label: "Target revisi (addendum pertama)" },
                       {
                         value: "extended-revised",
-                        label: "Revisi Lanjutan (Peringatan - Addendum Lanjutan)",
+                        label: "Revisi lanjutan (addendum berikutnya)",
                       },
-                      { value: "empty", label: "Kosong (Tidak Ada Jadwal)" },
+                      { value: "empty", label: "Kosong (tidak ada jadwal)" },
                     ]}
                   />
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="font-semibold text-ink-primary block">
-                    Simbol Kemajuan (Progress):
+                    Simbol progres
                   </label>
                   <SearchableSelect
                     value={cellSymbol}
                     onValueChange={(val) => setCellSymbol(val as "none" | "#" | "DONE")}
-                    placeholder="Pilih Simbol..."
+                    placeholder="Pilih simbol..."
                     searchPlaceholder="Cari simbol..."
                     triggerClassName="h-9 text-xs"
                     options={[
-                      { value: "none", label: "Tanpa Simbol (Hanya Blok Warna)" },
-                      { value: "#", label: "# (Sedang Berjalan / In Progress)" },
-                      { value: "DONE", label: "Check Mark (Selesai / Completed)" },
+                      { value: "none", label: "Tanpa simbol (hanya warna sel)" },
+                      { value: "#", label: "# (sedang berjalan)" },
+                      { value: "DONE", label: "Centang (selesai)" },
                     ]}
                   />
                 </div>
 
                 <div className="space-y-1.5">
                   <label className="font-semibold text-ink-primary block">
-                    Catatan / Keterangan Lapangan:
+                    Catatan lapangan
                   </label>
                   <Textarea
                     rows={2}
-                    placeholder="Contoh: Pengecoran tertunda curah hujan, dialihkan ke perakitan tulangan..."
+                    placeholder="Contoh: Pengecoran tertunda hujan, dialihkan ke perakitan besi"
                     value={cellNote}
                     onChange={(e) => setCellNote(e.target.value)}
                     className="text-xs resize-none"
@@ -813,7 +813,7 @@ export function ScheduleGanttMatrix({
                     className="text-xs h-9 gap-1.5 text-ink-secondary hover:text-ink-primary"
                   >
                     <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    Reset ke Otomatis
+                    Reset ke otomatis
                   </Button>
                 ) : (
                   <span />
@@ -837,7 +837,7 @@ export function ScheduleGanttMatrix({
                     onClick={() => void handleSaveCell()}
                     className="text-xs h-9"
                   >
-                    {isSavingCell ? "Menyimpan..." : "Simpan Perubahan"}
+                    {isSavingCell ? "Menyimpan perubahan..." : "Simpan perubahan"}
                   </Button>
                 </div>
               </DialogFooter>

@@ -87,7 +87,7 @@ export function CommentList({ projectId }: CommentListProps) {
     try {
       const ok = await deleteComment(confirmDeleteId);
       if (ok) {
-        toast.success("Komentar telah dihapus.");
+        toast.success("Komentar sudah dihapus.");
         setConfirmDeleteId(null);
       }
     } finally {
@@ -116,7 +116,7 @@ export function CommentList({ projectId }: CommentListProps) {
 
         <div className="flex items-center gap-2">
           <span className="text-[11px] text-ink-muted flex items-center gap-1">
-            <Filter className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" /> Filter Anggota:
+            <Filter className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" /> Filter anggota:
           </span>
           <select
             value={selectedUserFilter}
@@ -124,7 +124,7 @@ export function CommentList({ projectId }: CommentListProps) {
             aria-label="Filter komentar berdasarkan anggota tim"
             className="h-8 text-xs rounded-md border border-line bg-surface-elevated px-2 text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
-            <option value="ALL">Semua Anggota Tim</option>
+            <option value="ALL">Semua anggota tim</option>
             {users.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.name} ({u.role})
@@ -141,7 +141,7 @@ export function CommentList({ projectId }: CommentListProps) {
             <MessageSquare className="w-8 h-8 text-ink-muted mx-auto" strokeWidth={1.75} aria-hidden="true" />
             <p className="text-xs font-semibold text-ink-primary">Belum ada diskusi atau komentar</p>
             <p className="text-[11px] text-ink-secondary max-w-sm mx-auto">
-              Gunakan formulir di atas untuk berkoordinasi, mencatat instruksi manajerial, atau menautkan berkas Google Drive proyek.
+              Tulis komentar di atas untuk berdiskusi, mencatat arahan lapangan, atau melampirkan dokumen proyek.
             </p>
           </CardContent>
         </Card>
@@ -225,7 +225,7 @@ export function CommentList({ projectId }: CommentListProps) {
                     <div className="pl-10 pt-1 space-y-1.5">
                       <div className="text-[11px] font-semibold text-ink-secondary flex items-center gap-1">
                         <Paperclip className="w-3 h-3 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
-                        <span>Lampiran Google Drive ({commentAttachments.length}):</span>
+                        <span>Lampiran ({commentAttachments.length}):</span>
                       </div>
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -239,7 +239,7 @@ export function CommentList({ projectId }: CommentListProps) {
                                 variant={att.source === "GOOGLE_DRIVE_LINK" ? "info" : "success"}
                                 className="text-[9px] px-1 py-0 shrink-0"
                               >
-                                {att.source === "GOOGLE_DRIVE_LINK" ? "Drive Link" : "Drive Upload"}
+                                {att.source === "GOOGLE_DRIVE_LINK" ? "Tautan Drive" : "Unggahan"}
                               </Badge>
                               <div className="truncate">
                                 <p className="text-xs font-medium text-ink-primary truncate">
@@ -296,9 +296,9 @@ export function CommentList({ projectId }: CommentListProps) {
       >
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-base">Hapus Komentar</DialogTitle>
+            <DialogTitle className="text-base">Hapus komentar</DialogTitle>
             <DialogDescription className="text-xs">
-              Komentar ini akan dihapus secara permanen dari riwayat diskusi proyek.
+              Komentar ini dan lampirannya akan dihapus permanen dari diskusi proyek.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
@@ -316,7 +316,7 @@ export function CommentList({ projectId }: CommentListProps) {
               onClick={confirmDelete}
               disabled={isDeleting}
             >
-              {isDeleting ? "Menghapus..." : "Hapus Komentar"}
+              {isDeleting ? "Menghapus komentar..." : "Hapus komentar"}
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -103,12 +103,12 @@ export function CollaborationDrawer({
         if (res.success && res.data) {
           setProjectAuditLogs(res.data.items);
         } else if (!res.success) {
-          setAuditError(res.error || "Gagal memuat riwayat audit proyek.");
+          setAuditError(res.error || "Riwayat audit proyek belum bisa dimuat.");
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setAuditError("Gagal menghubungi server untuk riwayat audit.");
+          setAuditError("Server belum merespons. Coba muat ulang riwayat audit.");
         }
       })
       .finally(() => {
@@ -150,7 +150,7 @@ export function CollaborationDrawer({
         size="lg"
         code={project.code}
         status={<StatusPill status={project.status} size="sm" />}
-        title="Kolaborasi, Berkas & Riwayat"
+        title="Diskusi, berkas, dan riwayat"
         description={project.name}
       >
         <div className="-mx-4 -mt-4 flex min-h-full flex-col">
@@ -172,7 +172,7 @@ export function CollaborationDrawer({
                 {canManageSystem && (
                   <TabsTrigger variant="view-switcher" value="audit" className="gap-1.5">
                     <History className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Audit Trail</span>
+                    <span>Riwayat audit</span>
                   </TabsTrigger>
                 )}
               </TabsList>
@@ -186,7 +186,7 @@ export function CollaborationDrawer({
               <CommentForm projectId={project.id} />
               <div className="flex-1 space-y-3">
                 <p className="text-xs font-semibold text-ink-secondary uppercase tracking-wider">
-                  Riwayat Komentar ({displayCommentsCount})
+                  Riwayat komentar ({displayCommentsCount})
                 </p>
                 {collabError && !isCollabLoaded ? (
                   <div className="rounded-lg border border-status-danger-border bg-status-danger-bg p-3 text-xs text-status-danger-text flex items-center justify-between gap-2">
@@ -201,7 +201,7 @@ export function CollaborationDrawer({
                       className="gap-1 shrink-0"
                     >
                       <RefreshCw className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Coba Lagi</span>
+                      <span>Coba lagi</span>
                     </Button>
                   </div>
                 ) : isCollabLoading ? (
@@ -239,14 +239,14 @@ export function CollaborationDrawer({
                       onClick={() => setLinkDialogOpen(true)}
                       className="h-8 text-xs gap-1"
                     >
-                      <Link2 className="w-3 h-3 text-status-info-text" strokeWidth={1.75} aria-hidden="true" /> Link Drive
+                      <Link2 className="w-3 h-3 text-status-info-text" strokeWidth={1.75} aria-hidden="true" /> Tautan Drive
                     </Button>
                     <Button
                       size="sm"
                       onClick={() => setUploadDialogOpen(true)}
                       className="h-8 text-xs gap-1"
                     >
-                      <UploadCloud className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" /> Upload
+                      <UploadCloud className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" /> Unggah
                     </Button>
                   </div>
                 )}
@@ -266,7 +266,7 @@ export function CollaborationDrawer({
                       className="gap-1 shrink-0"
                     >
                       <RefreshCw className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Coba Lagi</span>
+                      <span>Coba lagi</span>
                     </Button>
                   </div>
                 ) : isCollabLoading ? (
@@ -305,7 +305,7 @@ export function CollaborationDrawer({
                               variant={att.source === "GOOGLE_DRIVE_LINK" ? "info" : "success"}
                               className="text-[9px] px-1 py-0 h-4"
                             >
-                              {att.source === "GOOGLE_DRIVE_LINK" ? "Google Drive" : "Upload"}
+                              {att.source === "GOOGLE_DRIVE_LINK" ? "Google Drive" : "Unggahan"}
                             </Badge>
                             <span>/</span>
                             <span className="font-mono tabular-nums">
@@ -345,7 +345,7 @@ export function CollaborationDrawer({
               >
               <div className="space-y-2">
                 <span className="text-xs font-semibold text-ink-secondary uppercase tracking-wider block">
-                  Aktivitas &amp; Perubahan Terakhir
+                  Aktivitas dan perubahan terakhir
                 </span>
                 {auditError ? (
                   <div className="rounded-lg border border-status-danger-border bg-status-danger-bg p-3 text-xs text-status-danger-text">
@@ -359,8 +359,8 @@ export function CollaborationDrawer({
                 ) : projectAuditLogs.length === 0 ? (
                   <EmptyState
                     icon={<History className="w-6 h-6 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />}
-                    title="Belum ada rekaman audit log"
-                    description="Belum ada rekaman audit log spesifik untuk proyek ini."
+                    title="Belum ada catatan audit"
+                    description="Aktivitas perubahan proyek ini akan tercatat di sini."
                   />
                 ) : (
                   projectAuditLogs.map((log) => (
@@ -412,9 +412,9 @@ export function CollaborationDrawer({
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Hapus Lampiran Proyek?</DialogTitle>
+            <DialogTitle>Hapus lampiran proyek</DialogTitle>
             <DialogDescription className="text-xs">
-              Lampiran <strong className="text-ink-primary">{deleteTarget?.fileName}</strong> akan dihapus dari daftar berkas proyek ini.
+              Lampiran <strong className="text-ink-primary">{deleteTarget?.fileName}</strong> akan dihapus permanen dari daftar berkas proyek ini.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -438,7 +438,7 @@ export function CollaborationDrawer({
                 try {
                   const ok = await deleteAttachment(deleteTarget.id);
                   if (ok) {
-                    toast.success(`Lampiran ${deleteTarget.fileName} dihapus`);
+                    toast.success(`Lampiran ${deleteTarget.fileName} sudah dihapus.`);
                     setDeleteTarget(null);
                   }
                 } finally {
@@ -446,7 +446,7 @@ export function CollaborationDrawer({
                 }
               }}
             >
-              Hapus Lampiran
+              Hapus lampiran
             </Button>
           </DialogFooter>
         </DialogContent>

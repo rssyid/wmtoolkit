@@ -73,7 +73,7 @@ export function AFCECreateDialog({
       return;
     }
     if (!Number.isFinite(numericValue) || numericValue <= 0) {
-      setError("Nilai anggaran AFCE harus lebih besar dari Rp 0.");
+      setError("Nilai anggaran AFCE harus lebih besar dari Rp0.");
       return;
     }
 
@@ -88,10 +88,10 @@ export function AFCECreateDialog({
         sapScreenshotPlaceholder: sapScreenshotPlaceholder.trim() || undefined,
       });
       if (!ok) {
-        setError("Gagal membuat dokumen AFCE baru.");
+        setError("Dokumen AFCE belum bisa disimpan. Periksa data lalu coba lagi.");
         return;
       }
-      toast.success(`Dokumen AFCE ${afceNumber.trim()} berhasil dicatat.`);
+      toast.success(`Dokumen AFCE ${afceNumber.trim()} sudah dicatat.`);
       onOpenChange(false);
     } finally {
       setIsSubmitting(false);
@@ -104,7 +104,7 @@ export function AFCECreateDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <FilePlus2 className="w-4 h-4 text-brand-subtle-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            Buat Dokumen AFCE Baru
+            Buat dokumen AFCE baru
           </DialogTitle>
           <DialogDescription className="text-xs">
             Catat pengajuan AFCE baru atau pengajuan ulang untuk proyek {project.code} ({project.name}).
@@ -123,7 +123,7 @@ export function AFCECreateDialog({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label htmlFor="new-afce-number" className="font-semibold text-ink-primary block">
-                  Nomor Dokumen AFCE <span className="text-status-danger-text">*</span>
+                  Nomor dokumen AFCE <span className="text-status-danger-text">*</span>
                 </label>
                 <Input
                   id="new-afce-number"
@@ -139,13 +139,13 @@ export function AFCECreateDialog({
 
               <div className="space-y-1">
                 <label htmlFor="new-afce-sap" className="font-semibold text-ink-primary block">
-                  Nomor Referensi SAP ERP
+                  Nomor referensi SAP ERP
                 </label>
                 <Input
                   id="new-afce-sap"
                   value={sapDocNumber}
                   onChange={(e) => setSapDocNumber(e.target.value)}
-                  placeholder="Opsional: AFCE-SAP-..."
+                  placeholder="Contoh: AFCE-SAP-9901428"
                   className="h-9 text-xs font-mono"
                 />
               </div>
@@ -153,7 +153,7 @@ export function AFCECreateDialog({
 
             <div className="space-y-1">
               <label htmlFor="new-afce-value" className="font-semibold text-ink-primary block">
-                Nilai Anggaran Investasi (IDR) <span className="text-status-danger-text">*</span>
+                Nilai anggaran investasi (Rp) <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 id="new-afce-value"
@@ -173,7 +173,7 @@ export function AFCECreateDialog({
                   </span>
                   {matchedTier && (
                     <span className="text-brand-subtle-text bg-brand-subtle px-2 py-0.5 rounded text-[10px] font-semibold border border-brand-border">
-                      SOP: {matchedTier.tierName} ({(matchedTier.levels.filter(Boolean) as string[]).length} Level)
+                      SOP: {matchedTier.tierName} ({(matchedTier.levels.filter(Boolean) as string[]).length} tingkat)
                     </span>
                   )}
                 </div>
@@ -183,7 +183,7 @@ export function AFCECreateDialog({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label htmlFor="new-afce-status" className="font-semibold text-ink-primary block">
-                  Status Awal Pengajuan
+                  Status awal pengajuan
                 </label>
                 <Select
                   value={status}
@@ -193,21 +193,21 @@ export function AFCECreateDialog({
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Pending Approval">Ajukan Langsung (Pending Approval)</SelectItem>
-                    <SelectItem value="Draft">Simpan sebagai Draft</SelectItem>
+                    <SelectItem value="Pending Approval">Ajukan langsung (menunggu persetujuan)</SelectItem>
+                    <SelectItem value="Draft">Simpan sebagai draf</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-1">
                 <label htmlFor="new-afce-evidence" className="font-semibold text-ink-primary block">
-                  Tautan / Nama Bukti SAP
+                  Tautan atau nama bukti SAP
                 </label>
                 <Input
                   id="new-afce-evidence"
                   value={sapScreenshotPlaceholder}
                   onChange={(e) => setSapScreenshotPlaceholder(e.target.value)}
-                  placeholder="Opsional: tautan Drive bukti SAP"
+                  placeholder="Contoh: https://drive.google.com/..."
                   className="h-9 text-xs font-mono"
                 />
               </div>
@@ -226,7 +226,7 @@ export function AFCECreateDialog({
             </Button>
             <Button type="submit" size="sm" isLoading={isSubmitting} className="gap-1.5 font-semibold">
               <Send className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              {isSubmitting ? "Menyimpan..." : "Simpan Dokumen AFCE"}
+              {isSubmitting ? "Menyimpan AFCE..." : "Simpan dokumen AFCE"}
             </Button>
           </DialogFooter>
         </form>

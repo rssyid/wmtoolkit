@@ -93,15 +93,15 @@ export function AFCEStepper({
         copyTimerRef.current = setTimeout(() => {
           setJustCopied(false);
         }, 2000);
-        toast.success("Gambar seluruh timeline AFCE disalin ke clipboard.");
+        toast.success("Gambar alur persetujuan AFCE disalin ke papan klip.");
       } else if (result.downloadedFileName) {
         toast.info(
-          `Clipboard dibatasi browser. Gambar timeline diunduh sebagai ${result.downloadedFileName}.`
+          `Papan klip dibatasi peramban. Gambar diunduh sebagai ${result.downloadedFileName}.`
         );
       }
     } catch (err) {
       console.error("Gagal menyalin gambar timeline AFCE:", err);
-      toast.error("Gagal membuat gambar timeline AFCE. Silakan coba lagi.");
+      toast.error("Gambar alur persetujuan AFCE belum bisa dibuat. Silakan coba lagi.");
     } finally {
       setIsCopyingImage(false);
     }
@@ -113,12 +113,12 @@ export function AFCEStepper({
         <div className="flex items-center gap-2">
           <ShieldCheck className="w-4 h-4 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
           <CardTitle className="text-sm font-semibold text-ink-primary">
-            Alur Persetujuan Berjenjang SAP
+            Alur persetujuan berjenjang SAP
           </CardTitle>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="outline" className="text-xs font-mono tabular-nums font-semibold bg-surface">
-            {approvedCount}/{levels.length} Level Disetujui
+            {approvedCount}/{levels.length} tingkat disetujui
           </Badge>
           {afce.status === "Approved" ? (
             <Badge variant="outline" className="text-xs font-mono tabular-nums font-bold bg-surface">
@@ -146,7 +146,7 @@ export function AFCEStepper({
               <Copy className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
             )}
             <span>
-              {isCopyingImage ? "Menyalin..." : justCopied ? "Tersalin" : "Salin Gambar"}
+              {isCopyingImage ? "Menyalin gambar..." : justCopied ? "Tersalin" : "Salin gambar"}
             </span>
           </Button>
         </div>
@@ -200,13 +200,13 @@ export function AFCEStepper({
                     )}
                     {isPending && (
                       <span className="inline-flex h-5 items-center rounded-full bg-ink-primary px-2.5 text-[11px] font-semibold text-canvas whitespace-nowrap">
-                        Sedang Diproses
+                        Sedang diproses
                       </span>
                     )}
                     {isNeedRevision && (
                       <StatusPill
                         tone="warning"
-                        label="Perlu Revisi"
+                        label="Perlu revisi"
                         size="sm"
                         showDot={false}
                         className="rounded-full px-2.5"
@@ -223,7 +223,7 @@ export function AFCEStepper({
                     )}
                     {isWaiting && (
                       <span className="inline-flex h-5 items-center rounded-full border border-line bg-surface px-2.5 text-[11px] font-medium text-ink-muted whitespace-nowrap">
-                        Menunggu Giliran
+                        Menunggu giliran
                       </span>
                     )}
                   </TimelineHeader>
@@ -289,7 +289,7 @@ export function AFCEStepper({
 
                   {isPending && (
                     <TimelineDescription>
-                      Menunggu input hasil evaluasi SAP kebun/holding.
+                      Menunggu pencatatan hasil persetujuan SAP.
                     </TimelineDescription>
                   )}
 
@@ -307,7 +307,7 @@ export function AFCEStepper({
                         className="h-10 sm:h-8 gap-1.5 text-xs font-semibold"
                       >
                         <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                        <span>Catat Otorisasi</span>
+                        <span>Catat persetujuan</span>
                       </Button>
                     </div>
                   )}

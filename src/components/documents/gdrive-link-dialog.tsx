@@ -32,11 +32,11 @@ interface GDriveLinkDialogProps {
 }
 
 const CATEGORY_OPTIONS = [
-  "Survey Lapangan & Kontur",
+  "Survey Lapangan dan Kontur",
   "Spesifikasi Teknis Material",
-  "Gambar As-Built / DED",
+  "Gambar As-Built atau DED",
   "Dokumen PR SAP",
-  "Dokumen PO & Kontrak",
+  "Dokumen PO dan Kontrak",
   "SPK Kontraktor Rekanan",
   "Berita Acara (BAST)",
   "Laporan Uji Laboratorium",
@@ -71,7 +71,7 @@ export function GDriveLinkDialog({
 
   const [fileUrl, setFileUrl] = useState("");
   const [fileName, setFileName] = useState("");
-  const [category, setCategory] = useState("Survey Lapangan & Kontur");
+  const [category, setCategory] = useState("Survey Lapangan dan Kontur");
   const [docNumber, setDocNumber] = useState("");
   const [fileSize, setFileSize] = useState("");
   const [isSaving, setIsSaving] = useState(false);
@@ -82,12 +82,12 @@ export function GDriveLinkDialog({
     const trimmedName = fileName.trim();
 
     if (!trimmedUrl || !isValidHttpsUrl(trimmedUrl)) {
-      toast.error("Tautan Google Drive wajib menggunakan protokol https:// yang valid.");
+      toast.error("Tautan Google Drive harus diawali https:// yang valid.");
       return;
     }
 
     if (!trimmedName) {
-      toast.error("Nama berkas dokumen wajib diisi.");
+      toast.error("Isi nama dokumen terlebih dahulu.");
       return;
     }
 
@@ -127,7 +127,7 @@ export function GDriveLinkDialog({
     try {
       const saved = await addAttachment(newAttachmentData);
       if (saved) {
-        toast.success("Tautan berkas Google Drive berhasil disimpan.");
+        toast.success("Tautan Google Drive sudah disimpan.");
         setFileUrl("");
         setFileName("");
         setDocNumber("");
@@ -150,7 +150,7 @@ export function GDriveLinkDialog({
             <div>
               <DialogTitle className="text-base">Tautkan URL Google Drive</DialogTitle>
               <DialogDescription className="text-xs">
-                Masukkan tautan berbagi (shared link HTTPS) dokumen atau gambar dari Google Drive.
+                Masukkan tautan berbagi HTTPS untuk dokumen atau gambar di Google Drive.
               </DialogDescription>
             </div>
           </div>
@@ -176,7 +176,7 @@ export function GDriveLinkDialog({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label htmlFor="gdrive-link-name" className="font-semibold text-ink-primary block">
-                  Nama Tampilan Dokumen <span className="text-status-danger-text">*</span>
+                  Nama tampilan dokumen <span className="text-status-danger-text">*</span>
                 </label>
                 <Input
                   id="gdrive-link-name"
@@ -190,7 +190,7 @@ export function GDriveLinkDialog({
 
               <div className="space-y-1">
                 <label htmlFor="gdrive-link-cat" className="font-semibold text-ink-primary block">
-                  Kategori Dokumen
+                  Kategori dokumen
                 </label>
                 <Select value={category} onValueChange={setCategory}>
                   <SelectTrigger id="gdrive-link-cat" className="text-xs h-9">
@@ -210,26 +210,26 @@ export function GDriveLinkDialog({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
                 <label htmlFor="gdrive-link-docnum" className="font-semibold text-ink-primary block">
-                  Nomor Dokumen / SAP
+                  Nomor dokumen atau SAP
                 </label>
                 <Input
                   id="gdrive-link-docnum"
                   value={docNumber}
                   onChange={(e) => setDocNumber(e.target.value)}
-                  placeholder="Opsional"
+                  placeholder="Contoh: SAP-45001928"
                   className="h-9 text-xs font-mono"
                 />
               </div>
 
               <div className="space-y-1">
                 <label htmlFor="gdrive-link-size" className="font-semibold text-ink-primary block">
-                  Keterangan Ukuran (Opsional)
+                  Keterangan ukuran (opsional)
                 </label>
                 <Input
                   id="gdrive-link-size"
                   value={fileSize}
                   onChange={(e) => setFileSize(e.target.value)}
-                  placeholder="Contoh: 2.5 MB"
+                  placeholder="Contoh: 2,5 MB"
                   className="h-9 text-xs"
                 />
               </div>
@@ -238,8 +238,7 @@ export function GDriveLinkDialog({
             <div className="rounded-md bg-status-info-bg border border-status-info-border px-3 py-2 flex items-start gap-2 text-[11px] text-status-info-text">
               <ExternalLink className="w-3.5 h-3.5 shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
               <span>
-                Pastikan hak akses tautan diatur minimal ke{" "}
-                <strong>Anyone with the link (Viewer)</strong> agar dapat dibuka tim terkait.
+                Atur akses tautan minimal ke Anyone with the link (Viewer) agar bisa dibuka oleh anggota tim.
               </span>
             </div>
           </DialogBody>
@@ -260,7 +259,7 @@ export function GDriveLinkDialog({
               disabled={isSaving}
               className="h-9 text-xs"
             >
-              {isSaving ? "Menyimpan..." : "Simpan Tautan"}
+              {isSaving ? "Menyimpan tautan..." : "Simpan tautan"}
             </Button>
           </DialogFooter>
         </form>

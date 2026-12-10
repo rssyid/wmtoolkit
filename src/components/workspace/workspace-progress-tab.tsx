@@ -81,7 +81,7 @@ export function WorkspaceProgressTab() {
 
   const projectOptions = useMemo(
     () => [
-      { value: "ALL", label: "Semua Proyek Aktif" },
+      { value: "ALL", label: "Semua proyek aktif" },
       ...activeProjects.map((p) => ({
         value: p.id,
         label: `${p.code} - ${p.name}`,
@@ -187,7 +187,7 @@ export function WorkspaceProgressTab() {
       return {
         totalCount: filteredDailyLogs.length,
         reportedProjectCount: projectIds.size,
-        thirdLabel: "Rata-rata Progres Item",
+        thirdLabel: "Rata-rata progres item",
         thirdValue: `${avgProgress}%`,
       };
     }
@@ -202,7 +202,7 @@ export function WorkspaceProgressTab() {
     return {
       totalCount: filteredWeeklyLogs.length,
       reportedProjectCount: projectIds.size,
-      thirdLabel: "Rata-rata Deviasi Kurva S",
+      thirdLabel: "Rata-rata deviasi Kurva-S",
       thirdValue: avgVariance > 0 ? `+${avgVariance}%` : `${avgVariance}%`,
     };
   }, [periodTab, filteredDailyLogs, filteredWeeklyLogs]);
@@ -212,7 +212,7 @@ export function WorkspaceProgressTab() {
       const selectedProj = projectById.get(projectFilter);
       if (selectedProj) {
         if (selectedProj.afceStatus !== "Approved") {
-          toast.error("Proyek ini belum berstatus AFCE Disetujui sehingga belum dapat mencatat progres.");
+          toast.error("Progres belum bisa dicatat karena AFCE proyek ini belum disetujui.");
           return;
         }
         if ((selectedProj.workItems?.length || 0) === 0) {
@@ -256,7 +256,7 @@ export function WorkspaceProgressTab() {
         <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-3">
           <Card className="border-line bg-surface p-3.5">
             <span className="block text-xs font-medium text-ink-secondary">
-              {periodTab === "DAILY" ? "Total Laporan Harian" : "Total Evaluasi Mingguan"}
+              {periodTab === "DAILY" ? "Total laporan harian" : "Total laporan mingguan"}
             </span>
             <span className="mt-0.5 block text-xl font-bold text-ink-primary tabular-nums">
               {activeMetrics.totalCount}
@@ -265,7 +265,7 @@ export function WorkspaceProgressTab() {
 
           <Card className="border-line bg-surface p-3.5">
             <span className="block text-xs font-medium text-ink-secondary">
-              Proyek Aktif Terlapor
+              Proyek aktif terlapor
             </span>
             <span className="mt-0.5 block text-xl font-bold text-brand-subtle-text tabular-nums">
               {activeMetrics.reportedProjectCount}
@@ -292,7 +292,7 @@ export function WorkspaceProgressTab() {
               className="h-9 gap-1.5 text-xs sm:h-8"
             >
               <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Catat Progres Harian</span>
+              <span>Catat progres harian</span>
             </Button>
             <Button
               type="button"
@@ -301,7 +301,7 @@ export function WorkspaceProgressTab() {
               className="h-9 gap-1.5 text-xs sm:h-8"
             >
               <Plus className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Catat Progres Mingguan</span>
+              <span>Catat progres mingguan</span>
             </Button>
           </div>
         )}
@@ -350,10 +350,10 @@ export function WorkspaceProgressTab() {
             </label>
             <SearchableSelect
               id="ws-progress-project-filter"
-              aria-label="Filter Proyek"
+              aria-label="Filter proyek"
               value={projectFilter}
               onValueChange={setProjectFilter}
-              placeholder="Semua Proyek Aktif"
+              placeholder="Semua proyek aktif"
               searchPlaceholder="Cari proyek..."
               triggerClassName="h-9 sm:h-8 text-xs"
               options={projectOptions}
@@ -366,7 +366,7 @@ export function WorkspaceProgressTab() {
                 htmlFor="ws-progress-from"
                 className="mb-1 block text-xs font-medium text-ink-secondary"
               >
-                Dari Tanggal
+                Dari tanggal
               </label>
               <Input
                 id="ws-progress-from"
@@ -382,7 +382,7 @@ export function WorkspaceProgressTab() {
                 htmlFor="ws-progress-to"
                 className="mb-1 block text-xs font-medium text-ink-secondary"
               >
-                Sampai Tanggal
+                Sampai tanggal
               </label>
               <Input
                 id="ws-progress-to"
@@ -407,7 +407,7 @@ export function WorkspaceProgressTab() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">Semua Cuaca</SelectItem>
+                  <SelectItem value="ALL">Semua cuaca</SelectItem>
                   <SelectItem value="Cerah">Cerah</SelectItem>
                   <SelectItem value="Berawan">Berawan</SelectItem>
                   <SelectItem value="Hujan">Hujan</SelectItem>
@@ -420,15 +420,15 @@ export function WorkspaceProgressTab() {
                 htmlFor="ws-progress-variance"
                 className="mb-1 block text-xs font-medium text-ink-secondary"
               >
-                Status Deviasi
+                Status deviasi
               </label>
               <Select value={varianceFilter} onValueChange={setVarianceFilter}>
                 <SelectTrigger id="ws-progress-variance" className="h-9 text-xs sm:h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">Semua Deviasi</SelectItem>
-                  <SelectItem value="ON_TRACK">Sesuai / Surplus (&gt;= 0%)</SelectItem>
+                  <SelectItem value="ALL">Semua deviasi</SelectItem>
+                  <SelectItem value="ON_TRACK">Sesuai atau surplus (&gt;= 0%)</SelectItem>
                   <SelectItem value="BEHIND">Terlambat (&lt; 0%)</SelectItem>
                 </SelectContent>
               </Select>
@@ -472,11 +472,11 @@ export function WorkspaceProgressTab() {
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold text-ink-primary">
               {pickerMode === "DAILY"
-                ? "Pilih Proyek untuk Progres Harian"
-                : "Pilih Proyek untuk Progres Mingguan"}
+                ? "Pilih proyek untuk progres harian"
+                : "Pilih proyek untuk progres mingguan"}
             </DialogTitle>
             <DialogDescription className="text-xs text-ink-secondary">
-              Progres hanya dapat dicatat pada proyek aktif dengan AFCE berstatus Disetujui dan memiliki minimal 1 item pekerjaan WBS.
+              Progres hanya bisa dicatat pada proyek aktif yang AFCE-nya sudah disetujui dan memiliki minimal 1 item pekerjaan WBS.
             </DialogDescription>
           </DialogHeader>
 
@@ -503,7 +503,7 @@ export function WorkspaceProgressTab() {
             <div className="space-y-3 py-1">
               <div>
                 <label className="mb-1.5 block text-xs font-semibold text-ink-primary">
-                  Proyek Aktif <span className="text-status-danger-text">*</span>
+                  Proyek aktif <span className="text-status-danger-text">*</span>
                 </label>
                 <SearchableSelect
                   value={selectedInputProjectId}
@@ -535,7 +535,7 @@ export function WorkspaceProgressTab() {
             </Button>
             {eligibleInputProjects.length > 0 && (
               <Button type="button" size="sm" onClick={handleConfirmProjectPicker}>
-                Lanjutkan Input Progres
+                Lanjutkan catat progres
               </Button>
             )}
           </DialogFooter>

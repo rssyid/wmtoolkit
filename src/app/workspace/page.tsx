@@ -96,11 +96,11 @@ type WorkspaceSortField =
   | "afceValue";
 
 const STATUS_GROUPS: { status: ProjectStatus; label: string }[] = [
-  { status: "In Progress", label: "Pelaksanaan Aktif" },
-  { status: "Planned", label: "Tahap Perencanaan" },
-  { status: "On Hold", label: "Penangguhan Sementara" },
-  { status: "Completed", label: "Selesai & Serah Terima" },
-  { status: "Cancelled", label: "Proyek Dibatalkan" },
+  { status: "In Progress", label: "Pelaksanaan aktif" },
+  { status: "Planned", label: "Tahap perencanaan" },
+  { status: "On Hold", label: "Ditunda sementara" },
+  { status: "Completed", label: "Selesai dan serah terima" },
+  { status: "Cancelled", label: "Proyek dibatalkan" },
 ];
 
 function WorkspaceContent() {
@@ -520,7 +520,7 @@ function WorkspaceContent() {
     },
     {
       key: "name",
-      header: "Nama Proyek & Lokasi",
+      header: "Nama proyek dan lokasi",
       accessor: (p) => (
         <div className="min-w-[200px]">
           <p className="truncate text-xs font-semibold text-ink-primary">{p.name}</p>
@@ -572,7 +572,7 @@ function WorkspaceContent() {
               title="Hapus proyek secara permanen dari basis data"
             >
               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span className="hidden sm:inline">Hapus Permanen</span>
+              <span className="hidden sm:inline">Hapus permanen</span>
             </Button>
           )}
         </div>
@@ -586,10 +586,10 @@ function WorkspaceContent() {
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="min-w-0">
           <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary">
-            Workspace Proyek
+            Portofolio proyek
           </h1>
           <p className="mt-0.5 text-xs text-ink-secondary">
-            Daftar seluruh portofolio proyek teknik sipil, pemeliharaan infrastruktur, dan pengadaan kebun.
+            Daftar seluruh proyek teknik sipil, pemeliharaan infrastruktur, dan pengadaan kebun.
           </p>
         </div>
 
@@ -611,7 +611,7 @@ function WorkspaceContent() {
                   : "text-ink-secondary hover:text-ink-primary"
               )}
             >
-              <span>Proyek Aktif</span>
+              <span>Proyek aktif</span>
               <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                 {activeProjects.length}
               </span>
@@ -629,7 +629,7 @@ function WorkspaceContent() {
               )}
             >
               <Activity className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Progres Harian &amp; Mingguan</span>
+              <span>Progres harian dan mingguan</span>
               <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                 {activeProgressCount}
               </span>
@@ -658,7 +658,7 @@ function WorkspaceContent() {
             <Button asChild size="default">
               <Link href="/workspace/new">
                 <PlusCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                <span>Tambah Proyek</span>
+                <span>Tambah proyek</span>
               </Link>
             </Button>
           )}
@@ -672,7 +672,7 @@ function WorkspaceContent() {
         >
           <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>
-            Akun Anda belum ditugaskan ke PT / Perusahaan mana pun. Hubungi Administrator untuk mendapatkan akses daftar proyek.
+            Akun Anda belum terhubung ke PT mana pun. Hubungi Admin agar bisa mengakses daftar proyek.
           </span>
         </div>
       )}
@@ -688,15 +688,15 @@ function WorkspaceContent() {
                 <TabsList variant="view-switcher" className="border-b-0">
                   <TabsTrigger value="list" className="gap-1.5">
                     <List className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Daftar (List)</span>
+                    <span>Daftar</span>
                   </TabsTrigger>
                   <TabsTrigger value="board" className="gap-1.5">
                     <LayoutGrid className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Papan Status (Board)</span>
+                    <span>Papan status</span>
                   </TabsTrigger>
                   <TabsTrigger value="timeline" className="gap-1.5">
                     <Calendar className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Linimasa (Timeline)</span>
+                    <span>Linimasa</span>
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
@@ -707,7 +707,7 @@ function WorkspaceContent() {
           {viewMode === "RECYCLE_BIN" && (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-status-danger-border bg-status-danger-bg px-3.5 py-2.5 text-xs text-status-danger-text">
               <span>
-                Proyek di Recycle Bin dapat dipulihkan sewaktu-waktu atau dihapus permanen oleh Admin.
+                Proyek di Recycle Bin bisa dipulihkan kapan saja atau dihapus permanen oleh Admin.
               </span>
               {canManageSystem && deletedProjects.length > 0 && (
                 <Button
@@ -762,7 +762,7 @@ function WorkspaceContent() {
                 )}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-status-info-dot" aria-hidden="true" />
-                <span>In Progress</span>
+                <span>Sedang berjalan</span>
                 <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                   {statusCounts.inProgress}
                 </span>
@@ -783,7 +783,7 @@ function WorkspaceContent() {
                 )}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-status-danger-dot" aria-hidden="true" />
-                <span>Delayed / Kritis</span>
+                <span>Terlambat / kritis</span>
                 <span className="font-mono text-[11px] tabular-nums">
                   {statusCounts.delayed}
                 </span>
@@ -804,7 +804,7 @@ function WorkspaceContent() {
                 )}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-status-neutral-dot" aria-hidden="true" />
-                <span>Planned</span>
+                <span>Direncanakan</span>
                 <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                   {statusCounts.planned}
                 </span>
@@ -825,7 +825,7 @@ function WorkspaceContent() {
                 )}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-status-success-dot" aria-hidden="true" />
-                <span>Completed</span>
+                <span>Selesai</span>
                 <span className="font-mono text-[11px] text-ink-muted tabular-nums">
                   {statusCounts.completed}
                 </span>
@@ -877,7 +877,7 @@ function WorkspaceContent() {
                       )}
                     >
                       <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Filter Lanjutan</span>
+                      <span>Filter lanjutan</span>
                       {activeAdvancedFilterCount > 0 && (
                         <span className="rounded-xs bg-brand px-1.5 py-0 font-mono text-[10px] font-semibold text-ink-on-accent tabular-nums">
                           {activeAdvancedFilterCount}
@@ -906,7 +906,7 @@ function WorkspaceContent() {
                           strokeWidth={1.75}
                           aria-hidden="true"
                         />
-                        <span>Filter Lanjutan Proyek</span>
+                        <span>Filter lanjutan proyek</span>
                       </div>
                       {activeAdvancedFilterCount > 0 && (
                         <Button
@@ -927,7 +927,7 @@ function WorkspaceContent() {
                           }}
                           className="text-[11px] text-ink-secondary hover:text-ink-primary"
                         >
-                          Reset Filter
+                          Reset filter
                         </Button>
                       )}
                     </div>
@@ -945,11 +945,11 @@ function WorkspaceContent() {
                             setRegionFilter(val);
                             setPage(1);
                           }}
-                          placeholder="Semua Wilayah"
+                          placeholder="Semua wilayah"
                           searchPlaceholder="Cari wilayah..."
                           triggerClassName="h-8 text-xs"
                           options={[
-                            { value: "ALL", label: "Semua Wilayah" },
+                            { value: "ALL", label: "Semua wilayah" },
                             ...regions.map((r) => ({ value: r.id, label: r.name, subLabel: r.code })),
                           ]}
                         />
@@ -979,7 +979,7 @@ function WorkspaceContent() {
 
                       <div>
                         <label htmlFor="ws-filter-location" className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-                          Lokasi Kebun
+                          Lokasi kebun
                         </label>
                         <SearchableSelect
                           id="ws-filter-location"
@@ -989,11 +989,11 @@ function WorkspaceContent() {
                             setLocationFilter(val);
                             setPage(1);
                           }}
-                          placeholder="Semua Kebun"
+                          placeholder="Semua kebun"
                           searchPlaceholder="Cari kebun..."
                           triggerClassName="h-8 text-xs"
                           options={[
-                            { value: "ALL", label: "Semua Kebun" },
+                            { value: "ALL", label: "Semua kebun" },
                             ...locations.map((loc) => ({
                               value: loc.id,
                               label: loc.name,
@@ -1020,18 +1020,18 @@ function WorkspaceContent() {
                           triggerClassName="h-8 text-xs"
                           options={[
                             { value: "ALL", label: "Semua AFCE" },
-                            { value: "Draft", label: "Draft" },
-                            { value: "Pending Approval", label: "Pending Approval" },
-                            { value: "Approved", label: "Approved" },
-                            { value: "Need Revision", label: "Need Revision" },
-                            { value: "Rejected", label: "Rejected" },
+                            { value: "Draft", label: "Draf" },
+                            { value: "Pending Approval", label: "Menunggu persetujuan" },
+                            { value: "Approved", label: "Disetujui" },
+                            { value: "Need Revision", label: "Perlu revisi" },
+                            { value: "Rejected", label: "Ditolak" },
                           ]}
                         />
                       </div>
 
                       <div>
                         <label htmlFor="ws-filter-type" className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-                          Tipe Proyek
+                          Tipe proyek
                         </label>
                         <SearchableSelect
                           id="ws-filter-type"
@@ -1041,21 +1041,21 @@ function WorkspaceContent() {
                             setWorkTypeFilter(val);
                             setPage(1);
                           }}
-                          placeholder="Semua Tipe"
+                          placeholder="Semua tipe"
                           searchPlaceholder="Cari tipe..."
                           triggerClassName="h-8 text-xs"
                           options={[
-                            { value: "ALL", label: "Semua Tipe" },
-                            { value: "Physical Work", label: "Physical Work" },
-                            { value: "Material Purchase", label: "Material Purchase" },
-                            { value: "Combined", label: "Combined" },
+                            { value: "ALL", label: "Semua tipe" },
+                            { value: "Physical Work", label: "Pekerjaan fisik" },
+                            { value: "Material Purchase", label: "Pengadaan material" },
+                            { value: "Combined", label: "Gabungan fisik dan material" },
                           ]}
                         />
                       </div>
 
                       <div>
                         <label htmlFor="ws-filter-procurement" className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-                          Metode Pengadaan
+                          Metode pengadaan
                         </label>
                         <SearchableSelect
                           id="ws-filter-procurement"
@@ -1065,15 +1065,15 @@ function WorkspaceContent() {
                             setProcurementFilter(val);
                             setPage(1);
                           }}
-                          placeholder="Semua Pengadaan"
+                          placeholder="Semua metode"
                           searchPlaceholder="Cari pengadaan..."
                           triggerClassName="h-8 text-xs"
                           options={[
-                            { value: "ALL", label: "Semua Pengadaan" },
+                            { value: "ALL", label: "Semua metode" },
                             { value: "Tender", label: "Tender" },
                             { value: "Swakelola", label: "Swakelola" },
-                            { value: "Purchase", label: "Purchase Langsung" },
-                            { value: "released_pr", label: "Memiliki PR Dirilis (Menunggu PO)" },
+                            { value: "Purchase", label: "Pembelian langsung" },
+                            { value: "released_pr", label: "Memiliki PR dirilis (menunggu PO)" },
                           ]}
                         />
                       </div>
@@ -1083,7 +1083,7 @@ function WorkspaceContent() {
                           htmlFor="ws-filter-year"
                           className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted"
                         >
-                          Tahun Anggaran
+                          Tahun anggaran
                         </label>
                         <SearchableSelect
                           id="ws-filter-year"
@@ -1092,11 +1092,11 @@ function WorkspaceContent() {
                             setYearFilter(val);
                             setPage(1);
                           }}
-                          placeholder="Semua Tahun"
+                          placeholder="Semua tahun"
                           searchPlaceholder="Cari tahun..."
                           triggerClassName="h-8 text-xs"
                           options={[
-                            { value: "ALL", label: "Semua Tahun" },
+                            { value: "ALL", label: "Semua tahun" },
                             ...availableYears.map((yr) => ({ value: yr, label: yr })),
                           ]}
                         />
@@ -1107,7 +1107,7 @@ function WorkspaceContent() {
                           htmlFor="ws-filter-pic"
                           className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted"
                         >
-                          PIC Proyek
+                          PIC proyek
                         </label>
                         <SearchableSelect
                           id="ws-filter-pic"
@@ -1128,7 +1128,7 @@ function WorkspaceContent() {
                           htmlFor="ws-filter-start"
                           className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted"
                         >
-                          Mulai Dari Tanggal
+                          Mulai dari tanggal
                         </label>
                         <Input
                           id="ws-filter-start"
@@ -1147,7 +1147,7 @@ function WorkspaceContent() {
                           htmlFor="ws-filter-end"
                           className="mb-1 block text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted"
                         >
-                          Target Selesai Hingga
+                          Target selesai hingga
                         </label>
                         <Input
                           id="ws-filter-end"
@@ -1177,14 +1177,14 @@ function WorkspaceContent() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="code">Urut: Kode</SelectItem>
-                      <SelectItem value="name">Urut: Nama</SelectItem>
-                      <SelectItem value="pic">Urut: PIC</SelectItem>
-                      <SelectItem value="status">Urut: Status</SelectItem>
-                      <SelectItem value="progress">Urut: Progres</SelectItem>
-                      <SelectItem value="targetEndDate">Urut: Target</SelectItem>
-                      <SelectItem value="ews">Urut: Deviasi EWS</SelectItem>
-                      <SelectItem value="afceValue">Urut: Nilai AFCE</SelectItem>
+                      <SelectItem value="code">Urutkan: Kode</SelectItem>
+                      <SelectItem value="name">Urutkan: Nama</SelectItem>
+                      <SelectItem value="pic">Urutkan: PIC</SelectItem>
+                      <SelectItem value="status">Urutkan: Status</SelectItem>
+                      <SelectItem value="progress">Urutkan: Progres</SelectItem>
+                      <SelectItem value="targetEndDate">Urutkan: Target</SelectItem>
+                      <SelectItem value="ews">Urutkan: Deviasi EWS</SelectItem>
+                      <SelectItem value="afceValue">Urutkan: Nilai AFCE</SelectItem>
                     </SelectContent>
                   </Select>
 
@@ -1220,7 +1220,7 @@ function WorkspaceContent() {
             {/* Active Filter Chips */}
             {activeAdvancedFilterCount > 0 && (
               <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs text-ink-secondary">
-                <span className="mr-1 text-[11px] font-medium">Filter Aktif:</span>
+                <span className="mr-1 text-[11px] font-medium">Filter aktif:</span>
 
                 {regionFilter !== "ALL" && (
                   <span className="inline-flex items-center gap-1 rounded-xs border border-line-subtle bg-sidebar pl-2 pr-0.5 py-0.5 text-[11px]">
@@ -1289,7 +1289,7 @@ function WorkspaceContent() {
                     <span>
                       Pengadaan:{" "}
                       {procurementFilter === "released_pr"
-                        ? "PR Dirilis (Menunggu PO)"
+                        ? "PR dirilis (menunggu PO)"
                         : procurementFilter}
                     </span>
                     <button
@@ -1389,7 +1389,7 @@ function WorkspaceContent() {
                   }}
                   className="ml-1 text-[11px] font-medium text-brand hover:underline"
                 >
-                  Hapus Semua
+                  Hapus semua
                 </button>
               </div>
             )}
@@ -1424,7 +1424,7 @@ function WorkspaceContent() {
               <div className="flex items-start gap-2.5">
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <div>
-                  <h2 className="text-sm font-semibold">Gagal Memuat Daftar Proyek</h2>
+                  <h2 className="text-sm font-semibold">Gagal memuat daftar proyek</h2>
                   <p className="mt-0.5 text-xs">{loadError}</p>
                 </div>
               </div>
@@ -1436,7 +1436,7 @@ function WorkspaceContent() {
                 className="gap-1.5"
               >
                 <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Coba Lagi</span>
+                <span>Coba lagi</span>
               </Button>
             </div>
           ) : viewMode === "RECYCLE_BIN" ? (
@@ -1449,9 +1449,9 @@ function WorkspaceContent() {
                 className="rounded-none border-0"
                 caption="Daftar proyek di Recycle Bin"
                 emptyState={{
-                  title: "Recycle Bin Kosong",
+                  title: "Recycle Bin kosong",
                   description:
-                    "Tidak ada proyek yang sedang berada di dalam keranjang sampah.",
+                    "Belum ada proyek di dalam Recycle Bin.",
                 }}
               />
             </div>
@@ -1464,25 +1464,25 @@ function WorkspaceContent() {
                   <Layers className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
                 </div>
                 <h2 className="mb-1 text-sm font-semibold text-ink-primary">
-                  Workspace Bersih - Siap Digunakan
+                  Belum ada proyek yang tercatat
                 </h2>
                 <p className="mb-4 max-w-sm text-xs leading-relaxed text-ink-secondary">
-                  Workspace Anda bersih dan siap digunakan. Mulai pencatatan proyek perkebunan Anda dengan membuat proyek baru.
+                  Belum ada proyek di daftar ini. Mulai pencatatan dengan membuat proyek baru.
                 </p>
                 {canEditProjects && hasCompanyAccess && (
                   <Button asChild size="sm">
                     <Link href="/workspace/new">
                       <PlusCircle className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Buat Proyek Baru</span>
+                      <span>Buat proyek baru</span>
                     </Link>
                   </Button>
                 )}
               </div>
             ) : (
               <EmptyState
-                title="Tidak ada proyek yang cocok dengan filter"
-                description="Cobalah mengatur ulang filter atau gunakan kata kunci pencarian yang lebih umum."
-                actionLabel="Reset Semua Filter"
+                title="Tidak ada proyek yang cocok"
+                description="Ubah kata kunci pencarian atau reset filter untuk melihat proyek lainnya."
+                actionLabel="Reset semua filter"
                 onAction={resetFilters}
               />
             )

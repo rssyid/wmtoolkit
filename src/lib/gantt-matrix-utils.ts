@@ -57,7 +57,7 @@ const ID_MONTHS = [
 ];
 
 const PHASE_META: Record<string, { number: number; title: string }> = {
-  Tender: { number: 1, title: "Pekerjaan Persiapan & Pengadaan" },
+  Tender: { number: 1, title: "Pekerjaan Persiapan dan Pengadaan" },
   "Physical Execution": { number: 2, title: "Pelaksanaan Pekerjaan Fisik" },
   "Supporting Materials": { number: 3, title: "Pengadaan Material Penunjang" },
 };

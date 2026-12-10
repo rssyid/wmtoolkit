@@ -115,13 +115,13 @@ export default function AFCEApprovalTab() {
       <div className="space-y-4">
         <EmptyState
           icon={<ShieldCheck className="w-8 h-8 opacity-60" />}
-          title="Dokumen AFCE Aktif Tidak Ditemukan"
+          title="Belum ada dokumen AFCE aktif"
           description={
             archivedAfces.length > 0
-              ? "Dokumen AFCE proyek ini berada dalam arsip terhapus. Anda dapat memulihkannya di bawah atau membuat dokumen AFCE baru."
-              : "Dokumen AFCE belum tercatat untuk proyek ini."
+              ? "Dokumen AFCE proyek ini berada di arsip terhapus. Pulihkan dokumen tersebut atau buat dokumen AFCE baru."
+              : "Dokumen AFCE belum tercatat untuk proyek ini. Buat dokumen AFCE baru untuk memulai."
           }
-          actionLabel={canEditProjects ? "Buat Dokumen AFCE Baru" : undefined}
+          actionLabel={canEditProjects ? "Buat dokumen AFCE baru" : undefined}
           onAction={canEditProjects ? () => setCreateDialogOpen(true) : undefined}
         />
         <AFCECreateDialog
@@ -132,7 +132,7 @@ export default function AFCEApprovalTab() {
         {archivedAfces.length > 0 && canEditProjects && (
           <Card className="p-4 border-status-warning-border bg-status-warning-bg space-y-2 text-xs">
             <p className="font-semibold text-status-warning-text">
-              Arsip AFCE Terhapus ({archivedAfces.length})
+              Arsip AFCE terhapus ({archivedAfces.length})
             </p>
             {archivedAfces.map((arch) => (
               <div
@@ -218,14 +218,14 @@ export default function AFCEApprovalTab() {
   const matrixColumns: CompactColumn<ApprovalMatrixRule>[] = [
     {
       key: "tier",
-      header: "Batasan Nilai AFCE",
+      header: "Batasan nilai AFCE",
       accessor: (tier) => (
         <span className="font-medium text-xs text-ink-primary">{tier.tierName}</span>
       ),
     },
     {
       key: "levels",
-      header: "Level Penyetuju (Hierarki)",
+      header: "Jenjang penyetuju",
       accessor: (tier) => (
         <span className="text-xs font-mono text-ink-secondary">
           {tier.levels
@@ -237,11 +237,11 @@ export default function AFCEApprovalTab() {
     },
     {
       key: "applicable",
-      header: "Status Berlaku",
+      header: "Status berlaku",
       accessor: (tier) => {
         const isApplicable = afce.value >= tier.minValue && afce.value <= tier.maxValue;
         return isApplicable ? (
-          <StatusPill status="Matriks Berlaku" tone="success" size="sm" />
+          <StatusPill status="Matriks berlaku" tone="success" size="sm" />
         ) : (
           <span className="text-[11px] text-ink-muted">-</span>
         );
@@ -252,7 +252,7 @@ export default function AFCEApprovalTab() {
   const historyColumns: CompactColumn<AFCEApprovalRecord>[] = [
     {
       key: "approver",
-      header: "Pejabat & Peran",
+      header: "Pejabat dan peran",
       accessor: (rec) => (
         <div>
           <div className="font-semibold text-xs text-ink-primary">{rec.approverName}</div>
@@ -270,7 +270,7 @@ export default function AFCEApprovalTab() {
           rec.action === "Approve"
             ? "Disetujui"
             : rec.action === "Revise"
-            ? "Minta Revisi"
+            ? "Minta revisi"
             : rec.action === "Reject"
             ? "Ditolak"
             : rec.action === "Submit"
@@ -313,7 +313,7 @@ export default function AFCEApprovalTab() {
     },
     {
       key: "sapDoc",
-      header: "Ref Dokumen SAP",
+      header: "Referensi dokumen SAP",
       accessor: (rec) => (
         <span className="font-mono tabular-nums text-xs text-ink-secondary">
           {rec.sapDocNumber || afce.sapDocNumber || "-"}
@@ -345,7 +345,7 @@ export default function AFCEApprovalTab() {
 
             <div className="flex flex-wrap items-center gap-3 text-xs text-ink-secondary pt-0.5 tabular-nums">
               <span>
-                Reviewer Berwenang:{" "}
+                Penyetuju saat ini:{" "}
                 <strong className="text-ink-primary">{afce.currentApproverRole}</strong> (Level{" "}
                 {afce.currentLevel} dari {afce.requiredLevels || computedMatrixLevels.length})
               </span>
@@ -373,7 +373,7 @@ export default function AFCEApprovalTab() {
                 onClick={() => setCreateDialogOpen(true)}
                 className="h-9 gap-1.5 text-xs font-semibold"
               >
-                <FilePlus2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Ajukan AFCE Baru
+                <FilePlus2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Ajukan AFCE baru
               </Button>
             )}
 
@@ -384,7 +384,7 @@ export default function AFCEApprovalTab() {
                 onClick={() => setEditDialogOpen(true)}
                 className="h-9 gap-1.5 text-xs"
               >
-                <FileEdit className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Ubah Dokumen AFCE
+                <FileEdit className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Ubah dokumen AFCE
               </Button>
             )}
 
@@ -395,12 +395,12 @@ export default function AFCEApprovalTab() {
                 onClick={() =>
                   void handleRequestApproval(
                     "Pengajuan persetujuan AFCE oleh tim teknis kebun.",
-                    "Permintaan persetujuan AFCE berhasil diajukan."
+                    "Pengajuan persetujuan AFCE sudah dikirim."
                   )
                 }
                 className="h-9 gap-1.5 text-xs font-semibold"
               >
-                <Send className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Ajukan Approval AFCE
+                <Send className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Ajukan persetujuan AFCE
               </Button>
             )}
 
@@ -411,12 +411,12 @@ export default function AFCEApprovalTab() {
                 onClick={() =>
                   void handleRequestApproval(
                     "Pengajuan ulang dokumen AFCE setelah perbaikan.",
-                    "Dokumen AFCE berhasil diajukan ulang untuk otorisasi."
+                    "Dokumen AFCE sudah diajukan ulang untuk persetujuan."
                   )
                 }
                 className="h-9 gap-1.5 text-xs border border-status-warning-border bg-status-warning-bg text-status-warning-text hover:bg-status-warning-bg/80 font-semibold"
               >
-                <Send className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Ajukan Ulang Otorisasi
+                <Send className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Ajukan ulang persetujuan
               </Button>
             )}
 
@@ -435,7 +435,7 @@ export default function AFCEApprovalTab() {
                   onClick={() => openAction("Revise")}
                   className="h-9 gap-1 text-xs text-status-warning-text border-status-warning-border hover:bg-status-warning-bg"
                 >
-                  Minta Revisi
+                  Minta revisi
                 </Button>
                 <Button
                   size="sm"
@@ -452,7 +452,7 @@ export default function AFCEApprovalTab() {
               <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-status-warning-bg text-status-warning-text border border-status-warning-border text-xs font-medium">
                 <FileText className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <span>
-                  Menunggu Persetujuan: <strong>{afce.currentApproverRole}</strong>
+                  Menunggu persetujuan: <strong>{afce.currentApproverRole}</strong>
                 </span>
               </div>
             )}
@@ -460,7 +460,7 @@ export default function AFCEApprovalTab() {
             {afce.status === "Approved" && (
               <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-status-success-bg text-status-success-text border border-status-success-border text-xs font-semibold">
                 <CheckCircle2 className="w-4 h-4 text-status-success-dot" strokeWidth={1.75} aria-hidden="true" />
-                <span>AFCE Disetujui Penuh</span>
+                <span>AFCE disetujui penuh</span>
               </div>
             )}
 
@@ -486,11 +486,11 @@ export default function AFCEApprovalTab() {
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="w-5 h-5 text-brand-subtle-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 <h3 className="text-sm font-bold text-ink-primary">
-                  AFCE Disetujui &amp; Jalur Pengadaan Terbuka
+                  AFCE disetujui dan jalur pengadaan terbuka
                 </h3>
               </div>
               <p className="text-xs text-ink-secondary">
-                Anggaran investasi telah disetujui. Lanjutkan pencatatan pada Jalur Barang (PR &amp; PO) maupun Jalur Jasa &amp; Pelaksanaan Fisik.
+                Anggaran sudah disetujui. Lanjutkan pencatatan pada jalur barang (PR dan PO) atau jalur jasa dan pelaksanaan fisik.
               </p>
             </div>
 
@@ -501,7 +501,7 @@ export default function AFCEApprovalTab() {
                 className="h-9 gap-1.5 text-xs font-semibold"
               >
                 <Link href={`/workspace/${projectId}/procurement?track=barang`}>
-                  <Package className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Ke Jalur Barang &amp; Jasa
+                  <Package className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Buka pengadaan barang dan jasa
                 </Link>
               </Button>
               <Button
@@ -511,7 +511,7 @@ export default function AFCEApprovalTab() {
                 className="h-9 gap-1.5 text-xs border-brand-border bg-surface text-brand-subtle-text hover:bg-surface-hover"
               >
                 <Link href={`/workspace/${projectId}/execution?tab=progress`}>
-                  <TrendingUp className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Ke Pelaksanaan Proyek
+                  <TrendingUp className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Buka pelaksanaan proyek
                 </Link>
               </Button>
             </div>
@@ -525,7 +525,7 @@ export default function AFCEApprovalTab() {
           <div className="flex items-center gap-2">
             <AlertCircle className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span>
-              Jenjang otorisasi AFCE belum selaras dengan Master Data Matriks SOP terkini untuk nilai{" "}
+              Jenjang persetujuan AFCE belum sesuai dengan master data matriks SOP terbaru untuk nilai{" "}
               <strong className="tabular-nums">{formatIDR(afce.value)}</strong>.
             </span>
           </div>
@@ -536,7 +536,7 @@ export default function AFCEApprovalTab() {
             onClick={() => void handleSyncMatrix(afce.id)}
             className="h-9 text-xs border border-status-warning-border bg-status-warning-bg text-status-warning-text hover:bg-status-warning-bg/80 font-semibold shrink-0 gap-1.5"
           >
-            <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Sinkronkan Matriks SOP
+            <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Sinkronkan matriks SOP
           </Button>
         </div>
       )}
@@ -559,12 +559,12 @@ export default function AFCEApprovalTab() {
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-5 h-5 text-status-warning-text" strokeWidth={1.75} aria-hidden="true" />
                 <h3 className="text-sm font-bold text-ink-primary">
-                  Pencatatan Keputusan Otorisasi SAP (Level {afce.currentLevel}:{" "}
+                  Catat hasil persetujuan SAP (Level {afce.currentLevel}:{" "}
                   {afce.currentApproverRole})
                 </h3>
               </div>
               <p className="text-xs text-ink-secondary">
-                Catat keputusan otorisasi berdasarkan verifikasi persetujuan SAP oleh pejabat berwenang.
+                Catat keputusan persetujuan setelah dokumen ditandatangani di SAP.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -581,7 +581,7 @@ export default function AFCEApprovalTab() {
                 onClick={() => openAction("Revise")}
                 className="h-9 gap-1 text-xs bg-surface text-status-warning-text border-status-warning-border hover:bg-surface-hover"
               >
-                Minta Revisi
+                Minta revisi
               </Button>
               <Button
                 size="sm"
@@ -602,13 +602,13 @@ export default function AFCEApprovalTab() {
           <div className="flex items-center gap-2">
             <ShieldCheck className="w-4 h-4 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
             <CardTitle className="text-sm font-semibold text-ink-primary">
-              Matriks Tingkat Persetujuan (Approval Matrix SOP)
+              Matriks tingkat persetujuan SOP
             </CardTitle>
           </div>
           {canEditProjects && (
             <div className="flex items-center gap-2">
               {isOutOfSync && (
-                <StatusPill status="Belum Sinkron" tone="warning" size="sm" />
+                <StatusPill status="Belum sinkron" tone="warning" size="sm" />
               )}
               <Button
                 size="sm"
@@ -618,7 +618,7 @@ export default function AFCEApprovalTab() {
                 onClick={() => void handleSyncMatrix(afce.id)}
                 className="h-8 text-xs gap-1.5 border-brand-border text-brand-subtle-text hover:bg-brand-subtle"
               >
-                <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Sinkronkan Matriks SOP
+                <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Sinkronkan matriks SOP
               </Button>
             </div>
           )}
@@ -634,8 +634,8 @@ export default function AFCEApprovalTab() {
                 : undefined
             }
             emptyState={{
-              title: "Belum ada matriks otorisasi SOP",
-              description: "Atur batas nilai persetujuan AFCE di menu Master Data Matriks Approval.",
+              title: "Belum ada matriks persetujuan SOP",
+              description: "Atur batas nilai persetujuan AFCE di menu Master data matriks persetujuan.",
             }}
             className="border-0 rounded-none"
           />
@@ -650,11 +650,11 @@ export default function AFCEApprovalTab() {
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
                 <CardTitle className="text-sm font-semibold text-ink-primary">
-                  Riwayat Pencatatan Persetujuan AFCE
+                  Riwayat persetujuan AFCE
                 </CardTitle>
               </div>
               <span className="text-xs text-ink-secondary font-mono tabular-nums">
-                {afce.history.length} Aksi Tercatat
+                {afce.history.length} catatan
               </span>
             </CardHeader>
             <CardContent className="p-0">
@@ -663,8 +663,8 @@ export default function AFCEApprovalTab() {
                 data={afce.history}
                 keyExtractor={(rec) => rec.id}
                 emptyState={{
-                  title: "Belum ada riwayat otorisasi",
-                  description: "Belum ada riwayat otorisasi tercatat untuk dokumen AFCE ini.",
+                  title: "Belum ada riwayat persetujuan",
+                  description: "Riwayat pencatatan persetujuan untuk dokumen AFCE ini akan muncul di sini.",
                 }}
                 className="border-0 rounded-none"
               />
@@ -675,27 +675,26 @@ export default function AFCEApprovalTab() {
         <div>
           <Card className="border-line bg-surface p-4 space-y-3">
             <h3 className="text-xs font-semibold text-ink-primary uppercase tracking-wider flex items-center justify-between">
-              <span>Lampiran Bukti SAP AFCE</span>
+              <span>Lampiran bukti SAP AFCE</span>
               <FileText className="w-4 h-4 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
             </h3>
 
             {sapEvidenceValue ? (
               <div className="rounded-lg border border-line-subtle bg-sidebar p-3 space-y-2 text-xs">
                 <p className="text-[11px] text-ink-secondary">
-                  Bukti dokumen otorisasi SAP ERP yang tersimpan pada sistem:
+                  Bukti dokumen persetujuan SAP ERP yang tersimpan:
                 </p>
                 <AttachmentPreview
                   filename={sapEvidenceValue}
                   fileUrl={isSapEvidenceUrl ? sapEvidenceValue : undefined}
-                  title={`Bukti Otorisasi SAP ${afce.afceNumber}`}
+                  title={`Bukti Persetujuan SAP ${afce.afceNumber}`}
                   description={`Ref SAP: ${afce.sapDocNumber || "-"}`}
                   docNumber={afce.sapDocNumber || afce.afceNumber}
                 />
               </div>
             ) : (
               <div className="rounded-lg border border-dashed border-line p-4 text-center text-xs text-ink-secondary">
-                Belum ada bukti otorisasi SAP yang dilampirkan. Gunakan{" "}
-                <strong>Ubah Dokumen AFCE</strong> atau unggah saat pencatatan approval.
+                Belum ada bukti persetujuan SAP. Tambahkan lewat tombol Ubah dokumen AFCE atau saat mencatat persetujuan.
               </div>
             )}
 
@@ -708,7 +707,7 @@ export default function AFCEApprovalTab() {
                   onClick={() => setShowArchived((s) => !s)}
                   className="w-full h-8 text-xs justify-between"
                 >
-                  <span>Arsip AFCE Terhapus ({archivedAfces.length})</span>
+                  <span>Arsip AFCE terhapus ({archivedAfces.length})</span>
                   <span>{showArchived ? "Tutup" : "Lihat"}</span>
                 </Button>
                 {showArchived &&
@@ -742,9 +741,9 @@ export default function AFCEApprovalTab() {
       <Dialog open={archiveConfirmOpen} onOpenChange={setArchiveConfirmOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-sm font-semibold">Arsipkan Dokumen AFCE</DialogTitle>
+            <DialogTitle className="text-sm font-semibold">Arsipkan dokumen AFCE</DialogTitle>
             <DialogDescription className="text-xs pt-1">
-              Dokumen <strong className="font-mono">{afce.afceNumber}</strong> akan dipindahkan ke arsip terhapus (soft delete) dan dapat dipulihkan kembali.
+              Dokumen <strong className="font-mono">{afce.afceNumber}</strong> akan dipindahkan ke arsip terhapus. Anda masih bisa memulihkannya kapan saja.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
@@ -766,7 +765,7 @@ export default function AFCEApprovalTab() {
               onClick={handleConfirmArchive}
               className="h-9 text-xs"
             >
-              Ya, Arsipkan
+              {isProcessing ? "Mengarsipkan..." : "Arsipkan AFCE"}
             </Button>
           </DialogFooter>
         </DialogContent>

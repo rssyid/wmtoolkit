@@ -2,10 +2,10 @@ export default function WorkspaceLoading() {
   return (
     <div
       role="status"
-      aria-label="Memuat daftar proyek workspace"
+      aria-label="Memuat daftar proyek"
       className="space-y-4"
     >
-      <span className="sr-only">Memuat daftar proyek workspace...</span>
+      <span className="sr-only">Memuat daftar proyek...</span>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="h-7 w-64 rounded bg-surface-active animate-pulse" />
         <div className="h-9 w-40 rounded-md bg-surface-active animate-pulse" />

@@ -26,7 +26,7 @@ export function parseUploadResponse(status: number, rawBody: string): UploadApiR
     return {
       ok: false,
       error:
-        "Ukuran berkas melebihi batas unggah langsung server (maks. 4,5 MB di Vercel). Kompres berkas atau unggah manual ke Google Drive lalu tempel tautannya.",
+        "Ukuran berkas melebihi batas unggah langsung server (maksimal 4,5 MB). Perkecil ukuran berkas atau unggah ke Google Drive lalu tempel tautannya.",
     };
   }
 
@@ -54,27 +54,27 @@ export function parseUploadResponse(status: number, rawBody: string): UploadApiR
   if (status === 401) {
     return {
       ok: false,
-      error: "Sesi Anda telah berakhir. Silakan login kembali.",
+      error: "Sesi Anda sudah berakhir. Silakan masuk kembali.",
     };
   }
 
   if (status === 403) {
     return {
       ok: false,
-      error: "Anda tidak memiliki izin untuk mengunggah berkas.",
+      error: "Akun Anda belum memiliki izin untuk mengunggah berkas.",
     };
   }
 
   if (status === 502 || status === 504) {
     return {
       ok: false,
-      error: "Koneksi ke server penyimpanan cloud timeout atau terganggu. Coba ulangi beberapa saat lagi.",
+      error: "Koneksi ke server penyimpanan terputus atau melewati batas waktu. Silakan coba lagi.",
     };
   }
 
   return {
     ok: false,
-    error: `Gagal mengunggah berkas ke penyimpanan cloud (HTTP ${status}).`,
+    error: `Berkas belum bisa diunggah ke penyimpanan (kode HTTP ${status}). Silakan coba lagi.`,
   };
 }
 
@@ -109,7 +109,7 @@ async function uploadViaServerProxy(params: {
   } catch {
     return {
       ok: false,
-      error: "Gagal terhubung ke server saat mengunggah berkas.",
+      error: "Koneksi ke server terputus saat mengunggah berkas. Silakan coba lagi.",
     };
   }
 }
@@ -180,7 +180,7 @@ export async function uploadFileToApi(params: {
 
         return {
           ok: false,
-          error: `Gagal mengunggah berkas ke Cloudflare R2 (HTTP ${putRes.status}). Periksa izin API Token dan CORS Policy bucket R2.`,
+          error: `Berkas belum bisa diunggah ke Cloudflare R2 (kode HTTP ${putRes.status}). Periksa izin token API dan kebijakan CORS bucket R2.`,
         };
       } catch {
         if (params.file.size <= SAFE_PROXY_FALLBACK_BYTES) {
@@ -189,7 +189,7 @@ export async function uploadFileToApi(params: {
         return {
           ok: false,
           error:
-            "Gagal mengunggah langsung ke Cloudflare R2 (periksa pengaturan CORS Policy bucket R2 untuk domain aplikasi). Lihat docs/CLOUDFLARE-R2-SETUP.md.",
+            "Berkas belum bisa diunggah langsung ke Cloudflare R2. Periksa pengaturan CORS bucket R2 pada docs/CLOUDFLARE-R2-SETUP.md.",
         };
       }
     }
@@ -198,7 +198,7 @@ export async function uploadFileToApi(params: {
   } catch {
     return {
       ok: false,
-      error: "Gagal terhubung ke server saat menyiapkan unggahan berkas.",
+      error: "Koneksi ke server terputus saat menyiapkan unggahan. Silakan coba lagi.",
     };
   }
 }

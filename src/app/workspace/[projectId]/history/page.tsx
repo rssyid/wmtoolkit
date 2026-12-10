@@ -29,15 +29,15 @@ const WIB_FORMATTER = new Intl.DateTimeFormat("id-ID", {
 });
 
 const ENTITY_FILTER_OPTIONS: Array<{ value: "ALL" | AuditEntityType; label: string }> = [
-  { value: "ALL", label: "Semua Entitas" },
+  { value: "ALL", label: "Semua entitas" },
   { value: "PROJECT", label: "Proyek" },
   { value: "AFCE", label: "AFCE" },
   { value: "PR", label: "PR" },
-  { value: "PO", label: "PO / GR / BAST" },
-  { value: "USPK", label: "USPK / SPK / BAST Jasa" },
-  { value: "PROGRESS_LOG", label: "Progres Fisik" },
-  { value: "WORK_ITEM", label: "WBS & BOQ" },
-  { value: "COMMENT", label: "Diskusi & Lampiran" },
+  { value: "PO", label: "PO, GR, dan BAST" },
+  { value: "USPK", label: "USPK, SPK, dan BAST jasa" },
+  { value: "PROGRESS_LOG", label: "Progres fisik" },
+  { value: "WORK_ITEM", label: "WBS dan BOQ" },
+  { value: "COMMENT", label: "Diskusi dan lampiran" },
 ];
 
 function mapEntityFilterToTypes(filter: string): AuditEntityType[] | undefined {
@@ -217,11 +217,11 @@ export default function HistoryTab() {
           <div>
             <CardTitle className="text-sm font-semibold text-ink-primary flex items-center gap-2">
               <History className="w-4 h-4 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
-              Jejak Audit &amp; Riwayat Aktivitas Proyek ({totalCount})
+              Riwayat audit dan aktivitas proyek ({totalCount})
             </CardTitle>
             <p className="text-xs text-ink-secondary mt-0.5">
-              Rekaman audit aktual dari basis data untuk seluruh perubahan proyek{" "}
-              <span className="font-mono tabular-nums">{project.code}</span>.
+              Catatan perubahan data proyek{" "}
+              <span className="font-mono tabular-nums">{project.code}</span> dari basis data.
             </p>
           </div>
           <Button
@@ -232,14 +232,14 @@ export default function HistoryTab() {
             className="h-9 text-xs gap-1.5 self-start sm:self-auto"
           >
             <ArrowUpDown className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-            {sortOrder === "desc" ? "Terbaru Dahulu" : "Terlama Dahulu"}
+            {sortOrder === "desc" ? "Terbaru dahulu" : "Terlama dahulu"}
           </Button>
         </CardHeader>
 
         <CardContent className="p-4 space-y-4">
           {!canManageSystem ? (
             <div className="rounded-lg border border-line bg-sidebar p-4 text-xs text-ink-secondary">
-              Riwayat jejak audit terperinci hanya tersedia untuk akun Administrator.
+              Riwayat audit lengkap hanya tersedia untuk akun Admin.
             </div>
           ) : (
             <>
@@ -279,7 +279,7 @@ export default function HistoryTab() {
                 loadingMessage="Memuat riwayat audit proyek..."
                 error={fetchError}
                 emptyState={{
-                  title: "Belum ada log audit yang cocok",
+                  title: "Belum ada catatan audit yang cocok",
                   description: "Setiap perubahan proyek, AFCE, pengadaan, jadwal, dan progres tercatat otomatis pada tabel ini.",
                 }}
               />

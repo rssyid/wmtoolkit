@@ -36,11 +36,11 @@ export function SoftDeleteProjectDialog({
           <div className="flex items-center gap-2 text-status-danger-text">
             <Trash2 className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
             <DialogTitle className="text-base font-semibold">
-              Pindahkan Proyek ke Recycle Bin
+              Pindahkan proyek ke Recycle Bin
             </DialogTitle>
           </div>
           <DialogDescription className="pt-1 text-xs text-ink-secondary">
-            Apakah Anda yakin ingin memindahkan proyek ini ke Recycle Bin?
+            Proyek ini akan dipindahkan ke Recycle Bin dan disembunyikan dari daftar proyek aktif.
           </DialogDescription>
         </DialogHeader>
 
@@ -55,8 +55,7 @@ export function SoftDeleteProjectDialog({
         </div>
 
         <p className="text-[11px] leading-relaxed text-ink-secondary">
-          Proyek ini tidak akan dihapus permanen. Anda dapat memulihkannya kapan saja melalui tab{" "}
-          <strong>Recycle Bin</strong> di halaman Workspace.
+          Proyek ini tidak langsung dihapus permanen. Anda bisa memulihkannya kapan saja melalui tab Recycle Bin.
         </p>
 
         <DialogFooter className="gap-2 sm:gap-0">
@@ -118,11 +117,11 @@ export function HardDeleteProjectDialog({
           <div className="flex items-center gap-2 text-status-danger-text">
             <AlertTriangle className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
             <DialogTitle className="text-base font-semibold text-status-danger-text">
-              Hapus Proyek Secara Permanen
+              Hapus proyek secara permanen
             </DialogTitle>
           </div>
           <DialogDescription className="pt-1 text-xs text-ink-secondary">
-            Tindakan ini bersifat destruktif dan <strong>tidak dapat dibatalkan</strong>.
+            Proyek dan seluruh data terkaitnya akan dihapus permanen dan tidak bisa dikembalikan.
           </DialogDescription>
         </DialogHeader>
 
@@ -138,14 +137,14 @@ export function HardDeleteProjectDialog({
 
         <div className="space-y-1.5 rounded-md border border-line-subtle bg-sidebar p-3 text-[11px] leading-relaxed text-ink-secondary">
           <p className="font-semibold text-ink-primary">
-            Data yang akan dihapus permanen dari database:
+            Data yang ikut terhapus permanen dari basis data:
           </p>
           <ul className="list-disc space-y-0.5 pl-4">
-            <li>Struktur Rincian Kerja (WBS) &amp; Bobot Fisik</li>
-            <li>Rencana Anggaran Biaya (BOQ) &amp; Estimasi Item</li>
-            <li>Dokumen AFCE &amp; Riwayat Otorisasi Berjenjang</li>
-            <li>Seluruh transaksi PR, PO, USPK, SPK, dan BAST</li>
-            <li>Jurnal harian/mingguan dan seluruh berkas lampiran</li>
+            <li>struktur rincian kerja (WBS) dan bobot fisik</li>
+            <li>rencana anggaran biaya (BOQ) dan estimasi item</li>
+            <li>dokumen AFCE dan riwayat persetujuan berjenjang</li>
+            <li>seluruh transaksi PR, PO, USPK, SPK, dan BAST</li>
+            <li>laporan progres harian atau mingguan serta seluruh lampiran</li>
           </ul>
         </div>
 
@@ -178,7 +177,7 @@ export function HardDeleteProjectDialog({
             {!isHardDeleting && (
               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             )}
-            <span>{isHardDeleting ? "Menghapus..." : "Ya, Hapus Permanen"}</span>
+            <span>{isHardDeleting ? "Menghapus proyek..." : "Hapus permanen"}</span>
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -206,18 +205,16 @@ export function EmptyRecycleBinDialog({
           <div className="flex items-center gap-2 text-status-danger-text">
             <AlertTriangle className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
             <DialogTitle className="text-base font-semibold text-status-danger-text">
-              Kosongkan Seluruh Recycle Bin
+              Kosongkan Recycle Bin
             </DialogTitle>
           </div>
           <DialogDescription className="pt-1 text-xs text-ink-secondary tabular-nums">
-            Apakah Anda yakin ingin menghapus permanen semua ({deletedCount}) proyek yang ada di tempat sampah?
+            Semua proyek di Recycle Bin ({deletedCount} proyek) akan dihapus permanen dan tidak bisa dikembalikan.
           </DialogDescription>
         </DialogHeader>
 
         <p className="text-xs leading-relaxed text-ink-secondary tabular-nums">
-          Seluruh data transaksi dan berkas yang terhubung dengan{" "}
-          <strong className="text-ink-primary">{deletedCount} proyek</strong> ini akan
-          dibersihkan selamanya dari database Neon PostgreSQL. Tindakan ini tidak dapat dibatalkan.
+          Seluruh data transaksi, laporan progres, dan berkas dari {deletedCount} proyek tersebut akan ikut terhapus dari basis data.
         </p>
 
         <DialogFooter className="gap-2 pt-2 sm:gap-0">
@@ -250,7 +247,7 @@ export function EmptyRecycleBinDialog({
               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             )}
             <span>
-              {isEmptying ? "Mengosongkan..." : "Ya, Kosongkan Recycle Bin"}
+              {isEmptying ? "Mengosongkan..." : "Kosongkan Recycle Bin"}
             </span>
           </Button>
         </DialogFooter>

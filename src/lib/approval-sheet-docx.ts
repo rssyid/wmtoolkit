@@ -289,9 +289,9 @@ export async function generateApprovalSheetDocxBytes(
     })
   );
 
-  // Bagian I: Identitas & Lingkup Proyek
+  // Bagian I: Identitas dan Lingkup Proyek
   children.push(
-    makeSectionHeading("I. IDENTITAS & LINGKUP PROYEK"),
+    makeSectionHeading("I. IDENTITAS DAN LINGKUP PROYEK"),
     makeKeyValueTable(
       data.identityPairs,
       "Uraian Teknis",
@@ -299,9 +299,9 @@ export async function generateApprovalSheetDocxBytes(
     )
   );
 
-  // Bagian II: Ringkasan Anggaran (AFCE) & Jadwal Rencana
+  // Bagian II: Ringkasan Anggaran (AFCE) dan Jadwal Rencana
   children.push(
-    makeSectionHeading("II. RINGKASAN ANGGARAN (AFCE) & JADWAL RENCANA"),
+    makeSectionHeading("II. RINGKASAN ANGGARAN (AFCE) DAN JADWAL RENCANA"),
     makeKeyValueTable(
       data.budgetSchedulePairs,
       "Terbilang",
@@ -538,7 +538,7 @@ export async function generateApprovalSheetDocxBytes(
   const sigWidths = [2466, 2466, 2467, 2467]; // 9866 twips
   children.push(
     makeSectionHeading(
-      `${romanSection(sectionIndex)}. LEMBAR PENGESAHAN & PERSETUJUAN`,
+      `${romanSection(sectionIndex)}. LEMBAR PENGESAHAN DAN PERSETUJUAN`,
       true
     ),
     makeParagraph(data.approvalStatement, {

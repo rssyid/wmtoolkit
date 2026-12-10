@@ -119,8 +119,8 @@ export async function generateApprovalSheetPdfBytes(
   });
   cursorY += 6.5;
 
-  // Bagian I: Identitas & Lingkup Proyek
-  cursorY = drawSectionHeading(doc, "I. IDENTITAS & LINGKUP PROYEK", cursorY);
+  // Bagian I: Identitas dan Lingkup Proyek
+  cursorY = drawSectionHeading(doc, "I. IDENTITAS DAN LINGKUP PROYEK", cursorY);
 
   autoTable(doc, {
     startY: cursorY,
@@ -163,10 +163,10 @@ export async function generateApprovalSheetPdfBytes(
 
   cursorY = getLastFinalY(doc, cursorY) + 5.5;
 
-  // Bagian II: Ringkasan Anggaran (AFCE) & Jadwal Rencana
+  // Bagian II: Ringkasan Anggaran (AFCE) dan Jadwal Rencana
   cursorY = drawSectionHeading(
     doc,
-    "II. RINGKASAN ANGGARAN (AFCE) & JADWAL RENCANA",
+    "II. RINGKASAN ANGGARAN (AFCE) DAN JADWAL RENCANA",
     cursorY
   );
 
@@ -377,7 +377,7 @@ export async function generateApprovalSheetPdfBytes(
 
   cursorY = drawSectionHeading(
     doc,
-    `${romanSection(sectionIndex)}. LEMBAR PENGESAHAN & PERSETUJUAN`,
+    `${romanSection(sectionIndex)}. LEMBAR PENGESAHAN DAN PERSETUJUAN`,
     cursorY
   );
 

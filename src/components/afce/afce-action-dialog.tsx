@@ -76,7 +76,7 @@ export function AFCEActionDialog({
         result.data.webViewLink ||
           (result.data.fileId ? `/api/files/${result.data.fileId}/download` : result.data.fileName)
       );
-      toast.success(`Berkas "${result.data.fileName}" berhasil diunggah langsung ke Google Drive!`);
+      toast.success(`Berkas "${result.data.fileName}" sudah diunggah.`);
     } finally {
       setUploadingEvidence(false);
       e.target.value = "";
@@ -104,15 +104,15 @@ export function AFCEActionDialog({
 
   const handleSubmit = async () => {
     if (!approvalDate) {
-      setError("Tanggal approval/otorisasi SAP wajib diisi.");
+      setError("Isi tanggal persetujuan SAP terlebih dahulu.");
       return;
     }
     if (!approverName.trim()) {
-      setError("Nama pejabat penyetuju wajib diisi.");
+      setError("Isi nama pejabat penyetuju terlebih dahulu.");
       return;
     }
     if (!note.trim()) {
-      setError("Catatan / justifikasi evaluasi teknis wajib diisi.");
+      setError("Isi catatan atau alasan keputusan terlebih dahulu.");
       return;
     }
 
@@ -132,21 +132,21 @@ export function AFCEActionDialog({
       );
 
       if (!ok) {
-        setError("Gagal mencatat otorisasi AFCE. Periksa hak akses atau kelengkapan data.");
+        setError("Persetujuan AFCE belum bisa dicatat. Periksa hak akses Anda dan kelengkapan data.");
         return;
       }
 
       const actionText =
         action === "Approve"
-          ? "disetujui (Approved)"
+          ? "disetujui"
           : action === "Revise"
-          ? "diminta revisi (Needs Revision)"
-          : "ditolak (Rejected)";
+          ? "diminta revisi"
+          : "ditolak";
 
       toast.success(
-        `Otorisasi Level ${levelNum} (${approverRole}) berhasil ${actionText} pada tanggal ${formatIDDate(
+        `Catatan persetujuan Level ${levelNum} (${approverRole}) dengan hasil ${actionText} pada ${formatIDDate(
           approvalDate
-        )}`
+        )} sudah disimpan.`
       );
 
       setNote("");
@@ -163,7 +163,7 @@ export function AFCEActionDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <ShieldCheck className="w-4 h-4 text-brand-subtle-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            Catat Persetujuan Otorisasi SAP
+            Catat hasil persetujuan SAP
           </DialogTitle>
           <DialogDescription className="text-xs">
             {afce.afceNumber} | Proyek: {afce.projectName}
@@ -182,7 +182,7 @@ export function AFCEActionDialog({
           <div className="px-3 py-2 rounded-md bg-sidebar border border-line-subtle flex items-center justify-between text-xs">
             <div>
               <span className="text-[10px] font-bold text-ink-muted uppercase tracking-wider block">
-                Tingkat Otorisasi
+                Tingkat persetujuan
               </span>
               <span className="font-semibold text-ink-primary">
                 Level {levelNum}: {defaultRole}
@@ -195,7 +195,7 @@ export function AFCEActionDialog({
 
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Tindakan Keputusan Otorisasi <span className="text-status-danger-text">*</span>
+              Keputusan persetujuan <span className="text-status-danger-text">*</span>
             </label>
             <div className="grid grid-cols-3 gap-2">
               <button
@@ -208,7 +208,7 @@ export function AFCEActionDialog({
                     : "border-line bg-surface text-ink-secondary hover:bg-surface-hover"
                 }`}
               >
-                Setujui (Approve)
+                Setujui
               </button>
               <button
                 type="button"
@@ -220,7 +220,7 @@ export function AFCEActionDialog({
                     : "border-line bg-surface text-ink-secondary hover:bg-surface-hover"
                 }`}
               >
-                Minta Revisi
+                Minta revisi
               </button>
               <button
                 type="button"
@@ -232,7 +232,7 @@ export function AFCEActionDialog({
                     : "border-line bg-surface text-ink-secondary hover:bg-surface-hover"
                 }`}
               >
-                Tolak (Reject)
+                Tolak
               </button>
             </div>
           </div>
@@ -242,7 +242,7 @@ export function AFCEActionDialog({
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
-                Tanggal Approval SAP <span className="text-status-danger-text">*</span>
+                Tanggal persetujuan SAP <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 type="date"
@@ -258,7 +258,7 @@ export function AFCEActionDialog({
 
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Nomor Referensi SAP
+                Nomor referensi SAP
               </label>
               <Input
                 value={sapDocNumber}
@@ -273,7 +273,7 @@ export function AFCEActionDialog({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Nama Pejabat Otorisasi <span className="text-status-danger-text">*</span>
+                Nama pejabat penyetuju <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 value={approverName}
@@ -288,7 +288,7 @@ export function AFCEActionDialog({
 
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Jabatan / Tingkat Otoritas
+                Jabatan atau tingkat wewenang
               </label>
               <Input
                 value={approverRole}
@@ -299,10 +299,10 @@ export function AFCEActionDialog({
             </div>
           </div>
 
-          {/* Bukti Otorisasi SAP */}
+          {/* Bukti Persetujuan SAP */}
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary flex items-center justify-between">
-              <span>Bukti Otorisasi SAP (Opsional)</span>
+              <span>Bukti persetujuan SAP (opsional)</span>
               {uploadingEvidence && (
                 <span className="text-[10px] text-brand-subtle-text flex items-center gap-1 font-normal">
                   <Loader2 className="w-3 h-3 animate-spin" strokeWidth={1.75} aria-hidden="true" /> Mengunggah...
@@ -313,7 +313,7 @@ export function AFCEActionDialog({
               <Input
                 value={sapEvidenceUrl}
                 onChange={(e) => setSapEvidenceUrl(e.target.value)}
-                placeholder="Tautan Drive atau nama berkas bukti SAP"
+                placeholder="Contoh: https://drive.google.com/..."
                 className="h-9 text-xs font-mono flex-1"
               />
               <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 text-ink-primary transition-colors duration-150 gap-1">
@@ -333,7 +333,7 @@ export function AFCEActionDialog({
           {/* Mandatory Note */}
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Catatan / Justifikasi Evaluasi <span className="text-status-danger-text">*</span>
+              Catatan atau alasan keputusan <span className="text-status-danger-text">*</span>
             </label>
             <Textarea
               value={note}
@@ -341,7 +341,7 @@ export function AFCEActionDialog({
                 setNote(e.target.value);
                 if (error) setError(null);
               }}
-              placeholder="Tuliskan catatan teknis hasil verifikasi dokumen SAP atau rekomendasi..."
+              placeholder="Contoh: Nilai anggaran sesuai BOQ dan sudah disetujui di SAP"
               rows={2}
               className="text-xs resize-none"
             />
@@ -365,15 +365,15 @@ export function AFCEActionDialog({
           >
             {action === "Approve" ? (
               <>
-                <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Konfirmasi Otorisasi (Approve)
+                <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Simpan persetujuan
               </>
             ) : action === "Revise" ? (
               <>
-                <AlertTriangle className="w-3.5 h-3.5 mr-1" /> Minta Revisi Dokumen
+                <AlertTriangle className="w-3.5 h-3.5 mr-1" /> Simpan permintaan revisi
               </>
             ) : (
               <>
-                <AlertTriangle className="w-3.5 h-3.5 mr-1" /> Konfirmasi Penolakan (Reject)
+                <AlertTriangle className="w-3.5 h-3.5 mr-1" /> Simpan penolakan
               </>
             )}
           </Button>

@@ -77,7 +77,7 @@ export default function CommentsPage() {
             className="h-8 gap-1 text-xs shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Coba Lagi</span>
+            <span>Coba lagi</span>
           </Button>
         </div>
       )}
@@ -87,7 +87,7 @@ export default function CommentsPage() {
           <CardContent className="p-3.5 flex items-center justify-between">
             <div>
               <p className="text-[11px] font-medium text-ink-secondary uppercase tracking-wider">
-                Total Komentar
+                Total komentar
               </p>
               <p className="text-xl font-bold text-ink-primary mt-0.5 font-mono tabular-nums">
                 {commentCountsByProject[projectId] ?? projectComments.length}
@@ -106,13 +106,13 @@ export default function CommentsPage() {
           <CardContent className="p-3.5 flex items-center justify-between">
             <div>
               <p className="text-[11px] font-medium text-ink-secondary uppercase tracking-wider">
-                Anggota Terlibat
+                Anggota terlibat
               </p>
               <p className="text-xl font-bold text-ink-primary mt-0.5 font-mono tabular-nums">
                 {participantNames.length}
               </p>
               <p className="text-[11px] text-ink-muted mt-0.5">
-                PIC, Manager &amp; Engineer
+                PIC, Manager, dan Engineer
               </p>
             </div>
             <div className="w-9 h-9 rounded-lg bg-status-info-bg text-status-info-text border border-status-info-border flex items-center justify-center shrink-0">
@@ -125,13 +125,13 @@ export default function CommentsPage() {
           <CardContent className="p-3.5 flex items-center justify-between">
             <div>
               <p className="text-[11px] font-medium text-ink-secondary uppercase tracking-wider">
-                Berkas Google Drive
+                Berkas lampiran
               </p>
               <p className="text-xl font-bold text-ink-primary mt-0.5 font-mono tabular-nums">
                 {totalCommentAttachments || attachmentCountsByProject[projectId] || projectAttachments.length}
               </p>
               <p className="text-[11px] text-ink-muted mt-0.5">
-                Tersinkron di repositori
+                Tersimpan di proyek
               </p>
             </div>
             <div className="w-9 h-9 rounded-lg bg-status-warning-bg text-status-warning-text border border-status-warning-border flex items-center justify-center shrink-0">
@@ -144,10 +144,10 @@ export default function CommentsPage() {
           <CardContent className="p-3.5 flex items-center justify-between">
             <div>
               <p className="text-[11px] font-medium text-ink-secondary uppercase tracking-wider">
-                Aktivitas Terakhir
+                Aktivitas terakhir
               </p>
               <p className="text-xs font-bold text-ink-primary mt-1 truncate max-w-[140px]">
-                {latestComment ? latestComment.userName : "Belum Ada"}
+                {latestComment ? latestComment.userName : "Belum ada"}
               </p>
               <p className="text-[11px] text-ink-muted mt-0.5 truncate font-mono tabular-nums">
                 {latestComment

@@ -60,13 +60,13 @@ export function AFCEEditDialog({
 
   const handleSave = async (submitForApproval: boolean = false) => {
     if (!afceNumber.trim()) {
-      setError("Nomor AFCE wajib diisi.");
+      setError("Isi nomor dokumen AFCE terlebih dahulu.");
       return;
     }
 
     const numValue = Number(value);
     if (isNaN(numValue) || numValue <= 0) {
-      setError("Nilai AFCE harus berupa nominal angka valid lebih besar dari 0.");
+      setError("Nilai anggaran AFCE harus lebih besar dari Rp0.");
       return;
     }
 
@@ -80,7 +80,7 @@ export function AFCEEditDialog({
       });
 
       if (!updated) {
-        setError("Gagal memperbarui dokumen AFCE.");
+        setError("Perubahan dokumen AFCE belum bisa disimpan. Silakan coba lagi.");
         return;
       }
 
@@ -90,14 +90,14 @@ export function AFCEEditDialog({
           note.trim() || "Pengajuan persetujuan AFCE oleh tim teknis kebun."
         );
         if (!submitted) {
-          setError("Data AFCE tersimpan, tetapi pengajuan otorisasi gagal.");
+          setError("Data AFCE sudah tersimpan, tetapi pengajuan persetujuan gagal. Coba ajukan ulang.");
           return;
         }
         toast.success(
-          "Dokumen AFCE berhasil diperbarui dan diajukan ke Level 1 untuk otorisasi!"
+          "Dokumen AFCE sudah diperbarui dan diajukan ke Level 1."
         );
       } else {
-        toast.success("Data dokumen AFCE berhasil disimpan.");
+        toast.success("Perubahan dokumen AFCE sudah disimpan.");
       }
 
       onOpenChange(false);
@@ -112,10 +112,10 @@ export function AFCEEditDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <FileEdit className="w-4 h-4 text-brand-subtle-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            Ubah Data Dokumen AFCE
+            Ubah data dokumen AFCE
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Perbarui nomor otorisasi anggaran, nominal anggaran, atau nomor referensi SAP ERP untuk proyek {afce.projectName}.
+            Perbarui nomor dokumen AFCE, nilai anggaran, atau nomor referensi SAP ERP untuk proyek {afce.projectName}.
           </DialogDescription>
         </DialogHeader>
 
@@ -130,7 +130,7 @@ export function AFCEEditDialog({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Nomor Dokumen AFCE <span className="text-status-danger-text">*</span>
+                Nomor dokumen AFCE <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 value={afceNumber}
@@ -145,7 +145,7 @@ export function AFCEEditDialog({
 
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Nomor Referensi SAP ERP
+                Nomor referensi SAP ERP
               </label>
               <Input
                 value={sapDocNumber}
@@ -158,7 +158,7 @@ export function AFCEEditDialog({
 
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Nilai Anggaran Investasi (IDR) <span className="text-status-danger-text">*</span>
+              Nilai anggaran investasi (Rp) <span className="text-status-danger-text">*</span>
             </label>
             <Input
               type="number"
@@ -173,11 +173,11 @@ export function AFCEEditDialog({
             {Number(value) > 0 && (
               <div className="mt-1 flex flex-wrap items-center justify-between gap-1 text-[11px]">
                 <span className="text-ink-muted font-mono tabular-nums">
-                  Terbaca: <b className="text-ink-primary">{formatIDR(Number(value))}</b>
+                  Terbaca: <strong className="font-semibold text-ink-primary">{formatIDR(Number(value))}</strong>
                 </span>
                 {matchedTier && (
                   <span className="text-brand-subtle-text bg-brand-subtle px-2 py-0.5 rounded text-[10px] font-semibold border border-brand-border">
-                    SOP: {matchedTier.tierName} ({(matchedTier.levels.filter(Boolean) as string[]).length} Level)
+                    SOP: {matchedTier.tierName} ({(matchedTier.levels.filter(Boolean) as string[]).length} tingkat)
                   </span>
                 )}
               </div>
@@ -186,12 +186,12 @@ export function AFCEEditDialog({
 
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Nama Berkas Bukti / Tangkapan Layar SAP
+              Tautan atau nama berkas bukti SAP
             </label>
             <Input
               value={sapScreenshotPlaceholder}
               onChange={(e) => setSapScreenshotPlaceholder(e.target.value)}
-              placeholder="Opsional: tautan atau nama berkas bukti SAP"
+              placeholder="Contoh: https://drive.google.com/..."
               className="h-9 text-xs font-mono"
             />
           </div>
@@ -199,12 +199,12 @@ export function AFCEEditDialog({
           {afce.status === "Draft" && (
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Catatan Pengajuan (Opsional)
+                Catatan pengajuan (opsional)
               </label>
               <Textarea
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
-                placeholder="Tuliskan justifikasi singkat pengajuan AFCE..."
+                placeholder="Contoh: Pengajuan ulang setelah penyesuaian volume pekerjaan"
                 rows={2}
                 className="text-xs resize-none"
               />
@@ -223,7 +223,7 @@ export function AFCEEditDialog({
             onClick={() => handleSave(false)}
             className="gap-1.5"
           >
-            <Save className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Simpan
+            <Save className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Simpan perubahan
           </Button>
 
           {afce.status === "Draft" && (
@@ -234,7 +234,7 @@ export function AFCEEditDialog({
               onClick={() => handleSave(true)}
               className="gap-1.5 border-status-info-border bg-status-info-bg text-status-info-text hover:opacity-90 font-semibold"
             >
-              <Send className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Simpan &amp; Ajukan
+              <Send className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Simpan dan ajukan AFCE
             </Button>
           )}
         </DialogFooter>

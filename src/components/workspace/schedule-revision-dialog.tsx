@@ -85,7 +85,7 @@ export function ScheduleRevisionDialog({
         result.data.webViewLink ||
           (result.data.fileId ? `/api/files/${result.data.fileId}/download` : result.data.fileName)
       );
-      toast.success(`Berkas "${result.data.fileName}" berhasil diunggah ke Google Drive.`);
+      toast.success(`Berkas "${result.data.fileName}" sudah diunggah.`);
     } finally {
       setUploadingAttachment(false);
       e.target.value = "";
@@ -94,23 +94,23 @@ export function ScheduleRevisionDialog({
 
   const handleSubmit = async () => {
     if (!newEndDate) {
-      toast.error("Pilih tanggal target penyelesaian baru");
+      toast.error("Pilih tanggal target penyelesaian baru.");
       return;
     }
     if (new Date(newEndDate) <= new Date(project.targetEndDate)) {
-      toast.error("Target baru harus lebih lama dari target saat ini");
+      toast.error("Tanggal target baru harus setelah target saat ini.");
       return;
     }
     if (!approvalDate) {
-      toast.error("Tanggal approval/pengesahan addendum wajib diisi");
+      toast.error("Isi tanggal pengesahan addendum terlebih dahulu.");
       return;
     }
     if (!approvedBy.trim()) {
-      toast.error("Nama pejabat penyetuju addendum wajib diisi");
+      toast.error("Pilih pejabat penyetuju addendum terlebih dahulu.");
       return;
     }
     if (!reason.trim()) {
-      toast.error("Alasan perpanjangan jadwal wajib diisi");
+      toast.error("Isi alasan perpanjangan jadwal terlebih dahulu.");
       return;
     }
 
@@ -133,7 +133,7 @@ export function ScheduleRevisionDialog({
       if (!ok) return;
 
       toast.success(
-        `Jadwal proyek berhasil direvisi (+${weeksExtended} minggu) dan disahkan pada ${formatIDDate(approvalDate)}.`
+        `Jadwal proyek diperpanjang ${weeksExtended} minggu dan disahkan pada ${formatIDDate(approvalDate)}.`
       );
       onOpenChange(false);
     } finally {
@@ -147,7 +147,7 @@ export function ScheduleRevisionDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <CalendarClock className="w-4 h-4 text-status-warning-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            Pengajuan Revisi Jadwal Proyek (Addendum Waktu)
+            Revisi jadwal proyek (addendum waktu)
           </DialogTitle>
           <DialogDescription className="text-xs">
             Perubahan tanggal target penyelesaian tidak menghapus jadwal baseline awal proyek.
@@ -158,18 +158,18 @@ export function ScheduleRevisionDialog({
           {/* Baseline Info Strip */}
           <div className="px-3 py-2 rounded-md bg-sidebar border border-line-subtle flex flex-wrap items-center justify-between gap-2 text-[11px]">
             <span>
-              Baseline: <strong className="font-mono tabular-nums text-ink-primary">{formatIDDate(project.baselineStartDate)} s/d {formatIDDate(project.baselineEndDate)}</strong>
+              Baseline: <strong className="font-mono tabular-nums text-ink-primary">{formatIDDate(project.baselineStartDate)} sampai {formatIDDate(project.baselineEndDate)}</strong>
             </span>
             <span>
-              Target Saat Ini: <strong className="font-mono tabular-nums text-ink-primary">{formatIDDate(project.targetEndDate)}</strong> ({project.revisions.length}x revisi)
+              Target saat ini: <strong className="font-mono tabular-nums text-ink-primary">{formatIDDate(project.targetEndDate)}</strong> ({project.revisions.length} kali revisi)
             </span>
           </div>
 
-          {/* 3 Kolom: Target Baru, Tanggal Approval & Pejabat */}
+          {/* 3 Kolom: Target Baru, Tanggal Persetujuan & Pejabat */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Target Selesai Baru <span className="text-status-danger-text">*</span>
+                Target selesai baru <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 type="date"
@@ -182,7 +182,7 @@ export function ScheduleRevisionDialog({
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 text-status-warning-text" strokeWidth={1.75} aria-hidden="true" />
-                Tgl Approval <span className="text-status-danger-text">*</span>
+                Tanggal persetujuan <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 type="date"
@@ -196,12 +196,12 @@ export function ScheduleRevisionDialog({
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-status-warning-text" strokeWidth={1.75} aria-hidden="true" />
-                Pejabat Penyetuju <span className="text-status-danger-text">*</span>
+                Pejabat penyetuju <span className="text-status-danger-text">*</span>
               </label>
               <SearchableSelect
                 value={approvedBy}
                 onValueChange={setApprovedBy}
-                placeholder="Pilih Pejabat..."
+                placeholder="Pilih pejabat..."
                 searchPlaceholder="Cari nama pejabat..."
                 options={users
                   .filter((u) => u.status === "Active")
@@ -216,21 +216,21 @@ export function ScheduleRevisionDialog({
           <div className="px-3 py-2 rounded-md bg-status-warning-bg border border-status-warning-border flex items-center justify-between text-xs text-status-warning-text">
             <span className="flex items-center gap-1.5 font-medium">
               <AlertTriangle className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-              Perpanjangan Waktu:
+              Perpanjangan waktu
             </span>
             <span className="font-mono tabular-nums font-bold">
-              +{daysExtended} Hari (+{weeksExtended} Minggu)
+              +{daysExtended} hari (+{weeksExtended} minggu)
             </span>
           </div>
 
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Alasan Justifikasi Keterlambatan / Kendala Lapangan <span className="text-status-danger-text">*</span>
+              Alasan perpanjangan jadwal <span className="text-status-danger-text">*</span>
             </label>
             <Textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="Jelaskan alasan teknis (misal: cuaca ekstrem, kendala suplai material, atau kerusakan alat berat)..."
+              placeholder="Contoh: Curah hujan tinggi menghambat penggalian saluran"
               rows={2}
               className="text-xs resize-none"
             />
@@ -238,7 +238,7 @@ export function ScheduleRevisionDialog({
 
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Lampiran Berita Acara (BA) / Bukti Pendukung (Opsional)
+              Lampiran Berita Acara atau bukti pendukung (opsional)
             </label>
             <div className="flex items-center gap-2">
               <Input
@@ -276,7 +276,7 @@ export function ScheduleRevisionDialog({
             disabled={isSubmitting || uploadingAttachment}
             className="border border-status-warning-border bg-status-warning-bg text-status-warning-text hover:bg-status-warning-bg/80 font-semibold"
           >
-            {isSubmitting ? "Menyimpan..." : "Konfirmasi Simpan Revisi"}
+            {isSubmitting ? "Menyimpan revisi..." : "Simpan revisi jadwal"}
           </Button>
         </DialogFooter>
       </DialogContent>

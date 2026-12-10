@@ -416,7 +416,7 @@ export function CommentForm({ projectId }: CommentFormProps) {
       uploadedAt: new Date().toISOString(),
     };
     setStagedAttachments((prev) => [...prev, staged]);
-    toast.success(`Berkas "${staged.fileName}" berhasil dilampirkan.`);
+    toast.success(`Berkas "${staged.fileName}" sudah dilampirkan.`);
   };
 
   const handleRemoveStagedAttachment = (attId: string) => {
@@ -445,7 +445,7 @@ export function CommentForm({ projectId }: CommentFormProps) {
     );
 
     if (!serialized.content.trim() && stagedAttachments.length === 0) {
-      toast.error("Komentar atau lampiran tidak boleh kosong.");
+      toast.error("Tulis komentar atau lampirkan berkas terlebih dahulu.");
       return;
     }
 
@@ -475,7 +475,7 @@ export function CommentForm({ projectId }: CommentFormProps) {
       );
       if (!created) return;
 
-      toast.success("Komentar berhasil dipublikasikan!");
+      toast.success("Komentar sudah dikirim.");
       editor.commands.clearContent(true);
       setStagedAttachments([]);
       closeMentionPopup();
@@ -508,7 +508,7 @@ export function CommentForm({ projectId }: CommentFormProps) {
               onClick={() => editor?.chain().focus().run()}
               className="cursor-pointer font-medium text-ink-primary"
             >
-              Tulis Komentar &amp; Diskusi Proyek
+              Tulis komentar dan diskusi proyek
             </label>
             <span className="text-[11px]">
               Masuk sebagai:{" "}
@@ -683,8 +683,8 @@ export function CommentForm({ projectId }: CommentFormProps) {
                   >
                     <Badge variant="success" className="px-1 py-0 text-[10px]">
                       {att.source === "GOOGLE_DRIVE_LINK"
-                        ? "Drive Link"
-                        : "Drive Upload"}
+                        ? "Tautan Drive"
+                        : "Unggahan"}
                     </Badge>
                     <FileText
                       className="h-3.5 w-3.5 shrink-0 text-status-danger-text"
@@ -743,7 +743,7 @@ export function CommentForm({ projectId }: CommentFormProps) {
                       strokeWidth={1.75}
                       aria-hidden="true"
                     />
-                    <span>Unggah File</span>
+                    <span>Unggah berkas</span>
                   </Button>
                 </>
               )}
@@ -782,7 +782,7 @@ export function CommentForm({ projectId }: CommentFormProps) {
                 className="min-h-[44px] sm:min-h-0 sm:h-8 gap-1.5 text-xs"
               >
                 <Send className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>{isSubmitting ? "Mengirim..." : "Kirim Komentar"}</span>
+                <span>{isSubmitting ? "Mengirim komentar..." : "Kirim komentar"}</span>
               </Button>
             </div>
           </div>

@@ -51,18 +51,18 @@ import { toast } from "sonner";
 const PROJECT_TEMPLATES = [
   {
     id: "road-bridge",
-    title: "Jalan & Jembatan Kebun",
+    title: "Jalan dan jembatan kebun",
     icon: Construction,
     categoryName: "Infrastruktur",
     projectType: "Physical Work" as ProjectType,
-    defaultName: "Pembangunan Jalan Poros & Jembatan Plat Kebun",
-    description: "Pekerjaan konstruksi perkerasan jalan poros utama, pembuatan parit kiri-kanan, dan pemasangan jembatan plat beton.",
+    defaultName: "Pembangunan jalan poros dan jembatan pelat kebun",
+    description: "Pekerjaan perkerasan jalan poros utama, pembuatan parit kiri dan kanan, dan pemasangan jembatan pelat beton.",
     afceValue: 650000000,
     workItems: [
       {
         id: "wi-tmpl-1",
         projectId: "",
-        name: "Pembersihan Trase & Stripping Badan Jalan",
+        name: "Pembersihan trase dan pengupasan badan jalan",
         type: "Physical" as const,
         weight: 15,
         startDate: "2026-11-01",
@@ -77,7 +77,7 @@ const PROJECT_TEMPLATES = [
       {
         id: "wi-tmpl-2",
         projectId: "",
-        name: "Penimbunan Tanah Pilihan & Pemadatan",
+        name: "Penimbunan tanah pilihan dan pemadatan",
         type: "Physical" as const,
         weight: 30,
         startDate: "2026-11-21",
@@ -87,12 +87,12 @@ const PROJECT_TEMPLATES = [
         progress: 0,
         status: "Planned" as const,
         phase: "Physical Execution" as const,
-        notes: "Penghamparan layer per layer dan pemadatan vibro roller",
+        notes: "Penghamparan lapis per lapis dan pemadatan vibro roller",
       },
       {
         id: "wi-tmpl-3",
         projectId: "",
-        name: "Perkerasan Base Course & Graveling",
+        name: "Perkerasan base course dan sirtu",
         type: "Physical" as const,
         weight: 30,
         startDate: "2026-12-21",
@@ -107,7 +107,7 @@ const PROJECT_TEMPLATES = [
       {
         id: "wi-tmpl-4",
         projectId: "",
-        name: "Konstruksi Box Culvert & Jembatan Plat",
+        name: "Konstruksi box culvert dan jembatan pelat",
         type: "Physical" as const,
         weight: 25,
         startDate: "2026-12-01",
@@ -117,24 +117,24 @@ const PROJECT_TEMPLATES = [
         progress: 0,
         status: "Planned" as const,
         phase: "Physical Execution" as const,
-        notes: "Pemasangan gorong-gorong dan plat beton bertulang",
+        notes: "Pemasangan gorong-gorong dan pelat beton bertulang",
       },
     ],
   },
   {
     id: "water-management",
-    title: "Pintu Air & Tanggul Banjir",
+    title: "Pintu air dan tanggul banjir",
     icon: Droplets,
     categoryName: "Water Management",
     projectType: "Physical Work" as ProjectType,
-    defaultName: "Pembangunan Pintu Klep Otomatis & Tanggul Pasang Surut",
+    defaultName: "Pembangunan pintu klep otomatis dan tanggul pasang surut",
     description: "Pekerjaan tata air kebun, pembuatan tanggul keliling, normalisasi saluran primer, dan pemasangan pintu klep otomatis.",
     afceValue: 480000000,
     workItems: [
       {
         id: "wi-tmpl-1",
         projectId: "",
-        name: "Normalisasi Saluran Kolektor & Penggalian",
+        name: "Normalisasi saluran kolektor dan penggalian",
         type: "Physical" as const,
         weight: 25,
         startDate: "2026-11-01",
@@ -149,7 +149,7 @@ const PROJECT_TEMPLATES = [
       {
         id: "wi-tmpl-2",
         projectId: "",
-        name: "Peninggian & Pemadatan Tanggul Tanah",
+        name: "Peninggian dan pemadatan tanggul tanah",
         type: "Physical" as const,
         weight: 30,
         startDate: "2026-11-20",
@@ -164,7 +164,7 @@ const PROJECT_TEMPLATES = [
       {
         id: "wi-tmpl-3",
         projectId: "",
-        name: "Pemasangan Pintu Klep Flap Gate Otomatis",
+        name: "Pemasangan pintu klep flap gate otomatis",
         type: "Physical" as const,
         weight: 25,
         startDate: "2026-12-15",
@@ -174,12 +174,12 @@ const PROJECT_TEMPLATES = [
         progress: 0,
         status: "Planned" as const,
         phase: "Physical Execution" as const,
-        notes: "Pintu air HDPE / baja tahan karat",
+        notes: "Pintu air HDPE atau baja tahan karat",
       },
       {
         id: "wi-tmpl-4",
         projectId: "",
-        name: "Pemasangan Bronjong Batu & Cerucuk",
+        name: "Pemasangan bronjong batu dan cerucuk",
         type: "Physical" as const,
         weight: 20,
         startDate: "2027-01-01",
@@ -195,18 +195,18 @@ const PROJECT_TEMPLATES = [
   },
   {
     id: "replanting",
-    title: "Replanting & Land Clearing",
+    title: "Replanting dan land clearing",
     icon: Sprout,
     categoryName: "Agronomi",
     projectType: "Physical Work" as ProjectType,
-    defaultName: "Peremajaan Sawit (Replanting) & Tanam Baru",
+    defaultName: "Peremajaan sawit (replanting) dan tanam baru",
     description: "Pekerjaan penumbangan sawit tua (chipping), pengolahan tanah, pembuatan rorak, dan penanaman bibit kelapa sawit unggul.",
     afceValue: 850000000,
     workItems: [
       {
         id: "wi-tmpl-1",
         projectId: "",
-        name: "Tumbang, Chipping & Rencek Batang Tua",
+        name: "Tumbang, chipping, dan rencek batang tua",
         type: "Physical" as const,
         weight: 30,
         startDate: "2026-11-01",
@@ -221,7 +221,7 @@ const PROJECT_TEMPLATES = [
       {
         id: "wi-tmpl-2",
         projectId: "",
-        name: "Pembuatan Lubang Tanam, Rorak & Terasering",
+        name: "Pembuatan lubang tanam, rorak, dan terasering",
         type: "Physical" as const,
         weight: 25,
         startDate: "2026-12-01",
@@ -236,7 +236,7 @@ const PROJECT_TEMPLATES = [
       {
         id: "wi-tmpl-3",
         projectId: "",
-        name: "Penanaman Kacangan Penutup Tanah (LCC)",
+        name: "Penanaman kacangan penutup tanah (LCC)",
         type: "Physical" as const,
         weight: 20,
         startDate: "2026-12-15",
@@ -251,7 +251,7 @@ const PROJECT_TEMPLATES = [
       {
         id: "wi-tmpl-4",
         projectId: "",
-        name: "Distribusi & Penanaman Bibit Sawit Utama",
+        name: "Distribusi dan penanaman bibit sawit utama",
         type: "Physical" as const,
         weight: 25,
         startDate: "2027-01-10",
@@ -267,18 +267,18 @@ const PROJECT_TEMPLATES = [
   },
   {
     id: "procurement-only",
-    title: "Pengadaan Material Sipil",
+    title: "Pengadaan material sipil",
     icon: Wrench,
     categoryName: "Pengadaan Barang",
     projectType: "Material Purchase" as ProjectType,
-    defaultName: "Pengadaan Material Konstruksi Gorong-gorong & Batu",
+    defaultName: "Pengadaan material konstruksi gorong-gorong dan batu",
     description: "Pengadaan langsung material batu pecah, semen, pipa gorong-gorong baja gelombang (Armco), dan kawat bronjong pabrikan.",
     afceValue: 320000000,
     workItems: [
       {
         id: "wi-tmpl-1",
         projectId: "",
-        name: "Pengadaan Semen Portland & Pasir Cor",
+        name: "Pengadaan semen portland dan pasir cor",
         type: "Material" as const,
         weight: 35,
         startDate: "2026-11-01",
@@ -293,7 +293,7 @@ const PROJECT_TEMPLATES = [
       {
         id: "wi-tmpl-2",
         projectId: "",
-        name: "Pengadaan Pipa Baja Gelombang (Armco Culvert)",
+        name: "Pengadaan pipa baja gelombang (Armco Culvert)",
         type: "Material" as const,
         weight: 40,
         startDate: "2026-11-15",
@@ -303,12 +303,12 @@ const PROJECT_TEMPLATES = [
         progress: 0,
         status: "Planned" as const,
         phase: "Supporting Materials" as const,
-        notes: "Gorong-gorong diameter 120cm - 150cm",
+        notes: "Gorong-gorong diameter 120 cm sampai 150 cm",
       },
       {
         id: "wi-tmpl-3",
         projectId: "",
-        name: "Pengadaan Kawat Bronjong Pabrikasi Galvanis",
+        name: "Pengadaan kawat bronjong pabrikasi galvanis",
         type: "Material" as const,
         weight: 25,
         startDate: "2026-12-01",
@@ -509,7 +509,7 @@ export default function AddProjectWizard() {
     {
       id: "wi-new-1",
       projectId: "",
-      name: "Pekerjaan Persiapan & Konstruksi Sipil",
+      name: "Pekerjaan persiapan dan konstruksi sipil",
       type: "Physical",
       weight: 60,
       startDate: todayStr,
@@ -519,12 +519,12 @@ export default function AddProjectWizard() {
       progress: 0,
       status: "Planned",
       phase: "Physical Execution",
-      notes: "Pondasi dan struktur utama",
+      notes: "Fondasi dan struktur utama",
     },
     {
       id: "wi-new-2",
       projectId: "",
-      name: "Pengadaan Material & Komponen Mekanikal",
+      name: "Pengadaan material dan komponen mekanikal",
       type: "Material",
       weight: 40,
       startDate: todayStr,
@@ -534,7 +534,7 @@ export default function AddProjectWizard() {
       progress: 0,
       status: "Planned",
       phase: "Supporting Materials",
-      notes: "Material pendukung dari supplier",
+      notes: "Material pendukung dari vendor",
     },
   ]);
 
@@ -560,7 +560,7 @@ export default function AddProjectWizard() {
       );
       if (matchCat) setCategoryId(matchCat.id);
     }
-    toast.success(`Template "${tmpl.title}" berhasil diterapkan!`);
+    toast.success(`Templat "${tmpl.title}" sudah diterapkan.`);
   };
 
   // Inline errors state
@@ -638,7 +638,7 @@ export default function AddProjectWizard() {
     let nextSelected: string[];
     if (isChecked) {
       if (selectedLocationIds.length <= 1) {
-        toast.error("Minimal harus memilih 1 kebun");
+        toast.error("Pilih minimal 1 kebun.");
         return;
       }
       nextSelected = selectedLocationIds.filter((id) => id !== estateId);
@@ -696,7 +696,7 @@ export default function AddProjectWizard() {
   // Remove work item
   const handleRemoveWorkItem = (id: string) => {
     if (workItems.length <= 1) {
-      toast.error("Minimal harus memiliki 1 item pekerjaan");
+      toast.error("Proyek harus memiliki minimal 1 item pekerjaan.");
       return;
     }
     setWorkItems((prev) => prev.filter((it) => it.id !== id));
@@ -713,25 +713,25 @@ export default function AddProjectWizard() {
   const validateStep1 = () => {
     const errs: Record<string, string> = {};
     if (!code.trim()) {
-      errs.code = "Kode proyek wajib diisi";
+      errs.code = "Isi kode proyek terlebih dahulu.";
     } else {
       const isDuplicate = projects.some(
         (p) => p.code.toLowerCase() === code.trim().toLowerCase()
       );
       if (isDuplicate) {
-        errs.code = "Kode proyek ini sudah digunakan. Harap gunakan kode unik.";
+        errs.code = "Kode proyek ini sudah digunakan. Gunakan kode lain.";
       }
     }
 
-    if (!name.trim()) errs.name = "Nama proyek wajib diisi";
-    if (!regionId) errs.region = "Pilih wilayah (region) proyek";
-    if (!companyId) errs.company = "Pilih perusahaan (PT) proyek";
-    if (selectedLocationIds.length === 0) errs.location = "Pilih minimal 1 kebun";
-    if (!categoryId) errs.category = "Pilih kategori proyek";
+    if (!name.trim()) errs.name = "Isi nama proyek terlebih dahulu.";
+    if (!regionId) errs.region = "Pilih wilayah proyek.";
+    if (!companyId) errs.company = "Pilih perusahaan (PT) proyek.";
+    if (selectedLocationIds.length === 0) errs.location = "Pilih minimal 1 kebun.";
+    if (!categoryId) errs.category = "Pilih kategori proyek.";
 
-    if (!newAfceNumber.trim()) errs.afceNumber = "Nomor AFCE wajib diisi";
-    if (!newAfceValue || newAfceValue <= 0) errs.afceValue = "Nilai anggaran AFCE harus lebih dari 0";
-    if (!afceDate) errs.afceDate = "Tanggal dokumen AFCE wajib diisi";
+    if (!newAfceNumber.trim()) errs.afceNumber = "Isi nomor dokumen AFCE terlebih dahulu.";
+    if (!newAfceValue || newAfceValue <= 0) errs.afceValue = "Nilai anggaran AFCE harus lebih besar dari Rp0.";
+    if (!afceDate) errs.afceDate = "Isi tanggal dokumen AFCE terlebih dahulu.";
 
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -739,10 +739,10 @@ export default function AddProjectWizard() {
 
   const validateStep2 = () => {
     const errs: Record<string, string> = {};
-    if (!startDate) errs.startDate = "Tanggal mulai wajib diisi";
-    if (!endDate) errs.endDate = "Tanggal selesai wajib diisi";
+    if (!startDate) errs.startDate = "Isi tanggal mulai terlebih dahulu.";
+    if (!endDate) errs.endDate = "Isi tanggal selesai terlebih dahulu.";
     if (new Date(endDate) <= new Date(startDate)) {
-      errs.endDate = "Tanggal selesai harus lebih besar dari tanggal mulai";
+      errs.endDate = "Tanggal selesai harus setelah tanggal mulai.";
     }
     setErrors(errs);
     return Object.keys(errs).length === 0;
@@ -751,17 +751,17 @@ export default function AddProjectWizard() {
   const validateStep3 = () => {
     const errs: Record<string, string> = {};
     if (workItems.length === 0) {
-      errs.workItems = "Minimal 1 work item wajib ditambahkan";
+      errs.workItems = "Tambahkan minimal 1 item pekerjaan.";
     }
     if (totalWeight !== 100) {
-      errs.weight = `Total bobot harus tepat 100% (saat ini ${totalWeight}%)`;
+      errs.weight = `Total bobot harus tepat 100% (saat ini ${totalWeight}%).`;
     }
     workItems.forEach((wi, idx) => {
       if (!wi.name.trim()) {
-        errs[`wi_name_${idx}`] = `Nama work item #${idx + 1} tidak boleh kosong`;
+        errs[`wi_name_${idx}`] = `Isi nama item pekerjaan ${idx + 1}.`;
       }
       if (wi.weight <= 0) {
-        errs[`wi_weight_${idx}`] = `Bobot work item #${idx + 1} harus lebih dari 0%`;
+        errs[`wi_weight_${idx}`] = `Bobot item pekerjaan ${idx + 1} harus lebih dari 0%.`;
       }
     });
 
@@ -782,7 +782,7 @@ export default function AddProjectWizard() {
   const handleSaveProject = async () => {
     if (isSubmitting) return;
     if (!validateStep1() || !validateStep2() || !validateStep3()) {
-      toast.error("Silakan periksa kembali kelengkapan formulir");
+      toast.error("Periksa kembali kolom yang masih kosong atau belum sesuai.");
       return;
     }
 
@@ -859,7 +859,7 @@ export default function AddProjectWizard() {
       });
 
       if (newProjectId) {
-        toast.success("Proyek dan dokumen AFCE berhasil diinisiasi.");
+        toast.success("Proyek dan dokumen AFCE sudah disimpan.");
         router.push(`/workspace/${newProjectId}`);
       }
     } finally {
@@ -870,30 +870,30 @@ export default function AddProjectWizard() {
   const stepMeta = [
     {
       num: 1,
-      shortTitle: "1. Info & AFCE",
-      title: "Informasi Dasar & Klasifikasi",
-      desc: "Identitas proyek, lokasi, kategori, tipe & dokumen AFCE",
+      shortTitle: "1. Info dan AFCE",
+      title: "Informasi dasar dan klasifikasi",
+      desc: "Identitas proyek, lokasi, kategori, tipe, dan dokumen AFCE",
       icon: FileText,
     },
     {
       num: 2,
       shortTitle: "2. Jadwal",
-      title: "Jadwal Pelaksanaan & Baseline",
+      title: "Jadwal pelaksanaan dan baseline",
       desc: "Tanggal pelaksanaan dan durasi kalender proyek",
       icon: Clock,
     },
     {
       num: 3,
       shortTitle: "3. Pekerjaan",
-      title: "Rincian Item Pekerjaan",
-      desc: "Rincian work items dan pembobotan kumulatif 100%",
+      title: "Rincian item pekerjaan",
+      desc: "Rincian item pekerjaan dan total bobot 100%",
       icon: Briefcase,
     },
     {
       num: 4,
-      shortTitle: "4. Review",
-      title: "Konfirmasi & Simpan Proyek",
-      desc: "Konfirmasi menyeluruh sebelum pendaftaran sistem",
+      shortTitle: "4. Tinjau",
+      title: "Konfirmasi dan simpan proyek",
+      desc: "Periksa ulang seluruh data sebelum disimpan",
       icon: CheckCircle2,
     },
   ];
@@ -902,14 +902,14 @@ export default function AddProjectWizard() {
     return (
       <div className="max-w-xl mx-auto my-12 rounded-lg border border-line bg-surface p-6 text-center space-y-3">
         <ShieldCheck className="w-8 h-8 mx-auto text-status-danger-text" strokeWidth={1.75} aria-hidden="true" />
-        <h1 className="text-lg font-bold text-ink-primary">Akses Dibatasi</h1>
+        <h1 className="text-lg font-bold text-ink-primary">Akses dibatasi</h1>
         <p className="text-xs text-ink-secondary">
           {!canEditProjects
-            ? "Hanya peran PIC Proyek dan Administrator yang dapat menginisiasi proyek baru."
-            : "Akun Anda belum ditugaskan ke PT / Perusahaan mana pun. Hubungi Administrator sebelum membuat proyek baru."}
+            ? "Hanya PIC proyek dan Admin yang bisa membuat proyek baru."
+            : "Akun Anda belum terhubung ke PT mana pun. Hubungi Admin sebelum membuat proyek baru."}
         </p>
         <Button asChild size="sm" variant="outline">
-          <Link href="/workspace">Kembali ke Workspace</Link>
+          <Link href="/workspace">Kembali ke daftar proyek</Link>
         </Button>
       </div>
     );
@@ -923,18 +923,18 @@ export default function AddProjectWizard() {
           href="/workspace"
           className="text-xs text-ink-secondary hover:text-ink-primary inline-flex items-center gap-1 mb-1 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-sm"
         >
-          <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Kembali ke Workspace
+          <ChevronLeft className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Kembali ke daftar proyek
         </Link>
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary flex items-center gap-2">
-              <span>Inisiasi Proyek Baru</span>
+              <span>Buat proyek baru</span>
               <Badge variant="outline" className="text-brand-subtle-text bg-brand-subtle border-brand-border font-mono text-[10px]">
-                AFCE Wizard
+                Panduan AFCE
               </Badge>
             </h1>
             <p className="text-xs text-ink-secondary">
-              Lengkapi panduan multi-langkah untuk menetapkan jadwal baseline, rincian pekerjaan, dan anggaran AFCE proyek.
+              Lengkapi langkah berikut untuk menentukan jadwal baseline, item pekerjaan, dan anggaran AFCE.
             </p>
           </div>
         </div>
@@ -1015,28 +1015,28 @@ export default function AddProjectWizard() {
                 <div>
                   <CardTitle className="text-base font-bold text-ink-primary flex items-center gap-2">
                     <FileText className="w-4 h-4 text-brand" strokeWidth={1.75} aria-hidden="true" />
-                    Langkah 1: Informasi Dasar & Klasifikasi Proyek
+                    Langkah 1: Informasi dasar dan klasifikasi proyek
                   </CardTitle>
                   <CardDescription className="text-xs text-ink-secondary">
-                    Isi detail identitas proyek, penetapan lokasi kebun, kategori, tipe, PIC proyek, serta dokumen AFCE.
+                    Isi identitas proyek, lokasi kebun, kategori, tipe, PIC proyek, dan dokumen AFCE.
                   </CardDescription>
                 </div>
                 <Badge variant="outline" className="text-xs font-mono tabular-nums font-normal shrink-0 whitespace-nowrap">
-                  Tahap 1 / 4
+                  Tahap 1 dari 4
                 </Badge>
               </div>
             </CardHeader>
 
             <CardContent className="space-y-5 pt-5">
-              {/* Preset Template Proyek Sawit */}
+              {/* Templat Proyek Sawit */}
               <div className="p-3.5 rounded-lg border border-brand-border bg-brand-subtle space-y-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-brand-subtle-text flex items-center gap-1.5">
                     <Layers className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} aria-hidden="true" />
-                    Preset Template Proyek Sawit (Isi Cepat 1-Klik)
+                    Templat proyek sawit (isi cepat)
                   </span>
                   <span className="text-[11px] text-ink-secondary hidden sm:inline">
-                    Pilih template untuk mengisi otomatis Work Items 100% &amp; estimasi nilai AFCE
+                    Pilih templat untuk mengisi otomatis item pekerjaan 100% dan estimasi nilai AFCE
                   </span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -1067,14 +1067,14 @@ export default function AddProjectWizard() {
               <div className="space-y-3">
                 <div className="flex items-center gap-2 text-xs font-bold text-ink-primary uppercase tracking-wider">
                   <span className="w-1.5 h-3.5 bg-brand rounded-sm" aria-hidden="true"></span>
-                  Identitas Proyek
+                  Identitas proyek
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {/* Kode Proyek */}
                   <div>
                     <label htmlFor="new-proj-code" className="text-xs font-semibold text-ink-primary mb-1 block">
-                      Kode Proyek <span className="text-status-danger-text">*</span>
+                      Kode proyek <span className="text-status-danger-text">*</span>
                     </label>
                     <Input
                       id="new-proj-code"
@@ -1096,7 +1096,7 @@ export default function AddProjectWizard() {
                   {/* Nama Proyek */}
                   <div>
                     <label htmlFor="new-proj-name" className="text-xs font-semibold text-ink-primary mb-1 block">
-                      Nama Proyek <span className="text-status-danger-text">*</span>
+                      Nama proyek <span className="text-status-danger-text">*</span>
                     </label>
                     <Input
                       id="new-proj-name"
@@ -1115,11 +1115,11 @@ export default function AddProjectWizard() {
                   {/* PIC Proyek */}
                   <div>
                     <label htmlFor="new-proj-pic" className="text-xs font-semibold text-ink-primary mb-1 block">
-                      PIC Proyek
+                      PIC proyek
                     </label>
                     <Select value={picId} onValueChange={setPicId}>
                       <SelectTrigger id="new-proj-pic" className="h-9 text-xs">
-                        <SelectValue placeholder="Pilih PIC Proyek" />
+                        <SelectValue placeholder="Pilih PIC proyek" />
                       </SelectTrigger>
                       <SelectContent>
                         {users
@@ -1140,10 +1140,10 @@ export default function AddProjectWizard() {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 border-b border-line-subtle pb-2">
                   <span className="text-xs font-bold text-ink-primary flex items-center gap-1.5">
                     <MapPin className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} aria-hidden="true" />
-                    Lokasi Proyek
+                    Lokasi proyek
                   </span>
                   <span className="text-[11px] text-ink-muted">
-                    Wilayah &rarr; Perusahaan &rarr; Kebun (Multi-Select) &rarr; Blok (Multi-Select)
+                    Wilayah &rarr; Perusahaan &rarr; Kebun (bisa lebih dari 1) &rarr; Blok (bisa lebih dari 1)
                   </span>
                 </div>
 
@@ -1151,14 +1151,14 @@ export default function AddProjectWizard() {
                   {/* 1. Wilayah (Region) */}
                   <div>
                     <label className="text-[11px] font-semibold text-ink-primary mb-1 block">
-                      1. Wilayah (Region) <span className="text-status-danger-text">*</span>
+                      1. Wilayah <span className="text-status-danger-text">*</span>
                     </label>
                     <Select
                       value={regionId}
                       onValueChange={handleRegionChange}
                     >
                       <SelectTrigger className="h-9 text-xs">
-                        <SelectValue placeholder="Pilih Wilayah..." />
+                        <SelectValue placeholder="Pilih wilayah..." />
                       </SelectTrigger>
                       <SelectContent>
                         {regions.map((r) => (
@@ -1181,7 +1181,7 @@ export default function AddProjectWizard() {
                       disabled={!regionId || availableCompanies.length === 0}
                     >
                       <SelectTrigger className="h-9 text-xs">
-                        <SelectValue placeholder={!regionId ? "Pilih Wilayah dahulu..." : "Pilih PT..."} />
+                        <SelectValue placeholder={!regionId ? "Pilih wilayah dahulu..." : "Pilih PT..."} />
                       </SelectTrigger>
                       <SelectContent>
                         {availableCompanies.length === 0 ? (
@@ -1199,11 +1199,11 @@ export default function AddProjectWizard() {
                     </Select>
                   </div>
 
-                  {/* 3. Kebun (Estate) - Multi-Select (Bisa pilih 2 atau lebih) */}
+                  {/* 3. Kebun (Estate) - Multi-Select */}
                   <div>
                     <label className="text-[11px] font-semibold text-ink-primary mb-1 flex items-center justify-between">
-                      <span>3. Kebun (Estate) <span className="text-status-danger-text">*</span></span>
-                      <span className="text-[10px] text-brand-subtle-text font-normal">Multi-Select</span>
+                      <span>3. Kebun <span className="text-status-danger-text">*</span></span>
+                      <span className="text-[10px] text-brand-subtle-text font-normal">Pilih banyak</span>
                     </label>
 
                     <Popover open={estatePopoverOpen} onOpenChange={setEstatePopoverOpen}>
@@ -1226,10 +1226,10 @@ export default function AddProjectWizard() {
                                 : availableEstates.length === 0
                                 ? "Tidak ada kebun"
                                 : selectedLocationIds.length === 0
-                                ? "Pilih Kebun..."
+                                ? "Pilih kebun..."
                                 : selectedLocationIds.length === 1
                                 ? selectedEstates[0]?.name
-                                : `${selectedLocationIds.length} Kebun Terpilih`}
+                                : `${selectedLocationIds.length} kebun dipilih`}
                             </span>
                           </div>
                           <div className="flex items-center gap-1 shrink-0 ml-1">
@@ -1245,7 +1245,7 @@ export default function AddProjectWizard() {
                       <PopoverContent className="w-80 p-0 border-line bg-surface-elevated shadow-elevated" align="start">
                         <div className="p-2.5 border-b border-line-subtle bg-sidebar flex items-center justify-between text-xs">
                           <span className="font-semibold text-ink-primary tabular-nums">
-                            Pilih Kebun ({selectedLocationIds.length}/{availableEstates.length})
+                            Pilih kebun ({selectedLocationIds.length}/{availableEstates.length})
                           </span>
                           <div className="flex items-center gap-2">
                             <button
@@ -1253,7 +1253,7 @@ export default function AddProjectWizard() {
                               onClick={() => setSelectedLocationIds(availableEstates.map((l) => l.id))}
                               className="text-[11px] text-brand-subtle-text hover:underline font-medium cursor-pointer"
                             >
-                              Pilih Semua
+                              Pilih semua
                             </button>
                             <span className="text-ink-muted text-[10px]">|</span>
                             <button
@@ -1294,8 +1294,8 @@ export default function AddProjectWizard() {
                                     />
                                     <div className="truncate">
                                       <span className="truncate block font-semibold">{loc.code} - {loc.name}</span>
-                                      <span className="text-[10px] text-ink-muted truncate block tabular-nums">
-                                        {loc.district} &bull; {loc.hectares} Ha
+                                        <span className="text-[10px] text-ink-muted truncate block tabular-nums">
+                                        {loc.district} | {loc.hectares} ha
                                       </span>
                                     </div>
                                   </div>
@@ -1326,8 +1326,8 @@ export default function AddProjectWizard() {
                   {/* 4. Blok Kebun (Block) - Multi-Select */}
                   <div>
                     <label className="text-[11px] font-semibold text-ink-primary mb-1 flex items-center justify-between">
-                      <span>4. Blok Tanam <span className="text-ink-muted font-normal">(Opsional)</span></span>
-                      <span className="text-[10px] text-brand-subtle-text font-normal">Multi-Select</span>
+                      <span>4. Blok tanam <span className="text-ink-muted font-normal">(opsional)</span></span>
+                      <span className="text-[10px] text-brand-subtle-text font-normal">Pilih banyak</span>
                     </label>
 
                     <Popover open={blockPopoverOpen} onOpenChange={setBlockPopoverOpen}>
@@ -1341,12 +1341,12 @@ export default function AddProjectWizard() {
                         >
                           <span className="truncate">
                             {selectedLocationIds.length === 0
-                              ? "Pilih Kebun dahulu..."
+                              ? "Pilih kebun dahulu..."
                               : selectedBlockIds.includes("all")
-                              ? "-- Seluruh Areal Kebun --"
+                              ? "Seluruh areal kebun"
                               : selectedBlockIds.length === 1
                               ? selectedBlocks[0]?.code
-                              : `${selectedBlockIds.length} Blok Terpilih`}
+                              : `${selectedBlockIds.length} blok dipilih`}
                           </span>
                           <div className="flex items-center gap-1 shrink-0 ml-1">
                             {!selectedBlockIds.includes("all") && selectedBlockIds.length > 1 && (
@@ -1360,13 +1360,13 @@ export default function AddProjectWizard() {
                       </PopoverTrigger>
                       <PopoverContent className="w-80 p-0 border-line bg-surface-elevated shadow-elevated" align="start">
                         <div className="p-2.5 border-b border-line-subtle bg-sidebar flex items-center justify-between text-xs">
-                          <span className="font-semibold text-ink-primary">Pilih Blok Tanam</span>
+                          <span className="font-semibold text-ink-primary">Pilih blok tanam</span>
                           <button
                             type="button"
                             onClick={() => setSelectedBlockIds(["all"])}
                             className="text-[11px] text-brand-subtle-text hover:underline font-medium cursor-pointer"
                           >
-                            Seluruh Areal
+                            Seluruh areal
                           </button>
                         </div>
                         <div className="max-h-60 overflow-y-auto p-1.5 space-y-1">
@@ -1385,7 +1385,7 @@ export default function AddProjectWizard() {
                                 onChange={() => setSelectedBlockIds(["all"])}
                                 className="rounded border-line accent-[var(--accent-primary)] h-3.5 w-3.5 shrink-0"
                               />
-                              <span>-- Seluruh Areal Kebun Terpilih --</span>
+                              <span>Seluruh areal kebun terpilih</span>
                             </div>
                             {selectedBlockIds.includes("all") && <Check className="w-3.5 h-3.5 text-brand shrink-0" strokeWidth={2} aria-hidden="true" />}
                           </label>
@@ -1429,7 +1429,7 @@ export default function AddProjectWizard() {
                                     <div className="truncate">
                                       <span className="truncate block font-semibold">{blk.code} - {blk.afdeling}</span>
                                       <span className="text-[10px] text-ink-muted truncate block">
-                                        {blk.name} {estateName ? `• ${estateName}` : ""}
+                                        {blk.name} {estateName ? `| ${estateName}` : ""}
                                       </span>
                                     </div>
                                   </div>
@@ -1466,14 +1466,14 @@ export default function AddProjectWizard() {
                   <div className="flex items-center justify-between mb-1">
                     <label className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
                       <Tags className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} aria-hidden="true" />
-                      Kategori Proyek <span className="text-status-danger-text">*</span>
+                      Kategori proyek <span className="text-status-danger-text">*</span>
                     </label>
                     <Link
                       href="/master-data/project-categories"
                       target="_blank"
                       className="text-[10px] text-brand-subtle-text hover:underline"
                     >
-                      Kelola Master Data &rarr;
+                      Kelola master data
                     </Link>
                   </div>
                   <Select
@@ -1481,7 +1481,7 @@ export default function AddProjectWizard() {
                     onValueChange={(val) => setCategoryId(val)}
                   >
                     <SelectTrigger className={cn("h-9 text-xs", errors.category && "border-status-danger-border")}>
-                      <SelectValue placeholder="Pilih Kategori Proyek..." />
+                      <SelectValue placeholder="Pilih kategori proyek..." />
                     </SelectTrigger>
                     <SelectContent>
                       {projectCategories.map((c) => (
@@ -1502,24 +1502,24 @@ export default function AddProjectWizard() {
                 {/* Tipe Proyek */}
                 <div>
                   <label className="text-xs font-semibold text-ink-primary mb-1 block">
-                    Tipe Proyek <span className="text-status-danger-text">*</span>
+                    Tipe proyek <span className="text-status-danger-text">*</span>
                   </label>
                   <Select
                     value={projectType}
                     onValueChange={(val) => setProjectType(val as ProjectType)}
                   >
                     <SelectTrigger className="h-9 text-xs">
-                      <SelectValue placeholder="Pilih Tipe Proyek..." />
+                      <SelectValue placeholder="Pilih tipe proyek..." />
                     </SelectTrigger>
                     <SelectContent>
                       <SelectItem value="Physical Work" className="text-xs">
-                        Pekerjaan Fisik (Civil Infrastructure)
+                        Pekerjaan fisik (infrastruktur sipil)
                       </SelectItem>
                       <SelectItem value="Material Purchase" className="text-xs">
-                        Pengadaan Material & Komponen
+                        Pengadaan material dan komponen
                       </SelectItem>
                       <SelectItem value="Combined" className="text-xs">
-                        Pekerjaan Terpadu (Fisik & Material)
+                        Pekerjaan terpadu (fisik dan material)
                       </SelectItem>
                     </SelectContent>
                   </Select>
@@ -1538,7 +1538,7 @@ export default function AddProjectWizard() {
                       Dokumen AFCE
                     </span>
                     <p className="text-[11px] text-ink-muted mt-0.5">
-                      Dokumen AFCE dibuat bersamaan dengan proyek ini dan didaftarkan otomatis ke matriks persetujuan SOP.
+                      Dokumen AFCE dibuat bersama proyek ini dan otomatis masuk ke matriks persetujuan SOP.
                     </p>
                   </div>
                 </div>
@@ -1547,7 +1547,7 @@ export default function AddProjectWizard() {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
                       <label className="text-[11px] font-semibold text-ink-primary block mb-1">
-                        Nomor Dokumen AFCE <span className="text-status-danger-text">*</span>
+                        Nomor dokumen AFCE <span className="text-status-danger-text">*</span>
                       </label>
                       <Input
                         value={newAfceNumber}
@@ -1555,7 +1555,7 @@ export default function AddProjectWizard() {
                           afceEditedRef.current = true;
                           setNewAfceNumber(e.target.value);
                         }}
-                        placeholder="AFCE-2026-..."
+                        placeholder="AFCE-2026-0120"
                         className={cn("font-mono tabular-nums text-xs", errors.afceNumber && "border-status-danger-border")}
                       />
                       {errors.afceNumber && (
@@ -1565,7 +1565,7 @@ export default function AddProjectWizard() {
 
                     <div>
                       <label className="text-[11px] font-semibold text-ink-primary block mb-1">
-                        Nilai Anggaran AFCE (Rp) <span className="text-status-danger-text">*</span>
+                        Nilai anggaran AFCE (Rp) <span className="text-status-danger-text">*</span>
                       </label>
                       <Input
                         type="number"
@@ -1582,12 +1582,12 @@ export default function AddProjectWizard() {
 
                     <div>
                       <label className="text-[11px] font-semibold text-ink-primary block mb-1">
-                        Nomor Referensi SAP AFCE
+                        Nomor referensi SAP AFCE
                       </label>
                       <Input
                         value={newSapDocNumber}
                         onChange={(e) => setNewSapDocNumber(e.target.value)}
-                        placeholder="AFCE-SAP-..."
+                        placeholder="Contoh: AFCE-SAP-9901428"
                         className="font-mono tabular-nums text-xs text-ink-secondary"
                       />
                     </div>
@@ -1606,13 +1606,13 @@ export default function AddProjectWizard() {
                         </span>
                       </div>
                       <Badge variant="outline" className="font-mono tabular-nums text-[10px] bg-brand-subtle text-brand-subtle-text border-brand-border">
-                        {activeCodes.length} Level Otorisasi Wajib
+                        {activeCodes.length} tingkat persetujuan wajib
                       </Badge>
                     </div>
 
                     <div className="space-y-1">
                       <span className="text-[11px] text-ink-secondary block">
-                        Alur Jenjang Otorisasi SAP untuk Nilai Anggaran <CurrencyText value={newAfceValue} className="font-bold font-mono text-ink-primary" />:
+                        Alur jenjang persetujuan SAP untuk nilai anggaran <CurrencyText value={newAfceValue} className="font-bold font-mono text-ink-primary" />:
                       </span>
                       <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                         {activeCodes.map((code, idx) => (
@@ -1635,7 +1635,7 @@ export default function AddProjectWizard() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div>
                       <label className="text-[11px] font-semibold text-ink-primary block mb-1">
-                        Status Pengajuan Persetujuan Awal
+                        Status pengajuan awal
                       </label>
                       <Select
                         value={newAfceStatus}
@@ -1646,10 +1646,10 @@ export default function AddProjectWizard() {
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="Pending Approval" className="text-xs">
-                            Langsung Ajukan untuk Approval (Pending Approval Level 1)
+                            Langsung ajukan persetujuan (Level 1)
                           </SelectItem>
                           <SelectItem value="Draft" className="text-xs">
-                            Simpan sebagai Draft AFCE Internal (Diajukan Nanti)
+                            Simpan sebagai draf AFCE (diajukan nanti)
                           </SelectItem>
                         </SelectContent>
                       </Select>
@@ -1657,7 +1657,7 @@ export default function AddProjectWizard() {
 
                     <div>
                       <label className="text-[11px] font-semibold text-ink-primary block mb-1">
-                        Tanggal Dokumen / Pengajuan AFCE <span className="text-status-danger-text">*</span>
+                        Tanggal dokumen atau pengajuan AFCE <span className="text-status-danger-text">*</span>
                       </label>
                       <Input
                         type="date"
@@ -1679,15 +1679,15 @@ export default function AddProjectWizard() {
                 </div>
               </div>
 
-              {/* Section 5: Deskripsi & Ruang Lingkup */}
+              {/* Section 5: Deskripsi dan Ruang Lingkup */}
               <div>
                 <label className="text-xs font-semibold text-ink-primary mb-1 block">
-                  Deskripsi Ringkas & Ruang Lingkup
+                  Deskripsi ringkas dan ruang lingkup
                 </label>
                 <Textarea
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Uraikan lokasi afdeling, dimensi, kapasitas teknis, atau target fungsional pekerjaan..."
+                  placeholder="Contoh: Normalisasi saluran primer sepanjang 1.200 m di Afdeling II Blok A12"
                   rows={3}
                   className="text-xs"
                 />
@@ -1704,14 +1704,14 @@ export default function AddProjectWizard() {
                 <div>
                   <CardTitle className="text-base font-bold text-ink-primary flex items-center gap-2">
                     <Clock className="w-4 h-4 text-brand" strokeWidth={1.75} aria-hidden="true" />
-                    Langkah 2: Jadwal Pelaksanaan & Baseline Proyek
+                    Langkah 2: Jadwal pelaksanaan dan baseline proyek
                   </CardTitle>
                   <CardDescription className="text-xs text-ink-secondary">
-                    Tentukan tanggal mulai dan selesai yang akan dijadikan acuan baseline kurva-S dan perhitungan variansi jadwal.
+                    Tentukan tanggal mulai dan selesai sebagai acuan baseline Kurva-S dan perhitungan deviasi jadwal.
                   </CardDescription>
                 </div>
                 <Badge variant="outline" className="text-xs font-mono tabular-nums font-normal shrink-0 whitespace-nowrap">
-                  Tahap 2 / 4
+                  Tahap 2 dari 4
                 </Badge>
               </div>
             </CardHeader>
@@ -1720,7 +1720,7 @@ export default function AddProjectWizard() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-xs font-semibold text-ink-primary mb-1 block">
-                    Tanggal Rencana Mulai (Start Date) <span className="text-status-danger-text">*</span>
+                    Tanggal rencana mulai <span className="text-status-danger-text">*</span>
                   </label>
                   <Input
                     type="date"
@@ -1737,7 +1737,7 @@ export default function AddProjectWizard() {
 
                 <div>
                   <label className="text-xs font-semibold text-ink-primary mb-1 block">
-                    Tanggal Rencana Selesai (Target Date) <span className="text-status-danger-text">*</span>
+                    Tanggal rencana selesai <span className="text-status-danger-text">*</span>
                   </label>
                   <Input
                     type="date"
@@ -1758,30 +1758,30 @@ export default function AddProjectWizard() {
                 <div>
                   <h4 className="text-xs font-bold text-brand-subtle-text flex items-center gap-1.5">
                     <Calendar className="w-4 h-4 text-brand" strokeWidth={1.75} aria-hidden="true" />
-                    Durasi Kalender Baseline
+                    Durasi kalender baseline
                   </h4>
                   <p className="text-[11px] text-ink-secondary mt-0.5">
-                    Periode ini otomatis akan dikunci sebagai jadwal baseline resmi pembanding deviasi fisik.
+                    Periode ini otomatis dikunci sebagai jadwal baseline resmi untuk menghitung deviasi fisik.
                   </p>
                 </div>
                 <div className="text-right shrink-0">
                   <span className="text-xl font-bold font-mono tabular-nums text-ink-primary">
-                    {calculatedDuration} Hari
+                    {calculatedDuration} hari
                   </span>
                   <span className="text-[11px] text-ink-muted block font-medium tabular-nums">
-                    (~{Math.ceil(calculatedDuration / 7)} Minggu)
+                    (sekitar {Math.ceil(calculatedDuration / 7)} minggu)
                   </span>
                 </div>
               </div>
 
               <div>
                 <label className="text-xs font-semibold text-ink-primary mb-1 block">
-                  Catatan Asumsi Jadwal / Kondisi Musim
+                  Catatan asumsi jadwal atau kondisi musim
                 </label>
                 <Textarea
                   value={scheduleNotes}
                   onChange={(e) => setScheduleNotes(e.target.value)}
-                  placeholder="Misalnya: Pelaksanaan galian tanah diselesaikan sebelum puncak musim hujan bulan Desember..."
+                  placeholder="Contoh: Galian tanah diselesaikan sebelum puncak musim hujan pada Desember"
                   rows={3}
                   className="text-xs"
                 />
@@ -1790,7 +1790,7 @@ export default function AddProjectWizard() {
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-line-subtle pt-4">
                 <div>
                   <label htmlFor="new-unit-count" className="text-xs font-semibold text-ink-primary mb-1 block">
-                    Jumlah Unit (Opsional)
+                    Jumlah unit (opsional)
                   </label>
                   <Input
                     id="new-unit-count"
@@ -1805,7 +1805,7 @@ export default function AddProjectWizard() {
                 </div>
                 <div>
                   <label htmlFor="new-po-deadline" className="text-xs font-semibold text-ink-primary mb-1 block">
-                    Deadline PO (Opsional)
+                    Tenggat PO (opsional)
                   </label>
                   <Input
                     id="new-po-deadline"
@@ -1817,7 +1817,7 @@ export default function AddProjectWizard() {
                 </div>
                 <div>
                   <label htmlFor="new-mat-deadline" className="text-xs font-semibold text-ink-primary mb-1 block">
-                    Deadline Material (Opsional)
+                    Tenggat material (opsional)
                   </label>
                   <Input
                     id="new-mat-deadline"
@@ -1840,10 +1840,10 @@ export default function AddProjectWizard() {
                 <div>
                   <CardTitle className="text-base font-bold text-ink-primary flex items-center gap-2">
                     <Briefcase className="w-4 h-4 text-brand" strokeWidth={1.75} aria-hidden="true" />
-                    Langkah 3: Rincian Item Pekerjaan (Work Items)
+                    Langkah 3: Rincian item pekerjaan (WBS)
                   </CardTitle>
                   <CardDescription className="text-xs text-ink-secondary">
-                    Rincikan paket pekerjaan utama beserta pembobotan persentase fisik yang totalnya harus tepat 100%.
+                    Rincikan item pekerjaan utama dengan total bobot fisik harus tepat 100%.
                   </CardDescription>
                 </div>
 
@@ -1853,7 +1853,7 @@ export default function AddProjectWizard() {
                   onClick={handleAddWorkItem}
                   className="gap-1 text-xs shrink-0"
                 >
-                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah Item
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah item
                 </Button>
               </div>
             </CardHeader>
@@ -1871,18 +1871,18 @@ export default function AddProjectWizard() {
                 <div className="flex items-center gap-2">
                   <Layers className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                   <span className="font-semibold">
-                    Total Bobot Kumulatif:{" "}
+                    Total bobot kumulatif:{" "}
                     <span className="font-mono tabular-nums text-sm font-bold">{totalWeight}%</span> / 100%
                   </span>
                 </div>
                 <span>
                   {totalWeight === 100 ? (
                     <span className="font-semibold text-status-success-text flex items-center gap-1">
-                      <Check className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" /> Valid (Tepat 100%)
+                      <Check className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" /> Sesuai (tepat 100%)
                     </span>
                   ) : (
                     <span className="font-semibold text-status-danger-text tabular-nums">
-                      Harus tepat 100% (Selisih {100 - totalWeight}%)
+                      Harus tepat 100% (selisih {100 - totalWeight}%)
                     </span>
                   )}
                 </span>
@@ -1907,7 +1907,7 @@ export default function AddProjectWizard() {
                         <span className="w-4 h-4 rounded-full bg-brand text-ink-on-accent flex items-center justify-center text-[10px] font-bold font-mono tabular-nums">
                           {index + 1}
                         </span>
-                        Item Pekerjaan #{index + 1}
+                        Item pekerjaan #{index + 1}
                       </span>
                       <Button
                         type="button"
@@ -1924,12 +1924,12 @@ export default function AddProjectWizard() {
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
                       <div className="sm:col-span-6">
                         <label className="text-[11px] font-semibold text-ink-secondary block mb-1">
-                          Nama Item Pekerjaan
+                          Nama item pekerjaan
                         </label>
                         <Input
                           value={wi.name}
                           onChange={(e) => handleUpdateWorkItem(wi.id, "name", e.target.value)}
-                          placeholder="Nama pekerjaan..."
+                          placeholder="Contoh: Pembersihan trase jalan"
                           className={cn(
                             "text-xs",
                             errors[`wi_name_${index}`] && "border-status-danger-border"
@@ -1954,8 +1954,8 @@ export default function AddProjectWizard() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="Physical" className="text-xs">Physical (Jasa/Fisik)</SelectItem>
-                            <SelectItem value="Material" className="text-xs">Material (Pengadaan)</SelectItem>
+                            <SelectItem value="Physical" className="text-xs">Fisik atau jasa</SelectItem>
+                            <SelectItem value="Material" className="text-xs">Material atau pengadaan</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -1987,7 +1987,7 @@ export default function AddProjectWizard() {
                       {/* Procurement Type */}
                       <div className="sm:col-span-4">
                         <label className="text-[11px] font-semibold text-ink-secondary block mb-1">
-                          Metode Pengadaan
+                          Metode pengadaan
                         </label>
                         <Select
                           value={wi.procurementType}
@@ -1999,9 +1999,9 @@ export default function AddProjectWizard() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="Tender" className="text-xs">Tender Rekanan</SelectItem>
-                            <SelectItem value="Swakelola" className="text-xs">Swakelola Kebun</SelectItem>
-                            <SelectItem value="Purchase" className="text-xs">Purchase Langsung</SelectItem>
+                            <SelectItem value="Tender" className="text-xs">Tender rekanan</SelectItem>
+                            <SelectItem value="Swakelola" className="text-xs">Swakelola kebun</SelectItem>
+                            <SelectItem value="Purchase" className="text-xs">Pembelian langsung</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -2009,7 +2009,7 @@ export default function AddProjectWizard() {
                       {/* Progress Mode */}
                       <div className="sm:col-span-4">
                         <label className="text-[11px] font-semibold text-ink-secondary block mb-1">
-                          Mode Pelaporan
+                          Mode pelaporan
                         </label>
                         <Select
                           value={wi.progressMode}
@@ -2021,8 +2021,8 @@ export default function AddProjectWizard() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="Daily" className="text-xs">Harian (Daily)</SelectItem>
-                            <SelectItem value="Weekly" className="text-xs">Mingguan (Weekly)</SelectItem>
+                            <SelectItem value="Daily" className="text-xs">Harian</SelectItem>
+                            <SelectItem value="Weekly" className="text-xs">Mingguan</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -2041,8 +2041,8 @@ export default function AddProjectWizard() {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="Tender" className="text-xs">Tender</SelectItem>
-                            <SelectItem value="Physical Execution" className="text-xs">Physical Execution</SelectItem>
-                            <SelectItem value="Supporting Materials" className="text-xs">Supporting Materials</SelectItem>
+                            <SelectItem value="Physical Execution" className="text-xs">Pelaksanaan fisik</SelectItem>
+                            <SelectItem value="Supporting Materials" className="text-xs">Material penunjang</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
@@ -2062,14 +2062,14 @@ export default function AddProjectWizard() {
                 <div>
                   <CardTitle className="text-base font-bold text-ink-primary flex items-center gap-2">
                     <CheckCircle2 className="w-4 h-4 text-brand" strokeWidth={1.75} aria-hidden="true" />
-                    Langkah 4: Konfirmasi & Simpan Proyek
+                    Langkah 4: Konfirmasi dan simpan proyek
                   </CardTitle>
                   <CardDescription className="text-xs text-ink-secondary">
-                    Periksa kembali ringkasan parameter proyek, lokasi kebun/blok, kategori, anggaran AFCE, jadwal baseline, dan pembobotan sebelum disimpan.
+                    Periksa kembali ringkasan proyek, lokasi kebun dan blok, kategori, anggaran AFCE, jadwal baseline, dan bobot sebelum disimpan.
                   </CardDescription>
                 </div>
                 <Badge variant="outline" className="text-xs font-mono tabular-nums font-normal shrink-0 whitespace-nowrap">
-                  Tahap 4 / 4
+                  Tahap 4 dari 4
                 </Badge>
               </div>
             </CardHeader>
@@ -2079,33 +2079,33 @@ export default function AddProjectWizard() {
                 {/* General Info Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-b border-line-subtle pb-3.5">
                   <div>
-                    <span className="text-ink-muted block text-[11px]">Kode Proyek:</span>
+                    <span className="text-ink-muted block text-[11px]">Kode proyek</span>
                     <span className="font-mono tabular-nums font-bold text-sm text-ink-primary">{code}</span>
                   </div>
                   <div>
-                    <span className="text-ink-muted block text-[11px]">Perusahaan (PT):</span>
+                    <span className="text-ink-muted block text-[11px]">Perusahaan (PT)</span>
                     <span className="font-semibold text-ink-primary">{selectedCompany?.name || "-"}</span>
                   </div>
                   <div>
-                    <span className="text-ink-muted block text-[11px]">Wilayah Operasional:</span>
+                    <span className="text-ink-muted block text-[11px]">Wilayah operasional</span>
                     <span className="font-semibold text-ink-primary">
                       {selectedRegion?.name}
                     </span>
                   </div>
                   <div>
-                    <span className="text-ink-muted block text-[11px]">Kategori & Tipe:</span>
+                    <span className="text-ink-muted block text-[11px]">Kategori dan tipe</span>
                     <span className="font-semibold text-brand-subtle-text block">
                       {selectedCategory?.name || "-"}
                     </span>
                     <span className="text-ink-muted text-[11px] tabular-nums">
-                      {projectType} &bull; {calculatedDuration} Hari
+                      {projectType} | {calculatedDuration} hari
                     </span>
                   </div>
                 </div>
 
                 {/* Project Name */}
                 <div>
-                  <span className="text-ink-muted block text-[11px]">Nama Proyek:</span>
+                  <span className="text-ink-muted block text-[11px]">Nama proyek</span>
                   <span className="font-semibold text-sm text-ink-primary">{name}</span>
                 </div>
 
@@ -2114,10 +2114,10 @@ export default function AddProjectWizard() {
                   <div className="flex items-center justify-between border-b border-line-subtle pb-2">
                     <span className="font-bold text-ink-primary flex items-center gap-1.5 tabular-nums">
                       <MapPin className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} aria-hidden="true" />
-                      Lokasi Kebun & Blok Tanam Terpilih ({selectedEstates.length} Kebun)
+                      Lokasi kebun dan blok tanam ({selectedEstates.length} kebun)
                     </span>
                     <span className="text-[11px] text-ink-muted tabular-nums">
-                      {selectedBlockIds.includes("all") ? "Seluruh Areal Kebun" : `${selectedBlocks.length} Blok Spesifik`}
+                      {selectedBlockIds.includes("all") ? "Seluruh areal kebun" : `${selectedBlocks.length} blok spesifik`}
                     </span>
                   </div>
                   <div className="space-y-1.5 pt-1">
@@ -2153,21 +2153,21 @@ export default function AddProjectWizard() {
                   <div className="flex items-center justify-between border-b border-line-subtle pb-2">
                     <span className="font-bold text-ink-primary flex items-center gap-1.5">
                       <FileCheck2 className="w-4 h-4 text-brand" strokeWidth={1.75} aria-hidden="true" />
-                      Inisiasi Dokumen AFCE Terkait
+                      Dokumen AFCE terkait
                     </span>
                     <StatusPill status={newAfceStatus} size="sm" />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                     <div>
-                      <span className="text-ink-muted block text-[11px]">Nomor AFCE:</span>
+                      <span className="text-ink-muted block text-[11px]">Nomor AFCE</span>
                       <span className="font-mono tabular-nums font-bold text-ink-primary">{newAfceNumber}</span>
                     </div>
                     <div>
-                      <span className="text-ink-muted block text-[11px]">Nilai Anggaran Modal:</span>
+                      <span className="text-ink-muted block text-[11px]">Nilai anggaran</span>
                       <CurrencyText value={newAfceValue} className="font-mono font-bold text-brand-subtle-text" />
                     </div>
                     <div>
-                      <span className="text-ink-muted block text-[11px]">Tanggal Pengajuan:</span>
+                      <span className="text-ink-muted block text-[11px]">Tanggal pengajuan</span>
                       <span className="font-mono tabular-nums font-semibold text-ink-primary">{afceDate}</span>
                     </div>
                   </div>
@@ -2177,10 +2177,10 @@ export default function AddProjectWizard() {
                     <div className="flex items-center justify-between text-[11px]">
                       <span className="text-ink-secondary font-medium flex items-center gap-1.5">
                         <ShieldCheck className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} aria-hidden="true" />
-                        Jenjang Otorisasi Matriks ({matchedTier?.tierName || "SOP"}):
+                        Jenjang persetujuan ({matchedTier?.tierName || "SOP"}):
                       </span>
                       <span className="font-semibold text-brand-subtle-text tabular-nums">
-                        {activeCodes.length} Level Wajib
+                        {activeCodes.length} tingkat wajib
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
@@ -2202,17 +2202,17 @@ export default function AddProjectWizard() {
                 {/* Schedule Summary */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 border-b border-line-subtle pb-3">
                   <div>
-                    <span className="text-ink-muted block text-[11px]">Rencana Mulai:</span>
+                    <span className="text-ink-muted block text-[11px]">Rencana mulai</span>
                     <span className="font-mono tabular-nums font-semibold text-ink-primary">{startDate}</span>
                   </div>
                   <div>
-                    <span className="text-ink-muted block text-[11px]">Rencana Selesai:</span>
+                    <span className="text-ink-muted block text-[11px]">Rencana selesai</span>
                     <span className="font-mono tabular-nums font-semibold text-ink-primary">{endDate}</span>
                   </div>
                   <div>
-                    <span className="text-ink-muted block text-[11px]">Durasi Baseline:</span>
+                    <span className="text-ink-muted block text-[11px]">Durasi baseline</span>
                     <span className="font-mono tabular-nums font-bold text-brand-subtle-text">
-                      {calculatedDuration} Hari (~{Math.ceil(calculatedDuration / 7)} Minggu)
+                      {calculatedDuration} hari (sekitar {Math.ceil(calculatedDuration / 7)} minggu)
                     </span>
                   </div>
                 </div>
@@ -2220,7 +2220,7 @@ export default function AddProjectWizard() {
                 {/* Work Item Weights Summary */}
                 <div>
                   <span className="font-semibold text-ink-primary block mb-2 tabular-nums">
-                    Daftar Item Pekerjaan & Pembobotan ({workItems.length} item, Kumulatif: {totalWeight}%):
+                    Daftar item pekerjaan dan bobot ({workItems.length} item, total {totalWeight}%):
                   </span>
                   <div className="space-y-1.5">
                     {workItems.map((it) => (
@@ -2231,7 +2231,7 @@ export default function AddProjectWizard() {
                         <div>
                           <span className="font-medium text-ink-primary">{it.name}</span>
                           <span className="text-[11px] text-ink-muted ml-2">
-                            ({it.procurementType} &bull; {it.phase})
+                            ({it.procurementType} | {it.phase})
                           </span>
                         </div>
                         <div className="flex items-center gap-2">
@@ -2290,7 +2290,7 @@ export default function AddProjectWizard() {
                   className="hidden sm:inline-flex gap-1.5 text-xs font-semibold h-9"
                 >
                   <Save className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} aria-hidden="true" />
-                  Simpan Cepat
+                  Simpan cepat
                 </Button>
               )}
               <Button
@@ -2310,10 +2310,10 @@ export default function AddProjectWizard() {
             >
               <Save className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
               {isSubmitting
-                ? "Menyimpan..."
+                ? "Menyimpan proyek..."
                 : newAfceStatus === "Draft"
-                ? "Simpan Proyek & Draft AFCE"
-                : "Simpan Proyek & Ajukan AFCE"}
+                ? "Simpan proyek dan draf AFCE"
+                : "Simpan proyek dan ajukan AFCE"}
             </Button>
           )}
         </CardFooter>
