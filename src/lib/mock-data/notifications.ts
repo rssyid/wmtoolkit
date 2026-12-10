@@ -20,7 +20,7 @@ export const INITIAL_NOTIFICATIONS: NotificationItem[] = [
     userId: "usr-1",
     type: "PENDING_APPROVAL",
     title: "AFCE Menunggu Persetujuan Direksi",
-    message: "Dokumen AFCE/2026/08/001 senilai Rp 420.000.000 telah disetujui General Estate Manager dan kini menunggu otorisasi Direksi SAP.",
+    message: "Dokumen AFCE/2026/08/001 senilai Rp420.000.000 telah disetujui General Estate Manager dan kini menunggu otorisasi Direksi SAP.",
     isRead: false,
     createdAt: "2026-10-27T07:45:00Z",
     linkUrl: "/workspace/prj-1/afce",

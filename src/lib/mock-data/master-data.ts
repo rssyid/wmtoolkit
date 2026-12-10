@@ -1063,7 +1063,7 @@ export const INITIAL_USERS: AppUser[] = [
 export const INITIAL_APPROVAL_MATRIX: ApprovalMatrixRule[] = [
   {
     id: "tier-1",
-    tierName: "Nilai Kecil (<= Rp 100 Juta)",
+    tierName: "Nilai Kecil (<= Rp100 Juta)",
     minValue: 0,
     maxValue: 100000000,
     //          WM      EM    GEM   RH    PH    MCA   CFO   COO   Chairman
@@ -1073,7 +1073,7 @@ export const INITIAL_APPROVAL_MATRIX: ApprovalMatrixRule[] = [
   },
   {
     id: "tier-2",
-    tierName: "Nilai Sedang (Rp 100 Juta - Rp 500 Juta)",
+    tierName: "Nilai Sedang (Rp100 Juta - Rp500 Juta)",
     minValue: 100000001,
     maxValue: 500000000,
     levels: ["WM", "EM", "GEM", null, null, null, null, null, null],
@@ -1082,7 +1082,7 @@ export const INITIAL_APPROVAL_MATRIX: ApprovalMatrixRule[] = [
   },
   {
     id: "tier-3",
-    tierName: "Nilai Strategis / Besar (> Rp 500 Juta)",
+    tierName: "Nilai Strategis / Besar (> Rp500 Juta)",
     minValue: 500000001,
     maxValue: 99999999999,
     levels: ["WM", "EM", "GEM", "RH", "PH", null, null, null, null],

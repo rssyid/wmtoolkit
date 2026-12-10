@@ -145,7 +145,7 @@ describe("upload-client: parseUploadResponse", () => {
     const gatewayError = parseUploadResponse(502, "<html><body>Bad Gateway</body></html>");
     assert.equal(gatewayError.ok, false);
     if (!gatewayError.ok) {
-      assert.match(gatewayError.error, /timeout|terganggu/i);
+      assert.match(gatewayError.error, /batas waktu|terputus/i);
     }
   });
 });
