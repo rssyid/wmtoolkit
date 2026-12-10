@@ -67,10 +67,10 @@ export function PortfolioCharts({
       <div className="rounded-lg border border-line bg-surface p-4 lg:col-span-7">
         <div className="mb-3">
           <h2 className="text-sm font-semibold text-ink-primary">
-            Perbandingan Nilai AFCE terhadap Komitmen PO &amp; SPK per Kebun
+            Perbandingan nilai AFCE terhadap komitmen PO dan SPK per kebun
           </h2>
           <p className="mt-0.5 text-xs text-ink-secondary">
-            Menampilkan hingga 8 kebun dengan nilai plafon AFCE terbesar pada cakupan filter aktif.
+            Menampilkan hingga 8 kebun dengan nilai plafon AFCE terbesar pada filter aktif.
           </p>
         </div>
 
@@ -157,10 +157,10 @@ export function PortfolioCharts({
       <div className="rounded-lg border border-line bg-surface p-4 lg:col-span-5">
         <div className="mb-3">
           <h2 className="text-sm font-semibold text-ink-primary">
-            Distribusi Status Proyek &amp; Peringatan Jadwal (EWS)
+            Distribusi status proyek dan peringatan jadwal (EWS)
           </h2>
           <p className="mt-0.5 text-xs text-ink-secondary">
-            Jumlah proyek berdasarkan fase eksekusi saat ini dan kondisi keterlambatan jadwal.
+            Jumlah proyek berdasarkan fase pelaksanaan saat ini dan kondisi keterlambatan jadwal.
           </p>
         </div>
 

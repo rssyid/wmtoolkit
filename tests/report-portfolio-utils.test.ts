@@ -195,9 +195,9 @@ describe("report-portfolio-utils", () => {
     assert.ok(labels.includes("Region: Riau"));
     assert.ok(labels.includes("EWS: Terlambat / Peringatan"));
 
-    assert.equal(formatCompactIDR(1_500_000_000), "Rp 1,5 M");
-    assert.equal(formatCompactIDR(250_000_000), "Rp 250 Jt");
-    assert.equal(formatCompactIDR(0), "Rp 0");
+    assert.equal(formatCompactIDR(1_500_000_000), "Rp1,5 miliar");
+    assert.equal(formatCompactIDR(250_000_000), "Rp250 juta");
+    assert.equal(formatCompactIDR(0), "Rp0");
   });
 
   it("menyaring rentang tanggal portofolio konsisten pada kalender WIB", () => {

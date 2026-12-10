@@ -261,11 +261,11 @@ export function buildPortfolioReportRows(
       name: p.name,
       afceNumber: p.afceNumber || "-",
       afceStatus: p.afceStatus,
-      locationName: p.locationName || "Belum Ditentukan",
+      locationName: p.locationName || "Belum ditentukan",
       regionName: p.regionName || "-",
       companyName: p.companyName || "-",
       categoryName: p.projectCategoryName || "-",
-      picName: p.picName || "Belum Ditentukan",
+      picName: p.picName || "Belum ditentukan",
       status: p.status,
       ewsStatus: p.ewsStatus,
       isDelayed: delayed,
@@ -371,7 +371,7 @@ export function computeLocationBreakdown(
   >();
 
   for (const r of rows) {
-    const key = r.locationName || "Belum Ditentukan";
+    const key = r.locationName || "Belum ditentukan";
     const acc = map.get(key) || {
       projectCount: 0,
       afceValue: 0,
@@ -451,21 +451,21 @@ export function describeActiveFilters(filters: PortfolioReportFilter): string[] 
   if (filters.dateFrom || filters.dateTo) {
     const startLabel = filters.dateFrom ? formatIDDate(filters.dateFrom) : "Awal";
     const endLabel = filters.dateTo ? formatIDDate(filters.dateTo) : "Sekarang";
-    parts.push(`Target Selesai: ${startLabel} s.d. ${endLabel}`);
+    parts.push(`Target selesai: ${startLabel} sampai ${endLabel}`);
   }
   if (filters.search.trim()) parts.push(`Kata Kunci: "${filters.search.trim()}"`);
   return parts;
 }
 
 export function formatCompactIDR(amount: number): string {
-  if (Number.isNaN(amount) || amount === 0) return "Rp 0";
+  if (Number.isNaN(amount) || amount === 0) return "Rp0";
   const abs = Math.abs(amount);
   const sign = amount < 0 ? "-" : "";
   if (abs >= 1_000_000_000) {
-    return `${sign}Rp ${(abs / 1_000_000_000).toFixed(1).replace(".", ",")} M`;
+    return `${sign}Rp${(abs / 1_000_000_000).toFixed(1).replace(".", ",")} miliar`;
   }
   if (abs >= 1_000_000) {
-    return `${sign}Rp ${(abs / 1_000_000).toFixed(0)} Jt`;
+    return `${sign}Rp${(abs / 1_000_000).toFixed(0)} juta`;
   }
-  return `${sign}Rp ${new Intl.NumberFormat("id-ID").format(abs)}`;
+  return `${sign}Rp${new Intl.NumberFormat("id-ID").format(abs)}`;
 }

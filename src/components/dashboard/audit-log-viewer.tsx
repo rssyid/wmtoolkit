@@ -171,15 +171,15 @@ export function AuditLogViewer() {
       }
 
       const headers = [
-        "ID Audit",
+        "ID audit",
         "Waktu (WIB)",
         "Pelaku",
         "Jabatan",
-        "IP Address",
+        "Alamat IP",
         "Aksi",
-        "Tipe Entitas",
-        "ID Entitas",
-        "Judul / Rincian",
+        "Tipe entitas",
+        "ID entitas",
+        "Judul atau rincian",
         "Catatan",
       ];
 
@@ -210,13 +210,13 @@ export function AuditLogViewer() {
       document.body.removeChild(link);
       setTimeout(() => URL.revokeObjectURL(url), 1000);
 
-      toast.success("Log audit berhasil diekspor ke format CSV", {
+      toast.success("Log audit berhasil diekspor ke CSV.", {
         description: res.truncated
           ? `Menampilkan ${res.items.length} baris terbaru sesuai batas ekspor CSV.`
-          : `${res.items.length} baris jejak audit tersimpan aman.`,
+          : `${res.items.length} baris jejak audit berhasil diunduh.`,
       });
     } catch {
-      toast.error("Terjadi kesalahan saat mengekspor CSV audit log.");
+      toast.error("Gagal mengekspor CSV log audit. Silakan coba lagi.");
     } finally {
       setIsExportingCsv(false);
     }
@@ -225,7 +225,7 @@ export function AuditLogViewer() {
   const columns: CompactColumn<AuditLog>[] = [
     {
       key: "time",
-      header: "Waktu & IP",
+      header: "Waktu dan IP",
       accessor: (log) => (
         <div className="space-y-0.5 whitespace-nowrap py-1 text-xs">
           <p className="font-semibold text-ink-primary tabular-nums">
@@ -243,7 +243,7 @@ export function AuditLogViewer() {
     },
     {
       key: "user",
-      header: "Pengguna / Pelaku",
+      header: "Pengguna atau pelaku",
       accessor: (log) => (
         <div className="flex items-center gap-2 py-1 text-xs">
           <Avatar className="h-7 w-7 shrink-0 border border-line text-[10px] font-semibold">
@@ -260,7 +260,7 @@ export function AuditLogViewer() {
               {log.userName}
             </p>
             <p className="max-w-[170px] truncate text-[11px] text-ink-secondary">
-              {log.userJabatan || log.userRole || "User"}
+              {log.userJabatan || log.userRole || "Pengguna"}
             </p>
           </div>
         </div>
@@ -268,7 +268,7 @@ export function AuditLogViewer() {
     },
     {
       key: "action",
-      header: "Aksi & Entitas",
+      header: "Aksi dan entitas",
       accessor: (log) => (
         <div className="flex flex-col items-start gap-1 py-1">
           <StatusPill
@@ -285,7 +285,7 @@ export function AuditLogViewer() {
     },
     {
       key: "detail",
-      header: "Rincian Dokumen & Catatan",
+      header: "Rincian dokumen dan catatan",
       accessor: (log) => (
         <div className="min-w-[220px] space-y-1 py-1 text-xs">
           <p className="font-semibold text-ink-primary" title={log.entityTitle}>
@@ -306,7 +306,7 @@ export function AuditLogViewer() {
     },
     {
       key: "diff",
-      header: "Diff Snapshot",
+      header: "Perbandingan data",
       align: "right",
       accessor: (log) => (
         <Button
@@ -319,7 +319,7 @@ export function AuditLogViewer() {
           }}
         >
           <FileCode className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-          <span>Diff Data</span>
+          <span>Lihat perubahan</span>
         </Button>
       ),
     },
@@ -331,10 +331,10 @@ export function AuditLogViewer() {
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-sm font-semibold text-ink-primary">
-            Pusat Rekam Jejak Audit Sistem (Immutable Audit Trail)
+            Pusat rekam jejak audit sistem
           </h2>
           <p className="mt-0.5 text-xs text-ink-secondary">
-            Pencatatan mutasi data proyek, AFCE, PR/PO/GR, dan SPK beserta snapshot perubahan sebelum dan sesudah.
+            Catatan perubahan data proyek, AFCE, PR, PO, GR, dan SPK tersimpan permanen.
           </p>
         </div>
 
@@ -356,12 +356,12 @@ export function AuditLogViewer() {
         <Card className="border-line bg-surface">
           <CardContent className="flex items-center justify-between gap-2 p-3.5">
             <div>
-              <span className="text-xs font-medium text-ink-secondary">Total Jejak Audit</span>
+              <span className="text-xs font-medium text-ink-secondary">Total jejak audit</span>
               <div className="mt-0.5 text-xl font-bold text-ink-primary tabular-nums">
                 {summary.totalLogs}
               </div>
               <span className="text-[11px] font-medium text-brand-subtle-text">
-                Immutable Record
+                Catatan permanen
               </span>
             </div>
             <div className="rounded-md bg-brand-subtle p-2 text-brand-subtle-text">
@@ -373,12 +373,12 @@ export function AuditLogViewer() {
         <Card className="border-line bg-surface">
           <CardContent className="flex items-center justify-between gap-2 p-3.5">
             <div>
-              <span className="text-xs font-medium text-ink-secondary">Aktivitas Hari Ini</span>
+              <span className="text-xs font-medium text-ink-secondary">Aktivitas hari ini</span>
               <div className="mt-0.5 text-xl font-bold text-ink-primary tabular-nums">
                 {summary.logsToday}
               </div>
               <span className="text-[11px] font-medium text-status-info-text">
-                Sesi Berjalan
+                Sesi berjalan
               </span>
             </div>
             <div className="rounded-md bg-status-info-bg p-2 text-status-info-text">
@@ -390,7 +390,7 @@ export function AuditLogViewer() {
         <Card className="border-line bg-surface">
           <CardContent className="flex items-center justify-between gap-2 p-3.5">
             <div>
-              <span className="text-xs font-medium text-ink-secondary">Entitas Terpantau</span>
+              <span className="text-xs font-medium text-ink-secondary">Entitas terpantau</span>
               <div className="mt-0.5 text-xl font-bold text-ink-primary tabular-nums">
                 {summary.uniqueEntities}
               </div>
@@ -407,12 +407,12 @@ export function AuditLogViewer() {
         <Card className="border-line bg-surface">
           <CardContent className="flex items-center justify-between gap-2 p-3.5">
             <div>
-              <span className="text-xs font-medium text-ink-secondary">Approval &amp; Rilis</span>
+              <span className="text-xs font-medium text-ink-secondary">Persetujuan dan rilis</span>
               <div className="mt-0.5 text-xl font-bold text-ink-primary tabular-nums">
                 {summary.approvalAndReleaseCount}
               </div>
               <span className="text-[11px] font-medium text-status-success-text">
-                Otoritas Bertingkat
+                Otoritas bertingkat
               </span>
             </div>
             <div className="rounded-md bg-status-success-bg p-2 text-status-success-text">
@@ -429,7 +429,7 @@ export function AuditLogViewer() {
             <div className="flex items-center gap-2">
               <FileText className="h-4 w-4 text-brand" strokeWidth={1.75} aria-hidden="true" />
               <CardTitle className="text-sm font-semibold text-ink-primary">
-                Tabel Riwayat Mutasi Data Seluruh Sistem
+                Riwayat perubahan data sistem
               </CardTitle>
             </div>
 
@@ -441,7 +441,7 @@ export function AuditLogViewer() {
               />
               <Input
                 aria-label="Cari log audit"
-                placeholder="Cari user, entitas, ID dokumen, IP..."
+                placeholder="Contoh: nama, PR-001, atau 10.0.0.1"
                 value={searchQuery}
                 onChange={(e) => {
                   setSearchQuery(e.target.value);
@@ -463,9 +463,9 @@ export function AuditLogViewer() {
                 { key: "ALL", label: "Semua" },
                 { key: "PROJECT", label: "Proyek" },
                 { key: "AFCE", label: "AFCE" },
-                { key: "BARANG", label: "Jalur Barang (PR/PO/GR/BAST)" },
-                { key: "JASA", label: "Jalur Jasa (USPK/SPK)" },
-                { key: "FISIK", label: "Fisik & Addendum" },
+                { key: "BARANG", label: "Jalur barang (PR, PO, GR, BAST)" },
+                { key: "JASA", label: "Jalur jasa (USPK, SPK)" },
+                { key: "FISIK", label: "Fisik dan adendum" },
               ].map((cat) => (
                 <button
                   key={cat.key}
@@ -495,11 +495,11 @@ export function AuditLogViewer() {
                   setCurrentPage(1);
                 }}
               >
-                <SelectTrigger aria-label="Filter Tipe Aksi" className="h-8 w-36 text-xs">
-                  <SelectValue placeholder="Semua Aksi" />
+                <SelectTrigger aria-label="Filter tipe aksi" className="h-8 w-36 text-xs">
+                  <SelectValue placeholder="Semua aksi" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="ALL">Semua Aksi</SelectItem>
+                  <SelectItem value="ALL">Semua aksi</SelectItem>
                   <SelectItem value="CREATE">CREATE</SelectItem>
                   <SelectItem value="APPROVE">APPROVE</SelectItem>
                   <SelectItem value="RELEASE">RELEASE</SelectItem>
@@ -544,7 +544,7 @@ export function AuditLogViewer() {
               description: hasActiveFilter
                 ? "Sesuaikan filter kategori, tipe aksi, atau kata kunci pencarian."
                 : "Setiap aktivitas perubahan data proyek dan pengadaan akan tercatat otomatis di sini.",
-              actionLabel: hasActiveFilter ? "Reset Filter" : undefined,
+              actionLabel: hasActiveFilter ? "Reset filter" : undefined,
               onAction: hasActiveFilter ? handleResetFilters : undefined,
             }}
           />
@@ -567,7 +567,7 @@ export function AuditLogViewer() {
                 <span>Sebelumnya</span>
               </Button>
               <span className="font-mono text-[11px] font-medium text-ink-primary tabular-nums">
-                Hal {safePage} / {totalPages}
+                Halaman {safePage} / {totalPages}
               </span>
               <Button
                 variant="outline"

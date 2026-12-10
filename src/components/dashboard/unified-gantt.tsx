@@ -251,10 +251,10 @@ export const UnifiedGantt = React.memo(function UnifiedGantt({ projects }: Unifi
         <div className="flex items-center gap-2">
           <Calendar className="h-4 w-4 text-brand" strokeWidth={1.75} aria-hidden="true" />
           <h2 className="text-sm font-semibold text-ink-primary">
-            Unified Multi-Project Gantt Timeline
+            Linimasa Gantt seluruh proyek
           </h2>
           <span className="hidden text-xs text-ink-muted tabular-nums sm:inline">
-            ({filteredProjects.length} Proyek ditampilkan)
+            ({filteredProjects.length} proyek ditampilkan)
           </span>
         </div>
 
@@ -265,19 +265,26 @@ export const UnifiedGantt = React.memo(function UnifiedGantt({ projects }: Unifi
             aria-label="Filter status Gantt"
             className="flex items-center gap-0.5 rounded-md border border-line-subtle bg-surface p-0.5 text-xs"
           >
-            {(["All", "Running", "Delayed", "Pending Approval"] as GanttFilter[]).map((f) => (
+            {(
+              [
+                { value: "All", label: "Semua" },
+                { value: "Running", label: "Berjalan" },
+                { value: "Delayed", label: "Terlambat" },
+                { value: "Pending Approval", label: "Menunggu AFCE" },
+              ] as Array<{ value: GanttFilter; label: string }>
+            ).map((f) => (
               <button
-                key={f}
+                key={f.value}
                 type="button"
-                onClick={() => setFilter(f)}
+                onClick={() => setFilter(f.value)}
                 className={cn(
                   "rounded-sm px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
-                  filter === f
+                  filter === f.value
                     ? "bg-brand-subtle font-semibold text-brand-subtle-text"
                     : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
                 )}
               >
-                {f}
+                {f.label}
               </button>
             ))}
           </div>
@@ -288,19 +295,25 @@ export const UnifiedGantt = React.memo(function UnifiedGantt({ projects }: Unifi
             aria-label="Skala waktu Gantt"
             className="flex items-center gap-0.5 rounded-md border border-line-subtle bg-surface p-0.5 text-xs"
           >
-            {(["Weekly", "Monthly", "Quarterly"] as GanttZoom[]).map((z) => (
+            {(
+              [
+                { value: "Weekly", label: "Mingguan" },
+                { value: "Monthly", label: "Bulanan" },
+                { value: "Quarterly", label: "Kuartalan" },
+              ] as Array<{ value: GanttZoom; label: string }>
+            ).map((z) => (
               <button
-                key={z}
+                key={z.value}
                 type="button"
-                onClick={() => setZoom(z)}
+                onClick={() => setZoom(z.value)}
                 className={cn(
                   "rounded-sm px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
-                  zoom === z
+                  zoom === z.value
                     ? "bg-brand-subtle font-semibold text-brand-subtle-text"
                     : "text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
                 )}
               >
-                {z}
+                {z.label}
               </button>
             ))}
           </div>
@@ -311,17 +324,17 @@ export const UnifiedGantt = React.memo(function UnifiedGantt({ projects }: Unifi
       <div className="flex flex-wrap items-center gap-4 border-b border-line-subtle bg-surface px-4 py-2 text-[11px] text-ink-secondary">
         <div className="flex items-center gap-1.5">
           <span className="inline-block h-3 w-3.5 rounded-xs border border-line bg-surface-active" />
-          <span>Jadwal Baseline (Awal)</span>
+          <span>Jadwal dasar (baseline)</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="inline-block h-3 w-3.5 rounded-xs bg-status-warning-dot" />
-          <span>Minggu Tambahan Revisi</span>
+          <span>Minggu tambahan revisi</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="inline-flex h-3 w-3.5 items-center justify-center rounded-xs bg-brand font-mono text-[9px] font-bold text-ink-on-accent">
             #
           </span>
-          <span>Progress Fisik</span>
+          <span>Progres fisik</span>
         </div>
         <div className="flex items-center gap-1.5">
           <CheckCircle2
@@ -329,11 +342,11 @@ export const UnifiedGantt = React.memo(function UnifiedGantt({ projects }: Unifi
             strokeWidth={1.75}
             aria-hidden="true"
           />
-          <span>Work Item Tuntas 100%</span>
+          <span>Item pekerjaan selesai 100%</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="inline-block h-0.5 w-3.5 bg-status-danger-dot" />
-          <span>Hari Ini</span>
+          <span>Hari ini</span>
         </div>
       </div>
 
@@ -341,10 +354,10 @@ export const UnifiedGantt = React.memo(function UnifiedGantt({ projects }: Unifi
       {filteredProjects.length === 0 ? (
         <div className="p-4">
           <EmptyState
-            title="Tidak ada proyek pada filter timeline ini"
-            description="Ubah filter status Gantt di atas atau tambahkan proyek baru untuk melihat grafik jadwal."
+            title="Tidak ada proyek pada filter linimasa ini"
+            description="Ubah filter status Gantt atau tambahkan proyek baru untuk melihat jadwal."
             icon={<Calendar className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />}
-            actionLabel="Tampilkan Semua"
+            actionLabel="Tampilkan semua"
             onAction={() => setFilter("All")}
           />
         </div>
@@ -358,7 +371,7 @@ export const UnifiedGantt = React.memo(function UnifiedGantt({ projects }: Unifi
                 style={{ gridTemplateColumns: gridTemplate }}
               >
                 <div className="sm:sticky sm:left-0 z-20 flex items-center border-r border-line bg-sidebar p-2 pl-4 text-[11px] uppercase tracking-[0.04em] text-ink-secondary">
-                  Proyek / Item Pekerjaan
+                  Proyek / Item pekerjaan
                 </div>
                 {zoom === "Quarterly"
                   ? quarterGroups.map((qg, idx) => (
@@ -563,20 +576,20 @@ export const UnifiedGantt = React.memo(function UnifiedGantt({ projects }: Unifi
                                 </span>
                               </div>
                               <div className="flex justify-between text-[11px] tabular-nums">
-                                <span className="text-ink-secondary">Target Akhir:</span>
+                                <span className="text-ink-secondary">Target akhir:</span>
                                 <span className="font-mono font-semibold text-brand-subtle-text">
                                   {formatIDDate(project.targetEndDate)}
                                 </span>
                               </div>
                               <div className="flex justify-between text-[11px] tabular-nums">
-                                <span className="text-ink-secondary">Progress:</span>
+                                <span className="text-ink-secondary">Progres:</span>
                                 <span className="font-mono font-bold text-ink-primary">
                                   {project.progress}%
                                 </span>
                               </div>
                               {lastRevision && (
                                 <div className="mt-1 rounded-xs bg-status-warning-bg p-1 text-[11px] text-status-warning-text">
-                                  Revisi Terakhir: {lastRevision.reason}
+                                  Revisi terakhir: {lastRevision.reason}
                                 </div>
                               )}
                             </TooltipContent>
@@ -660,10 +673,10 @@ export const UnifiedGantt = React.memo(function UnifiedGantt({ projects }: Unifi
                                   <TooltipContent className="p-2 text-xs">
                                     <p className="font-semibold text-ink-primary">{wi.name}</p>
                                     <p className="text-[11px] text-ink-secondary tabular-nums">
-                                      Fase: {wi.phase} / Bobot: {wi.weight}% / Progress: {wi.progress}%
+                                      Fase: {wi.phase} / Bobot: {wi.weight}% / Progres: {wi.progress}%
                                     </p>
                                     <p className="mt-1 font-mono text-[11px] text-ink-primary tabular-nums">
-                                      {formatIDDate(wi.startDate)} s/d {formatIDDate(wi.endDate)}
+                                      {formatIDDate(wi.startDate)} sampai {formatIDDate(wi.endDate)}
                                     </p>
                                   </TooltipContent>
                                 </Tooltip>

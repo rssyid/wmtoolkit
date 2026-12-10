@@ -25,18 +25,18 @@ export const WeeklyAttentionTable = React.memo(function WeeklyAttentionTable({
 }: WeeklyAttentionTableProps) {
   return (
     <section
-      aria-label="Project yang Perlu Perhatian Khusus"
+      aria-label="Proyek yang perlu perhatian khusus"
       className="overflow-hidden rounded-lg border border-status-danger-border bg-surface print:border print:rounded-none print-avoid-break"
     >
       <div className="flex items-center justify-between gap-2 border-b border-status-danger-border bg-status-danger-bg px-4 py-2.5 text-status-danger-text print:hidden">
         <div className="flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-          <h3 className="text-xs font-bold uppercase tracking-wide">
-            Project yang Perlu Perhatian Khusus
+          <h3 className="text-xs font-bold tracking-wide">
+            Proyek yang perlu perhatian khusus
           </h3>
         </div>
         <span className="rounded-xs border border-status-danger-border bg-surface px-1.5 py-0.5 font-mono text-[11px] font-semibold text-status-danger-text tabular-nums">
-          {rows.length} project
+          {rows.length} proyek
         </span>
       </div>
 
@@ -47,10 +47,10 @@ export const WeeklyAttentionTable = React.memo(function WeeklyAttentionTable({
           </div>
           <div className="max-w-md space-y-1">
             <p className="text-xs font-semibold text-ink-primary">
-              Tidak Ada Proyek Perlu Perhatian Khusus
+              Tidak ada proyek yang perlu perhatian khusus
             </p>
             <p className="text-xs text-ink-secondary">
-              Belum ada proyek berstatus Potensi Carry Forward atau ditandai khusus. Admin atau PIC proyek dapat menandai proyek dan mencatat Issue serta Corrective Action melalui tombol Sunting pada tabel detail.
+              Belum ada proyek berstatus Potensi Carry Forward atau ditandai khusus. Admin atau PIC proyek dapat menandai proyek dan mencatat kendala serta tindakan perbaikan lewat tombol Sunting di tabel detail.
             </p>
           </div>
         </div>
@@ -60,7 +60,7 @@ export const WeeklyAttentionTable = React.memo(function WeeklyAttentionTable({
           <div className="relative hidden overflow-x-auto md:block print:hidden">
             <table className="w-full border-collapse text-left text-xs">
               <caption className="sr-only">
-                Daftar Project yang Perlu Perhatian Khusus beserta Issue dan Corrective Action
+                Daftar proyek yang perlu perhatian khusus beserta kendala dan tindakan perbaikan
               </caption>
               <thead>
                 <tr className="border-b border-line bg-sidebar text-[11px] font-semibold text-ink-primary">
@@ -68,22 +68,22 @@ export const WeeklyAttentionTable = React.memo(function WeeklyAttentionTable({
                     No
                   </th>
                   <th scope="col" className="min-w-[200px] border-r border-line-subtle px-3 py-2">
-                    Project
+                    Proyek
                   </th>
                   <th scope="col" className="w-24 border-r border-line-subtle px-2.5 py-2 text-center">
                     Target
                   </th>
                   <th scope="col" className="w-24 border-r border-line-subtle px-2.5 py-2 text-center">
-                    Progress
+                    Progres
                   </th>
                   <th scope="col" className="w-36 border-r border-line-subtle px-2.5 py-2 text-center">
                     Outlook
                   </th>
                   <th scope="col" className="min-w-[220px] border-r border-line-subtle px-3 py-2">
-                    Issue
+                    Kendala
                   </th>
                   <th scope="col" className="min-w-[280px] border-r border-line-subtle px-3 py-2">
-                    Corrective Action
+                    Tindakan perbaikan
                   </th>
                   {canEdit && (
                     <th scope="col" className="w-14 px-2 py-2 text-center">
@@ -167,8 +167,8 @@ export const WeeklyAttentionTable = React.memo(function WeeklyAttentionTable({
                               variant="ghost"
                               size="icon-sm"
                               onClick={() => onEditRow(row)}
-                              aria-label={`Sunting issue dan corrective action ${row.projectName}`}
-                              title="Sunting Issue & Corrective Action"
+                              aria-label={`Sunting kendala dan tindakan perbaikan ${row.projectName}`}
+                              title="Sunting kendala dan tindakan perbaikan"
                             >
                               <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                             </Button>
@@ -215,13 +215,13 @@ export const WeeklyAttentionTable = React.memo(function WeeklyAttentionTable({
 
                   <div className="space-y-1 rounded-md border border-line-subtle bg-sidebar/50 p-2.5 text-xs">
                     <div>
-                      <span className="font-semibold text-ink-primary">Issue: </span>
+                      <span className="font-semibold text-ink-primary">Kendala: </span>
                       <span className={row.isIssueMissing ? "italic text-ink-muted" : "text-ink-secondary"}>
                         {row.issueText}
                       </span>
                     </div>
                     <div>
-                      <span className="font-semibold text-ink-primary">Corrective Action: </span>
+                      <span className="font-semibold text-ink-primary">Tindakan perbaikan: </span>
                       {row.correctiveActionItems.length > 0 ? (
                         <ul className="mt-1 list-disc space-y-0.5 pl-4 text-ink-secondary">
                           {row.correctiveActionItems.map((item, i) => (
@@ -245,7 +245,7 @@ export const WeeklyAttentionTable = React.memo(function WeeklyAttentionTable({
                       className="min-h-[44px] w-full gap-1.5 text-xs"
                     >
                       <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Sunting Issue &amp; Corrective Action</span>
+                      <span>Sunting kendala dan tindakan perbaikan</span>
                     </Button>
                   )}
                 </div>
@@ -255,19 +255,19 @@ export const WeeklyAttentionTable = React.memo(function WeeklyAttentionTable({
 
           {/* Blok Print A4 Landscape */}
           <div className="hidden print:block mt-3">
-            <div className="print-weekly-attention-header px-2 py-1 text-[10px] font-bold uppercase">
-              PROJECT YANG PERLU PERHATIAN KHUSUS ({rows.length} Project)
+            <div className="print-weekly-attention-header px-2 py-1 text-[10px] font-bold">
+              Proyek yang perlu perhatian khusus ({rows.length} proyek)
             </div>
             <table className="print-wm-table w-full border-collapse text-left text-[9.5px]">
               <thead>
                 <tr className="bg-sidebar">
                   <th className="px-1.5 py-1 text-center">No</th>
-                  <th className="px-2 py-1">Project</th>
+                  <th className="px-2 py-1">Proyek</th>
                   <th className="px-1.5 py-1 text-center">Target</th>
-                  <th className="px-1.5 py-1 text-center">Progress</th>
+                  <th className="px-1.5 py-1 text-center">Progres</th>
                   <th className="px-1.5 py-1 text-center">Outlook</th>
-                  <th className="px-2 py-1">Issue</th>
-                  <th className="px-2 py-1">Corrective Action</th>
+                  <th className="px-2 py-1">Kendala</th>
+                  <th className="px-2 py-1">Tindakan perbaikan</th>
                 </tr>
               </thead>
               <tbody>

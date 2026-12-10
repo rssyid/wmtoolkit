@@ -102,7 +102,7 @@ export function WeeklyOutlookSummary({
             </h2>
             <span className="inline-flex items-center gap-1 rounded-xs border border-line bg-sidebar px-2 py-0.5 font-mono text-[11px] font-medium text-ink-secondary tabular-nums">
               <Calendar className="h-3 w-3 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
-              <span>Last Update: {report.lastUpdateLabel}</span>
+              <span>Pembaruan terakhir: {report.lastUpdateLabel}</span>
             </span>
           </div>
           <p className="text-xs text-ink-secondary tabular-nums">
@@ -124,14 +124,14 @@ export function WeeklyOutlookSummary({
               htmlFor="weekly-target-year"
               className="block text-[11px] font-medium text-ink-secondary"
             >
-              Tahun Target
+              Tahun target
             </label>
             <Select value={targetYear} onValueChange={onTargetYearChange}>
               <SelectTrigger id="weekly-target-year" className="h-9 text-xs tabular-nums sm:h-8">
-                <SelectValue placeholder="Semua Tahun" />
+                <SelectValue placeholder="Semua tahun" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Semua Tahun</SelectItem>
+                <SelectItem value="all">Semua tahun</SelectItem>
                 {availableYears.map((yr) => (
                   <SelectItem key={yr} value={yr}>
                     {yr}
@@ -146,7 +146,7 @@ export function WeeklyOutlookSummary({
               htmlFor="weekly-cutoff-date"
               className="block text-[11px] font-medium text-ink-secondary"
             >
-              Tanggal Cut-Off Laporan
+              Tanggal cut-off laporan
             </label>
             <Input
               id="weekly-cutoff-date"
@@ -201,7 +201,7 @@ export function WeeklyOutlookSummary({
                     {item.count}
                   </span>
                   <span className="mt-1.5 text-[11px] font-medium text-ink-secondary tabular-nums">
-                    project ({item.percent}%)
+                    proyek ({item.percent}%)
                   </span>
                 </div>
               </button>

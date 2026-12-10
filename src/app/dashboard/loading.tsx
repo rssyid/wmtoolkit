@@ -2,10 +2,10 @@ export default function DashboardLoading() {
   return (
     <div
       role="status"
-      aria-label="Memuat dashboard"
+      aria-label="Memuat dasbor"
       className="space-y-4"
     >
-      <span className="sr-only">Memuat dashboard...</span>
+      <span className="sr-only">Memuat dasbor...</span>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-2">
           <div className="h-6 w-48 rounded bg-surface-active animate-pulse" />

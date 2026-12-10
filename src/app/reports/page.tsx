@@ -102,7 +102,7 @@ const WeeklyOutlookCharts = dynamic(
     loading: () => (
       <div
         role="status"
-        aria-label="Memuat grafik weekly outlook"
+        aria-label="Memuat grafik laporan mingguan"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2"
       >
         <div className="h-48 animate-pulse rounded-lg border border-line bg-surface p-4" />
@@ -590,7 +590,7 @@ function ReportsPageContent() {
           />
           <div>
             <h1 className="text-base font-semibold">
-              Gagal Memuat Data Laporan
+              Gagal memuat data laporan
             </h1>
             <p className="mt-1 text-xs">{loadError}</p>
           </div>
@@ -603,7 +603,7 @@ function ReportsPageContent() {
           className="gap-1.5 text-xs"
         >
           <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-          <span>Muat Ulang Halaman</span>
+          <span>Muat ulang halaman</span>
         </Button>
       </div>
     );
@@ -624,17 +624,17 @@ function ReportsPageContent() {
           <div className="flex items-start justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-brand">
-                WM-Toolkit: Estate Technical &amp; Civil Monitoring
+                WM-Toolkit: Pemantauan teknis dan sipil kebun
               </p>
               <h2 className="mt-0.5 text-xl font-bold text-ink-primary">
                 {activeTab === "wm-summary"
                   ? wmSummaryReport.reportTitle
-                  : "Laporan Rekap Portofolio & Status Proyek"}
+                  : "Laporan rekap portofolio dan status proyek"}
               </h2>
             </div>
             <div className="text-right text-[11px] text-ink-secondary tabular-nums">
               <p>
-                Tanggal Cetak:{" "}
+                Tanggal cetak:{" "}
                 {printTimestamp
                   ? `${formatIDDate(printTimestamp, true)} ${formatWibTime(printTimestamp)} WIB`
                   : "-"}
@@ -645,10 +645,10 @@ function ReportsPageContent() {
             </div>
           </div>
           <p className="mt-2 text-[11px] text-ink-secondary">
-            <strong>Cakupan Filter:</strong>{" "}
+            <strong>Cakupan filter:</strong>{" "}
             {activeFilterLabels.length > 0
               ? activeFilterLabels.join(" | ")
-              : "Seluruh Proyek Aktif"}
+              : "Seluruh proyek aktif"}
           </p>
         </div>
       )}
@@ -657,10 +657,10 @@ function ReportsPageContent() {
       <header className="flex flex-col justify-between gap-3 md:flex-row md:items-center print:hidden">
         <div className="min-w-0">
           <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary">
-            Laporan Portofolio &amp; Status Proyek
+            Laporan portofolio dan status proyek
           </h1>
           <p className="mt-0.5 text-xs text-ink-secondary">
-            Rekap progres fisik, monitoring milestone AFCE hingga Material Onsite, serta serapan komitmen PO dan SPK.
+            Rekap progres fisik, pencapaian AFCE hingga material di lokasi, serta serapan komitmen PO dan SPK.
           </p>
         </div>
 
@@ -714,7 +714,7 @@ function ReportsPageContent() {
                 className="h-9 gap-1.5 sm:h-8"
               >
                 <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>{isCopyingPng ? "Menyalin..." : "Salin Gambar"}</span>
+                <span>{isCopyingPng ? "Menyalin..." : "Salin gambar"}</span>
               </Button>
             </>
           )}
@@ -751,15 +751,15 @@ function ReportsPageContent() {
           </div>
           <div className="mx-auto max-w-md space-y-1">
             <h2 className="text-sm font-semibold text-ink-primary">
-              Belum Ada Data Proyek untuk Dilaporkan
+              Belum ada data proyek untuk dilaporkan
             </h2>
             <p className="text-xs text-ink-secondary">
-              Laporan portofolio akan otomatis terisi setelah minimal satu proyek teknis dicatat di Workspace.
+              Laporan akan terisi otomatis setelah Anda mencatat minimal satu proyek di Workspace.
             </p>
           </div>
           {canEditProjects && (
             <Button asChild size="sm">
-              <Link href="/workspace/new">Buat Proyek Pertama</Link>
+              <Link href="/workspace/new">Buat proyek pertama</Link>
             </Button>
           )}
         </section>
@@ -774,7 +774,7 @@ function ReportsPageContent() {
             <TabsList variant="view-switcher" className="border-b-0">
               <TabsTrigger value="portfolio" className="gap-1.5">
                 <BarChart3 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Portofolio &amp; Anggaran</span>
+                <span>Portofolio dan anggaran</span>
               </TabsTrigger>
               <TabsTrigger value="wm-summary" className="gap-1.5">
                 <TableProperties className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -785,7 +785,7 @@ function ReportsPageContent() {
               </TabsTrigger>
               <TabsTrigger value="weekly-outlook" className="gap-1.5">
                 <CalendarRange className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Weekly Report</span>
+                <span>Laporan mingguan</span>
                 <span className="rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0 font-mono text-[11px] font-semibold text-ink-secondary tabular-nums">
                   {weeklyOutlookReport.summary.totalProjects}
                 </span>
@@ -805,10 +805,10 @@ function ReportsPageContent() {
           {/* State Kosong 2: Filter tidak menghasilkan proyek */}
           {reportRows.length === 0 ? (
             <EmptyState
-              title="Tidak Ada Proyek yang Cocok dengan Filter"
-              description="Kombinasi filter yang dipilih menghasilkan 0 proyek. Ubah kriteria atau reset filter untuk melihat seluruh portofolio aktif."
+              title="Tidak ada proyek yang cocok dengan filter"
+              description="Kombinasi filter yang dipilih menghasilkan 0 proyek. Ubah kriteria atau reset filter untuk melihat semua proyek aktif."
               icon={<RotateCcw className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />}
-              actionLabel="Reset Semua Filter"
+              actionLabel="Reset semua filter"
               onAction={() => setFilters(DEFAULT_PORTFOLIO_FILTER)}
             />
           ) : (
@@ -831,8 +831,8 @@ function ReportsPageContent() {
               <TabsContent value="wm-summary" className="mt-0 space-y-4">
                 {wmSummaryReport.totalItems === 0 ? (
                   <EmptyState
-                    title="Belum Ada Item Pembelian pada Proyek Terfilter"
-                    description="Proyek yang dipilih belum memiliki item pembelian material (WBS tipe Material / Supporting Materials) atau transaksi PR/PO barang."
+                    title="Belum ada item pembelian pada proyek terfilter"
+                    description="Proyek yang dipilih belum memiliki item pembelian material atau transaksi PR dan PO barang."
                     icon={<PackageCheck className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />}
                   />
                 ) : (
@@ -868,10 +868,10 @@ function ReportsPageContent() {
 
                 {weeklyOutlookReport.summary.totalProjects === 0 ? (
                   <EmptyState
-                    title="Tidak Ada Proyek pada Tahun Target & Filter Ini"
-                    description="Ubah Tahun Target menjadi Semua Tahun atau sesuaikan filter PT dan kriteria lainnya untuk menampilkan Weekly Report."
+                    title="Tidak ada proyek pada tahun target dan filter ini"
+                    description="Ubah tahun target menjadi Semua tahun atau sesuaikan filter PT untuk menampilkan laporan mingguan."
                     icon={<CalendarRange className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />}
-                    actionLabel="Tampilkan Semua Tahun"
+                    actionLabel="Tampilkan semua tahun"
                     onAction={() => {
                       setWeeklyTargetYear("all");
                       setWeeklyOutlookFilter("all");

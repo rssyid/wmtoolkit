@@ -117,14 +117,14 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
 
   return (
     <section
-      aria-label="Tabel Detail Outlook Project Water Management"
+      aria-label="Tabel detail outlook proyek Water Management"
       className="overflow-hidden rounded-lg border border-line bg-surface print:border-0 print:rounded-none"
     >
       {/* Header Panel */}
       <div className="flex flex-col gap-2 border-b border-line bg-sidebar px-4 py-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-ink-primary">
-            Detail Outlook Project Water Management{yearBadge}
+            Detail outlook proyek Water Management{yearBadge}
           </h3>
           <p className="mt-0.5 text-xs text-ink-secondary tabular-nums">
             Menampilkan {report.totalFilteredRows} dari {report.summary.totalProjects} proyek dalam{" "}
@@ -145,7 +145,7 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
               className="h-8 gap-1.5 text-xs"
             >
               <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Tampilkan Semua</span>
+              <span>Tampilkan semua</span>
             </Button>
           </div>
         )}
@@ -167,7 +167,7 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
             className="mt-3 h-9 gap-1.5 text-xs sm:h-8"
           >
             <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Tampilkan Semua Outlook</span>
+            <span>Tampilkan semua outlook</span>
           </Button>
         </div>
       ) : (
@@ -187,19 +187,19 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
                     Kategori
                   </th>
                   <th scope="col" rowSpan={2} className="min-w-[110px] border-r border-line-subtle px-2.5 py-2">
-                    Project ID
+                    ID proyek
                   </th>
                   <th scope="col" rowSpan={2} className="min-w-[190px] border-r border-line-subtle px-2.5 py-2">
-                    Project
+                    Proyek
                   </th>
                   <th scope="col" rowSpan={2} className="w-16 border-r border-line-subtle px-2 py-2 text-center">
-                    UoM
+                    Satuan
                   </th>
                   <th scope="col" rowSpan={2} className="w-20 border-r border-line-subtle px-2 py-2 text-center">
-                    Item Kerja
+                    Item kerja
                   </th>
                   <th scope="col" rowSpan={2} className="w-16 border-r border-line-subtle px-2 py-2 text-center">
-                    Release AR
+                    Rilis AR
                   </th>
                   <th scope="col" rowSpan={2} className="w-14 border-r border-line-subtle px-2 py-2 text-center">
                     PO
@@ -208,19 +208,19 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
                     SPK
                   </th>
                   <th scope="col" rowSpan={2} className="w-24 border-r border-line-subtle px-2 py-2 text-center">
-                    Target Completion
+                    Target selesai
                   </th>
                   <th scope="col" rowSpan={2} className="w-20 border-r border-line-subtle px-2 py-2 text-center">
                     Status
                   </th>
                   <th scope="colgroup" colSpan={2} className="border-b border-r border-line-subtle px-2 py-1 text-center">
-                    Progress (%)
+                    Progres (%)
                   </th>
                   <th scope="col" rowSpan={2} className="min-w-[120px] border-r border-line-subtle px-2.5 py-2 text-center">
                     Outlook{yearBadge}
                   </th>
                   <th scope="col" rowSpan={2} className="min-w-[220px] border-r border-line-subtle px-3 py-2">
-                    Keterangan Singkat
+                    Keterangan singkat
                   </th>
                   {canEdit && (
                     <th scope="col" rowSpan={2} className="w-14 px-2 py-2 text-center">
@@ -230,10 +230,10 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
                 </tr>
                 <tr className="border-b border-line bg-sidebar text-[11px] font-semibold text-ink-secondary">
                   <th scope="col" className="w-20 border-r border-line-subtle px-2 py-1.5 text-center">
-                    Last Week
+                    Minggu lalu
                   </th>
                   <th scope="col" className="w-20 border-r border-line-subtle px-2 py-1.5 text-center">
-                    This Week
+                    Minggu ini
                   </th>
                 </tr>
               </thead>
@@ -260,7 +260,7 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
                               {group.categoryName}
                             </div>
                             <div className="mt-0.5 text-[11px] font-medium text-ink-secondary tabular-nums">
-                              ({group.projectCount} project)
+                              ({group.projectCount} proyek)
                             </div>
                           </td>
                         )}
@@ -347,8 +347,8 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
                                 variant="ghost"
                                 size="icon-sm"
                                 onClick={() => onEditRow(row)}
-                                aria-label={`Sunting weekly report ${row.projectName}`}
-                                title="Sunting UoM, Item Kerja, Outlook, Issue & Corrective Action"
+                                aria-label={`Sunting laporan mingguan ${row.projectName}`}
+                                title="Sunting satuan, item kerja, outlook, kendala, dan tindakan perbaikan"
                               >
                                 <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                               </Button>
@@ -379,7 +379,7 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
                     {group.categoryName}
                   </span>
                   <span className="rounded-xs border border-line bg-surface px-1.5 py-0.5 text-[11px] font-medium text-ink-secondary tabular-nums">
-                    {group.projectCount} project
+                    {group.projectCount} proyek
                   </span>
                 </div>
 
@@ -410,11 +410,11 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
 
                       <div className="grid grid-cols-2 gap-2 text-xs">
                         <div className="space-y-1">
-                          <span className="block text-[11px] text-ink-muted">Last Week</span>
+                          <span className="block text-[11px] text-ink-muted">Minggu lalu</span>
                           <ProgressBarCell value={row.lastWeekProgress} />
                         </div>
                         <div className="space-y-1">
-                          <span className="block text-[11px] text-ink-muted">This Week</span>
+                          <span className="block text-[11px] text-ink-muted">Minggu ini</span>
                           <ProgressBarCell value={row.thisWeekProgress} />
                         </div>
                       </div>
@@ -452,7 +452,7 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
                           className="min-h-[44px] w-full gap-1.5 text-xs"
                         >
                           <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                          <span>Sunting Data Weekly Report</span>
+                          <span>Sunting data laporan mingguan</span>
                         </Button>
                       )}
                     </div>
@@ -466,18 +466,18 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
           <div className="hidden print:block space-y-3">
             <div className="print-weekly-banner flex items-center justify-between px-3 py-2">
               <span className="text-sm font-bold">{report.reportTitle}</span>
-              <span className="text-xs tabular-nums">Last Update: {report.lastUpdateLabel}</span>
+              <span className="text-xs tabular-nums">Pembaruan terakhir: {report.lastUpdateLabel}</span>
             </div>
 
             <div className="grid grid-cols-3 gap-2 text-center text-xs tabular-nums">
               <div className="border border-line px-2 py-1.5 print-wm-done">
-                Selesai: {report.summary.selesaiCount} project ({report.summary.selesaiPercent}%)
+                Selesai: {report.summary.selesaiCount} proyek ({report.summary.selesaiPercent}%)
               </div>
               <div className="border border-line px-2 py-1.5 print-wm-warning">
-                On Target: {report.summary.onTargetCount} project ({report.summary.onTargetPercent}%)
+                On Target: {report.summary.onTargetCount} proyek ({report.summary.onTargetPercent}%)
               </div>
               <div className="border border-line px-2 py-1.5 print-wm-danger">
-                Potensi Carry Forward: {report.summary.carryForwardCount} project ({report.summary.carryForwardPercent}%)
+                Potensi Carry Forward: {report.summary.carryForwardCount} proyek ({report.summary.carryForwardPercent}%)
               </div>
             </div>
 
@@ -486,22 +486,22 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
                 <tr className="print-weekly-header">
                   <th rowSpan={2} className="px-1 py-1 text-center">No</th>
                   <th rowSpan={2} className="px-1.5 py-1 text-center">Kategori</th>
-                  <th rowSpan={2} className="px-1.5 py-1">Project ID</th>
-                  <th rowSpan={2} className="px-1.5 py-1">Project</th>
-                  <th rowSpan={2} className="px-1 py-1 text-center">UoM</th>
-                  <th rowSpan={2} className="px-1 py-1 text-center">Item Kerja</th>
+                  <th rowSpan={2} className="px-1.5 py-1">ID proyek</th>
+                  <th rowSpan={2} className="px-1.5 py-1">Proyek</th>
+                  <th rowSpan={2} className="px-1 py-1 text-center">Satuan</th>
+                  <th rowSpan={2} className="px-1 py-1 text-center">Item kerja</th>
                   <th rowSpan={2} className="px-1 py-1 text-center">AR</th>
                   <th rowSpan={2} className="px-1 py-1 text-center">PO</th>
                   <th rowSpan={2} className="px-1 py-1 text-center">SPK</th>
                   <th rowSpan={2} className="px-1 py-1 text-center">Target</th>
                   <th rowSpan={2} className="px-1 py-1 text-center">Status</th>
-                  <th colSpan={2} className="px-1 py-0.5 text-center">Progress (%)</th>
+                  <th colSpan={2} className="px-1 py-0.5 text-center">Progres (%)</th>
                   <th rowSpan={2} className="px-1.5 py-1 text-center">Outlook{yearBadge}</th>
-                  <th rowSpan={2} className="px-1.5 py-1">Keterangan Singkat</th>
+                  <th rowSpan={2} className="px-1.5 py-1">Keterangan singkat</th>
                 </tr>
                 <tr className="print-weekly-header">
-                  <th className="px-1 py-0.5 text-center">Last Week</th>
-                  <th className="px-1 py-0.5 text-center">This Week</th>
+                  <th className="px-1 py-0.5 text-center">Minggu lalu</th>
+                  <th className="px-1 py-0.5 text-center">Minggu ini</th>
                 </tr>
               </thead>
               <tbody>

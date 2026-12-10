@@ -83,8 +83,8 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
             <h2 className="text-sm font-semibold text-ink-primary">
               {report.reportTitle}
             </h2>
-            <span className="text-xs italic text-ink-secondary tabular-nums">
-              (Last update {report.lastUpdateLabel})
+            <span className="text-xs text-ink-secondary tabular-nums">
+              (Pembaruan terakhir {report.lastUpdateLabel})
             </span>
           </div>
           <p className="mt-0.5 text-xs text-ink-secondary tabular-nums">
@@ -113,12 +113,12 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
             {allExpanded ? (
               <>
                 <ChevronsDownUp className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Lipat Semua</span>
+                <span>Lipat semua</span>
               </>
             ) : (
               <>
                 <ChevronsUpDown className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Buka Semua</span>
+                <span>Buka semua</span>
               </>
             )}
           </Button>
@@ -129,7 +129,7 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
       <div className="relative overflow-x-auto print:hidden">
         <table className="w-full border-collapse text-left text-xs">
           <caption className="sr-only">
-            {report.reportTitle} (Last update {report.lastUpdateLabel})
+            {report.reportTitle} (Pembaruan terakhir {report.lastUpdateLabel})
           </caption>
           <thead>
             <tr className="border-b border-line bg-sidebar text-[11px] font-semibold text-ink-primary">
@@ -137,21 +137,21 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
                 No
               </th>
               <th scope="col" className="min-w-[240px] px-3 py-2.5">
-                Item Pembelian / No. PO
+                Item pembelian / No. PO
               </th>
               <th scope="col" className="min-w-[116px] px-2.5 py-2.5 text-center">
-                Qty / Satuan
+                Jumlah / Satuan
               </th>
               <th scope="col" className="w-24 px-2 py-2.5 text-center leading-tight">
                 AFCE/AR
                 <span className="block text-[10px] font-normal text-ink-secondary">
-                  (Tgl Full Rilis)
+                  (Tgl rilis penuh)
                 </span>
               </th>
               <th scope="col" className="w-24 px-2 py-2.5 text-center leading-tight">
                 PR
                 <span className="block text-[10px] font-normal text-ink-secondary">
-                  (Tgl Create)
+                  (Tgl buat)
                 </span>
               </th>
               <th scope="col" className="w-24 px-2 py-2.5 text-center leading-tight">
@@ -161,19 +161,19 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
                 </span>
               </th>
               <th scope="col" className="w-24 px-2 py-2.5 text-center leading-tight">
-                Material Onsite (%)
+                Material di lokasi (%)
               </th>
               <th scope="col" className="w-20 px-2 py-2.5 text-center leading-tight">
-                Deadline PO
+                Tenggat PO
               </th>
               <th scope="col" className="w-24 px-2 py-2.5 text-center leading-tight">
-                Deadline Material
+                Tenggat material
               </th>
               <th scope="col" className="w-20 px-2 py-2.5 text-center leading-tight">
-                Target Selesai
+                Target selesai
               </th>
               <th scope="col" className="w-28 px-2.5 py-2.5 text-center leading-tight">
-                Status Risiko
+                Status risiko
                 <span className="block text-[10px] font-normal text-ink-secondary">
                   (Bulan ini)
                 </span>
@@ -291,7 +291,7 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
                               row.unitSource === "manual"
                                 ? "Diisi manual pada item pembelian"
                                 : row.unitSource === "po"
-                                ? "Otomatis dari total volume & satuan item PO"
+                                ? "Otomatis dari total volume dan satuan item PO"
                                 : row.unitSource === "spk"
                                 ? "Otomatis dari volume target SPK"
                                 : undefined
@@ -344,7 +344,7 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
                               row.poDeadlineSource === "manual"
                                 ? "Diisi manual pada item pembelian"
                                 : row.poDeadlineSource === "pr"
-                                ? "Otomatis dari Deadline PO pada dokumen PR"
+                                ? "Otomatis dari tenggat PO pada dokumen PR"
                                 : row.poDeadlineSource !== "none"
                                 ? "Otomatis dari jadwal proyek / WBS"
                                 : undefined
@@ -359,7 +359,7 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
                               row.materialDeadlineSource === "manual"
                                 ? "Diisi manual pada item pembelian"
                                 : row.materialDeadlineSource === "po"
-                                ? "Otomatis dari Deadline Material pada dokumen PO"
+                                ? "Otomatis dari tenggat material pada dokumen PO"
                                 : row.materialDeadlineSource === "work_item"
                                 ? "Otomatis dari tanggal selesai item WBS"
                                 : undefined
@@ -397,7 +397,7 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
                                   size="icon-sm"
                                   onClick={() => onEditRow(row)}
                                   aria-label={`Edit ringkasan pembelian ${row.itemName}`}
-                                  title="Edit Qty/Satuan, Deadline, Status Risiko & Keterangan"
+                                  title="Sunting jumlah/satuan, tenggat, status risiko, dan keterangan"
                                   className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-7 sm:w-7"
                                 >
                                   <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -428,8 +428,8 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
           <h3 className="text-sm font-bold text-ink-primary">
             {report.reportTitle}
           </h3>
-          <span className="text-xs italic text-ink-secondary tabular-nums">
-            (Last update {report.lastUpdateLabel})
+          <span className="text-xs text-ink-secondary tabular-nums">
+            (Pembaruan terakhir {report.lastUpdateLabel})
           </span>
         </div>
 
@@ -437,19 +437,19 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
           <thead>
             <tr className="print-wm-header">
               <th className="px-1.5 py-1.5 text-center">No</th>
-              <th className="px-2 py-1.5">Item Pembelian / No. PO</th>
-              <th className="px-1.5 py-1.5 text-center">Qty / Satuan</th>
+              <th className="px-2 py-1.5">Item pembelian / No. PO</th>
+              <th className="px-1.5 py-1.5 text-center">Jumlah / Satuan</th>
               <th className="px-1.5 py-1.5 text-center">
-                AFCE/AR (Tgl Full Rilis)
+                AFCE/AR (Tgl rilis penuh)
               </th>
-              <th className="px-1.5 py-1.5 text-center">PR (Tgl Create)</th>
+              <th className="px-1.5 py-1.5 text-center">PR (Tgl buat)</th>
               <th className="px-1.5 py-1.5 text-center">PO/SPK (Tgl)</th>
-              <th className="px-1.5 py-1.5 text-center">Material Onsite (%)</th>
-              <th className="px-1.5 py-1.5 text-center">Deadline PO</th>
-              <th className="px-1.5 py-1.5 text-center">Deadline Material</th>
-              <th className="px-1.5 py-1.5 text-center">Target Selesai</th>
+              <th className="px-1.5 py-1.5 text-center">Material di lokasi (%)</th>
+              <th className="px-1.5 py-1.5 text-center">Tenggat PO</th>
+              <th className="px-1.5 py-1.5 text-center">Tenggat material</th>
+              <th className="px-1.5 py-1.5 text-center">Target selesai</th>
               <th className="px-1.5 py-1.5 text-center">
-                Status Risiko (Bulan ini)
+                Status risiko (bulan ini)
               </th>
               <th className="px-2 py-1.5">Keterangan</th>
             </tr>

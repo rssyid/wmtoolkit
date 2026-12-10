@@ -47,7 +47,7 @@ export function DashboardFilterBar({
       <div className="flex flex-wrap items-center gap-2">
         <div className="mr-1 flex items-center gap-1.5 text-xs font-semibold text-ink-secondary">
           <Filter className="h-3.5 w-3.5 text-brand" strokeWidth={1.75} aria-hidden="true" />
-          <span>Filter Tampilan:</span>
+          <span>Filter tampilan:</span>
         </div>
 
         {/* Filter Lokasi Kebun */}
@@ -65,12 +65,12 @@ export function DashboardFilterBar({
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
-                <SelectValue placeholder="Semua Kebun" />
+                <SelectValue placeholder="Semua kebun" />
               </div>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all" className="text-xs">
-                Semua Kebun / Lokasi
+                Semua kebun atau lokasi
               </SelectItem>
               {locations.map((loc) => (
                 <SelectItem key={loc.id} value={loc.name} className="text-xs">
@@ -99,30 +99,30 @@ export function DashboardFilterBar({
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
-                <SelectValue placeholder="Semua Status" />
+                <SelectValue placeholder="Semua status" />
               </div>
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all" className="text-xs">
-                Semua Status Proyek
+                Semua status proyek
               </SelectItem>
               <SelectItem
                 value="critical"
                 className="text-xs font-medium text-status-danger-text"
               >
-                Peringatan EWS / Kritis (&gt;7 Hari)
+                Peringatan EWS atau kritis (&gt; 7 hari)
               </SelectItem>
               <SelectItem
                 value="in_progress"
                 className="text-xs font-medium text-status-info-text"
               >
-                Sedang Berjalan (In Progress)
+                Sedang berjalan
               </SelectItem>
               <SelectItem
                 value="pending_afce"
                 className="text-xs font-medium text-status-warning-text"
               >
-                Menunggu Approval AFCE
+                Menunggu persetujuan AFCE
               </SelectItem>
             </SelectContent>
           </Select>
@@ -137,7 +137,7 @@ export function DashboardFilterBar({
             className="h-8 gap-1 px-2 text-xs text-ink-secondary hover:text-ink-primary"
           >
             <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Reset</span>
+            <span>Reset filter</span>
           </Button>
         )}
       </div>

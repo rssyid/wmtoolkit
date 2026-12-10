@@ -55,15 +55,15 @@ export function getIncompleteProfileTarget(profile: {
   let firstTargetId: IncompleteProfileFieldId | null = null;
 
   if (!profile.role?.trim()) {
-    missingFields.push("Jabatan Kedinasan");
+    missingFields.push("Jabatan kedinasan");
     firstTargetId = firstTargetId ?? "profile-jabatan";
   }
   if (!profile.selectedLocation?.trim()) {
-    missingFields.push("Unit Kerja / Kebun");
+    missingFields.push("Unit kerja atau kebun");
     firstTargetId = firstTargetId ?? "profile-location";
   }
   if (!profile.bio?.trim()) {
-    missingFields.push("Catatan Lingkup Kerja");
+    missingFields.push("Catatan lingkup kerja");
     firstTargetId = firstTargetId ?? "profile-bio";
   }
 

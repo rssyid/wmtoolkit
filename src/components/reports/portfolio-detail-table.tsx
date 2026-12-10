@@ -82,7 +82,7 @@ export const PortfolioDetailTable = React.memo(function PortfolioDetailTable({
   const columns: CompactColumn<PortfolioProjectRow>[] = [
     {
       key: "code",
-      header: "Proyek & AFCE",
+      header: "Proyek dan AFCE",
       sortable: true,
       onSort: () => handleSort("code"),
       sortActive: sortKey === "code",
@@ -110,7 +110,7 @@ export const PortfolioDetailTable = React.memo(function PortfolioDetailTable({
     },
     {
       key: "locationName",
-      header: "Kebun & PIC",
+      header: "Kebun dan PIC",
       sortable: true,
       onSort: () => handleSort("locationName"),
       sortActive: sortKey === "locationName",
@@ -124,7 +124,7 @@ export const PortfolioDetailTable = React.memo(function PortfolioDetailTable({
     },
     {
       key: "status",
-      header: "Status & EWS",
+      header: "Status dan EWS",
       accessor: (row) => (
         <div className="flex flex-col items-start gap-1 whitespace-nowrap py-1">
           <StatusPill status={row.status} size="sm" />
@@ -232,7 +232,7 @@ export const PortfolioDetailTable = React.memo(function PortfolioDetailTable({
     },
     {
       key: "scheduleVarianceDays",
-      header: "Target & Deviasi",
+      header: "Target dan deviasi",
       sortable: true,
       numeric: true,
       onSort: () => handleSort("scheduleVarianceDays"),
@@ -335,10 +335,10 @@ export const PortfolioDetailTable = React.memo(function PortfolioDetailTable({
       <div className="flex flex-col gap-2 border-b border-line bg-sidebar px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-sm font-semibold text-ink-primary">
-            Detail Rekap Portofolio Proyek
+            Detail rekap portofolio proyek
           </h2>
           <p className="text-xs text-ink-secondary">
-            Klik judul kolom untuk mengurutkan data. Klik nama proyek untuk membuka detail workspace.
+            Klik judul kolom untuk mengurutkan data. Klik nama proyek untuk membuka rinciannya.
           </p>
         </div>
 
@@ -380,7 +380,7 @@ export const PortfolioDetailTable = React.memo(function PortfolioDetailTable({
         {/* Bar Ringkasan Total / Rata-rata */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-sidebar px-4 py-2.5 text-xs">
           <span className="font-semibold text-ink-primary tabular-nums">
-            TOTAL / RATA-RATA ({summary.totalProjects} Proyek Terfilter)
+            Total / Rata-rata ({summary.totalProjects} proyek terfilter)
           </span>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs tabular-nums">
             <span className="text-ink-secondary">
@@ -426,15 +426,15 @@ export const PortfolioDetailTable = React.memo(function PortfolioDetailTable({
           <thead>
             <tr className="border-b border-line bg-sidebar font-semibold text-ink-primary">
               <th className="px-2 py-1.5 text-center">No</th>
-              <th className="px-2 py-1.5">Proyek &amp; AFCE</th>
-              <th className="px-2 py-1.5">Kebun &amp; PIC</th>
+              <th className="px-2 py-1.5">Proyek dan AFCE</th>
+              <th className="px-2 py-1.5">Kebun dan PIC</th>
               <th className="px-2 py-1.5">Status</th>
               <th className="px-2 py-1.5">Progres</th>
               <th className="px-2 py-1.5 text-right">Nilai AFCE</th>
-              <th className="px-2 py-1.5 text-right">PO Barang</th>
-              <th className="px-2 py-1.5 text-right">SPK Jasa</th>
+              <th className="px-2 py-1.5 text-right">PO barang</th>
+              <th className="px-2 py-1.5 text-right">SPK jasa</th>
               <th className="px-2 py-1.5 text-right">Serapan</th>
-              <th className="px-2 py-1.5">Target &amp; Deviasi</th>
+              <th className="px-2 py-1.5">Target dan deviasi</th>
               <th className="px-2 py-1.5 text-center">Revisi</th>
             </tr>
           </thead>
@@ -444,7 +444,7 @@ export const PortfolioDetailTable = React.memo(function PortfolioDetailTable({
           <tfoot>
             <tr className="border-t-2 border-line bg-sidebar font-bold text-ink-primary">
               <td colSpan={4} className="px-2 py-2">
-                TOTAL / RATA-RATA ({summary.totalProjects} Proyek)
+                Total / Rata-rata ({summary.totalProjects} proyek)
               </td>
               <td className="px-2 py-2 tabular-nums">{summary.avgProgress}%</td>
               <td className="px-2 py-2 text-right tabular-nums">
@@ -488,7 +488,7 @@ export const PortfolioDetailTable = React.memo(function PortfolioDetailTable({
               <span>Sebelumnya</span>
             </Button>
             <span className="px-2 font-mono text-xs font-medium text-ink-primary tabular-nums">
-              Hal {safePage} / {totalPages}
+              Halaman {safePage} / {totalPages}
             </span>
             <Button
               type="button"

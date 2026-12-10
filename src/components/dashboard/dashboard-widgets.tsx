@@ -116,7 +116,7 @@ export function DashboardWidgets({
     },
     {
       key: "project",
-      header: "Proyek & Reviewer",
+      header: "Proyek dan peninjau",
       accessor: (a) => (
         <div className="min-w-0">
           <p className="max-w-[240px] truncate text-xs font-semibold text-ink-primary">
@@ -146,7 +146,7 @@ export function DashboardWidgets({
       align: "right",
       accessor: (a) => (
         <Button asChild size="xs" variant="default">
-          <Link href={`/workspace/${a.projectId}/afce`}>Input Approval</Link>
+          <Link href={`/workspace/${a.projectId}/afce`}>Catat persetujuan</Link>
         </Button>
       ),
     },
@@ -155,7 +155,7 @@ export function DashboardWidgets({
   const ewsColumns: CompactColumn<Project>[] = [
     {
       key: "project",
-      header: "Kode & Proyek",
+      header: "Kode dan proyek",
       accessor: (p) => (
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
@@ -172,7 +172,7 @@ export function DashboardWidgets({
     },
     {
       key: "status",
-      header: "Status & Urgensi",
+      header: "Status dan urgensi",
       accessor: (p) => (
         <div className="flex items-center gap-1.5 whitespace-nowrap">
           <StatusPill status={p.status} size="sm" />
@@ -182,7 +182,7 @@ export function DashboardWidgets({
     },
     {
       key: "variance",
-      header: "Target & Deviasi",
+      header: "Target dan deviasi",
       numeric: true,
       accessor: (p) => (
         <div className="whitespace-nowrap text-xs tabular-nums">
@@ -227,11 +227,11 @@ export function DashboardWidgets({
                   aria-hidden="true"
                 />
                 <CardTitle className="text-sm font-semibold text-ink-primary">
-                  Pusat Tindakan &amp; Atensi Utama
+                  Pusat tindakan dan perhatian utama
                 </CardTitle>
               </div>
               <span className="text-[11px] text-ink-muted">
-                Item yang memerlukan keputusan atau tindak lanjut segera
+                Daftar item yang perlu keputusan atau tindak lanjut segera.
               </span>
             </div>
           </CardHeader>
@@ -249,7 +249,7 @@ export function DashboardWidgets({
 
                 <TabsTrigger value="ews" className="gap-1.5">
                   <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  <span>Peringatan EWS Kritis</span>
+                  <span>Peringatan EWS kritis</span>
                   <span className="rounded-xs border border-status-danger-border bg-status-danger-bg px-1.5 py-0 text-[11px] font-semibold text-status-danger-text tabular-nums">
                     {atRiskProjects.length}
                   </span>
@@ -268,7 +268,7 @@ export function DashboardWidgets({
                   error={loadError}
                   caption="Antrean otorisasi dokumen AFCE"
                   emptyState={{
-                    title: "Tidak ada antrean approval AFCE",
+                    title: "Tidak ada antrean persetujuan AFCE",
                     description:
                       "Semua dokumen AFCE pada cakupan filter ini telah diproses atau belum ada pengajuan baru.",
                   }}
@@ -276,7 +276,7 @@ export function DashboardWidgets({
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-2.5 text-xs">
                   <span className="text-[11px] text-ink-muted">
-                    Approval dicatat manual berdasarkan bukti SAP
+                    Persetujuan dicatat manual berdasarkan bukti SAP.
                   </span>
                   <Link
                     href="/workspace?afceStatus=Pending+Approval"
@@ -308,7 +308,7 @@ export function DashboardWidgets({
 
                 <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-2.5 text-xs">
                   <span className="text-[11px] text-ink-muted">
-                    EWS terpicu jika deviasi &gt; 7 hari dari baseline
+                    EWS aktif jika deviasi &gt; 7 hari dari jadwal dasar.
                   </span>
                   <Link
                     href="/workspace?status=delayed"
@@ -334,7 +334,7 @@ export function DashboardWidgets({
                   aria-hidden="true"
                 />
                 <CardTitle className="text-sm font-semibold text-ink-primary">
-                  Realisasi Progres Fisik &amp; Kurva-S Mingguan
+                  Realisasi progres fisik dan Kurva-S mingguan
                 </CardTitle>
               </div>
               <span className="text-[11px] font-medium text-ink-muted tabular-nums">
@@ -346,7 +346,7 @@ export function DashboardWidgets({
           <CardContent className="space-y-3 p-4">
             {recentWeekly.length === 0 ? (
               <div className="rounded-md border border-dashed border-line bg-sidebar/50 py-6 text-center text-xs text-ink-secondary">
-                Belum ada rekaman progres mingguan pada proyek yang difilter.
+                Belum ada catatan progres mingguan pada proyek ini.
               </div>
             ) : (
               <div className="space-y-2.5">
@@ -439,10 +439,10 @@ export function DashboardWidgets({
                   aria-hidden="true"
                 />
                 <CardTitle className="text-sm font-semibold text-ink-primary">
-                  Pelacakan Dua Jalur (Procurement)
+                  Pelacakan dua jalur pengadaan
                 </CardTitle>
               </div>
-              <span className="text-[11px] text-ink-muted">Barang &amp; Jasa</span>
+              <span className="text-[11px] text-ink-muted">Barang dan jasa</span>
             </div>
           </CardHeader>
 
@@ -451,12 +451,12 @@ export function DashboardWidgets({
               <TabsList className="mb-3 grid w-full grid-cols-2">
                 <TabsTrigger value="barang" className="gap-1.5 text-xs">
                   <FileSpreadsheet className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  <span>Jalur Barang (PR/PO)</span>
+                  <span>Jalur barang (PR/PO)</span>
                 </TabsTrigger>
 
                 <TabsTrigger value="jasa" className="gap-1.5 text-xs">
                   <Hammer className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  <span>Jalur Jasa (SPK)</span>
+                  <span>Jalur jasa (SPK)</span>
                 </TabsTrigger>
               </TabsList>
 
@@ -464,15 +464,15 @@ export function DashboardWidgets({
               <TabsContent value="barang" className="mt-0 space-y-3">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-                    <span>PR Released Terkini</span>
+                    <span>PR dirilis terbaru</span>
                     <span className="font-mono text-status-info-text tabular-nums">
-                      {releasedPrs.length} Dokumen
+                      {releasedPrs.length} dokumen
                     </span>
                   </div>
 
                   {releasedPrs.length === 0 ? (
                     <div className="rounded-md border border-dashed border-line bg-sidebar/40 px-3 py-4 text-center text-xs text-ink-secondary">
-                      Belum ada PR dengan status Released.
+                      Belum ada PR yang berstatus dirilis.
                     </div>
                   ) : (
                     releasedPrs.slice(0, 2).map((pr) => (
@@ -506,15 +506,15 @@ export function DashboardWidgets({
 
                 <div className="space-y-2 border-t border-line-subtle pt-2.5">
                   <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-                    <span>Status Kedatangan Material (PO)</span>
+                    <span>Status kedatangan material (PO)</span>
                     <span className="font-mono text-brand-subtle-text tabular-nums">
-                      {activePos.length} Terbit
+                      {activePos.length} terbit
                     </span>
                   </div>
 
                   {activePos.length === 0 ? (
                     <div className="rounded-md border border-dashed border-line bg-sidebar/40 px-3 py-4 text-center text-xs text-ink-secondary">
-                      Belum ada Purchase Order (PO) aktif.
+                      Belum ada PO yang aktif.
                     </div>
                   ) : (
                     activePos.slice(0, 2).map((po) => (
@@ -539,7 +539,7 @@ export function DashboardWidgets({
                               />
                             </div>
                             <span className="shrink-0 text-[11px] font-medium text-ink-secondary tabular-nums">
-                              {po.receiptProgressPercent}% Masuk
+                              {po.receiptProgressPercent}% masuk
                             </span>
                           </div>
                         </div>
@@ -568,9 +568,9 @@ export function DashboardWidgets({
               <TabsContent value="jasa" className="mt-0 space-y-3">
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-                    <span>SPK Kontrak Aktif</span>
+                    <span>Kontrak SPK aktif</span>
                     <span className="font-mono text-brand-subtle-text tabular-nums">
-                      {activeSpks.length} Rekanan
+                      {activeSpks.length} rekanan
                     </span>
                   </div>
 
@@ -595,7 +595,7 @@ export function DashboardWidgets({
                             {spk.vendorName}
                           </p>
                           <div className="mt-0.5 text-[11px] text-ink-muted tabular-nums">
-                            Masa: {formatIDDate(spk.startDate)} s/d {formatIDDate(spk.endDate)}
+                            Masa: {formatIDDate(spk.startDate)} sampai {formatIDDate(spk.endDate)}
                           </div>
                         </div>
 
@@ -612,9 +612,9 @@ export function DashboardWidgets({
                 {pendingUspks.length > 0 && (
                   <div className="space-y-2 border-t border-line-subtle pt-2.5">
                     <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-                      <span>Usulan USPK (Evaluasi Teknis)</span>
+                      <span>Usulan USPK (evaluasi teknis)</span>
                       <span className="font-mono text-status-warning-text tabular-nums">
-                        {pendingUspks.length} Draft
+                        {pendingUspks.length} draf
                       </span>
                     </div>
 
@@ -633,7 +633,7 @@ export function DashboardWidgets({
                         </div>
                         <Button asChild size="xs" variant="default">
                           <Link href={`/workspace/${uspk.projectId}/procurement?track=jasa`}>
-                            Review
+                            Tinjau
                           </Link>
                         </Button>
                       </div>
@@ -666,7 +666,7 @@ export function DashboardWidgets({
                   aria-hidden="true"
                 />
                 <CardTitle className="text-sm font-semibold text-ink-primary">
-                  Aktivitas Operasional Terkini
+                  Aktivitas operasional terbaru
                 </CardTitle>
               </div>
               <span className="text-[11px] text-ink-muted tabular-nums">
@@ -749,7 +749,7 @@ export function DashboardWidgets({
                   onClick={onViewAuditLog}
                   className="inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-xs"
                 >
-                  <span>Pusat Jejak Audit Lengkap</span>
+                  <span>Lihat semua jejak audit</span>
                   <ChevronRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </button>
               )}

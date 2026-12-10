@@ -141,7 +141,7 @@ describe("report-weekly-outlook-utils", () => {
     );
 
     assert.equal(reportMultiPt.summary.totalProjects, 2);
-    assert.equal(reportMultiPt.reportTitle, "IDENTIFY OUTLOOK PROJECT WM PT. PTW, PT. KPP 2026");
+    assert.equal(reportMultiPt.reportTitle, "Laporan outlook proyek WM PT. PTW, PT. KPP 2026");
   });
 
   it("menghitung status AR, PO, SPK, serta progres Last Week vs This Week dari ProgressLog dan GoodsReceipt", () => {

@@ -39,7 +39,7 @@ const THEME_OPTIONS: Array<{
   },
   {
     value: "system",
-    label: "Ikuti Sistem",
+    label: "Ikuti sistem",
     description: "Menyesuaikan otomatis dengan preferensi sistem operasi.",
     icon: Laptop,
   },
@@ -170,7 +170,7 @@ export function AppearanceScheduleTab() {
     <div className="rounded-lg border border-line bg-surface text-ink-primary overflow-hidden">
       <div className="p-5 border-b border-line-subtle bg-sidebar">
         <h2 className="text-sm font-semibold tracking-tight text-ink-primary">
-          Tampilan &amp; Antarmuka
+          Tampilan dan antarmuka
         </h2>
         <p className="text-xs text-ink-secondary mt-0.5">
           Sesuaikan mode tema visual dan kepadatan baris tabel operasional sesuai kondisi kerja Anda.
@@ -181,7 +181,7 @@ export function AppearanceScheduleTab() {
       <div className="p-5 border-b border-line-subtle space-y-3">
         <div>
           <h3 className="text-xs font-semibold text-ink-primary">
-            Mode Tema Visual
+            Mode tema visual
           </h3>
           <p className="text-[11px] text-ink-muted mt-0.5">
             Pilih tema tampilan yang paling nyaman untuk pencahayaan area kerja Anda.
@@ -245,7 +245,7 @@ export function AppearanceScheduleTab() {
       <div className="p-5 space-y-4">
         <div>
           <h3 className="text-xs font-semibold text-ink-primary">
-            Kepadatan Baris Tabel Data
+            Kepadatan baris tabel data
           </h3>
           <p className="text-[11px] text-ink-muted mt-0.5">
             Berlaku pada daftar proyek, daftar pengadaan PR/PO/SPK, serta tabel laporan operasional.
@@ -301,10 +301,10 @@ export function AppearanceScheduleTab() {
         <div className="rounded-lg border border-line bg-canvas p-3.5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-              [Pratinjau Kepadatan] Contoh Baris Tabel
+              Pratinjau kepadatan baris tabel
             </span>
             <span className="text-[11px] font-mono tabular-nums text-brand-subtle-text font-semibold">
-              {draftDensity === "compact" ? "Mode Padat (38px)" : "Mode Nyaman (44px)"}
+              {draftDensity === "compact" ? "Mode padat (38px)" : "Mode nyaman (44px)"}
             </span>
           </div>
 
@@ -313,7 +313,7 @@ export function AppearanceScheduleTab() {
               <thead>
                 <tr className="border-b border-line-subtle bg-sidebar text-[11px] font-semibold text-ink-muted">
                   <th className="px-3 py-1.5">Kode</th>
-                  <th className="px-3 py-1.5">Pekerjaan Contoh</th>
+                  <th className="px-3 py-1.5">Pekerjaan contoh</th>
                   <th className="px-3 py-1.5">Status</th>
                   <th className="px-3 py-1.5 text-right">Progres</th>
                 </tr>
@@ -448,7 +448,7 @@ export function AppearanceScheduleTab() {
             disabled={!hasUnsaved}
             className="h-11 sm:h-9 text-xs font-medium"
           >
-            Terapkan Tampilan
+            Simpan tampilan
           </Button>
         </div>
       </div>

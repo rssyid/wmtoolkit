@@ -27,7 +27,7 @@ const UnifiedGantt = dynamic(
     loading: () => (
       <div
         role="status"
-        aria-label="Memuat timeline Gantt"
+        aria-label="Memuat linimasa Gantt"
         className="h-72 w-full rounded-lg border border-line bg-surface p-4 space-y-3"
       >
         <div className="h-5 w-56 rounded bg-surface-active animate-pulse" />
@@ -50,12 +50,14 @@ import { useOnboarding } from "@/context/onboarding-context";
 import { formatIDR, isProjectDelayed } from "@/lib/utils";
 
 function formatCompactIDR(amount: number): string {
-  if (isNaN(amount) || amount === 0) return "Rp 0";
-  if (amount >= 1_000_000_000) {
-    return `Rp ${(amount / 1_000_000_000).toFixed(1).replace(".", ",")} M`;
+  if (isNaN(amount) || amount === 0) return "Rp0";
+  const abs = Math.abs(amount);
+  const sign = amount < 0 ? "-" : "";
+  if (abs >= 1_000_000_000) {
+    return `${sign}Rp${(abs / 1_000_000_000).toFixed(1).replace(".", ",")} miliar`;
   }
-  if (amount >= 1_000_000) {
-    return `Rp ${(amount / 1_000_000).toFixed(0)} Jt`;
+  if (abs >= 1_000_000) {
+    return `${sign}Rp${(abs / 1_000_000).toFixed(0)} juta`;
   }
   return formatIDR(amount);
 }
@@ -259,7 +261,7 @@ function DashboardContent() {
       <div
         role="status"
         aria-live="polite"
-        aria-label="Memuat dashboard operasional"
+        aria-label="Memuat dasbor operasional"
         className="space-y-4"
       >
         <div className="flex items-center justify-between gap-3">
@@ -279,7 +281,7 @@ function DashboardContent() {
           ))}
         </div>
         <p className="text-xs text-ink-muted">
-          Memuat dashboard operasional...
+          Memuat dasbor operasional...
         </p>
       </div>
     );
@@ -299,7 +301,7 @@ function DashboardContent() {
           />
           <div>
             <h1 className="text-base font-semibold">
-              Gagal Memuat Dashboard Operasional
+              Gagal memuat dasbor operasional
             </h1>
             <p className="mt-1 text-xs">{loadError}</p>
           </div>
@@ -312,7 +314,7 @@ function DashboardContent() {
           className="gap-1.5"
         >
           <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-          <span>Muat Ulang Halaman</span>
+          <span>Muat ulang halaman</span>
         </Button>
       </div>
     );
@@ -324,10 +326,10 @@ function DashboardContent() {
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="min-w-0">
           <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary">
-            Dashboard Operasional &amp; Pemantauan Proyek
+            Dasbor operasional dan pemantauan proyek
           </h1>
           <p className="mt-0.5 truncate text-xs text-ink-secondary">
-            Monitoring siklus proyek estate dari persetujuan AFCE, pengadaan barang dan jasa, progres kurva-S, hingga audit sistem.
+            Pantau siklus proyek kebun dari persetujuan AFCE, pengadaan barang dan jasa, progres Kurva-S, hingga audit sistem.
           </p>
         </div>
 
@@ -357,7 +359,7 @@ function DashboardContent() {
               <Button asChild size="default">
                 <Link href="/workspace/new">
                   <PlusCircle className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-                  <span>Tambah Proyek Baru</span>
+                  <span>Tambah proyek baru</span>
                 </Link>
               </Button>
             )}
@@ -372,7 +374,7 @@ function DashboardContent() {
         >
           <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>
-            Akun Anda belum ditugaskan ke PT / Perusahaan mana pun. Hubungi Administrator untuk mendapatkan akses data proyek.
+            Akun Anda belum ditugaskan ke PT mana pun. Hubungi Admin untuk mendapatkan akses data proyek.
           </span>
         </div>
       )}
@@ -409,7 +411,7 @@ function DashboardContent() {
                   strokeWidth={1.75}
                   aria-hidden="true"
                 />
-                <span>Audit Log</span>
+                <span>Log audit</span>
                 <span className="rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0 font-mono text-[11px] font-semibold text-ink-secondary tabular-nums">
                   {auditLogs.length}
                 </span>
@@ -438,17 +440,17 @@ function DashboardContent() {
                   </div>
                   <div>
                     <h2 className="text-sm font-semibold text-ink-primary">
-                      Workspace Bersih - Siap Digunakan
+                      Belum ada proyek aktif
                     </h2>
                     <p className="mt-0.5 text-xs text-ink-secondary">
-                      Saat ini belum ada proyek yang dipantau. Workspace siap digunakan untuk pencatatan dan monitoring proyek baru.
+                      Tambahkan proyek baru untuk mulai mencatat dan memantau progresnya di workspace ini.
                     </p>
                   </div>
                 </div>
                 {canEditProjects && hasCompanyAccess && (
                   <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
                     <Button asChild size="sm">
-                      <Link href="/workspace/new">Buat Proyek</Link>
+                      <Link href="/workspace/new">Buat proyek</Link>
                     </Button>
                   </div>
                 )}
@@ -467,40 +469,40 @@ function DashboardContent() {
           {/* Compact 1-Row KPI Strip */}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <KPICard
-              title="Total Proyek Terpantau"
+              title="Total proyek terpantau"
               value={totalProjects}
               icon={FolderGit2}
-              trendText={`${runningProjects} Berjalan / ${completedProjects} Selesai`}
+              trendText={`${runningProjects} berjalan / ${completedProjects} selesai`}
               trendType="neutral"
               href="/workspace"
               tone="brand"
             />
 
             <KPICard
-              title="Total Nilai Komitmen AFCE"
+              title="Total nilai komitmen AFCE"
               value={formatCompactIDR(totalAfceValue)}
               icon={Building2}
-              trendText={`${afceApprovedCount} AFCE Disetujui SAP`}
+              trendText={`${afceApprovedCount} AFCE disetujui SAP`}
               trendType="positive"
               href="/workspace"
               tone="info"
             />
 
             <KPICard
-              title="Peringatan EWS (Kritis)"
+              title="Peringatan EWS kritis"
               value={delayedProjects}
               icon={AlertTriangle}
-              trendText="Deviasi Jadwal > 7 Hari"
+              trendText="Deviasi jadwal > 7 hari"
               trendType={delayedProjects > 0 ? "negative" : "positive"}
               href="/workspace?status=delayed"
               tone="danger"
             />
 
             <KPICard
-              title="Rata-rata Progres Fisik"
+              title="Rata-rata progres fisik"
               value={`${avgProgress}%`}
               icon={Activity}
-              trendText="Kurva-S Pelaksanaan Lapangan"
+              trendText="Kurva-S pelaksanaan lapangan"
               trendType="positive"
               href="/workspace"
               tone="neutral"
@@ -554,7 +556,7 @@ export default function DashboardPage() {
     <Suspense
       fallback={
         <div className="p-6 text-center text-xs text-ink-muted">
-          Memuat dashboard operasional &amp; jejak audit...
+          Memuat dasbor operasional dan jejak audit...
         </div>
       }
     >

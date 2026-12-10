@@ -43,59 +43,59 @@ export function exportPortfolioToExcel(
   const filterText =
     meta.filterLabels.length > 0 ? meta.filterLabels.join(" | ") : "Semua Data Aktif";
 
-  // Sheet 1: Ringkasan Eksekutif
+  // Sheet 1: Ringkasan eksekutif
   const summarySheetRows: Array<Array<string | number>> = [
-    ["WM-TOOLKIT - LAPORAN PORTOFOLIO & STATUS PROYEK"],
+    ["WM-Toolkit - Laporan portofolio dan status proyek"],
     ["Dicetak pada", printedDate],
     ["Dicetak oleh", `${meta.generatedBy} (${meta.generatedRole})`],
-    ["Filter Aktif", filterText],
+    ["Filter aktif", filterText],
     [],
-    ["RINGKASAN EKSEKUTIF", "NILAI"],
-    ["Total Proyek Terfilter", summary.totalProjects],
+    ["Ringkasan eksekutif", "Nilai"],
+    ["Total proyek terfilter", summary.totalProjects],
     ["Status: Berjalan", summary.inProgressCount],
     ["Status: Selesai", summary.completedCount],
     ["Status: Direncanakan", summary.plannedCount],
     ["Status: Ditunda", summary.onHoldCount],
     ["Status: Dibatalkan", summary.cancelledCount],
-    ["Rata-rata Progres Fisik (%)", summary.avgProgress],
-    ["Proyek Peringatan EWS / Terlambat", summary.delayedCount],
-    ["Total Revisi Jadwal", summary.totalRevisions],
+    ["Rata-rata progres fisik (%)", summary.avgProgress],
+    ["Proyek peringatan EWS atau terlambat", summary.delayedCount],
+    ["Total revisi jadwal", summary.totalRevisions],
     [],
-    ["RINGKASAN KOMITMEN ANGGARAN", "NOMINAL (IDR)"],
-    ["Total Nilai AFCE", summary.totalAfceValue],
-    ["Total Komitmen PO (Jalur Barang)", summary.totalPoValue],
-    ["Total Komitmen SPK (Jalur Jasa)", summary.totalSpkValue],
-    ["Total Komitmen (PO + SPK)", summary.totalCommittedValue],
-    ["Sisa Plafon AFCE", summary.totalRemainingAfceValue],
-    ["Rasio Serapan Anggaran (%)", summary.overallAbsorptionPercent],
+    ["Ringkasan komitmen anggaran", "Nominal (IDR)"],
+    ["Total nilai AFCE", summary.totalAfceValue],
+    ["Total komitmen PO (jalur barang)", summary.totalPoValue],
+    ["Total komitmen SPK (jalur jasa)", summary.totalSpkValue],
+    ["Total komitmen (PO + SPK)", summary.totalCommittedValue],
+    ["Sisa plafon AFCE", summary.totalRemainingAfceValue],
+    ["Rasio serapan anggaran (%)", summary.overallAbsorptionPercent],
   ];
 
-  // Sheet 2: Detail Portofolio Proyek
+  // Sheet 2: Detail portofolio proyek
   const detailHeaders = [
     "No",
-    "Kode Proyek",
-    "Nama Proyek",
+    "Kode proyek",
+    "Nama proyek",
     "Nomor AFCE",
     "Status AFCE",
     "Region",
     "Perusahaan",
-    "Kebun / Lokasi",
-    "Kategori Proyek",
+    "Kebun atau lokasi",
+    "Kategori proyek",
     "PIC",
-    "Status Proyek",
+    "Status proyek",
     "Status EWS",
-    "Progres Fisik (%)",
+    "Progres fisik (%)",
     "Nilai AFCE (IDR)",
-    "Komitmen PO Barang (IDR)",
+    "Komitmen PO barang (IDR)",
     "Jumlah PO",
-    "Komitmen SPK Jasa (IDR)",
+    "Komitmen SPK jasa (IDR)",
     "Jumlah SPK",
-    "Total Komitmen (IDR)",
+    "Total komitmen (IDR)",
     "Sisa AFCE (IDR)",
     "Serapan (%)",
-    "Target Selesai",
-    "Deviasi Jadwal (Hari)",
-    "Jumlah Revisi Jadwal",
+    "Target selesai",
+    "Deviasi jadwal (hari)",
+    "Jumlah revisi jadwal",
   ];
 
   const detailBody: Array<Array<string | number>> = rows.map((row, idx) => [
@@ -127,7 +127,7 @@ export function exportPortfolioToExcel(
 
   const detailTotalRow: Array<string | number> = [
     "",
-    "TOTAL / RATA-RATA",
+    "Total / Rata-rata",
     `${summary.totalProjects} Proyek`,
     "",
     "",
@@ -154,18 +154,18 @@ export function exportPortfolioToExcel(
 
   const detailAllRows = [detailHeaders, ...detailBody, detailTotalRow];
 
-  // Sheet 3: Rekap per Kebun
+  // Sheet 3: Rekap per kebun
   const locHeaders = [
     "No",
-    "Kebun / Lokasi",
-    "Jumlah Proyek",
+    "Kebun atau lokasi",
+    "Jumlah proyek",
     "Nilai AFCE (IDR)",
     "Komitmen PO (IDR)",
     "Komitmen SPK (IDR)",
-    "Total Komitmen (IDR)",
+    "Total komitmen (IDR)",
     "Serapan (%)",
-    "Rata-rata Progres (%)",
-    "Proyek EWS / Terlambat",
+    "Rata-rata progres (%)",
+    "Proyek EWS atau terlambat",
   ];
   const locBody: Array<Array<string | number>> = locationBreakdown.map(
     (loc, idx) => [
@@ -184,13 +184,13 @@ export function exportPortfolioToExcel(
 
   const blob = buildXlsxBlob([
     {
-      name: "Ringkasan Eksekutif",
+      name: "Ringkasan eksekutif",
       rows: summarySheetRows,
       colWidths: [36, 44],
       boldRows: [0, 5, 16],
     },
     {
-      name: "Detail Portofolio Proyek",
+      name: "Detail portofolio proyek",
       rows: detailAllRows,
       colWidths: [
         5, 16, 34, 18, 18, 16, 18, 22, 20, 20, 15, 12, 14, 18, 20, 10, 20, 10,
@@ -199,7 +199,7 @@ export function exportPortfolioToExcel(
       boldRows: [0, detailAllRows.length - 1],
     },
     {
-      name: "Rekap per Kebun",
+      name: "Rekap per kebun",
       rows: [locHeaders, ...locBody],
       colWidths: [5, 26, 14, 18, 18, 18, 18, 12, 18, 18],
       boldRows: [0],
@@ -235,27 +235,27 @@ export function exportPortfolioToCsv(
 ): string {
   const headers = [
     "No",
-    "Kode Proyek",
-    "Nama Proyek",
+    "Kode proyek",
+    "Nama proyek",
     "Nomor AFCE",
     "Status AFCE",
     "Region",
     "Perusahaan",
     "Kebun",
-    "Kategori Proyek",
+    "Kategori proyek",
     "PIC",
-    "Status Proyek",
+    "Status proyek",
     "Status EWS",
-    "Progres Fisik (%)",
+    "Progres fisik (%)",
     "Nilai AFCE (IDR)",
     "Komitmen PO (IDR)",
     "Komitmen SPK (IDR)",
-    "Total Komitmen (IDR)",
+    "Total komitmen (IDR)",
     "Sisa AFCE (IDR)",
     "Serapan (%)",
-    "Target Selesai",
-    "Deviasi Jadwal (Hari)",
-    "Revisi Jadwal",
+    "Target selesai",
+    "Deviasi jadwal (hari)",
+    "Revisi jadwal",
   ];
 
   const lines = [
@@ -327,7 +327,7 @@ export function exportWmSummaryToExcel(
 
   // Baris 0: Judul Laporan
   rows.push([
-    `${report.reportTitle} (Last update ${report.lastUpdateLabel})`,
+    `${report.reportTitle} (Pembaruan terakhir ${report.lastUpdateLabel})`,
     "",
     "",
     "",
@@ -347,16 +347,16 @@ export function exportWmSummaryToExcel(
   // Baris 1: Header 12 Kolom
   const headers = [
     "No",
-    "Item Pembelian / No. PO",
-    "Qty / Satuan",
-    "AFCE/AR (Tgl Full Rilis)",
-    "PR (Tgl Create)",
+    "Item pembelian / No. PO",
+    "Jumlah / Satuan",
+    "AFCE/AR (Tgl rilis penuh)",
+    "PR (Tgl buat)",
     "PO/SPK (Tgl)",
-    "Material Onsite (%)",
-    "Deadline PO",
-    "Deadline Material",
-    "Target Selesai",
-    "Status Risiko (Bulan ini)",
+    "Material di lokasi (%)",
+    "Tenggat PO",
+    "Tenggat material",
+    "Target selesai",
+    "Status risiko (bulan ini)",
     "Keterangan",
   ];
   rows.push(headers);
@@ -369,7 +369,7 @@ export function exportWmSummaryToExcel(
   for (const group of report.groups) {
     const groupRowIdx = rows.length;
     rows.push([
-      group.categoryName.toUpperCase(),
+      group.categoryName,
       "",
       "",
       "",
@@ -441,14 +441,14 @@ export function exportWmSummaryToExcel(
   }
 
   const infoSheetRows: XlsxCellValue[][] = [
-    ["WM-TOOLKIT - INFO EKSPOR SUMMARY PROJECT WM"],
-    ["Judul Laporan", report.reportTitle],
-    ["Pembaruan Data Terakhir", report.lastUpdateLabel],
-    ["Jumlah Item Pembelian", report.totalItems],
-    ["Jumlah Proyek Induk", report.totalProjects],
+    ["WM-Toolkit - Info ekspor Summary Project WM"],
+    ["Judul laporan", report.reportTitle],
+    ["Pembaruan data terakhir", report.lastUpdateLabel],
+    ["Jumlah item pembelian", report.totalItems],
+    ["Jumlah proyek induk", report.totalProjects],
     ["Dicetak pada", printedDate],
     ["Dicetak oleh", `${meta.generatedBy} (${meta.generatedRole})`],
-    ["Filter Aktif", filterText],
+    ["Filter aktif", filterText],
   ];
 
   const blob = buildXlsxBlob([
@@ -461,7 +461,7 @@ export function exportWmSummaryToExcel(
       rowHeights,
     },
     {
-      name: "Info Laporan",
+      name: "Info laporan",
       rows: infoSheetRows,
       colWidths: [28, 52],
       boldRows: [0],
@@ -498,9 +498,9 @@ export function exportWeeklyOutlookToExcel(
   const merges: XlsxMergeRange[] = [];
   const rowHeights: Record<number, number> = {};
 
-  // Baris 0: Judul Utama + Last Update
+  // Baris 0: Judul Utama + Pembaruan Terakhir
   rows.push([
-    `${report.reportTitle} (Last Update: ${report.lastUpdateLabel})`,
+    `${report.reportTitle} (Pembaruan terakhir: ${report.lastUpdateLabel})`,
     "",
     "",
     "",
@@ -522,17 +522,17 @@ export function exportWeeklyOutlookToExcel(
 
   // Baris 1: Ringkasan KPI Outlook
   rows.push([
-    "RINGKASAN OUTLOOK",
-    `Selesai: ${report.summary.selesaiCount} project (${report.summary.selesaiPercent}%)`,
+    "Ringkasan outlook",
+    `Selesai: ${report.summary.selesaiCount} proyek (${report.summary.selesaiPercent}%)`,
     "",
     "",
-    `On Target: ${report.summary.onTargetCount} project (${report.summary.onTargetPercent}%)`,
+    `On Target: ${report.summary.onTargetCount} proyek (${report.summary.onTargetPercent}%)`,
     "",
     "",
-    `Potensi Carry Forward: ${report.summary.carryForwardCount} project (${report.summary.carryForwardPercent}%)`,
+    `Potensi Carry Forward: ${report.summary.carryForwardCount} proyek (${report.summary.carryForwardPercent}%)`,
     "",
     "",
-    `Total: ${report.summary.totalProjects} project`,
+    `Total: ${report.summary.totalProjects} proyek`,
     "",
     `Filter: ${filterText}`,
     "",
@@ -553,26 +553,26 @@ export function exportWeeklyOutlookToExcel(
   // Baris 2: Kosong pemisah
   rows.push([]);
 
-  // Baris 3 & 4: Header 15 kolom (Progress (%) di-merge 2 kolom)
+  // Baris 3 & 4: Header 15 kolom (Progres (%) di-merge 2 kolom)
   const yearSuffix =
     report.targetYearLabel === "Semua Tahun" ? "" : ` ${report.targetYearLabel}`;
   const headerRowTop = rows.length;
   rows.push([
     "No",
     "Kategori",
-    "Project ID",
-    "Project",
-    "UoM",
-    "Item Kerja",
-    "Release AR",
+    "ID proyek",
+    "Proyek",
+    "Satuan",
+    "Item kerja",
+    "Rilis AR",
     "PO",
     "SPK",
-    "Target Completion",
+    "Target selesai",
     "Status",
-    "Progress (%)",
+    "Progres (%)",
     "",
     `Outlook${yearSuffix}`,
-    "Keterangan Singkat",
+    "Keterangan singkat",
   ]);
   const headerRowSub = rows.length;
   rows.push([
@@ -587,8 +587,8 @@ export function exportWeeklyOutlookToExcel(
     "",
     "",
     "",
-    "Last Week",
-    "This Week",
+    "Minggu lalu",
+    "Minggu ini",
     "",
     "",
   ]);
@@ -622,7 +622,7 @@ export function exportWeeklyOutlookToExcel(
       const remarkText = row.shortRemarks || "-";
       rows.push([
         row.rowNumber,
-        `${group.categoryName.toUpperCase()} (${group.projectCount} project)`,
+        `${group.categoryName} (${group.projectCount} proyek)`,
         row.projectCode,
         row.projectName,
         row.uom,
@@ -664,7 +664,7 @@ export function exportWeeklyOutlookToExcel(
     rows.push([]);
     const bannerRowIdx = rows.length;
     rows.push([
-      `PROJECT YANG PERLU PERHATIAN KHUSUS (${report.attentionRows.length} project)`,
+      `Proyek yang perlu perhatian khusus (${report.attentionRows.length} proyek)`,
       "",
       "",
       "",
@@ -689,17 +689,17 @@ export function exportWeeklyOutlookToExcel(
     const attHeaderIdx = rows.length;
     rows.push([
       "No",
-      "Project",
+      "Proyek",
       "",
       "",
       "Target",
-      "Progress",
+      "Progres",
       "Outlook",
       "",
-      "Issue",
+      "Kendala",
       "",
       "",
-      "Corrective Action",
+      "Tindakan perbaikan",
       "",
       "",
       "",
@@ -760,15 +760,15 @@ export function exportWeeklyOutlookToExcel(
     });
   }
 
-  // Sheet 2: Rekap Kategori & Info Ekspor
+  // Sheet 2: Rekap kategori dan info ekspor
   const catHeaders: XlsxCellValue[] = [
     "No",
     "Kategori",
-    "Total Proyek",
+    "Total proyek",
     "Selesai",
     "On Target",
     "Potensi Carry Forward",
-    "Rata-rata Progres (%)",
+    "Rata-rata progres (%)",
   ];
   const catBody: XlsxCellValue[][] = report.categorySummaries.map((c, idx) => [
     idx + 1,
@@ -781,17 +781,17 @@ export function exportWeeklyOutlookToExcel(
   ]);
   const infoTail: XlsxCellValue[][] = [
     [],
-    ["METADATA EKSPOR"],
-    ["Judul Laporan", report.reportTitle],
-    ["Last Update", report.lastUpdateLabel],
+    ["Metadata ekspor"],
+    ["Judul laporan", report.reportTitle],
+    ["Pembaruan terakhir", report.lastUpdateLabel],
     ["Dicetak pada", printedDate],
     ["Dicetak oleh", `${meta.generatedBy} (${meta.generatedRole})`],
-    ["Filter Aktif", filterText],
+    ["Filter aktif", filterText],
   ];
 
   const blob = buildXlsxBlob([
     {
-      name: "Weekly Outlook",
+      name: "Laporan mingguan",
       rows,
       colWidths: [5, 22, 16, 30, 10, 12, 11, 10, 10, 14, 10, 12, 12, 20, 44],
       cellStyles,
@@ -799,7 +799,7 @@ export function exportWeeklyOutlookToExcel(
       rowHeights,
     },
     {
-      name: "Rekap Kategori",
+      name: "Rekap kategori",
       rows: [catHeaders, ...catBody, ...infoTail],
       colWidths: [5, 28, 14, 12, 12, 22, 20],
       boldRows: [0, catBody.length + 2],

@@ -45,10 +45,10 @@ export function PipelineStatusBar({
         {/* Header Strip */}
         <div className="flex items-center justify-between gap-2 border-b border-line-subtle pb-2.5">
           <h2 className="text-xs font-semibold uppercase tracking-[0.04em] text-ink-secondary">
-            Alur Dua Jalur Pelaksanaan Operasional
+            Alur dua jalur pelaksanaan proyek
           </h2>
           <span className="hidden text-[11px] text-ink-muted sm:inline">
-            Setelah AFCE disetujui, alur bercabang paralel ke Pengadaan Barang dan Pekerjaan Jasa
+            Setelah AFCE disetujui, alur bercabang ke pengadaan barang dan pekerjaan jasa.
           </span>
         </div>
 
@@ -64,14 +64,14 @@ export function PipelineStatusBar({
                   aria-hidden="true"
                 />
                 <span className="truncate text-xs font-semibold text-ink-primary">
-                  Jalur Barang (Material &amp; Pengadaan)
+                  Jalur barang (material dan pengadaan)
                 </span>
               </div>
               <Link
                 href="/workspace?procurement=released_pr"
                 className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-xs"
               >
-                <span>Buka Logistik</span>
+                <span>Lihat logistik</span>
                 <ChevronRight className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </div>
@@ -79,7 +79,7 @@ export function PipelineStatusBar({
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
               <div className="flex flex-col justify-between rounded-md border border-line-subtle bg-surface p-2">
                 <span className="text-[11px] leading-tight text-ink-secondary">
-                  1. AFCE Setuju
+                  1. AFCE disetujui
                 </span>
                 <div className="mt-1.5 flex items-baseline justify-between gap-1">
                   <span className="text-sm font-bold text-ink-primary tabular-nums">
@@ -95,7 +95,7 @@ export function PipelineStatusBar({
 
               <div className="flex flex-col justify-between rounded-md border border-line-subtle bg-surface p-2">
                 <span className="text-[11px] leading-tight text-ink-secondary">
-                  2. PR Released
+                  2. PR dirilis
                 </span>
                 <div className="mt-1.5 flex items-baseline justify-between gap-1">
                   <span className="text-sm font-bold text-ink-primary tabular-nums">
@@ -111,7 +111,7 @@ export function PipelineStatusBar({
 
               <div className="flex flex-col justify-between rounded-md border border-line-subtle bg-surface p-2">
                 <span className="text-[11px] leading-tight text-ink-secondary">
-                  3. PO Terbit
+                  3. PO terbit
                 </span>
                 <div className="mt-1.5 flex items-baseline justify-between gap-1">
                   <span className="text-sm font-bold text-ink-primary tabular-nums">
@@ -127,7 +127,7 @@ export function PipelineStatusBar({
 
               <div className="flex flex-col justify-between rounded-md border border-line-subtle bg-surface p-2">
                 <span className="text-[11px] leading-tight text-ink-secondary">
-                  4. GR Diterima
+                  4. GR diterima
                 </span>
                 <div className="mt-1.5 flex items-baseline justify-between gap-1">
                   <span className="text-sm font-bold text-ink-primary tabular-nums">
@@ -153,14 +153,14 @@ export function PipelineStatusBar({
                   aria-hidden="true"
                 />
                 <span className="truncate text-xs font-semibold text-ink-primary">
-                  Jalur Jasa (Kontrak &amp; Konstruksi Fisik)
+                  Jalur jasa (kontrak dan konstruksi fisik)
                 </span>
               </div>
               <Link
                 href="/workspace"
                 className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-medium text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-xs"
               >
-                <span>Buka Kontrak</span>
+                <span>Lihat kontrak</span>
                 <ChevronRight className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
               </Link>
             </div>
@@ -184,7 +184,7 @@ export function PipelineStatusBar({
 
               <div className="flex flex-col justify-between rounded-md border border-line-subtle bg-surface p-2">
                 <span className="text-[11px] leading-tight text-ink-secondary">
-                  2. Eval Teknis
+                  2. Evaluasi teknis
                 </span>
                 <div className="mt-1.5 flex items-baseline justify-between gap-1">
                   <span className="text-sm font-bold text-ink-primary tabular-nums">
@@ -200,7 +200,7 @@ export function PipelineStatusBar({
 
               <div className="flex flex-col justify-between rounded-md border border-line-subtle bg-surface p-2">
                 <span className="text-[11px] leading-tight text-ink-secondary">
-                  3. SPK Aktif
+                  3. SPK aktif
                 </span>
                 <div className="mt-1.5 flex items-baseline justify-between gap-1">
                   <span className="text-sm font-bold text-ink-primary tabular-nums">
@@ -216,7 +216,7 @@ export function PipelineStatusBar({
 
               <div className="flex flex-col justify-between rounded-md border border-line-subtle bg-surface p-2">
                 <span className="text-[11px] leading-tight text-ink-secondary">
-                  4. Fisik Lapangan
+                  4. Fisik lapangan
                 </span>
                 <div className="mt-1.5 flex items-baseline justify-between gap-1">
                   <span className="text-sm font-bold text-ink-primary tabular-nums">

@@ -30,9 +30,9 @@ describe("settings-utils", () => {
       {
         isIncomplete: true,
         missingFields: [
-          "Jabatan Kedinasan",
-          "Unit Kerja / Kebun",
-          "Catatan Lingkup Kerja",
+          "Jabatan kedinasan",
+          "Unit kerja atau kebun",
+          "Catatan lingkup kerja",
         ],
         firstTargetId: "profile-jabatan",
       }
@@ -46,7 +46,7 @@ describe("settings-utils", () => {
       }),
       {
         isIncomplete: true,
-        missingFields: ["Unit Kerja / Kebun"],
+        missingFields: ["Unit kerja atau kebun"],
         firstTargetId: "profile-location",
       }
     );
@@ -59,7 +59,7 @@ describe("settings-utils", () => {
       }),
       {
         isIncomplete: true,
-        missingFields: ["Catatan Lingkup Kerja"],
+        missingFields: ["Catatan lingkup kerja"],
         firstTargetId: "profile-bio",
       }
     );

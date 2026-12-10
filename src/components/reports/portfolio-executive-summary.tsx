@@ -45,7 +45,7 @@ export function PortfolioExecutiveSummary({
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold text-ink-secondary">
               <Wallet className="h-4 w-4 text-brand" strokeWidth={1.75} aria-hidden="true" />
-              <span>Komitmen Anggaran AFCE terhadap Realisasi PO &amp; SPK</span>
+              <span>Komitmen anggaran AFCE terhadap realisasi PO dan SPK</span>
             </div>
             <p className="mt-1 text-2xl font-bold tracking-tight text-ink-primary tabular-nums sm:text-3xl">
               {formatIDR(summary.totalAfceValue)}
@@ -63,7 +63,7 @@ export function PortfolioExecutiveSummary({
                 : "border-status-success-border bg-status-success-bg text-status-success-text"
             )}
           >
-            <span className="text-[11px] font-medium">Serapan Komitmen</span>
+            <span className="text-[11px] font-medium">Serapan komitmen</span>
             <span className="text-lg font-bold leading-tight tabular-nums">
               {summary.overallAbsorptionPercent}%
             </span>
@@ -100,7 +100,7 @@ export function PortfolioExecutiveSummary({
                   className="h-2.5 w-2.5 shrink-0 rounded-xs bg-status-info-dot"
                   aria-hidden="true"
                 />
-                <span>Komitmen PO (Barang)</span>
+                <span>Komitmen PO (barang)</span>
               </div>
               <p className="mt-1 text-sm font-bold text-ink-primary tabular-nums">
                 {formatCompactIDR(summary.totalPoValue)}
@@ -116,7 +116,7 @@ export function PortfolioExecutiveSummary({
                   className="h-2.5 w-2.5 shrink-0 rounded-xs bg-status-warning-dot"
                   aria-hidden="true"
                 />
-                <span>Komitmen SPK (Jasa)</span>
+                <span>Komitmen SPK (jasa)</span>
               </div>
               <p className="mt-1 text-sm font-bold text-ink-primary tabular-nums">
                 {formatCompactIDR(summary.totalSpkValue)}
@@ -157,7 +157,7 @@ export function PortfolioExecutiveSummary({
         <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs font-semibold text-ink-secondary">
-              Kesehatan Eksekusi &amp; Risiko Jadwal
+              Kesehatan pelaksanaan dan risiko jadwal
             </p>
             <div className="mt-1 flex items-baseline gap-2">
               <span className="text-2xl font-bold tracking-tight text-ink-primary tabular-nums sm:text-3xl">

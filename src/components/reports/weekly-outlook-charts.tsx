@@ -62,7 +62,7 @@ export function WeeklyOutlookCharts({ summary }: WeeklyOutlookChartsProps) {
       <div className="flex flex-col justify-between rounded-lg border border-line bg-surface p-3.5">
         <div className="mb-2">
           <h3 className="text-xs font-semibold text-ink-primary">
-            Proporsi Outlook Proyek
+            Proporsi outlook proyek
           </h3>
           <p className="text-[11px] text-ink-secondary tabular-nums">
             Distribusi persentase dari total {summary.totalProjects} proyek
@@ -140,10 +140,10 @@ export function WeeklyOutlookCharts({ summary }: WeeklyOutlookChartsProps) {
       <div className="flex flex-col justify-between rounded-lg border border-line bg-surface p-3.5">
         <div className="mb-2">
           <h3 className="text-xs font-semibold text-ink-primary">
-            Jumlah Proyek per Status Outlook
+            Jumlah proyek per status outlook
           </h3>
           <p className="text-[11px] text-ink-secondary tabular-nums">
-            Total {summary.totalProjects} proyek pada periode &amp; PT terpilih
+            Total {summary.totalProjects} proyek pada periode dan PT terpilih
           </p>
         </div>
 

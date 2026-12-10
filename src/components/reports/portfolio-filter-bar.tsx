@@ -61,7 +61,7 @@ export function PortfolioFilterBar({
             htmlFor="report-search"
             className="block text-xs font-medium text-ink-primary"
           >
-            Cari Proyek atau Nomor AFCE
+            Cari proyek atau nomor AFCE
           </label>
           <div className="relative">
             <Search
@@ -74,7 +74,7 @@ export function PortfolioFilterBar({
               type="search"
               value={filters.search}
               onChange={(e) => updateField("search", e.target.value)}
-              placeholder="Kode proyek, nama proyek, nomor AFCE, atau PIC..."
+              placeholder="Contoh: kode proyek, nama, AFCE, atau PIC"
               className="h-9 pl-8 text-xs sm:h-8"
             />
           </div>
@@ -96,7 +96,7 @@ export function PortfolioFilterBar({
               onValuesChange={(next) => updateField("companyNames", next)}
               options={options.companies}
               allLabel="Semua PT"
-              searchPlaceholder="Cari nama PT..."
+              searchPlaceholder="Contoh: PT Sawit Nusantara"
               emptyText="PT tidak ditemukan."
               countUnitLabel="PT"
             />
@@ -107,17 +107,17 @@ export function PortfolioFilterBar({
               htmlFor="filter-location"
               className="block text-xs font-medium text-ink-primary"
             >
-              Kebun / Lokasi
+              Kebun atau lokasi
             </label>
             <Select
               value={filters.locationName}
               onValueChange={(val) => updateField("locationName", val)}
             >
               <SelectTrigger id="filter-location" className="h-9 text-xs sm:h-8">
-                <SelectValue placeholder="Semua Kebun" />
+                <SelectValue placeholder="Semua kebun" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Semua Kebun</SelectItem>
+                <SelectItem value="all">Semua kebun</SelectItem>
                 {options.locations.map((loc) => (
                   <SelectItem key={loc} value={loc}>
                     {loc}
@@ -132,17 +132,17 @@ export function PortfolioFilterBar({
               htmlFor="filter-status"
               className="block text-xs font-medium text-ink-primary"
             >
-              Status Proyek
+              Status proyek
             </label>
             <Select
               value={filters.status}
               onValueChange={(val) => updateField("status", val)}
             >
               <SelectTrigger id="filter-status" className="h-9 text-xs sm:h-8">
-                <SelectValue placeholder="Semua Status" />
+                <SelectValue placeholder="Semua status" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Semua Status</SelectItem>
+                <SelectItem value="all">Semua status</SelectItem>
                 <SelectItem value="Planned">Direncanakan</SelectItem>
                 <SelectItem value="In Progress">Berjalan</SelectItem>
                 <SelectItem value="On Hold">Ditunda</SelectItem>
@@ -157,21 +157,21 @@ export function PortfolioFilterBar({
               htmlFor="filter-ews"
               className="block text-xs font-medium text-ink-primary"
             >
-              Status EWS / Jadwal
+              Status EWS atau jadwal
             </label>
             <Select
               value={filters.ewsStatus}
               onValueChange={(val) => updateField("ewsStatus", val)}
             >
               <SelectTrigger id="filter-ews" className="h-9 text-xs sm:h-8">
-                <SelectValue placeholder="Semua Kondisi" />
+                <SelectValue placeholder="Semua kondisi" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Semua Kondisi</SelectItem>
-                <SelectItem value="delayed">Perlu Perhatian (EWS / Terlambat)</SelectItem>
+                <SelectItem value="all">Semua kondisi</SelectItem>
+                <SelectItem value="delayed">Perlu perhatian (EWS atau terlambat)</SelectItem>
                 <SelectItem value="Normal">Normal</SelectItem>
-                <SelectItem value="Warning">Peringatan (Warning)</SelectItem>
-                <SelectItem value="Critical">Kritis (Critical)</SelectItem>
+                <SelectItem value="Warning">Peringatan (waspada)</SelectItem>
+                <SelectItem value="Critical">Kritis</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -188,7 +188,7 @@ export function PortfolioFilterBar({
             className="h-9 flex-1 gap-1.5 text-xs sm:h-8 sm:flex-none"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Filter Lanjutan</span>
+            <span>Filter lanjutan</span>
             <ChevronDown
               className={cn(
                 "h-3.5 w-3.5 transition-transform duration-150",
@@ -229,10 +229,10 @@ export function PortfolioFilterBar({
               onValueChange={(val) => updateField("regionName", val)}
             >
               <SelectTrigger id="filter-region" className="h-9 text-xs sm:h-8">
-                <SelectValue placeholder="Semua Region" />
+                <SelectValue placeholder="Semua region" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Semua Region</SelectItem>
+                <SelectItem value="all">Semua region</SelectItem>
                 {options.regions.map((r) => (
                   <SelectItem key={r} value={r}>
                     {r}
@@ -247,17 +247,17 @@ export function PortfolioFilterBar({
               htmlFor="filter-category"
               className="block text-xs font-medium text-ink-primary"
             >
-              Kategori Proyek
+              Kategori proyek
             </label>
             <Select
               value={filters.categoryName}
               onValueChange={(val) => updateField("categoryName", val)}
             >
               <SelectTrigger id="filter-category" className="h-9 text-xs sm:h-8">
-                <SelectValue placeholder="Semua Kategori" />
+                <SelectValue placeholder="Semua kategori" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Semua Kategori</SelectItem>
+                <SelectItem value="all">Semua kategori</SelectItem>
                 {options.categories.map((cat) => (
                   <SelectItem key={cat} value={cat}>
                     {cat}
@@ -297,7 +297,7 @@ export function PortfolioFilterBar({
               htmlFor="filter-date-from"
               className="block text-xs font-medium text-ink-primary"
             >
-              Target Selesai (Dari)
+              Target selesai (dari)
             </label>
             <Input
               id="filter-date-from"
@@ -313,7 +313,7 @@ export function PortfolioFilterBar({
               htmlFor="filter-date-to"
               className="block text-xs font-medium text-ink-primary"
             >
-              Target Selesai (Sampai)
+              Target selesai (sampai)
             </label>
             <Input
               id="filter-date-to"

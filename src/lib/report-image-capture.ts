@@ -23,16 +23,16 @@ interface ColumnSpec {
 
 const COLUMNS: ColumnSpec[] = [
   { lines: ["No"], width: 40, align: "center" },
-  { lines: ["Item Pembelian", "/ No. PO"], width: 245, align: "left" },
-  { lines: ["Qty /", "Satuan"], width: 112, align: "center" },
-  { lines: ["AFCE/AR", "(Tgl Full Rilis)"], width: 86, align: "center" },
-  { lines: ["PR", "(Tgl Create)"], width: 82, align: "center" },
+  { lines: ["Item pembelian", "/ No. PO"], width: 245, align: "left" },
+  { lines: ["Jumlah /", "Satuan"], width: 112, align: "center" },
+  { lines: ["AFCE/AR", "(Tgl rilis penuh)"], width: 86, align: "center" },
+  { lines: ["PR", "(Tgl buat)"], width: 82, align: "center" },
   { lines: ["PO/SPK", "(Tgl)"], width: 82, align: "center" },
-  { lines: ["Material", "Onsite (%)"], width: 92, align: "center" },
-  { lines: ["Deadline", "PO"], width: 82, align: "center" },
-  { lines: ["Deadline", "Material"], width: 92, align: "center" },
-  { lines: ["Target", "Selesai"], width: 82, align: "center" },
-  { lines: ["Status Risiko", "(Bulan ini)"], width: 102, align: "center" },
+  { lines: ["Material", "di lokasi (%)"], width: 92, align: "center" },
+  { lines: ["Tenggat", "PO"], width: 82, align: "center" },
+  { lines: ["Tenggat", "material"], width: 92, align: "center" },
+  { lines: ["Target", "selesai"], width: 82, align: "center" },
+  { lines: ["Status risiko", "(bulan ini)"], width: 102, align: "center" },
   { lines: ["Keterangan"], width: 341, align: "left" },
 ];
 
@@ -266,7 +266,7 @@ export async function renderWmSummaryToCanvas(
   ctx.font = `italic 400 15px ${FONT_FAMILY}`;
   ctx.fillStyle = "#4b5563";
   ctx.fillText(
-    `(Last update ${report.lastUpdateLabel})`,
+    `(Pembaruan terakhir ${report.lastUpdateLabel})`,
     PADDING_X + titleWidth,
     cursorY + 14
   );
@@ -324,7 +324,7 @@ export async function renderWmSummaryToCanvas(
     ctx.font = `700 12px ${FONT_FAMILY}`;
     ctx.textAlign = "left";
     ctx.fillText(
-      group.categoryName.toUpperCase(),
+      group.categoryName,
       PADDING_X + CELL_PAD_X,
       cursorY + gh / 2
     );

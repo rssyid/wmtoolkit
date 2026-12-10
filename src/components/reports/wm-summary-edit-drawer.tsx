@@ -144,8 +144,8 @@ export function WmSummaryEditDrawer({
       size="md"
       code={row.projectCode}
       status={<StatusPill status={row.rawWorkItem.status} size="sm" />}
-      title={`Edit Item Pembelian: ${row.itemName}`}
-      description="Kosongkan field untuk menarik nilai otomatis dari PO/SPK, jadwal item WBS, dan catatan terbaru."
+      title={`Sunting item pembelian: ${row.itemName}`}
+      description="Kosongkan kolom untuk menarik nilai otomatis dari PO, SPK, jadwal WBS, dan catatan terbaru."
       footer={
         <>
           <Button
@@ -165,7 +165,7 @@ export function WmSummaryEditDrawer({
             isLoading={isSaving}
             className="h-9 sm:h-8 text-xs"
           >
-            {isSaving ? "Menyimpan..." : "Simpan Ringkasan"}
+            {isSaving ? "Menyimpan..." : "Simpan ringkasan"}
           </Button>
         </>
       }
@@ -177,7 +177,7 @@ export function WmSummaryEditDrawer({
       >
         <div className="space-y-1.5 rounded-md border border-line-subtle bg-sidebar px-3 py-2.5 text-xs text-ink-secondary">
           <div>
-            Proyek Induk:{" "}
+            Proyek induk:{" "}
             <strong className="font-semibold text-ink-primary">
               {row.projectName}
             </strong>
@@ -253,7 +253,7 @@ export function WmSummaryEditDrawer({
                 htmlFor="wm-edit-unit"
                 className="block text-xs font-semibold text-ink-primary"
               >
-                Jumlah / Volume (Override)
+                Jumlah atau volume (manual)
               </label>
               <Input
                 id="wm-edit-unit"
@@ -336,7 +336,7 @@ export function WmSummaryEditDrawer({
               htmlFor="wm-edit-deadline-po"
               className="block text-xs font-semibold text-ink-primary"
             >
-              Deadline PO
+              Tenggat PO
             </label>
             <Input
               id="wm-edit-deadline-po"
@@ -349,8 +349,8 @@ export function WmSummaryEditDrawer({
               {row.prId && row.prNumber
                 ? `Tersimpan khusus ke PR ${row.prNumber}.`
                 : row.fallbackPoDeadlineDate
-                ? `Fallback otomatis (${row.poDeadlineSource === "pr" ? "dokumen PR" : "jadwal/WBS"}): ${formatShortDayMonth(row.fallbackPoDeadlineDate)}`
-                : "Belum ada fallback Deadline PO."}
+                ? `Nilai otomatis (${row.poDeadlineSource === "pr" ? "dokumen PR" : "jadwal/WBS"}): ${formatShortDayMonth(row.fallbackPoDeadlineDate)}`
+                : "Belum ada tenggat PO otomatis."}
             </p>
           </div>
 
@@ -359,7 +359,7 @@ export function WmSummaryEditDrawer({
               htmlFor="wm-edit-deadline-mat"
               className="block text-xs font-semibold text-ink-primary"
             >
-              Deadline Material
+              Tenggat material
             </label>
             <Input
               id="wm-edit-deadline-mat"
@@ -372,8 +372,8 @@ export function WmSummaryEditDrawer({
               {row.poId && row.poNumber
                 ? `Tersimpan khusus ke PO ${row.poNumber}.`
                 : row.fallbackMaterialDeadlineDate
-                ? `Fallback otomatis (${row.materialDeadlineSource === "po" ? "dokumen PO" : "WBS item"}): ${formatShortDayMonth(row.fallbackMaterialDeadlineDate)}`
-                : "Belum ada fallback Deadline Material."}
+                ? `Nilai otomatis (${row.materialDeadlineSource === "po" ? "dokumen PO" : "WBS item"}): ${formatShortDayMonth(row.fallbackMaterialDeadlineDate)}`
+                : "Belum ada tenggat material otomatis."}
             </p>
           </div>
         </div>
@@ -383,7 +383,7 @@ export function WmSummaryEditDrawer({
             htmlFor="wm-edit-risk"
             className="block text-xs font-semibold text-ink-primary"
           >
-            Status Risiko (Bulan ini)
+            Status risiko (bulan ini)
           </label>
           <Select value={riskChoice} onValueChange={setRiskChoice}>
             <SelectTrigger id="wm-edit-risk" className="h-9 text-xs sm:h-8">
@@ -410,7 +410,7 @@ export function WmSummaryEditDrawer({
             htmlFor="wm-edit-notes"
             className="block text-xs font-semibold text-ink-primary"
           >
-            Keterangan Laporan
+            Keterangan laporan
           </label>
           <Textarea
             id="wm-edit-notes"

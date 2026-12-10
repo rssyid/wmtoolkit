@@ -39,35 +39,35 @@ interface SettingsNavItem {
 const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
   {
     id: "profile",
-    label: "Profil Pengguna",
+    label: "Profil pengguna",
     mobileLabel: "Profil",
     group: "Akun",
     icon: User,
   },
   {
     id: "security",
-    label: "Keamanan & Akses",
+    label: "Keamanan dan akses",
     mobileLabel: "Keamanan",
     group: "Akun",
     icon: ShieldCheck,
   },
   {
     id: "appearance",
-    label: "Tampilan & Antarmuka",
+    label: "Tampilan dan antarmuka",
     mobileLabel: "Tampilan",
     group: "Preferensi",
     icon: Palette,
   },
   {
     id: "notifications",
-    label: "Notifikasi & Peringatan",
+    label: "Notifikasi dan peringatan",
     mobileLabel: "Notifikasi",
     group: "Preferensi",
     icon: Bell,
   },
   {
     id: "maintenance",
-    label: "Pemeliharaan Sistem",
+    label: "Pemeliharaan sistem",
     mobileLabel: "Pemeliharaan",
     group: "Administrasi",
     icon: Database,
@@ -257,7 +257,7 @@ function SettingsPageContent() {
           Pengaturan
         </h1>
         <p className="text-xs text-ink-secondary mt-0.5">
-          Kelola profil akun, keamanan akses, tampilan antarmuka, preferensi notifikasi, dan pemeliharaan basis data.
+          Atur profil akun, keamanan akses, tampilan antarmuka, notifikasi, dan pemeliharaan basis data.
         </p>
       </div>
 
@@ -265,7 +265,7 @@ function SettingsPageContent() {
       <div className="lg:hidden rounded-lg border border-line bg-surface px-1.5 overflow-x-auto">
         <div
           role="tablist"
-          aria-label="Menu Pengaturan"
+          aria-label="Menu pengaturan"
           aria-orientation="horizontal"
           className="flex items-center gap-1 min-w-max"
         >
@@ -359,7 +359,7 @@ function SettingsPageContent() {
           {/* Daftar Submenu Vertikal */}
           <div
             role="tablist"
-            aria-label="Submenu Pengaturan"
+            aria-label="Submenu pengaturan"
             aria-orientation="vertical"
             className="rounded-lg border border-line bg-surface p-2 space-y-3"
           >
@@ -461,7 +461,7 @@ function SettingsPageContent() {
                 onClick={() => void refreshFromDatabase()}
                 className="h-11 sm:h-8 text-xs shrink-0"
               >
-                Coba Lagi
+                Coba lagi
               </Button>
             </div>
           )}
@@ -521,7 +521,7 @@ function SettingsPageContent() {
                       onClick={handleFocusIncompleteField}
                       className="h-11 sm:h-8 text-xs font-medium"
                     >
-                      Lengkapi Profil
+                      Lengkapi profil
                     </Button>
                   </div>
                 </div>

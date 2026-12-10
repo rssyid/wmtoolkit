@@ -483,7 +483,7 @@ describe("report-wm-summary-utils", () => {
       { ...DEFAULT_PORTFOLIO_FILTER, companyNames: ["PT A", "PT B"] },
       "2026-10-01"
     );
-    assert.equal(reportMultiPt.reportTitle, "Summary Project WM - PT A & PT B");
+    assert.equal(reportMultiPt.reportTitle, "Summary Project WM - PT A dan PT B");
     assert.equal(reportMultiPt.totalItems, 3);
   });
 

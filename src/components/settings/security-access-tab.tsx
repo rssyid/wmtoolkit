@@ -33,17 +33,17 @@ const ROLE_META: Record<
   ADMIN: {
     tone: "success",
     summary:
-      "Akses penuh ke seluruh perusahaan (PT), manajemen akun pengguna, Master Data, dan pemeliharaan basis data.",
+      "Akses penuh ke seluruh perusahaan (PT), manajemen akun pengguna, Master data, dan pemeliharaan basis data.",
   },
   PIC: {
     tone: "info",
     summary:
-      "Dapat membuat dan mengelola proyek, dokumen pengadaan, serta progres pada proyek yang berada di cakupan PT tugasnya.",
+      "Dapat membuat dan mengelola proyek, dokumen pengadaan, serta progres pada proyek di cakupan PT tugasnya.",
   },
   APPROVER: {
     tone: "warning",
     summary:
-      "Berwenang mencatat keputusan otorisasi AFCE, evaluasi vendor, dan evaluasi teknis sesuai matriks approval PT tugasnya.",
+      "Berwenang mencatat keputusan otorisasi AFCE, evaluasi vendor, dan evaluasi teknis sesuai matriks persetujuan PT tugasnya.",
   },
   VIEWER: {
     tone: "neutral",
@@ -91,28 +91,28 @@ export function SecurityAccessTab() {
   const capabilities = useMemo(
     () => [
       {
-        label: "Kelola Proyek & Dokumen",
+        label: "Kelola proyek dan dokumen",
         allowed: canEditProjects,
         allowedText: "Diizinkan",
-        deniedText: "Baca Saja",
+        deniedText: "Baca saja",
       },
       {
-        label: "Catat Otorisasi AFCE & Evaluasi",
+        label: "Catat otorisasi AFCE dan evaluasi",
         allowed: canApproveAfce,
         allowedText: "Diizinkan",
-        deniedText: "Tidak Aktif",
+        deniedText: "Tidak aktif",
       },
       {
-        label: "Kelola Master Data & Sistem",
+        label: "Kelola Master data dan sistem",
         allowed: canManageSystem,
         allowedText: "Diizinkan",
         deniedText: "Khusus Admin",
       },
       {
-        label: "Komentar Proyek & @mention",
+        label: "Komentar proyek dan @mention",
         allowed: true,
         allowedText: "Diizinkan",
-        deniedText: "Tidak Aktif",
+        deniedText: "Tidak aktif",
       },
     ],
     [canEditProjects, canApproveAfce, canManageSystem]
@@ -220,7 +220,7 @@ export function SecurityAccessTab() {
                 id="security-rbac-heading"
                 className="text-sm font-semibold tracking-tight text-ink-primary"
               >
-                Wewenang Akun &amp; Cakupan PT
+                Wewenang akun dan cakupan PT
               </h2>
             </div>
             <p className="text-xs text-ink-secondary mt-1">
@@ -238,7 +238,7 @@ export function SecurityAccessTab() {
         <div className="p-5 space-y-5">
           <div>
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted mb-2.5">
-              Matriks Kapabilitas Operasional
+              Matriks hak akses operasional
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               {capabilities.map((cap) => (
@@ -286,14 +286,14 @@ export function SecurityAccessTab() {
                   aria-hidden="true"
                 />
                 <h3 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-                  Cakupan Perusahaan (PT)
+                  Cakupan perusahaan (PT)
                 </h3>
               </div>
               {isAdmin && (
                 <Button asChild variant="outline" size="sm" className="h-11 sm:h-8 text-xs gap-1.5">
                   <Link href="/master-data/users">
                     <Users className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Kelola Pengguna di Master Data</span>
+                    <span>Kelola pengguna di Master data</span>
                   </Link>
                 </Button>
               )}
@@ -302,7 +302,7 @@ export function SecurityAccessTab() {
             {isAdmin ? (
               <div className="rounded-md border border-brand-border bg-brand-subtle px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-medium text-brand-subtle-text">
-                  Akses Penuh Seluruh PT Terdaftar
+                  Akses penuh seluruh PT terdaftar
                 </span>
                 <span className="font-mono tabular-nums font-semibold text-brand-subtle-text">
                   {companies.length} PT aktif
@@ -338,7 +338,7 @@ export function SecurityAccessTab() {
                   aria-hidden="true"
                 />
                 <span>
-                  Belum ada PT yang ditugaskan pada akun Anda. Hubungi Administrator melalui Master Data Pengguna untuk membuka akses proyek PT.
+                  Belum ada PT yang ditugaskan ke akun Anda. Hubungi Admin melalui Master data pengguna untuk membuka akses proyek PT.
                 </span>
               </div>
             )}
@@ -362,7 +362,7 @@ export function SecurityAccessTab() {
               id="security-password-heading"
               className="text-sm font-semibold tracking-tight text-ink-primary"
             >
-              Keamanan Akun &amp; Ganti Kata Sandi
+              Keamanan akun dan ganti kata sandi
             </h2>
           </div>
           <p className="text-xs text-ink-secondary mt-1">
@@ -373,7 +373,7 @@ export function SecurityAccessTab() {
         <div className="p-5 grid grid-cols-1 lg:grid-cols-[240px_minmax(0,1fr)] gap-6 items-start">
           <div className="rounded-md border border-line-subtle bg-canvas p-3.5 space-y-2.5">
             <h3 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-              Kriteria Kata Sandi
+              Kriteria kata sandi
             </h3>
             <ul className="space-y-2 text-xs">
               <li className="flex items-start gap-2">
@@ -487,7 +487,7 @@ export function SecurityAccessTab() {
                 htmlFor="pass-current"
                 className="font-semibold text-ink-primary block mb-1.5"
               >
-                Kata Sandi Saat Ini <span className="text-status-danger-text">*</span>
+                Kata sandi saat ini <span className="text-status-danger-text">*</span>
               </label>
               <div className="relative">
                 <Input
@@ -539,7 +539,7 @@ export function SecurityAccessTab() {
                   htmlFor="pass-new"
                   className="font-semibold text-ink-primary block mb-1.5"
                 >
-                  Kata Sandi Baru <span className="text-status-danger-text">*</span>
+                  Kata sandi baru <span className="text-status-danger-text">*</span>
                 </label>
                 <div className="relative">
                   <Input
@@ -590,7 +590,7 @@ export function SecurityAccessTab() {
                   htmlFor="pass-confirm"
                   className="font-semibold text-ink-primary block mb-1.5"
                 >
-                  Konfirmasi Kata Sandi Baru <span className="text-status-danger-text">*</span>
+                  Konfirmasi kata sandi baru <span className="text-status-danger-text">*</span>
                 </label>
                 <div className="relative">
                   <Input
@@ -653,7 +653,7 @@ export function SecurityAccessTab() {
                 {!isSubmittingPass && (
                   <Lock className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                 )}
-                {isSubmittingPass ? "Memperbarui Kata Sandi..." : "Perbarui Kata Sandi"}
+                {isSubmittingPass ? "Memperbarui kata sandi..." : "Perbarui kata sandi"}
               </Button>
             </div>
           </form>

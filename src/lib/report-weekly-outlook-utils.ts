@@ -930,7 +930,7 @@ export function buildWeeklyOutlookReport(
 
   const targetYearLabel = targetYear === "all" ? "Semua Tahun" : targetYear;
   const yearSuffix = targetYear === "all" ? "" : ` ${targetYear}`;
-  const reportTitle = `IDENTIFY OUTLOOK PROJECT WM ${scopeCompanyLabel.toUpperCase()}${yearSuffix}`;
+  const reportTitle = `Laporan outlook proyek WM ${scopeCompanyLabel}${yearSuffix}`;
 
   const pct = (count: number) =>
     totalProjects > 0 ? Math.round((count / totalProjects) * 100) : 0;

@@ -121,8 +121,8 @@ export function WeeklyOutlookEditDrawer({
       size="md"
       code={row.projectCode}
       status={<StatusPill status={row.rawProject.status} size="sm" />}
-      title={`Sunting Weekly Report: ${row.projectName}`}
-      description="Kosongkan override agar sistem menghitung otomatis dari transaksi AFCE, PR/PO, USPK/SPK, dan progres lapangan."
+      title={`Sunting laporan mingguan: ${row.projectName}`}
+      description="Kosongkan nilai manual agar sistem menghitung otomatis dari transaksi AFCE, PR, PO, USPK, SPK, dan progres lapangan."
       footer={
         <>
           <Button
@@ -142,7 +142,7 @@ export function WeeklyOutlookEditDrawer({
             isLoading={isSaving}
             className="h-9 text-xs sm:h-8"
           >
-            {isSaving ? "Menyimpan..." : "Simpan Weekly Report"}
+            {isSaving ? "Menyimpan..." : "Simpan laporan mingguan"}
           </Button>
         </>
       }
@@ -211,7 +211,7 @@ export function WeeklyOutlookEditDrawer({
                 htmlFor="wk-edit-volume"
                 className="block text-xs font-semibold text-ink-primary"
               >
-                Item Kerja / Volume (Override)
+                Item kerja atau volume (manual)
               </label>
               <Input
                 id="wk-edit-volume"
@@ -236,7 +236,7 @@ export function WeeklyOutlookEditDrawer({
                 htmlFor="wk-edit-uom"
                 className="block text-xs font-semibold text-ink-primary"
               >
-                UoM / Satuan
+                Satuan (UoM)
               </label>
               <Input
                 id="wk-edit-uom"
@@ -286,7 +286,7 @@ export function WeeklyOutlookEditDrawer({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={AUTO_OUTLOOK_VALUE}>
-                Otomatis dari Status &amp; Jadwal ({row.autoOutlook})
+                Otomatis dari status dan jadwal ({row.autoOutlook})
               </SelectItem>
               {WEEKLY_OUTLOOK_OPTIONS.map((opt) => (
                 <SelectItem key={opt} value={opt}>
@@ -303,7 +303,7 @@ export function WeeklyOutlookEditDrawer({
             htmlFor="wk-edit-notes"
             className="block text-xs font-semibold text-ink-primary"
           >
-            Keterangan Singkat
+            Keterangan singkat
           </label>
           <Textarea
             id="wk-edit-notes"
@@ -328,12 +328,12 @@ export function WeeklyOutlookEditDrawer({
                 htmlFor="wk-edit-attention"
                 className="block text-xs font-semibold text-ink-primary"
               >
-                Tampilkan di Daftar Project Perlu Perhatian Khusus
+                Tampilkan di daftar proyek perlu perhatian khusus
               </label>
               <p className="text-[11px] text-ink-secondary">
                 {isCarryForwardSelected
-                  ? "Proyek otomatis tampil pada daftar Perhatian Khusus karena berstatus Potensi Carry Forward."
-                  : "Aktifkan bila proyek membutuhkan eskalasi issue dan rencana corrective action di bagian bawah laporan."}
+                  ? "Proyek otomatis tampil pada daftar perhatian khusus karena berstatus Potensi Carry Forward."
+                  : "Aktifkan bila proyek membutuhkan eskalasi kendala dan rencana tindakan perbaikan di bagian bawah laporan."}
               </p>
             </div>
             <Switch
@@ -348,7 +348,7 @@ export function WeeklyOutlookEditDrawer({
               htmlFor="wk-edit-issue"
               className="block text-xs font-semibold text-ink-primary"
             >
-              Issue / Kendala Utama
+              Kendala utama
             </label>
             <Textarea
               id="wk-edit-issue"
@@ -356,7 +356,7 @@ export function WeeklyOutlookEditDrawer({
               maxLength={2000}
               value={issueInput}
               onChange={(e) => setIssueInput(e.target.value)}
-              placeholder="Contoh: Sisa 2 unit reschedule pemasangan karena muka air sungai masih tinggi."
+              placeholder="Contoh: Sisa 2 unit dijadwalkan ulang karena muka air sungai masih tinggi."
               className="text-xs"
             />
           </div>
@@ -366,7 +366,7 @@ export function WeeklyOutlookEditDrawer({
               htmlFor="wk-edit-corrective"
               className="block text-xs font-semibold text-ink-primary"
             >
-              Corrective Action
+              Tindakan perbaikan
             </label>
             <Textarea
               id="wk-edit-corrective"

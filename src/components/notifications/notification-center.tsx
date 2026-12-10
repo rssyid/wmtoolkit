@@ -44,13 +44,13 @@ function getTypeMeta(type: NotificationType): {
 } {
   switch (type) {
     case "LATE_PROJECT":
-      return { label: "Proyek Terlambat", tone: "danger" };
+      return { label: "Proyek terlambat", tone: "danger" };
     case "PENDING_APPROVAL":
-      return { label: "Approval AFCE", tone: "warning" };
+      return { label: "Persetujuan AFCE", tone: "warning" };
     case "NEW_TASK":
-      return { label: "Tugas Baru", tone: "info" };
+      return { label: "Tugas baru", tone: "info" };
     case "DEADLINE_REMINDER":
-      return { label: "Pengingat Deadline", tone: "neutral" };
+      return { label: "Pengingat tenggat", tone: "neutral" };
   }
 }
 
@@ -179,7 +179,7 @@ export function NotificationCenter() {
     },
     {
       key: "content",
-      header: "Pemberitahuan & Proyek",
+      header: "Pemberitahuan dan proyek",
       accessor: (item) => (
         <div className="min-w-[260px] space-y-0.5 py-1.5">
           <div className="flex items-center gap-2">
@@ -296,12 +296,12 @@ export function NotificationCenter() {
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary">
-              Pusat Notifikasi &amp; Pengingat EWS
+              Pusat notifikasi dan pengingat EWS
             </h1>
             {unreadNotificationCount > 0 && (
               <StatusPill
                 tone="danger"
-                label={`${unreadNotificationCount} Baru`}
+                label={`${unreadNotificationCount} baru`}
                 size="sm"
                 showDot={false}
                 className="tabular-nums"
@@ -309,7 +309,7 @@ export function NotificationCenter() {
             )}
           </div>
           <p className="mt-0.5 text-xs text-ink-secondary">
-            Monitoring otomatis EWS keterlambatan jadwal, persetujuan berjenjang AFCE, tugas lapangan, dan pengingat batas waktu kebun.
+            Pantau peringatan EWS keterlambatan jadwal, persetujuan AFCE, tugas lapangan, dan pengingat tenggat kebun.
           </p>
         </div>
 
@@ -327,7 +327,7 @@ export function NotificationCenter() {
               {!runningCron && (
                 <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               )}
-              <span>{runningCron ? "Memeriksa EWS..." : "Periksa Tenggat EWS"}</span>
+              <span>{runningCron ? "Memeriksa EWS..." : "Periksa tenggat EWS"}</span>
             </Button>
           )}
 
@@ -340,7 +340,7 @@ export function NotificationCenter() {
               className="gap-1.5 text-xs"
             >
               <CheckCheck className="h-3.5 w-3.5 text-brand" strokeWidth={1.75} aria-hidden="true" />
-              <span>Tandai Semua Dibaca</span>
+              <span>Tandai semua dibaca</span>
             </Button>
           )}
 
@@ -353,7 +353,7 @@ export function NotificationCenter() {
           >
             <Link href="/settings?tab=notifications">
               <Settings className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Setelan</span>
+              <span>Pengaturan</span>
             </Link>
           </Button>
         </div>
@@ -364,7 +364,7 @@ export function NotificationCenter() {
         <Card className="border-line bg-surface">
           <CardContent className="flex items-center justify-between gap-2 p-3.5">
             <div>
-              <p className="text-xs font-medium text-ink-secondary">Total Notifikasi</p>
+              <p className="text-xs font-medium text-ink-secondary">Total notifikasi</p>
               <div className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
                 <span className="text-xl font-bold text-ink-primary">
                   {notifications.length}
@@ -381,7 +381,7 @@ export function NotificationCenter() {
         <Card className="border-line bg-surface">
           <CardContent className="flex items-center justify-between gap-2 p-3.5">
             <div>
-              <p className="text-xs font-medium text-ink-secondary">Belum Dibaca</p>
+              <p className="text-xs font-medium text-ink-secondary">Belum dibaca</p>
               <div className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
                 <span className="text-xl font-bold text-status-danger-text">
                   {unreadNotificationCount}
@@ -398,7 +398,7 @@ export function NotificationCenter() {
         <Card className="border-line bg-surface">
           <CardContent className="flex items-center justify-between gap-2 p-3.5">
             <div>
-              <p className="text-xs font-medium text-ink-secondary">Peringatan Terlambat</p>
+              <p className="text-xs font-medium text-ink-secondary">Peringatan terlambat</p>
               <div className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
                 <span className="text-xl font-bold text-status-warning-text">
                   {lateCount}
@@ -415,12 +415,12 @@ export function NotificationCenter() {
         <Card className="border-line bg-surface">
           <CardContent className="flex items-center justify-between gap-2 p-3.5">
             <div>
-              <p className="text-xs font-medium text-ink-secondary">Tindakan Tertunda</p>
+              <p className="text-xs font-medium text-ink-secondary">Tindakan tertunda</p>
               <div className="mt-0.5 flex items-baseline gap-1.5 tabular-nums">
                 <span className="text-xl font-bold text-status-info-text">
                   {pendingCount + taskCount}
                 </span>
-                <span className="text-[11px] text-ink-muted">approval &amp; tugas</span>
+                <span className="text-[11px] text-ink-muted">persetujuan dan tugas</span>
               </div>
             </div>
             <div className="rounded-md bg-status-info-bg p-2 text-status-info-text">
@@ -440,11 +440,11 @@ export function NotificationCenter() {
           >
             {[
               { id: "all", label: `Semua (${notifications.length})` },
-              { id: "unread", label: `Belum Dibaca (${unreadNotificationCount})` },
+              { id: "unread", label: `Belum dibaca (${unreadNotificationCount})` },
               { id: "LATE_PROJECT", label: `Terlambat (${lateCount})` },
-              { id: "PENDING_APPROVAL", label: `Approval AFCE (${pendingCount})` },
-              { id: "NEW_TASK", label: `Tugas Baru (${taskCount})` },
-              { id: "DEADLINE_REMINDER", label: `Reminder (${deadlineCount})` },
+              { id: "PENDING_APPROVAL", label: `Persetujuan AFCE (${pendingCount})` },
+              { id: "NEW_TASK", label: `Tugas baru (${taskCount})` },
+              { id: "DEADLINE_REMINDER", label: `Pengingat tenggat (${deadlineCount})` },
             ].map((tab) => {
               const isActive = activeTab === tab.id;
               return (
@@ -475,7 +475,7 @@ export function NotificationCenter() {
             <Input
               type="search"
               aria-label="Cari notifikasi"
-              placeholder="Cari judul, proyek, pesan..."
+              placeholder="Contoh: judul, nama proyek, atau kode"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="h-8 pl-8 text-xs"
@@ -501,9 +501,9 @@ export function NotificationCenter() {
             description: searchQuery
               ? `Tidak ditemukan notifikasi dengan kata kunci "${searchQuery}". Coba gunakan kata kunci lain.`
               : activeTab === "unread"
-              ? "Semua notifikasi telah dibaca dan seluruh persetujuan terkendali."
+              ? "Semua notifikasi sudah dibaca. Tidak ada tindakan persetujuan yang terlewat."
               : "Belum ada catatan notifikasi pada kategori yang dipilih.",
-            actionLabel: hasFilter ? "Reset Filter" : undefined,
+            actionLabel: hasFilter ? "Reset filter" : undefined,
             onAction: hasFilter
               ? () => {
                   setSearchQuery("");
@@ -527,7 +527,7 @@ export function NotificationCenter() {
               <span>
                 {isLoadingMoreNotifications
                   ? "Memuat notifikasi..."
-                  : "Muat Lebih Banyak"}
+                  : "Muat lebih banyak"}
               </span>
             </Button>
           </div>
@@ -544,7 +544,7 @@ export function NotificationCenter() {
               aria-hidden="true"
             />
             <span>
-              Sistem EWS secara berkala memantau deviasi kurva-S harian dan memeriksa dokumen AFCE pending approval.
+              Sistem EWS memantau deviasi Kurva-S harian dan dokumen AFCE yang menunggu persetujuan.
             </span>
           </div>
           <Button
@@ -554,7 +554,7 @@ export function NotificationCenter() {
             onClick={() => setClearConfirmOpen(true)}
             className="min-h-[44px] sm:min-h-0 sm:h-7 self-end text-xs text-status-danger-text hover:bg-status-danger-bg hover:text-status-danger-text sm:self-auto tabular-nums"
           >
-            Bersihkan Semua ({notifications.length})
+            Hapus semua notifikasi ({notifications.length})
           </Button>
         </div>
       )}
@@ -562,7 +562,7 @@ export function NotificationCenter() {
       <Dialog open={clearConfirmOpen} onOpenChange={setClearConfirmOpen}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Bersihkan Semua Notifikasi?</DialogTitle>
+            <DialogTitle>Hapus semua notifikasi?</DialogTitle>
             <DialogDescription className="text-xs">
               Seluruh {notifications.length} notifikasi pada pusat pemberitahuan akan dihapus permanen. Tindakan ini tidak dapat dibatalkan.
             </DialogDescription>
@@ -585,7 +585,7 @@ export function NotificationCenter() {
                 setClearConfirmOpen(false);
               }}
             >
-              Ya, Bersihkan Semua
+              Hapus semua notifikasi
             </Button>
           </DialogFooter>
         </DialogContent>

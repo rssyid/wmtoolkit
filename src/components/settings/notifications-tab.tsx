@@ -30,11 +30,11 @@ const NOTIFICATION_GROUPS: Array<{
   items: NotificationChannelItem[];
 }> = [
   {
-    title: "Pemantauan Proyek & Jadwal",
+    title: "Pemantauan proyek dan jadwal",
     items: [
       {
         type: "LATE_PROJECT",
-        label: "Peringatan Keterlambatan Proyek",
+        label: "Peringatan keterlambatan proyek",
         description:
           "Notifikasi saat jadwal proyek melewati tanggal target selesai atau deviasi melebihi batas toleransi.",
         icon: AlertTriangle,
@@ -43,9 +43,9 @@ const NOTIFICATION_GROUPS: Array<{
       },
       {
         type: "DEADLINE_REMINDER",
-        label: "Pengingat Tenggat Waktu Proyek",
+        label: "Pengingat tenggat proyek",
         description:
-          "Pengingat proaktif H-3 sebelum target tanggal penyelesaian proyek atau tahapan pekerjaan berakhir.",
+          "Pengingat 3 hari sebelum target tanggal penyelesaian proyek atau tahapan pekerjaan berakhir.",
         icon: Clock,
         iconToneClass:
           "bg-status-warning-bg border-status-warning-border text-status-warning-text",
@@ -53,20 +53,20 @@ const NOTIFICATION_GROUPS: Array<{
     ],
   },
   {
-    title: "Otorisasi & Kolaborasi",
+    title: "Otorisasi dan kerja sama",
     items: [
       {
         type: "PENDING_APPROVAL",
-        label: "Persetujuan AFCE Tertunda",
+        label: "Persetujuan AFCE tertunda",
         description:
-          "Pemberitahuan otomatis ketika terdapat dokumen AFCE yang masih menunggu pencatatan keputusan otorisasi.",
+          "Pemberitahuan otomatis saat ada dokumen AFCE yang masih menunggu pencatatan keputusan otorisasi.",
         icon: CheckCircle2,
         iconToneClass:
           "bg-status-warning-bg border-status-warning-border text-status-warning-text",
       },
       {
         type: "NEW_TASK",
-        label: "Diskusi, Mention & Penugasan",
+        label: "Diskusi, sebutkan (@mention), dan penugasan",
         description:
           "Peringatan saat Anda disebut (@mention) pada diskusi proyek atau menerima tindak lanjut baru.",
         icon: Bell,
@@ -146,7 +146,7 @@ export function NotificationsTab() {
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-semibold tracking-tight text-ink-primary">
-              Preferensi Notifikasi &amp; Peringatan
+              Preferensi notifikasi dan peringatan
             </h2>
             <span className="inline-flex items-center rounded-xs border border-line bg-surface px-2 py-0.5 text-[11px] font-mono tabular-nums font-medium text-ink-secondary">
               {enabledCount}/{ALL_CHANNEL_TYPES.length} saluran aktif
@@ -167,11 +167,11 @@ export function NotificationsTab() {
             onClick={() => void handleToggleAll()}
             className="h-11 sm:h-8 text-xs"
           >
-            {allEnabled ? "Nonaktifkan Semua" : "Aktifkan Semua"}
+            {allEnabled ? "Nonaktifkan semua" : "Aktifkan semua"}
           </Button>
           <Button asChild variant="outline" size="sm" className="h-11 sm:h-8 text-xs gap-1.5">
             <Link href="/notifications">
-              <span>Buka Pusat Notifikasi</span>
+              <span>Buka pusat notifikasi</span>
               <ExternalLink className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
             </Link>
           </Button>

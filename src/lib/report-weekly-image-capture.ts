@@ -39,29 +39,29 @@ const FONT_MONO = '"IBM Plex Mono", "Consolas", ui-monospace, monospace';
 const COLUMNS = [
   { label: "No", width: 38 },
   { label: "Kategori", width: 132 },
-  { label: "Project ID", width: 108 },
-  { label: "Project", width: 230 },
-  { label: "UoM", width: 66 },
-  { label: "Item Kerja", width: 72 },
-  { label: "Release AR", width: 66 },
+  { label: "ID proyek", width: 108 },
+  { label: "Proyek", width: 230 },
+  { label: "Satuan", width: 66 },
+  { label: "Item kerja", width: 72 },
+  { label: "Rilis AR", width: 66 },
   { label: "PO", width: 54 },
   { label: "SPK", width: 54 },
-  { label: "Target Completion", width: 92 },
+  { label: "Target selesai", width: 92 },
   { label: "Status", width: 68 },
-  { label: "Last Week", width: 72 },
-  { label: "This Week", width: 72 },
+  { label: "Minggu lalu", width: 72 },
+  { label: "Minggu ini", width: 72 },
   { label: "Outlook", width: 130 },
-  { label: "Keterangan Singkat", width: 298 },
+  { label: "Keterangan singkat", width: 298 },
 ] as const;
 
 const ATT_COLUMNS = [
   { label: "No", width: 42 },
-  { label: "Project", width: 260 },
+  { label: "Proyek", width: 260 },
   { label: "Target", width: 94 },
-  { label: "Progress", width: 94 },
+  { label: "Progres", width: 94 },
   { label: "Outlook", width: 150 },
-  { label: "Issue", width: 410 },
-  { label: "Corrective Action", width: 502 },
+  { label: "Kendala", width: 410 },
+  { label: "Tindakan perbaikan", width: 502 },
 ] as const;
 
 const OUTLOOK_PALETTE: Record<
@@ -323,7 +323,7 @@ export async function renderWeeklyOutlookToCanvas(
   ctx.textAlign = "right";
   ctx.font = `500 12px ${FONT_FAMILY}`;
   ctx.fillText(
-    `Last Update: ${report.lastUpdateLabel}`,
+    `Pembaruan terakhir: ${report.lastUpdateLabel}`,
     PADDING_X + tableWidth - 14,
     cy + BANNER_HEIGHT / 2
   );
@@ -364,7 +364,7 @@ export async function renderWeeklyOutlookToCanvas(
   ctx.fillStyle = "#111827";
   ctx.font = `700 12px ${FONT_FAMILY}`;
   ctx.textAlign = "left";
-  ctx.fillText("RINGKASAN OUTLOOK", PADDING_X, cy + 10);
+  ctx.fillText("Ringkasan outlook", PADDING_X, cy + 10);
 
   const cardsTop = cy + 22;
   const cardsH = KPI_SECTION_HEIGHT - 22;
@@ -389,7 +389,7 @@ export async function renderWeeklyOutlookToCanvas(
 
     ctx.fillStyle = "#4b5563";
     ctx.font = `500 11.5px ${FONT_FAMILY}`;
-    ctx.fillText(`project (${k.pct}%)`, x + cardW / 2, cardsTop + 130);
+    ctx.fillText(`proyek (${k.pct}%)`, x + cardW / 2, cardsTop + 130);
   });
 
   // Panel Charts di kanan KPI
@@ -405,7 +405,7 @@ export async function renderWeeklyOutlookToCanvas(
   ctx.font = `700 12px ${FONT_FAMILY}`;
   ctx.textAlign = "left";
   ctx.fillText(
-    `PROPORSI OUTLOOK & JUMLAH PROJECT (Total ${report.summary.totalProjects})`,
+    `Proporsi outlook dan jumlah proyek (Total ${report.summary.totalProjects})`,
     chartsX + 14,
     cy + 16
   );
@@ -500,13 +500,13 @@ export async function renderWeeklyOutlookToCanvas(
   ctx.font = `700 12.5px ${FONT_FAMILY}`;
   ctx.textAlign = "left";
   ctx.fillText(
-    `DETAIL OUTLOOK PROJECT WATER MANAGEMENT${yearSuffix}`,
+    `Detail outlook proyek Water Management${yearSuffix}`,
     PADDING_X + 10,
     cy + SECTION_TITLE_HEIGHT / 2
   );
   cy += SECTION_TITLE_HEIGHT;
 
-  // Header Tabel 15 Kolom (2 baris pada Progress (%))
+  // Header Tabel 15 Kolom (2 baris pada Progres (%))
   ctx.fillStyle = "#0f7653";
   ctx.fillRect(PADDING_X, cy, tableWidth, TABLE_HEADER_HEIGHT);
   ctx.strokeStyle = "rgba(255, 255, 255, 0.28)";
@@ -520,15 +520,15 @@ export async function renderWeeklyOutlookToCanvas(
       ctx.fillStyle = "#FFFFFF";
       ctx.font = `600 11px ${FONT_FAMILY}`;
       ctx.textAlign = "center";
-      ctx.fillText("Progress (%)", hx + progW / 2, cy + 11);
+      ctx.fillText("Progres (%)", hx + progW / 2, cy + 11);
       ctx.beginPath();
       ctx.moveTo(hx, cy + 23);
       ctx.lineTo(hx + progW, cy + 23);
       ctx.stroke();
       ctx.font = `600 10.5px ${FONT_FAMILY}`;
-      ctx.fillText("Last Week", hx + COLUMNS[11].width / 2, cy + 34);
+      ctx.fillText("Minggu lalu", hx + COLUMNS[11].width / 2, cy + 34);
       ctx.fillText(
-        "This Week",
+        "Minggu ini",
         hx + COLUMNS[11].width + COLUMNS[12].width / 2,
         cy + 34
       );
@@ -742,7 +742,7 @@ export async function renderWeeklyOutlookToCanvas(
     ctx.font = `700 11px ${FONT_FAMILY}`;
     const catLines = wrapTextLines(
       ctx,
-      group.categoryName.toUpperCase(),
+      group.categoryName,
       COLUMNS[1].width - 12
     );
     const catStartY = catCenterY - (catLines.length * 14 + 14) / 2 + 7;
@@ -752,7 +752,7 @@ export async function renderWeeklyOutlookToCanvas(
     ctx.font = `500 10.5px ${FONT_FAMILY}`;
     ctx.fillStyle = "#4b5563";
     ctx.fillText(
-      `(${group.projectCount} project)`,
+      `(${group.projectCount} proyek)`,
       catColX + COLUMNS[1].width / 2,
       catStartY + catLines.length * 14 + 2
     );
@@ -769,7 +769,7 @@ export async function renderWeeklyOutlookToCanvas(
     ctx.font = `700 12.5px ${FONT_FAMILY}`;
     ctx.textAlign = "left";
     ctx.fillText(
-      `PROJECT YANG PERLU PERHATIAN KHUSUS (${preparedAttention.length} project)`,
+      `Proyek yang perlu perhatian khusus (${preparedAttention.length} proyek)`,
       PADDING_X + 10,
       cy + 15
     );
@@ -915,7 +915,7 @@ export async function renderWeeklyOutlookToCanvas(
   ctx.fillStyle = "#596370";
   const rightW = ctx.measureText(rightText).width;
   const maxLeftW = Math.max(120, tableWidth - rightW - 24);
-  let leftText = `WM-Toolkit Weekly Outlook | Filter: ${filterNote}`;
+  let leftText = `WM-Toolkit Laporan Mingguan | Filter: ${filterNote}`;
   if (ctx.measureText(leftText).width > maxLeftW) {
     while (leftText.length > 16 && ctx.measureText(`${leftText}...`).width > maxLeftW) {
       leftText = leftText.slice(0, -1);

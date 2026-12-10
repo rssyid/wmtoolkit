@@ -1083,7 +1083,7 @@ export function buildWmSummaryReport(
   } else if (filters.companyNames.length > 1) {
     scopeLabel =
       filters.companyNames.length <= 2
-        ? filters.companyNames.join(" & ")
+        ? filters.companyNames.join(" dan ")
         : `Multi-PT (${filters.companyNames.length} Perusahaan)`;
   } else if (companySet.size === 1) {
     scopeLabel = Array.from(companySet)[0];

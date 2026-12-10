@@ -159,12 +159,12 @@ export function ProfileTab() {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      toast.error("Format berkas harus berupa gambar (JPEG, PNG, atau WebP)");
+      toast.error("Format berkas harus berupa gambar (JPEG, PNG, atau WebP).");
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("Ukuran foto profil tidak boleh melebihi 5 MB");
+      toast.error("Ukuran foto profil maksimal 5 MB.");
       return;
     }
 
@@ -273,15 +273,15 @@ export function ProfileTab() {
       <div className="p-5 border-b border-line-subtle bg-sidebar flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold tracking-tight text-ink-primary">
-            Profil Pengguna
+            Profil pengguna
           </h2>
           <p className="text-xs text-ink-secondary mt-0.5">
-            Identitas ini dicatat pada pengesahan dokumen AFCE, riwayat progress, dan log aktivitas proyek.
+            Identitas ini dicatat pada pengesahan dokumen AFCE, riwayat progres, dan log aktivitas proyek.
           </p>
         </div>
         <StatusPill
           tone={completeness.isIncomplete ? "warning" : "success"}
-          label={completeness.isIncomplete ? "Perlu Dilengkapi" : "Profil Lengkap"}
+          label={completeness.isIncomplete ? "Perlu dilengkapi" : "Profil lengkap"}
           size="sm"
         />
       </div>
@@ -312,7 +312,7 @@ export function ProfileTab() {
           </Avatar>
           <div className="min-w-0 space-y-0.5">
             <p className="text-sm font-semibold text-ink-primary truncate">
-              {fullName.trim() || "Nama Pengguna"}
+              {fullName.trim() || "Nama pengguna"}
             </p>
             <p className="text-xs font-mono text-ink-secondary truncate">
               @{username} - {email.trim() || "email belum diisi"}
@@ -332,7 +332,7 @@ export function ProfileTab() {
             onClick={() => setIsAvatarPickerOpen(true)}
           >
             <Smile className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Pilih Karakter</span>
+            <span>Pilih karakter</span>
           </Button>
           <Button
             type="button"
@@ -347,7 +347,7 @@ export function ProfileTab() {
             ) : (
               <Camera className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
             )}
-            <span>{avatarUrl ? "Ganti Foto" : "Unggah Foto"}</span>
+            <span>{avatarUrl ? "Ganti foto" : "Unggah foto"}</span>
           </Button>
           {avatarUrl && (
             <Button
@@ -368,7 +368,7 @@ export function ProfileTab() {
       <div className="p-5 border-b border-line-subtle space-y-4">
         <div>
           <h3 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-            Identitas Kedinasan
+            Identitas kedinasan
           </h3>
         </div>
 
@@ -378,7 +378,7 @@ export function ProfileTab() {
               htmlFor="profile-full-name"
               className="font-medium text-ink-primary block mb-1.5"
             >
-              Nama Lengkap <span className="text-status-danger-text">*</span>
+              Nama lengkap <span className="text-status-danger-text">*</span>
             </label>
             <Input
               id="profile-full-name"
@@ -387,7 +387,7 @@ export function ProfileTab() {
               aria-describedby={nameError ? "profile-full-name-error" : undefined}
               onChange={(e) => setFullName(e.target.value)}
               className="h-11 sm:h-9 text-xs"
-              placeholder="Nama lengkap dan gelar"
+              placeholder="Contoh: Rasyid Dalimunthe, S.T."
             />
             {nameError && (
               <p
@@ -405,7 +405,7 @@ export function ProfileTab() {
               htmlFor="profile-email"
               className="font-medium text-ink-primary block mb-1.5"
             >
-              Alamat Email <span className="text-status-danger-text">*</span>
+              Alamat email <span className="text-status-danger-text">*</span>
             </label>
             <Input
               id="profile-email"
@@ -415,7 +415,7 @@ export function ProfileTab() {
               aria-describedby={emailError ? "profile-email-error" : undefined}
               onChange={(e) => setEmail(e.target.value)}
               className="h-11 sm:h-9 text-xs font-mono"
-              placeholder="nama@perusahaan.co.id"
+              placeholder="Contoh: nama@perusahaan.co.id"
             />
             {emailError && (
               <p
@@ -433,7 +433,7 @@ export function ProfileTab() {
               htmlFor="profile-username"
               className="font-medium text-ink-primary block mb-1.5"
             >
-              ID Pengguna (Sistem)
+              ID pengguna (sistem)
             </label>
             <div className="flex items-center rounded-md border border-line bg-sidebar h-11 sm:h-9 overflow-hidden">
               <span className="px-2.5 text-xs text-ink-muted select-none border-r border-line h-full inline-flex items-center">
@@ -475,7 +475,7 @@ export function ProfileTab() {
               htmlFor="profile-jabatan"
               className="font-medium text-ink-primary block mb-1.5"
             >
-              Jabatan Kedinasan
+              Jabatan kedinasan
             </label>
             <Input
               id="profile-jabatan"
@@ -492,7 +492,7 @@ export function ProfileTab() {
       <div className="p-5 space-y-4 text-xs">
         <div>
           <h3 className="text-[11px] font-semibold uppercase tracking-[0.04em] text-ink-muted">
-            Penugasan Wilayah &amp; Lingkup Kerja
+            Penugasan wilayah dan lingkup kerja
           </h3>
         </div>
 
@@ -502,13 +502,13 @@ export function ProfileTab() {
               htmlFor="profile-location"
               className="font-medium text-ink-primary block mb-1.5"
             >
-              Unit Kerja / Kebun Terdaftar
+              Unit kerja atau kebun
             </label>
             <SearchableSelect
               id="profile-location"
               value={selectedLocation}
               onValueChange={setSelectedLocation}
-              placeholder="Pilih Kebun"
+              placeholder="Pilih kebun"
               searchPlaceholder="Cari kebun..."
               triggerClassName="h-11 sm:h-9 text-xs"
               options={locations.map((loc) => ({
@@ -524,7 +524,7 @@ export function ProfileTab() {
               htmlFor="profile-timezone"
               className="font-medium text-ink-primary block mb-1.5"
             >
-              Zona Waktu Kerja
+              Zona waktu kerja
             </label>
             <SearchableSelect
               id="profile-timezone"
@@ -532,7 +532,7 @@ export function ProfileTab() {
               onValueChange={(val) =>
                 setTimeZone(val as "WIB" | "WITA" | "WIT")
               }
-              placeholder="Zona Waktu"
+              placeholder="Zona waktu"
               searchPlaceholder="Cari zona waktu..."
               triggerClassName="h-11 sm:h-9 text-xs"
               options={[
@@ -553,7 +553,7 @@ export function ProfileTab() {
               htmlFor="profile-bio"
               className="font-medium text-ink-primary block"
             >
-              Catatan Lingkup Kerja (Bio)
+              Catatan lingkup kerja
             </label>
             <span className="text-[11px] font-mono tabular-nums text-ink-muted">
               {bio.length}/1000
@@ -568,7 +568,7 @@ export function ProfileTab() {
             aria-invalid={Boolean(bioError) || undefined}
             aria-describedby={bioError ? "profile-bio-error" : undefined}
             className="text-xs resize-none"
-            placeholder="Tulis ringkasan tanggung jawab teknik atau wilayah afdeling yang ditangani..."
+            placeholder="Contoh: Mengawasi proyek drainase dan jalan di Afdeling II"
           />
           {bioError && (
             <p
@@ -627,7 +627,7 @@ export function ProfileTab() {
             disabled={!dirty || isSavingProfile}
             className="h-11 sm:h-9 text-xs font-medium"
           >
-            {isSavingProfile ? "Menyimpan..." : "Simpan Perubahan Profil"}
+            {isSavingProfile ? "Menyimpan..." : "Simpan perubahan profil"}
           </Button>
         </div>
       </div>

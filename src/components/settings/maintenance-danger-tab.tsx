@@ -206,7 +206,7 @@ export function MaintenanceDangerTab() {
           `Progres Panduan PIC ${res.affectedUsers ?? 0} akun pengguna berhasil diatur ulang ke 0/7.`
         );
       } else {
-        toast.error(res.error || "Gagal mereset panduan seluruh user.");
+        toast.error(res.error || "Gagal mereset panduan seluruh pengguna.");
       }
     } finally {
       setLoadingAction(null);
@@ -226,13 +226,13 @@ export function MaintenanceDangerTab() {
               id="maintenance-backup-heading"
               className="text-sm font-semibold tracking-tight text-ink-primary"
             >
-              Ringkasan Data &amp; Ekspor Cadangan
+              Ringkasan data dan ekspor cadangan
             </h2>
             <p className="text-xs text-ink-secondary mt-0.5">
               Pantau volume entitas aktif pada PostgreSQL dan unduh arsip JSON kapan saja sebelum pemeliharaan.
             </p>
           </div>
-          <StatusPill tone="success" label="Aman / Baca Saja" size="sm" />
+          <StatusPill tone="success" label="Aman / Baca saja" size="sm" />
         </div>
 
         <div className="divide-y divide-line-subtle text-xs">
@@ -240,7 +240,7 @@ export function MaintenanceDangerTab() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div className="p-3 rounded-lg border border-line bg-canvas">
                 <span className="text-[11px] text-ink-muted block">
-                  Proyek Aktif
+                  Proyek aktif
                 </span>
                 <span className="text-base font-bold font-mono tabular-nums text-ink-primary mt-0.5 block">
                   {projects.length}
@@ -256,7 +256,7 @@ export function MaintenanceDangerTab() {
               </div>
               <div className="p-3 rounded-lg border border-line bg-canvas">
                 <span className="text-[11px] text-ink-muted block">
-                  PO &amp; SPK
+                  PO dan SPK
                 </span>
                 <span className="text-base font-bold font-mono tabular-nums text-ink-primary mt-0.5 block">
                   {pos.length + spkContracts.length}
@@ -264,7 +264,7 @@ export function MaintenanceDangerTab() {
               </div>
               <div className="p-3 rounded-lg border border-line bg-canvas">
                 <span className="text-[11px] text-ink-muted block">
-                  Log Progres
+                  Log progres
                 </span>
                 <span className="text-base font-bold font-mono tabular-nums text-ink-primary mt-0.5 block">
                   {dailyProgress.length + weeklyProgress.length}
@@ -273,14 +273,14 @@ export function MaintenanceDangerTab() {
             </div>
 
             <p className="text-[11px] text-ink-muted font-mono tabular-nums">
-              Master Data aktif: {companies.length} PT - {locations.length} Kebun - {users.length} Pengguna terdaftar
+              Master data aktif: {companies.length} PT - {locations.length} kebun - {users.length} pengguna terdaftar
             </p>
           </div>
 
           <div className="p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="md:w-2/3">
               <span className="font-medium text-ink-primary block text-xs">
-                Ekspor Arsip Lengkap (JSON)
+                Ekspor arsip lengkap (JSON)
               </span>
               <span className="text-[11px] text-ink-muted">
                 Unduh seluruh struktur proyek, matriks persetujuan, pengadaan barang/jasa, progres, diskusi, dan master data dalam berkas JSON.
@@ -304,7 +304,7 @@ export function MaintenanceDangerTab() {
                   />
                 )}
                 <span>
-                  {isExportingBackup ? "Menyiapkan JSON..." : "Unduh Berkas JSON"}
+                  {isExportingBackup ? "Menyiapkan JSON..." : "Unduh berkas JSON"}
                 </span>
               </Button>
             </div>
@@ -323,10 +323,10 @@ export function MaintenanceDangerTab() {
               id="maintenance-utilities-heading"
               className="text-sm font-semibold tracking-tight text-ink-primary"
             >
-              Utilitas Lingkungan &amp; Panduan PIC
+              Utilitas lingkungan dan Panduan PIC
             </h2>
             <p className="text-xs text-ink-secondary mt-0.5">
-              Pengaturan ulang status onboarding pengguna serta penyediaan portofolio demo terstruktur.
+              Atur ulang status panduan pengguna serta muat portofolio demo terstruktur.
             </p>
           </div>
           {!canManageSystem && (
@@ -344,12 +344,12 @@ export function MaintenanceDangerTab() {
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  <span>Atur Ulang Progres Panduan PIC Semua User (0/7)</span>
+                  <span>Atur ulang progres Panduan PIC semua pengguna (0/7)</span>
                 </span>
                 <StatusPill tone="neutral" label="Non-destruktif" size="sm" />
               </div>
               <p className="text-[11px] text-ink-muted">
-                Mengembalikan status checklist Panduan PIC milik seluruh pengguna di database ke 0/7 dan menampilkan panel checklist Dashboard kembali tanpa menghapus data proyek.
+                Mengembalikan status daftar periksa Panduan PIC semua pengguna di basis data ke 0/7 dan menampilkan kembali panel di Dasbor tanpa menghapus data proyek.
               </p>
             </div>
             <div className="md:w-1/3 flex md:justify-end">
@@ -377,7 +377,7 @@ export function MaintenanceDangerTab() {
                     aria-hidden="true"
                   />
                 )}
-                <span>Reset Panduan (0/7)</span>
+                <span>Reset panduan (0/7)</span>
               </Button>
             </div>
           </div>
@@ -391,12 +391,12 @@ export function MaintenanceDangerTab() {
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  <span>Muat Data Demo (8 Proyek)</span>
+                  <span>Muat data demo (8 proyek)</span>
                 </span>
-                <StatusPill tone="warning" label="Ganti Transaksi" size="sm" />
+                <StatusPill tone="warning" label="Ganti transaksi" size="sm" />
               </div>
               <p className="text-[11px] text-ink-muted">
-                Mengisi 8 proyek contoh perkebunan (2 selesai, 2 berjalan normal, 2 waspada, 1 kritis, dan 1 menunggu approval AFCE). Transaksi proyek lama akan diganti bersih tanpa menghapus Master Data, akun pengguna, dan audit log.
+                Mengisi 8 proyek contoh perkebunan (2 selesai, 2 berjalan normal, 2 waspada, 1 kritis, dan 1 menunggu persetujuan AFCE). Transaksi proyek lama akan diganti tanpa menghapus Master data, akun pengguna, dan log audit.
               </p>
             </div>
             <div className="md:w-1/3 flex md:justify-end">
@@ -421,7 +421,7 @@ export function MaintenanceDangerTab() {
                     aria-hidden="true"
                   />
                 )}
-                <span>Muat 8 Proyek Demo</span>
+                <span>Muat 8 proyek demo</span>
               </Button>
             </div>
           </div>
@@ -444,10 +444,10 @@ export function MaintenanceDangerTab() {
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-              <span>Zona Berbahaya (Penghapusan Transaksi)</span>
+              <span>Zona berbahaya (penghapusan transaksi)</span>
             </h2>
             <p className="text-xs text-ink-secondary mt-0.5">
-              Tindakan di bawah menghapus seluruh data transaksi proyek secara permanen. Master data, akun pengguna, dan jejak audit log tetap dipertahankan.
+              Tindakan di bawah menghapus seluruh data transaksi proyek secara permanen. Master data, akun pengguna, dan jejak audit tetap tersimpan.
             </p>
           </div>
           <StatusPill tone="danger" label="Permanen" size="sm" />
@@ -463,12 +463,12 @@ export function MaintenanceDangerTab() {
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  <span>Kosongkan Data Transaksi Proyek</span>
+                  <span>Kosongkan data transaksi proyek</span>
                 </span>
-                <StatusPill tone="warning" label="Hapus Transaksi" size="sm" />
+                <StatusPill tone="warning" label="Hapus transaksi" size="sm" />
               </div>
               <p className="text-[11px] text-ink-muted">
-                Menghapus seluruh transaksi proyek (proyek, AFCE, PR, PO, GR, BAST, USPK, SPK, progres, diskusi, lampiran) tanpa menghapus Master Data, akun pengguna, dan catatan audit log historis.
+                Menghapus seluruh transaksi proyek (proyek, AFCE, PR, PO, GR, BAST, USPK, SPK, progres, diskusi, lampiran) tanpa menghapus Master data, akun pengguna, dan catatan log audit.
               </p>
             </div>
             <div className="md:w-1/3 flex md:justify-end">
@@ -493,7 +493,7 @@ export function MaintenanceDangerTab() {
                     aria-hidden="true"
                   />
                 )}
-                <span>Kosongkan Transaksi</span>
+                <span>Kosongkan transaksi</span>
               </Button>
             </div>
           </div>
@@ -507,12 +507,12 @@ export function MaintenanceDangerTab() {
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  <span>Reset ke Basis Data Kosong Produksi</span>
+                  <span>Reset ke basis data kosong produksi</span>
                 </span>
-                <StatusPill tone="danger" label="Konfirmasi Ganda" size="sm" />
+                <StatusPill tone="danger" label="Konfirmasi ganda" size="sm" />
               </div>
               <p className="text-[11px] text-ink-muted">
-                Mengosongkan seluruh transaksi proyek dan notifikasi terkait agar siap untuk lingkungan operasional baru. Master Data, akun pengguna, dan rekaman audit log tetap dipertahankan sebagai jejak permanen.
+                Mengosongkan seluruh transaksi proyek dan notifikasi untuk memulai operasional baru. Master data, akun pengguna, dan log audit tetap tersimpan.
               </p>
             </div>
             <div className="md:w-1/3 flex md:justify-end">
@@ -540,7 +540,7 @@ export function MaintenanceDangerTab() {
                     aria-hidden="true"
                   />
                 )}
-                <span>Reset untuk Produksi</span>
+                <span>Reset untuk produksi</span>
               </Button>
             </div>
           </div>
@@ -557,7 +557,7 @@ export function MaintenanceDangerTab() {
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-              Konfirmasi Muat Data Demo (8 Proyek)
+              Konfirmasi muat data demo (8 proyek)
             </DialogTitle>
             <DialogDescription className="text-xs text-ink-secondary pt-2">
               {projects.length > 0 ? (
@@ -566,48 +566,48 @@ export function MaintenanceDangerTab() {
                   <span className="font-mono font-semibold tabular-nums text-ink-primary">
                     {projects.length}
                   </span>{" "}
-                  proyek aktif beserta transaksi terkait. Seluruh transaksi proyek lama akan diganti bersih dengan 8 proyek demo tanpa menghapus Master Data, akun pengguna, dan audit log historis.
+                  proyek aktif beserta transaksi. Semua transaksi proyek lama akan diganti dengan 8 proyek demo tanpa menghapus Master data, akun pengguna, dan log audit.
                 </>
               ) : (
-                "Sistem akan menyinkronkan Master Data standar dan mengisi 8 proyek contoh lengkap untuk keperluan presentasi demo."
+                "Sistem akan menyinkronkan Master data standar dan mengisi 8 proyek contoh lengkap untuk demo aplikasi."
               )}
             </DialogDescription>
           </DialogHeader>
 
           <div className="rounded-lg border border-line bg-sidebar p-3 space-y-1.5 text-[11px] text-ink-secondary">
             <div className="font-semibold text-ink-primary">
-              Komposisi Portofolio Demo:
+              Komposisi portofolio demo:
             </div>
             <ul className="space-y-1 list-disc pl-4">
               <li>
                 <span className="font-mono tabular-nums font-semibold text-ink-primary">
                   2
                 </span>{" "}
-                proyek Selesai (EWS Normal, jalur Barang dan Gabungan hingga BAST/PHO/FHO)
+                proyek selesai (EWS normal, jalur barang dan gabungan hingga BAST, PHO, FHO)
               </li>
               <li>
                 <span className="font-mono tabular-nums font-semibold text-ink-primary">
                   2
                 </span>{" "}
-                proyek Berjalan Normal (jalur Gabungan dan Jasa dengan progres on-track)
+                proyek berjalan normal (jalur gabungan dan jasa sesuai jadwal)
               </li>
               <li>
                 <span className="font-mono tabular-nums font-semibold text-ink-primary">
                   2
                 </span>{" "}
-                proyek Berjalan EWS Warning (revisi jadwal + tenggat H+2)
+                proyek berjalan EWS waspada (revisi jadwal + tenggat H+2)
               </li>
               <li>
                 <span className="font-mono tabular-nums font-semibold text-ink-primary">
                   1
                 </span>{" "}
-                proyek Berjalan EWS Critical (overdue dengan PR/PO terlambat)
+                proyek berjalan EWS kritis (melewati tenggat dengan PR/PO terlambat)
               </li>
               <li>
                 <span className="font-mono tabular-nums font-semibold text-ink-primary">
                   1
                 </span>{" "}
-                proyek Direncanakan (AFCE Menunggu Approval Level 2 untuk demo otorisasi)
+                proyek direncanakan (AFCE menunggu persetujuan tingkat 2 untuk demo otorisasi)
               </li>
             </ul>
           </div>
@@ -632,7 +632,7 @@ export function MaintenanceDangerTab() {
                   aria-hidden="true"
                 />
               )}
-              <span>Ya, Muat 8 Proyek Demo</span>
+              <span>Muat 8 proyek demo</span>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -643,10 +643,10 @@ export function MaintenanceDangerTab() {
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold flex items-center gap-2 text-status-warning-text">
               <Trash2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-              Konfirmasi Pengosongan Transaksi Proyek
+              Kosongkan seluruh transaksi proyek?
             </DialogTitle>
             <DialogDescription className="text-xs text-ink-secondary pt-2">
-              Apakah Anda yakin ingin mengosongkan seluruh data transaksi proyek? Proyek, AFCE, PR, PO, GR, USPK, SPK, dan progres fisik akan dihapus permanen. Master data, akun pengguna, dan audit log historis tetap dipertahankan.
+              Semua proyek, AFCE, PR, PO, GR, BAST, USPK, SPK, dan progres fisik akan dihapus permanen dan tidak bisa dikembalikan. Master data, akun pengguna, dan log audit tetap tersimpan.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0 pt-2">
@@ -670,7 +670,7 @@ export function MaintenanceDangerTab() {
                   aria-hidden="true"
                 />
               )}
-              <span>Ya, Kosongkan Transaksi</span>
+              <span>Kosongkan transaksi proyek</span>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -685,10 +685,10 @@ export function MaintenanceDangerTab() {
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-              Konfirmasi Reset Basis Data Produksi
+              Reset basis data ke kondisi awal produksi?
             </DialogTitle>
             <DialogDescription className="text-xs text-ink-secondary pt-2">
-              Tindakan ini akan mengosongkan seluruh proyek, AFCE, PR, PO, GR, USPK, SPK, progres fisik, komentar, dan lampiran (rekaman audit log tetap dipertahankan sebagai jejak permanen). Tindakan ini <strong>tidak dapat dibatalkan</strong>.
+              Seluruh proyek, AFCE, PR, PO, GR, BAST, USPK, SPK, progres fisik, komentar, lampiran, dan notifikasi akan dihapus permanen dan tidak bisa dikembalikan. Master data, akun pengguna, dan log audit tetap tersimpan.
             </DialogDescription>
           </DialogHeader>
 
@@ -697,8 +697,8 @@ export function MaintenanceDangerTab() {
               htmlFor="reset-confirm-keyword"
               className="text-[11px] text-ink-secondary block"
             >
-              Untuk mengonfirmasi tindakan ini, ketik{" "}
-              <strong className="text-ink-primary font-mono">PRODUKSI</strong> di bawah ini:
+              Untuk melanjutkan, ketik{" "}
+              <span className="text-ink-primary font-mono font-semibold">PRODUKSI</span> di bawah ini:
             </label>
             <Input
               id="reset-confirm-keyword"
@@ -733,7 +733,7 @@ export function MaintenanceDangerTab() {
                   aria-hidden="true"
                 />
               )}
-              <span>Reset ke Database Produksi</span>
+              <span>Reset basis data produksi</span>
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -751,10 +751,10 @@ export function MaintenanceDangerTab() {
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-              Konfirmasi Reset Panduan PIC Semua User (0/7)
+              Reset panduan PIC semua pengguna (0/7)?
             </DialogTitle>
             <DialogDescription className="text-xs text-ink-secondary pt-2">
-              Seluruh akun pengguna di database akan diatur ulang progres Panduan PIC-nya menjadi 0/7 dan panel checklist di Dashboard ditampilkan kembali. Data proyek dan transaksi tidak berubah.
+              Progres Panduan PIC semua akun pengguna di basis data akan diatur ulang menjadi 0/7 dan panel daftar periksa di Dasbor ditampilkan kembali. Data proyek dan transaksi tidak berubah.
             </DialogDescription>
           </DialogHeader>
 
@@ -764,10 +764,10 @@ export function MaintenanceDangerTab() {
                 htmlFor="settings-reset-all-welcome"
                 className="text-xs font-medium text-ink-primary cursor-pointer"
               >
-                Tampilkan ulang dialog sambutan awal untuk semua user
+                Tampilkan ulang dialog sambutan awal untuk semua pengguna
               </label>
               <p className="text-[11px] text-ink-secondary">
-                Jika aktif, modal Selamat Datang akan tampil kembali saat user membuka aplikasi berikutnya.
+                Jika aktif, jendela Selamat datang akan tampil kembali saat pengguna membuka aplikasi berikutnya.
               </p>
             </div>
             <Switch
@@ -797,7 +797,7 @@ export function MaintenanceDangerTab() {
                   aria-hidden="true"
                 />
               )}
-              <span>Ya, Reset Panduan (0/7)</span>
+              <span>Reset panduan (0/7)</span>
             </Button>
           </DialogFooter>
         </DialogContent>
