@@ -1,9 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { Filter, RotateCcw, Search, SlidersHorizontal, ChevronDown } from "lucide-react";
+import { Filter, RotateCcw, Search, SlidersHorizontal, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { MultiSelectPopover } from "@/components/ui/multi-select-popover";
 import {
   Select,
   SelectContent,
@@ -79,8 +80,28 @@ export function PortfolioFilterBar({
           </div>
         </div>
 
-        {/* Filter Utama: Kebun, Status, EWS */}
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:flex lg:w-auto lg:items-end">
+        {/* Filter Utama: Perusahaan (Multi-PT), Kebun, Status, EWS */}
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:w-auto lg:items-end">
+          <div className="space-y-1.5 lg:w-48">
+            <label
+              htmlFor="filter-companies"
+              className="block text-xs font-medium text-ink-primary"
+            >
+              Perusahaan (PT)
+            </label>
+            <MultiSelectPopover
+              id="filter-companies"
+              aria-label="Filter Multi Perusahaan PT"
+              values={filters.companyNames}
+              onValuesChange={(next) => updateField("companyNames", next)}
+              options={options.companies}
+              allLabel="Semua PT"
+              searchPlaceholder="Cari nama PT..."
+              emptyText="PT tidak ditemukan."
+              countUnitLabel="PT"
+            />
+          </div>
+
           <div className="space-y-1.5 lg:w-44">
             <label
               htmlFor="filter-location"
@@ -195,7 +216,7 @@ export function PortfolioFilterBar({
 
       {/* Baris Filter Lanjutan */}
       {showAdvanced && (
-        <div className="grid grid-cols-1 gap-2.5 border-t border-line-subtle pt-3 sm:grid-cols-2 lg:grid-cols-6">
+        <div className="grid grid-cols-1 gap-2.5 border-t border-line-subtle pt-3 sm:grid-cols-2 lg:grid-cols-5">
           <div className="space-y-1.5">
             <label
               htmlFor="filter-region"
@@ -215,31 +236,6 @@ export function PortfolioFilterBar({
                 {options.regions.map((r) => (
                   <SelectItem key={r} value={r}>
                     {r}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="filter-company"
-              className="block text-xs font-medium text-ink-primary"
-            >
-              Perusahaan
-            </label>
-            <Select
-              value={filters.companyName}
-              onValueChange={(val) => updateField("companyName", val)}
-            >
-              <SelectTrigger id="filter-company" className="h-9 text-xs sm:h-8">
-                <SelectValue placeholder="Semua Perusahaan" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Semua Perusahaan</SelectItem>
-                {options.companies.map((c) => (
-                  <SelectItem key={c} value={c}>
-                    {c}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -330,14 +326,31 @@ export function PortfolioFilterBar({
         </div>
       )}
 
-      {/* Status Cakupan Data */}
+      {/* Status Cakupan Data & Chip Multi-PT */}
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line-subtle pt-2.5 text-xs text-ink-secondary">
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Filter className="h-3.5 w-3.5 shrink-0 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
           <span className="tabular-nums">
             Menampilkan <strong className="font-semibold text-ink-primary">{filteredCount}</strong> dari{" "}
             <strong className="font-semibold text-ink-primary">{totalCount}</strong> proyek aktif
           </span>
+          {filters.companyNames.map((company) => (
+            <button
+              key={company}
+              type="button"
+              onClick={() =>
+                updateField(
+                  "companyNames",
+                  filters.companyNames.filter((c) => c !== company)
+                )
+              }
+              aria-label={`Hapus filter PT ${company}`}
+              className="inline-flex items-center gap-1 rounded-xs border border-brand-border bg-brand-subtle px-1.5 py-0.5 text-[11px] font-medium text-brand-subtle-text transition-colors hover:bg-surface-active focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+            >
+              <span>{company}</span>
+              <X className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          ))}
         </div>
         {activeFilterCount > 0 && (
           <span className="text-[11px] font-medium text-brand-subtle-text tabular-nums">

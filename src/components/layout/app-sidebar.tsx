@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { Suspense, useMemo, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   LayoutDashboard,
   Briefcase,
@@ -21,6 +21,9 @@ import {
   FolderGit2,
   Bell,
   FileBarChart2,
+  BarChart3,
+  TableProperties,
+  CalendarRange,
   BookOpen,
   PanelLeftClose,
   PanelLeftOpen,
@@ -161,6 +164,121 @@ function SidebarGroupHeading({
   );
 }
 
+const REPORT_SUB_ITEMS = [
+  {
+    label: "Portofolio & Anggaran",
+    tabKey: "portfolio",
+    href: "/reports?tab=portfolio",
+    icon: BarChart3,
+  },
+  {
+    label: "Summary Project WM",
+    tabKey: "wm-summary",
+    href: "/reports?tab=wm-summary",
+    icon: TableProperties,
+  },
+  {
+    label: "Weekly Report",
+    tabKey: "weekly-outlook",
+    href: "/reports?tab=weekly-outlook",
+    icon: CalendarRange,
+  },
+] as const;
+
+function SidebarReportsMenu({
+  pathname,
+  isMobileDrawer,
+  onNavigate,
+}: {
+  pathname: string;
+  isMobileDrawer: boolean;
+  onNavigate?: () => void;
+}) {
+  const searchParams = useSearchParams();
+  const isReportsActive = pathname.startsWith("/reports");
+  const activeTab = isReportsActive
+    ? searchParams.get("tab") || "portfolio"
+    : "";
+  const [reportsOpen, setReportsOpen] = useState(isReportsActive);
+
+  React.useEffect(() => {
+    if (isReportsActive) {
+      setReportsOpen(true);
+    }
+  }, [isReportsActive]);
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => setReportsOpen((prev) => !prev)}
+        aria-expanded={reportsOpen}
+        className={cn(
+          "relative flex w-full items-center justify-between gap-2 rounded-md px-2.5 text-[13px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+          isMobileDrawer ? "min-h-[44px]" : "h-8",
+          isReportsActive
+            ? "bg-brand-subtle font-semibold text-brand-subtle-text before:absolute before:bottom-1.5 before:left-0 before:top-1.5 before:w-[3px] before:rounded-r-xs before:bg-brand"
+            : "font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary active:bg-surface-active"
+        )}
+      >
+        <span className="flex min-w-0 items-center gap-2.5">
+          <FileBarChart2
+            className={cn(
+              "h-4 w-4 shrink-0",
+              isReportsActive ? "text-brand" : "text-current"
+            )}
+            strokeWidth={1.75}
+            aria-hidden="true"
+          />
+          <span className="truncate">Laporan</span>
+        </span>
+        <ChevronDown
+          className={cn(
+            "h-3.5 w-3.5 shrink-0 text-ink-muted transition-transform duration-150",
+            reportsOpen && "rotate-180"
+          )}
+          strokeWidth={1.75}
+          aria-hidden="true"
+        />
+      </button>
+
+      {reportsOpen && (
+        <div className="ml-3 mt-1 space-y-0.5 border-l border-line pl-2.5">
+          {REPORT_SUB_ITEMS.map((sub) => {
+            const SubIcon = sub.icon;
+            const isSubActive = isReportsActive && activeTab === sub.tabKey;
+            return (
+              <Link
+                key={sub.href}
+                href={sub.href}
+                onClick={() => onNavigate?.()}
+                aria-current={isSubActive ? "page" : undefined}
+                className={cn(
+                  "flex items-center gap-2 rounded-md px-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+                  isMobileDrawer ? "min-h-[44px]" : "h-7",
+                  isSubActive
+                    ? "bg-brand-subtle font-semibold text-brand-subtle-text"
+                    : "font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+                )}
+              >
+                <SubIcon
+                  className={cn(
+                    "h-3.5 w-3.5 shrink-0",
+                    isSubActive ? "text-brand" : "text-current"
+                  )}
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <span className="truncate">{sub.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function AppSidebar({
   collapsed,
   onToggleCollapse,
@@ -209,13 +327,14 @@ export function AppSidebar({
       active: pathname === "/notifications",
       badge: unreadNotificationCount,
     },
-    {
-      label: "Laporan Portofolio",
-      icon: FileBarChart2,
-      href: "/reports",
-      active: pathname.startsWith("/reports"),
-    },
   ];
+
+  const reportsItem: SidebarNavItem = {
+    label: "Laporan",
+    icon: FileBarChart2,
+    href: "/reports",
+    active: pathname.startsWith("/reports"),
+  };
 
   const portfolioItems: SidebarNavItem[] = [
     {
@@ -384,6 +503,31 @@ export function AppSidebar({
                 onNavigate={onNavigate}
               />
             ))}
+            {collapsed ? (
+              <SidebarNavRow
+                item={reportsItem}
+                collapsed={collapsed}
+                isMobileDrawer={isMobileDrawer}
+                onNavigate={onNavigate}
+              />
+            ) : (
+              <Suspense
+                fallback={
+                  <SidebarNavRow
+                    item={reportsItem}
+                    collapsed={collapsed}
+                    isMobileDrawer={isMobileDrawer}
+                    onNavigate={onNavigate}
+                  />
+                }
+              >
+                <SidebarReportsMenu
+                  pathname={pathname}
+                  isMobileDrawer={isMobileDrawer}
+                  onNavigate={onNavigate}
+                />
+              </Suspense>
+            )}
           </div>
 
           {/* 2. Portofolio Proyek */}

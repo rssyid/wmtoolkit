@@ -477,6 +477,14 @@ describe("report-wm-summary-utils", () => {
     assert.equal(reportFilteredLoc.totalItems, 2);
     assert.equal(reportFilteredLoc.grandTotalUnits, 9);
     assert.equal(reportFilteredLoc.grandTotalUnitsDisplay, "9 Unit");
+
+    const reportMultiPt = buildWmSummaryReport(
+      emptyInput({ projects: [p1, p2, p3, p4NoPurchase] }),
+      { ...DEFAULT_PORTFOLIO_FILTER, companyNames: ["PT A", "PT B"] },
+      "2026-10-01"
+    );
+    assert.equal(reportMultiPt.reportTitle, "Summary Project WM - PT A & PT B");
+    assert.equal(reportMultiPt.totalItems, 3);
   });
 
   it("menarik kuantitas beserta satuan dari PoItem (multi-satuan & normalisasi casing), override manual desimal, dan menjumlahkan TOTAL per satuan", () => {

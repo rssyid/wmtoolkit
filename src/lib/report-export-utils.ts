@@ -20,7 +20,11 @@ import {
   formatShortDayMonth,
   type WmSummaryReport,
 } from "@/lib/report-wm-summary-utils";
-import type { MonthlyRiskStatus } from "@/types";
+import {
+  formatProgressPercent,
+  type WeeklyOutlookReport,
+} from "@/lib/report-weekly-outlook-utils";
+import type { MonthlyRiskStatus, WeeklyOutlookStatus } from "@/types";
 
 export interface ReportExportMeta {
   generatedBy: string;
@@ -465,6 +469,344 @@ export function exportWmSummaryToExcel(
   ]);
 
   const fileName = `Summary-Project-WM-${formatWibDateStamp(meta.generatedAt)}.xlsx`;
+  triggerBlobDownload(blob, fileName);
+  return fileName;
+}
+
+function resolveWeeklyOutlookXlsxStyle(outlook: WeeklyOutlookStatus): number {
+  if (outlook === "Selesai") return XLSX_STYLES.KPI_DONE;
+  if (outlook === "Potensi Carry Forward") return XLSX_STYLES.KPI_CARRY;
+  return XLSX_STYLES.KPI_TARGET;
+}
+
+function formatDocFlagExcel(flag: "done" | "wip" | "none"): string {
+  if (flag === "done") return "OK";
+  if (flag === "wip") return "WIP";
+  return "-";
+}
+
+export function exportWeeklyOutlookToExcel(
+  report: WeeklyOutlookReport,
+  meta: ReportExportMeta
+): string {
+  const printedDate = `${formatIDDate(meta.generatedAt, true)} ${formatWibTime(meta.generatedAt)} WIB`;
+  const filterText =
+    meta.filterLabels.length > 0 ? meta.filterLabels.join(" | ") : "Semua Data Aktif";
+
+  const rows: XlsxCellValue[][] = [];
+  const cellStyles: Record<string, number> = {};
+  const merges: XlsxMergeRange[] = [];
+  const rowHeights: Record<number, number> = {};
+
+  // Baris 0: Judul Utama + Last Update
+  rows.push([
+    `${report.reportTitle} (Last Update: ${report.lastUpdateLabel})`,
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+  ]);
+  merges.push({ startRow: 0, startCol: 0, endRow: 0, endCol: 14 });
+  cellStyles["0:0"] = XLSX_STYLES.TITLE;
+  rowHeights[0] = 26;
+
+  // Baris 1: Ringkasan KPI Outlook
+  rows.push([
+    "RINGKASAN OUTLOOK",
+    `Selesai: ${report.summary.selesaiCount} project (${report.summary.selesaiPercent}%)`,
+    "",
+    "",
+    `On Target: ${report.summary.onTargetCount} project (${report.summary.onTargetPercent}%)`,
+    "",
+    "",
+    `Potensi Carry Forward: ${report.summary.carryForwardCount} project (${report.summary.carryForwardPercent}%)`,
+    "",
+    "",
+    `Total: ${report.summary.totalProjects} project`,
+    "",
+    `Filter: ${filterText}`,
+    "",
+    "",
+  ]);
+  merges.push({ startRow: 1, startCol: 1, endRow: 1, endCol: 3 });
+  merges.push({ startRow: 1, startCol: 4, endRow: 1, endCol: 6 });
+  merges.push({ startRow: 1, startCol: 7, endRow: 1, endCol: 9 });
+  merges.push({ startRow: 1, startCol: 10, endRow: 1, endCol: 11 });
+  merges.push({ startRow: 1, startCol: 12, endRow: 1, endCol: 14 });
+  cellStyles["1:0"] = XLSX_STYLES.BOLD;
+  for (let c = 1; c <= 3; c++) cellStyles[`1:${c}`] = XLSX_STYLES.KPI_DONE;
+  for (let c = 4; c <= 6; c++) cellStyles[`1:${c}`] = XLSX_STYLES.KPI_TARGET;
+  for (let c = 7; c <= 9; c++) cellStyles[`1:${c}`] = XLSX_STYLES.KPI_CARRY;
+  for (let c = 10; c <= 14; c++) cellStyles[`1:${c}`] = XLSX_STYLES.CELL_LEFT;
+  rowHeights[1] = 24;
+
+  // Baris 2: Kosong pemisah
+  rows.push([]);
+
+  // Baris 3 & 4: Header 15 kolom (Progress (%) di-merge 2 kolom)
+  const yearSuffix =
+    report.targetYearLabel === "Semua Tahun" ? "" : ` ${report.targetYearLabel}`;
+  const headerRowTop = rows.length;
+  rows.push([
+    "No",
+    "Kategori",
+    "Project ID",
+    "Project",
+    "UoM",
+    "Item Kerja",
+    "Release AR",
+    "PO",
+    "SPK",
+    "Target Completion",
+    "Status",
+    "Progress (%)",
+    "",
+    `Outlook${yearSuffix}`,
+    "Keterangan Singkat",
+  ]);
+  const headerRowSub = rows.length;
+  rows.push([
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "",
+    "Last Week",
+    "This Week",
+    "",
+    "",
+  ]);
+
+  for (let c = 0; c < 15; c++) {
+    cellStyles[`${headerRowTop}:${c}`] = XLSX_STYLES.WEEKLY_HEADER;
+    cellStyles[`${headerRowSub}:${c}`] = XLSX_STYLES.WEEKLY_HEADER;
+    if (c !== 11 && c !== 12) {
+      merges.push({
+        startRow: headerRowTop,
+        startCol: c,
+        endRow: headerRowSub,
+        endCol: c,
+      });
+    }
+  }
+  merges.push({
+    startRow: headerRowTop,
+    startCol: 11,
+    endRow: headerRowTop,
+    endCol: 12,
+  });
+  rowHeights[headerRowTop] = 20;
+  rowHeights[headerRowSub] = 20;
+
+  // Baris Data per Kategori (kolom Kategori merge vertikal)
+  for (const group of report.filteredGroups) {
+    const startIdx = rows.length;
+    for (const row of group.rows) {
+      const rIdx = rows.length;
+      const remarkText = row.shortRemarks || "-";
+      rows.push([
+        row.rowNumber,
+        `${group.categoryName.toUpperCase()} (${group.projectCount} project)`,
+        row.projectCode,
+        row.projectName,
+        row.uom,
+        row.workVolume,
+        formatDocFlagExcel(row.arStatus),
+        formatDocFlagExcel(row.poStatus),
+        formatDocFlagExcel(row.spkStatus),
+        row.targetCompletionLabel,
+        row.executionStatus,
+        formatProgressPercent(row.lastWeekProgress),
+        formatProgressPercent(row.thisWeekProgress),
+        row.outlook,
+        remarkText,
+      ]);
+
+      for (let c = 0; c < 15; c++) {
+        if (c === 1) {
+          cellStyles[`${rIdx}:${c}`] = XLSX_STYLES.GROUP_ROW;
+        } else if (c === 2 || c === 3 || c === 14) {
+          cellStyles[`${rIdx}:${c}`] = XLSX_STYLES.CELL_LEFT;
+        } else {
+          cellStyles[`${rIdx}:${c}`] = XLSX_STYLES.CELL_CENTER;
+        }
+      }
+      cellStyles[`${rIdx}:13`] = resolveWeeklyOutlookXlsxStyle(row.outlook);
+
+      const nameLines = Math.max(1, Math.ceil(row.projectName.length / 28));
+      const remarkLines = Math.max(1, Math.ceil(remarkText.length / 40));
+      rowHeights[rIdx] = Math.max(22, Math.max(nameLines, remarkLines) * 15 + 6);
+    }
+    const endIdx = rows.length - 1;
+    if (endIdx > startIdx) {
+      merges.push({ startRow: startIdx, startCol: 1, endRow: endIdx, endCol: 1 });
+    }
+  }
+
+  // Blok Project yang Perlu Perhatian Khusus
+  if (report.attentionRows.length > 0) {
+    rows.push([]);
+    const bannerRowIdx = rows.length;
+    rows.push([
+      `PROJECT YANG PERLU PERHATIAN KHUSUS (${report.attentionRows.length} project)`,
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+    ]);
+    merges.push({ startRow: bannerRowIdx, startCol: 0, endRow: bannerRowIdx, endCol: 14 });
+    for (let c = 0; c < 15; c++) {
+      cellStyles[`${bannerRowIdx}:${c}`] = XLSX_STYLES.ATTENTION_HEADER;
+    }
+    rowHeights[bannerRowIdx] = 24;
+
+    const attHeaderIdx = rows.length;
+    rows.push([
+      "No",
+      "Project",
+      "",
+      "",
+      "Target",
+      "Progress",
+      "Outlook",
+      "",
+      "Issue",
+      "",
+      "",
+      "Corrective Action",
+      "",
+      "",
+      "",
+    ]);
+    merges.push({ startRow: attHeaderIdx, startCol: 1, endRow: attHeaderIdx, endCol: 3 });
+    merges.push({ startRow: attHeaderIdx, startCol: 6, endRow: attHeaderIdx, endCol: 7 });
+    merges.push({ startRow: attHeaderIdx, startCol: 8, endRow: attHeaderIdx, endCol: 10 });
+    merges.push({ startRow: attHeaderIdx, startCol: 11, endRow: attHeaderIdx, endCol: 14 });
+    for (let c = 0; c < 15; c++) {
+      cellStyles[`${attHeaderIdx}:${c}`] = XLSX_STYLES.ATTENTION_HEADER;
+    }
+    rowHeights[attHeaderIdx] = 22;
+
+    report.attentionRows.forEach((row, idx) => {
+      const rIdx = rows.length;
+      const caText =
+        row.correctiveActionItems.length > 0
+          ? row.correctiveActionItems.map((item) => `- ${item}`).join("\n")
+          : "-";
+      rows.push([
+        idx + 1,
+        `${row.projectName} (${row.projectCode})`,
+        "",
+        "",
+        row.targetCompletionLabel,
+        formatProgressPercent(row.thisWeekProgress),
+        row.outlook,
+        "",
+        row.issueText || "-",
+        "",
+        "",
+        caText,
+        "",
+        "",
+        "",
+      ]);
+      merges.push({ startRow: rIdx, startCol: 1, endRow: rIdx, endCol: 3 });
+      merges.push({ startRow: rIdx, startCol: 6, endRow: rIdx, endCol: 7 });
+      merges.push({ startRow: rIdx, startCol: 8, endRow: rIdx, endCol: 10 });
+      merges.push({ startRow: rIdx, startCol: 11, endRow: rIdx, endCol: 14 });
+
+      for (let c = 0; c < 15; c++) {
+        cellStyles[`${rIdx}:${c}`] =
+          c === 0 || c === 4 || c === 5
+            ? XLSX_STYLES.CELL_CENTER
+            : XLSX_STYLES.CELL_LEFT;
+      }
+      cellStyles[`${rIdx}:6`] = resolveWeeklyOutlookXlsxStyle(row.outlook);
+      cellStyles[`${rIdx}:7`] = resolveWeeklyOutlookXlsxStyle(row.outlook);
+
+      const issueLines = Math.max(1, Math.ceil((row.issueText || "-").length / 32));
+      const caLines = Math.max(
+        1,
+        row.correctiveActionItems.length,
+        Math.ceil(caText.length / 42)
+      );
+      rowHeights[rIdx] = Math.max(24, Math.max(issueLines, caLines) * 15 + 8);
+    });
+  }
+
+  // Sheet 2: Rekap Kategori & Info Ekspor
+  const catHeaders: XlsxCellValue[] = [
+    "No",
+    "Kategori",
+    "Total Proyek",
+    "Selesai",
+    "On Target",
+    "Potensi Carry Forward",
+    "Rata-rata Progres (%)",
+  ];
+  const catBody: XlsxCellValue[][] = report.categorySummaries.map((c, idx) => [
+    idx + 1,
+    c.categoryName,
+    c.total,
+    c.selesaiCount,
+    c.onTargetCount,
+    c.carryForwardCount,
+    c.avgProgress,
+  ]);
+  const infoTail: XlsxCellValue[][] = [
+    [],
+    ["METADATA EKSPOR"],
+    ["Judul Laporan", report.reportTitle],
+    ["Last Update", report.lastUpdateLabel],
+    ["Dicetak pada", printedDate],
+    ["Dicetak oleh", `${meta.generatedBy} (${meta.generatedRole})`],
+    ["Filter Aktif", filterText],
+  ];
+
+  const blob = buildXlsxBlob([
+    {
+      name: "Weekly Outlook",
+      rows,
+      colWidths: [5, 22, 16, 30, 10, 12, 11, 10, 10, 14, 10, 12, 12, 20, 44],
+      cellStyles,
+      merges,
+      rowHeights,
+    },
+    {
+      name: "Rekap Kategori",
+      rows: [catHeaders, ...catBody, ...infoTail],
+      colWidths: [5, 28, 14, 12, 12, 22, 20],
+      boldRows: [0, catBody.length + 2],
+    },
+  ]);
+
+  const fileName = `Weekly-Outlook-WM-${formatWibDateStamp(meta.generatedAt)}.xlsx`;
   triggerBlobDownload(blob, fileName);
   return fileName;
 }

@@ -7,6 +7,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   BarChart3,
+  CalendarRange,
   Camera,
   Copy,
   Download,
@@ -31,6 +32,7 @@ import {
   DEFAULT_PORTFOLIO_FILTER,
   describeActiveFilters,
   extractPortfolioFilterOptions,
+  toCalendarDateKey,
   type PortfolioReportFilter,
 } from "@/lib/report-portfolio-utils";
 import {
@@ -38,19 +40,34 @@ import {
   type WmSummaryRow,
 } from "@/lib/report-wm-summary-utils";
 import {
+  buildWeeklyOutlookReport,
+  extractWeeklyOutlookYears,
+  type WeeklyOutlookRow,
+} from "@/lib/report-weekly-outlook-utils";
+import {
   exportPortfolioToCsv,
   exportPortfolioToExcel,
+  exportWeeklyOutlookToExcel,
   exportWmSummaryToExcel,
 } from "@/lib/report-export-utils";
 import {
   copyWmSummaryPngToClipboard,
   downloadWmSummaryPng,
 } from "@/lib/report-image-capture";
+import {
+  copyWeeklyOutlookPngToClipboard,
+  downloadWeeklyOutlookPng,
+} from "@/lib/report-weekly-image-capture";
 import { PortfolioFilterBar } from "@/components/reports/portfolio-filter-bar";
 import { PortfolioExecutiveSummary } from "@/components/reports/portfolio-executive-summary";
 import { PortfolioDetailTable } from "@/components/reports/portfolio-detail-table";
 import { WmSummaryTable } from "@/components/reports/wm-summary-table";
 import { WmSummaryEditDrawer } from "@/components/reports/wm-summary-edit-drawer";
+import { WeeklyOutlookSummary } from "@/components/reports/weekly-outlook-summary";
+import { WeeklyOutlookTable } from "@/components/reports/weekly-outlook-table";
+import { WeeklyAttentionTable } from "@/components/reports/weekly-attention-table";
+import { WeeklyOutlookEditDrawer } from "@/components/reports/weekly-outlook-edit-drawer";
+import type { WeeklyOutlookStatus } from "@/types";
 
 const PortfolioCharts = dynamic(
   () =>
@@ -72,13 +89,38 @@ const PortfolioCharts = dynamic(
   }
 );
 
-type ReportsTab = "portfolio" | "wm-summary";
+const WeeklyOutlookCharts = dynamic(
+  () =>
+    import("@/components/reports/weekly-outlook-charts").then(
+      (m) => m.WeeklyOutlookCharts
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        role="status"
+        aria-label="Memuat grafik weekly outlook"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+      >
+        <div className="h-48 animate-pulse rounded-lg border border-line bg-surface p-4" />
+        <div className="h-48 animate-pulse rounded-lg border border-line bg-surface p-4" />
+      </div>
+    ),
+  }
+);
+
+type ReportsTab = "portfolio" | "wm-summary" | "weekly-outlook";
 
 function ReportsPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
   const initialTab: ReportsTab =
-    searchParams.get("tab") === "wm-summary" ? "wm-summary" : "portfolio";
+    tabParam === "wm-summary"
+      ? "wm-summary"
+      : tabParam === "weekly-outlook"
+      ? "weekly-outlook"
+      : "portfolio";
 
   const {
     isLoading,
@@ -88,6 +130,7 @@ function ReportsPageContent() {
     prs,
     pos,
     grs,
+    uspks,
     spkContracts,
     dailyProgress,
     weeklyProgress,
@@ -96,6 +139,7 @@ function ReportsPageContent() {
     canEditProjects,
     canManageProject,
     saveWmSummaryRow,
+    saveWeeklyOutlookRow,
   } = useAppState();
 
   const [activeTab, setActiveTab] = useState<ReportsTab>(initialTab);
@@ -120,11 +164,38 @@ function ReportsPageContent() {
   const [isDownloadingPng, setIsDownloadingPng] = useState(false);
   const [isCopyingPng, setIsCopyingPng] = useState(false);
   const [editingRowKey, setEditingRowKey] = useState<string | null>(null);
+  const [weeklyTargetYear, setWeeklyTargetYear] = useState<string>("all");
+  const [weeklyCutOffDate, setWeeklyCutOffDate] = useState<string>(
+    () => toCalendarDateKey(new Date()) || new Date().toISOString().slice(0, 10)
+  );
+  const [weeklyOutlookFilter, setWeeklyOutlookFilter] = useState<
+    WeeklyOutlookStatus | "all"
+  >("all");
+  const [editingWeeklyProjectId, setEditingWeeklyProjectId] = useState<string | null>(
+    null
+  );
+  const [hasInitializedWeeklyYear, setHasInitializedWeeklyYear] = useState(false);
 
   const activeProjectsCount = useMemo(
     () => projects.filter((p) => !p.deletedAt).length,
     [projects]
   );
+
+  const availableWeeklyYears = useMemo(
+    () => extractWeeklyOutlookYears(projects),
+    [projects]
+  );
+
+  useEffect(() => {
+    if (hasInitializedWeeklyYear || availableWeeklyYears.length === 0) return;
+    const currentYear = String(new Date().getFullYear());
+    if (availableWeeklyYears.includes(currentYear)) {
+      setWeeklyTargetYear(currentYear);
+    } else {
+      setWeeklyTargetYear(availableWeeklyYears[0]);
+    }
+    setHasInitializedWeeklyYear(true);
+  }, [availableWeeklyYears, hasInitializedWeeklyYear]);
 
   const filterOptions = useMemo(
     () => extractPortfolioFilterOptions(projects),
@@ -183,6 +254,53 @@ function ReportsPageContent() {
     return null;
   }, [editingRowKey, wmSummaryReport.groups]);
 
+  const weeklyOutlookReport = useMemo(
+    () =>
+      buildWeeklyOutlookReport(
+        {
+          projects,
+          afces,
+          prs,
+          pos,
+          grs,
+          uspks,
+          spkContracts,
+          dailyProgress,
+          weeklyProgress,
+        },
+        filters,
+        {
+          targetYear: weeklyTargetYear,
+          cutOffDate: weeklyCutOffDate,
+          outlookFilter: weeklyOutlookFilter,
+        }
+      ),
+    [
+      projects,
+      afces,
+      prs,
+      pos,
+      grs,
+      uspks,
+      spkContracts,
+      dailyProgress,
+      weeklyProgress,
+      filters,
+      weeklyTargetYear,
+      weeklyCutOffDate,
+      weeklyOutlookFilter,
+    ]
+  );
+
+  const editingWeeklyRow: WeeklyOutlookRow | null = useMemo(() => {
+    if (!editingWeeklyProjectId) return null;
+    for (const group of weeklyOutlookReport.groups) {
+      const found = group.rows.find((r) => r.projectId === editingWeeklyProjectId);
+      if (found) return found;
+    }
+    return null;
+  }, [editingWeeklyProjectId, weeklyOutlookReport.groups]);
+
   const activeFilterLabels = useMemo(
     () => describeActiveFilters(filters),
     [filters]
@@ -191,6 +309,30 @@ function ReportsPageContent() {
   const generatedByName = userProfile?.fullName || "Pengguna WM-Toolkit";
 
   const handleExportExcel = async () => {
+    if (activeTab === "weekly-outlook") {
+      if (weeklyOutlookReport.summary.totalProjects === 0) {
+        toast.error("Tidak ada data proyek untuk diekspor ke Excel Weekly Outlook.");
+        return;
+      }
+      try {
+        setIsExportingExcel(true);
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        const fileName = exportWeeklyOutlookToExcel(weeklyOutlookReport, {
+          generatedBy: generatedByName,
+          generatedRole: activeRole,
+          generatedAt: new Date(),
+          filterLabels: activeFilterLabels,
+        });
+        toast.success(`Berhasil mengunduh ${fileName}`);
+      } catch (err) {
+        console.error("Gagal ekspor Excel Weekly Outlook:", err);
+        toast.error("Gagal membuat file Excel Weekly Outlook. Silakan coba lagi.");
+      } finally {
+        setIsExportingExcel(false);
+      }
+      return;
+    }
+
     if (activeTab === "wm-summary") {
       if (wmSummaryReport.totalItems === 0) {
         toast.error("Tidak ada item pembelian untuk diekspor ke Excel.");
@@ -257,6 +399,27 @@ function ReportsPageContent() {
   };
 
   const handleDownloadWmPng = async () => {
+    if (activeTab === "weekly-outlook") {
+      if (weeklyOutlookReport.summary.totalProjects === 0) {
+        toast.error("Tidak ada proyek untuk diambil gambarnya.");
+        return;
+      }
+      try {
+        setIsDownloadingPng(true);
+        const fileName = await downloadWeeklyOutlookPng(weeklyOutlookReport, {
+          generatedAt: new Date(),
+          filterLabels: activeFilterLabels,
+        });
+        toast.success(`Berhasil mengunduh gambar ${fileName}`);
+      } catch (err) {
+        console.error("Gagal mengunduh PNG Weekly Outlook:", err);
+        toast.error("Gagal membuat gambar PNG Weekly Outlook.");
+      } finally {
+        setIsDownloadingPng(false);
+      }
+      return;
+    }
+
     if (wmSummaryReport.totalItems === 0) {
       toast.error("Tidak ada item pembelian untuk diambil gambarnya.");
       return;
@@ -277,6 +440,34 @@ function ReportsPageContent() {
   };
 
   const handleCopyWmPng = async () => {
+    if (activeTab === "weekly-outlook") {
+      if (weeklyOutlookReport.summary.totalProjects === 0) {
+        toast.error("Tidak ada proyek untuk disalin.");
+        return;
+      }
+      try {
+        setIsCopyingPng(true);
+        const result = await copyWeeklyOutlookPngToClipboard(weeklyOutlookReport, {
+          generatedAt: new Date(),
+          filterLabels: activeFilterLabels,
+        });
+        if (result.copied) {
+          toast.success("Gambar Weekly Outlook disalin ke clipboard.");
+        } else {
+          toast.error(
+            result.fallbackReason ||
+              "Gagal menyalin gambar ke clipboard. Gunakan tombol Unduh PNG."
+          );
+        }
+      } catch (err) {
+        console.error("Gagal menyalin PNG Weekly Outlook:", err);
+        toast.error("Gagal menyalin gambar ke clipboard. Gunakan tombol Unduh PNG.");
+      } finally {
+        setIsCopyingPng(false);
+      }
+      return;
+    }
+
     if (wmSummaryReport.totalItems === 0) {
       toast.error("Tidak ada item pembelian untuk disalin.");
       return;
@@ -305,7 +496,9 @@ function ReportsPageContent() {
 
   const handlePrintPdf = () => {
     const count =
-      activeTab === "wm-summary"
+      activeTab === "weekly-outlook"
+        ? weeklyOutlookReport.summary.totalProjects
+        : activeTab === "wm-summary"
         ? wmSummaryReport.totalItems
         : reportRows.length;
     if (count === 0) {
@@ -377,7 +570,9 @@ function ReportsPageContent() {
   }
 
   const hasVisibleRows =
-    activeTab === "wm-summary"
+    activeTab === "weekly-outlook"
+      ? weeklyOutlookReport.summary.totalProjects > 0
+      : activeTab === "wm-summary"
       ? wmSummaryReport.totalItems > 0
       : reportRows.length > 0;
 
@@ -391,7 +586,9 @@ function ReportsPageContent() {
               WM-Toolkit: Estate Technical &amp; Civil Monitoring
             </p>
             <h2 className="mt-0.5 text-xl font-bold text-ink-primary">
-              {activeTab === "wm-summary"
+              {activeTab === "weekly-outlook"
+                ? weeklyOutlookReport.reportTitle
+                : activeTab === "wm-summary"
                 ? wmSummaryReport.reportTitle
                 : "Laporan Rekap Portofolio & Status Proyek"}
             </h2>
@@ -536,6 +733,13 @@ function ReportsPageContent() {
                   {wmSummaryReport.totalItems}
                 </span>
               </TabsTrigger>
+              <TabsTrigger value="weekly-outlook" className="gap-1.5">
+                <CalendarRange className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>Weekly Report</span>
+                <span className="rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0 font-mono text-[11px] font-semibold text-ink-secondary tabular-nums">
+                  {weeklyOutlookReport.summary.totalProjects}
+                </span>
+              </TabsTrigger>
             </TabsList>
           </div>
 
@@ -593,6 +797,56 @@ function ReportsPageContent() {
                   />
                 )}
               </TabsContent>
+
+              <TabsContent value="weekly-outlook" className="mt-0 space-y-4">
+                <WeeklyOutlookSummary
+                  report={weeklyOutlookReport}
+                  targetYear={weeklyTargetYear}
+                  availableYears={availableWeeklyYears}
+                  cutOffDate={weeklyCutOffDate}
+                  outlookFilter={weeklyOutlookFilter}
+                  onTargetYearChange={(yr) => {
+                    setWeeklyTargetYear(yr);
+                    setWeeklyOutlookFilter("all");
+                  }}
+                  onCutOffDateChange={setWeeklyCutOffDate}
+                  onToggleOutlookFilter={(status) =>
+                    setWeeklyOutlookFilter((prev) => (prev === status ? "all" : status))
+                  }
+                  chartsSlot={<WeeklyOutlookCharts summary={weeklyOutlookReport.summary} />}
+                />
+
+                {weeklyOutlookReport.summary.totalProjects === 0 ? (
+                  <EmptyState
+                    title="Tidak Ada Proyek pada Tahun Target & Filter Ini"
+                    description="Ubah Tahun Target menjadi Semua Tahun atau sesuaikan filter PT dan kriteria lainnya untuk menampilkan Weekly Report."
+                    icon={<CalendarRange className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />}
+                    actionLabel="Tampilkan Semua Tahun"
+                    onAction={() => {
+                      setWeeklyTargetYear("all");
+                      setWeeklyOutlookFilter("all");
+                    }}
+                  />
+                ) : (
+                  <>
+                    <WeeklyOutlookTable
+                      report={weeklyOutlookReport}
+                      outlookFilter={weeklyOutlookFilter}
+                      onResetOutlookFilter={() => setWeeklyOutlookFilter("all")}
+                      canEdit={canEditProjects}
+                      canEditRow={(row) => canManageProject(row.rawProject)}
+                      onEditRow={(row) => setEditingWeeklyProjectId(row.projectId)}
+                    />
+
+                    <WeeklyAttentionTable
+                      rows={weeklyOutlookReport.attentionRows}
+                      canEdit={canEditProjects}
+                      canEditRow={(row) => canManageProject(row.rawProject)}
+                      onEditRow={(row) => setEditingWeeklyProjectId(row.projectId)}
+                    />
+                  </>
+                )}
+              </TabsContent>
             </>
           )}
         </Tabs>
@@ -605,6 +859,15 @@ function ReportsPageContent() {
         }}
         row={editingRow}
         onSaveRow={saveWmSummaryRow}
+      />
+
+      <WeeklyOutlookEditDrawer
+        open={Boolean(editingWeeklyProjectId && editingWeeklyRow)}
+        onOpenChange={(open) => {
+          if (!open) setEditingWeeklyProjectId(null);
+        }}
+        row={editingWeeklyRow}
+        onSaveRow={saveWeeklyOutlookRow}
       />
     </div>
   );

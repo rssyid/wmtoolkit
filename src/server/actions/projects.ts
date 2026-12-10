@@ -24,3 +24,4 @@ export {
 export { reviseScheduleAction } from "@/server/actions/projects/schedule";
 
 export { saveWmSummaryRowAction } from "@/server/actions/projects/wm-summary";
+export { saveWeeklyOutlookRowAction } from "@/server/actions/projects/weekly-outlook";

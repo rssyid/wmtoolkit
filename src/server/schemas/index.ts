@@ -173,6 +173,12 @@ export const CreateProjectSchema = z.object({
   materialDeadlineDate: z.string().nullable().optional(),
   monthlyRiskStatus: z.enum(["Done", "On Track", "WIP", "Delay", "Postpone"]).nullable().optional(),
   reportNotes: z.string().max(2000, "Keterangan maksimal 2000 karakter").nullable().optional(),
+  weeklyOutlook: z.enum(["Selesai", "On Target", "Potensi Carry Forward"]).nullable().optional(),
+  reportUom: z.string().max(30, "Satuan maksimal 30 karakter").nullable().optional(),
+  reportVolume: z.number().nonnegative("Item kerja / volume tidak boleh negatif").nullable().optional(),
+  needsAttention: z.boolean().optional(),
+  weeklyIssue: z.string().max(2000, "Uraian issue maksimal 2000 karakter").nullable().optional(),
+  correctiveAction: z.string().max(3000, "Corrective action maksimal 3000 karakter").nullable().optional(),
 });
 
 export const UpdateProjectSchema = CreateProjectSchema.partial();
@@ -838,5 +844,27 @@ export const SaveWmSummaryRowSchema = z.object({
       status: z.string().optional(),
       attachmentName: z.string().nullable().optional(),
     })
+    .optional(),
+});
+
+export const SaveWeeklyOutlookRowSchema = z.object({
+  projectId: z.string().min(1),
+  weeklyOutlook: z
+    .enum(["Selesai", "On Target", "Potensi Carry Forward"])
+    .nullable()
+    .optional(),
+  reportUom: z.string().max(30, "Satuan maksimal 30 karakter").nullable().optional(),
+  reportVolume: z
+    .number()
+    .nonnegative("Item kerja / volume tidak boleh negatif")
+    .nullable()
+    .optional(),
+  reportNotes: z.string().max(2000, "Keterangan maksimal 2000 karakter").nullable().optional(),
+  needsAttention: z.boolean().optional(),
+  weeklyIssue: z.string().max(2000, "Uraian issue maksimal 2000 karakter").nullable().optional(),
+  correctiveAction: z
+    .string()
+    .max(3000, "Corrective action maksimal 3000 karakter")
+    .nullable()
     .optional(),
 });

@@ -4,7 +4,7 @@ import { formatIDDate, isProjectDelayed } from "@/lib/utils";
 export interface PortfolioReportFilter {
   search: string;
   regionName: string;
-  companyName: string;
+  companyNames: string[];
   locationName: string;
   categoryName: string;
   picName: string;
@@ -17,7 +17,7 @@ export interface PortfolioReportFilter {
 export const DEFAULT_PORTFOLIO_FILTER: PortfolioReportFilter = {
   search: "",
   regionName: "all",
-  companyName: "all",
+  companyNames: [],
   locationName: "all",
   categoryName: "all",
   picName: "all",
@@ -158,7 +158,10 @@ export function matchesPortfolioFilter(
   if (filters.regionName !== "all" && (p.regionName || "") !== filters.regionName) {
     return false;
   }
-  if (filters.companyName !== "all" && (p.companyName || "") !== filters.companyName) {
+  if (
+    filters.companyNames.length > 0 &&
+    !filters.companyNames.includes((p.companyName || "").trim())
+  ) {
     return false;
   }
   if (filters.locationName !== "all" && (p.locationName || "") !== filters.locationName) {
@@ -413,7 +416,7 @@ export function countActivePortfolioFilters(
   let count = 0;
   if (filters.search.trim()) count += 1;
   if (filters.regionName !== "all") count += 1;
-  if (filters.companyName !== "all") count += 1;
+  if (filters.companyNames.length > 0) count += 1;
   if (filters.locationName !== "all") count += 1;
   if (filters.categoryName !== "all") count += 1;
   if (filters.picName !== "all") count += 1;
@@ -427,7 +430,15 @@ export function countActivePortfolioFilters(
 export function describeActiveFilters(filters: PortfolioReportFilter): string[] {
   const parts: string[] = [];
   if (filters.regionName !== "all") parts.push(`Region: ${filters.regionName}`);
-  if (filters.companyName !== "all") parts.push(`Perusahaan: ${filters.companyName}`);
+  if (filters.companyNames.length > 0) {
+    const label =
+      filters.companyNames.length <= 2
+        ? filters.companyNames.join(", ")
+        : `${filters.companyNames.length} Perusahaan (${filters.companyNames
+            .slice(0, 2)
+            .join(", ")}, ...)`;
+    parts.push(`Perusahaan: ${label}`);
+  }
   if (filters.locationName !== "all") parts.push(`Kebun: ${filters.locationName}`);
   if (filters.categoryName !== "all") parts.push(`Kategori: ${filters.categoryName}`);
   if (filters.picName !== "all") parts.push(`PIC: ${filters.picName}`);

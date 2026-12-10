@@ -1078,8 +1078,13 @@ export function buildWmSummaryReport(
   let scopeLabel = "Semua Unit";
   if (filters.locationName !== "all") {
     scopeLabel = filters.locationName;
-  } else if (filters.companyName !== "all") {
-    scopeLabel = filters.companyName;
+  } else if (filters.companyNames.length === 1) {
+    scopeLabel = filters.companyNames[0];
+  } else if (filters.companyNames.length > 1) {
+    scopeLabel =
+      filters.companyNames.length <= 2
+        ? filters.companyNames.join(" & ")
+        : `Multi-PT (${filters.companyNames.length} Perusahaan)`;
   } else if (companySet.size === 1) {
     scopeLabel = Array.from(companySet)[0];
   }

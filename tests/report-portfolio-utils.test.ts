@@ -218,4 +218,29 @@ describe("report-portfolio-utils", () => {
     assert.equal(matchesPortfolioFilter(prjUtcCrossMidnight, rangeFilter), true);
     assert.equal(matchesPortfolioFilter(prjBefore, rangeFilter), false);
   });
+
+  it("mendukung filter Multi-PT (companyNames) untuk 1 PT maupun banyak PT sekaligus", () => {
+    const pPt1 = makeProject({ id: "p-pt1", companyName: "PT PTW" });
+    const pPt2 = makeProject({ id: "p-pt2", companyName: "PT KPP" });
+    const pPt3 = makeProject({ id: "p-pt3", companyName: "PT BGA" });
+
+    const singlePt = buildPortfolioReportRows([pPt1, pPt2, pPt3], [], [], {
+      ...DEFAULT_PORTFOLIO_FILTER,
+      companyNames: ["PT PTW"],
+    });
+    assert.deepEqual(singlePt.map((r) => r.id), ["p-pt1"]);
+
+    const multiPt = buildPortfolioReportRows([pPt1, pPt2, pPt3], [], [], {
+      ...DEFAULT_PORTFOLIO_FILTER,
+      companyNames: ["PT PTW", "PT BGA"],
+    });
+    assert.deepEqual(multiPt.map((r) => r.id), ["p-pt1", "p-pt3"]);
+
+    const customFilter = {
+      ...DEFAULT_PORTFOLIO_FILTER,
+      companyNames: ["PT PTW", "PT BGA"],
+    };
+    assert.equal(countActivePortfolioFilters(customFilter), 1);
+    assert.ok(describeActiveFilters(customFilter).includes("Perusahaan: PT PTW, PT BGA"));
+  });
 });

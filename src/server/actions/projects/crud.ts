@@ -127,6 +127,12 @@ export async function createProjectAction(rawInput: unknown) {
           materialDeadlineDate: toNullableDate(parsed.materialDeadlineDate),
           monthlyRiskStatus: parsed.monthlyRiskStatus ?? null,
           reportNotes: parsed.reportNotes?.trim() || null,
+          weeklyOutlook: parsed.weeklyOutlook ?? null,
+          reportUom: parsed.reportUom?.trim() || null,
+          reportVolume: parsed.reportVolume ?? null,
+          needsAttention: parsed.needsAttention ?? false,
+          weeklyIssue: parsed.weeklyIssue?.trim() || null,
+          correctiveAction: parsed.correctiveAction?.trim() || null,
           createdById: user.id,
           workItems:
             parsed.workItems && parsed.workItems.length > 0
@@ -403,6 +409,30 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
           reportNotes:
             parsed.reportNotes !== undefined
               ? parsed.reportNotes?.trim() || null
+              : undefined,
+          weeklyOutlook:
+            parsed.weeklyOutlook !== undefined
+              ? parsed.weeklyOutlook || null
+              : undefined,
+          reportUom:
+            parsed.reportUom !== undefined
+              ? parsed.reportUom?.trim() || null
+              : undefined,
+          reportVolume:
+            parsed.reportVolume !== undefined
+              ? parsed.reportVolume
+              : undefined,
+          needsAttention:
+            parsed.needsAttention !== undefined
+              ? parsed.needsAttention
+              : undefined,
+          weeklyIssue:
+            parsed.weeklyIssue !== undefined
+              ? parsed.weeklyIssue?.trim() || null
+              : undefined,
+          correctiveAction:
+            parsed.correctiveAction !== undefined
+              ? parsed.correctiveAction?.trim() || null
               : undefined,
         },
         include: {

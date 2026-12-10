@@ -27,6 +27,11 @@ export const XLSX_STYLES = {
   STATUS_POSTPONE: 11,
   TOTAL_LEFT: 12,
   TOTAL_CENTER: 13,
+  WEEKLY_HEADER: 14,
+  ATTENTION_HEADER: 15,
+  KPI_DONE: 16,
+  KPI_TARGET: 17,
+  KPI_CARRY: 18,
 } as const;
 
 export interface XlsxSheetInput {
@@ -311,7 +316,7 @@ export function buildXlsxBlob(sheets: XlsxSheetInput[]): Blob {
     `<font><b/><sz val="10"/><color rgb="FF374151"/><name val="Calibri"/></font>` +
     `<font><b/><sz val="10"/><color rgb="FF111827"/><name val="Calibri"/></font>` +
     `</fonts>` +
-    `<fills count="9">` +
+    `<fills count="10">` +
     `<fill><patternFill patternType="none"/></fill>` +
     `<fill><patternFill patternType="gray125"/></fill>` +
     `<fill><patternFill patternType="solid"><fgColor rgb="FFB91C1C"/></patternFill></fill>` +
@@ -321,6 +326,7 @@ export function buildXlsxBlob(sheets: XlsxSheetInput[]): Blob {
     `<fill><patternFill patternType="solid"><fgColor rgb="FFDBEAFE"/></patternFill></fill>` +
     `<fill><patternFill patternType="solid"><fgColor rgb="FFFEE2E2"/></patternFill></fill>` +
     `<fill><patternFill patternType="solid"><fgColor rgb="FFE5E7EB"/></patternFill></fill>` +
+    `<fill><patternFill patternType="solid"><fgColor rgb="FF0F7653"/></patternFill></fill>` +
     `</fills>` +
     `<borders count="4">` +
     `<border><left/><right/><top/><bottom/><diagonal/></border>` +
@@ -329,7 +335,7 @@ export function buildXlsxBlob(sheets: XlsxSheetInput[]): Blob {
     `<border><left style="thin"><color rgb="FF6B7280"/></left><right style="thin"><color rgb="FF6B7280"/></right><top style="medium"><color rgb="FF374151"/></top><bottom style="thin"><color rgb="FF6B7280"/></bottom><diagonal/></border>` +
     `</borders>` +
     `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>` +
-    `<cellXfs count="14">` +
+    `<cellXfs count="19">` +
     `<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>` +
     `<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>` +
     `<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>` +
@@ -344,6 +350,11 @@ export function buildXlsxBlob(sheets: XlsxSheetInput[]): Blob {
     `<xf numFmtId="0" fontId="10" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
     `<xf numFmtId="0" fontId="11" fillId="8" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>` +
     `<xf numFmtId="0" fontId="11" fillId="8" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
+    `<xf numFmtId="0" fontId="3" fillId="9" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>` +
+    `<xf numFmtId="0" fontId="3" fillId="2" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>` +
+    `<xf numFmtId="0" fontId="7" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>` +
+    `<xf numFmtId="0" fontId="6" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>` +
+    `<xf numFmtId="0" fontId="9" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>` +
     `</cellXfs>` +
     `</styleSheet>`;
 

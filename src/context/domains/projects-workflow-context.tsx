@@ -26,6 +26,7 @@ import {
   deleteBoqItemAction,
   closeProjectAction,
   saveWmSummaryRowAction,
+  saveWeeklyOutlookRowAction,
 } from "@/server/actions/projects";
 import {
   createAfceAction,
@@ -100,6 +101,7 @@ import type {
   USPKStatus,
   VendorEvaluation,
   WeeklyProgressRecord,
+  WeeklyOutlookStatus,
   WorkItem,
 } from "@/types";
 import { useMasterDataState } from "@/context/domains/master-data-context";
@@ -169,6 +171,17 @@ export interface SaveWmSummaryRowInput {
   };
 }
 
+export interface SaveWeeklyOutlookRowInput {
+  projectId: string;
+  weeklyOutlook?: WeeklyOutlookStatus | null;
+  reportUom?: string | null;
+  reportVolume?: number | null;
+  reportNotes?: string | null;
+  needsAttention?: boolean;
+  weeklyIssue?: string | null;
+  correctiveAction?: string | null;
+}
+
 export interface ProjectsWorkflowContextValue {
   projects: Project[];
   afces: AFCEDocument[];
@@ -208,6 +221,7 @@ export interface ProjectsWorkflowContextValue {
     updates: Partial<WorkItemInput>
   ) => Promise<boolean>;
   saveWmSummaryRow: (payload: SaveWmSummaryRowInput) => Promise<boolean>;
+  saveWeeklyOutlookRow: (payload: SaveWeeklyOutlookRowInput) => Promise<boolean>;
   deleteWorkItem: (workItemId: string, projectId: string) => Promise<boolean>;
   addBoqItem: (projectId: string, data: BoqItemInput) => Promise<boolean>;
   updateBoqItem: (
@@ -801,6 +815,24 @@ export function ProjectsWorkflowProvider({
       return true;
     } catch (err) {
       toast.error(formatErrorMessage(err, "Gagal menyimpan ringkasan item pembelian."));
+      return false;
+    }
+  };
+
+  const saveWeeklyOutlookRow = async (
+    payload: SaveWeeklyOutlookRowInput
+  ): Promise<boolean> => {
+    try {
+      const res = await saveWeeklyOutlookRowAction(payload);
+      if (!res.success) {
+        toast.error(res.error || "Gagal menyimpan pembaruan Weekly Report.");
+        return false;
+      }
+      await refreshProjectsSlice();
+      toast.success("Data Weekly Report proyek berhasil diperbarui.");
+      return true;
+    } catch (err) {
+      toast.error(formatErrorMessage(err, "Gagal menyimpan pembaruan Weekly Report."));
       return false;
     }
   };
@@ -1964,6 +1996,7 @@ export function ProjectsWorkflowProvider({
     addWorkItem,
     updateWorkItem,
     saveWmSummaryRow,
+    saveWeeklyOutlookRow,
     deleteWorkItem,
     addBoqItem,
     updateBoqItem,
@@ -2022,6 +2055,7 @@ export function ProjectsWorkflowProvider({
     addWorkItem,
     updateWorkItem,
     saveWmSummaryRow,
+    saveWeeklyOutlookRow,
     deleteWorkItem,
     addBoqItem,
     updateBoqItem,
@@ -2095,6 +2129,8 @@ export function ProjectsWorkflowProvider({
         actionsRef.current.updateWorkItem(...a)) as typeof updateWorkItem,
       saveWmSummaryRow: ((...a: Parameters<typeof saveWmSummaryRow>) =>
         actionsRef.current.saveWmSummaryRow(...a)) as typeof saveWmSummaryRow,
+      saveWeeklyOutlookRow: ((...a: Parameters<typeof saveWeeklyOutlookRow>) =>
+        actionsRef.current.saveWeeklyOutlookRow(...a)) as typeof saveWeeklyOutlookRow,
       deleteWorkItem: ((...a: Parameters<typeof deleteWorkItem>) =>
         actionsRef.current.deleteWorkItem(...a)) as typeof deleteWorkItem,
       addBoqItem: ((...a: Parameters<typeof addBoqItem>) =>

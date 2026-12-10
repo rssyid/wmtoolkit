@@ -70,6 +70,7 @@ import {
   useProjectsWorkflowState,
   type BoqItemInput,
   type SaveWmSummaryRowInput,
+  type SaveWeeklyOutlookRowInput,
   type WorkItemInput,
 } from "@/context/domains/projects-workflow-context";
 import {
@@ -101,6 +102,7 @@ export {
   type WorkItemInput,
   type BoqItemInput,
   type SaveWmSummaryRowInput,
+  type SaveWeeklyOutlookRowInput,
   type InitialAppStatePayload,
 };
 
@@ -196,6 +198,7 @@ interface AppStateContextType {
     updates: Partial<WorkItemInput>
   ) => Promise<boolean>;
   saveWmSummaryRow: (payload: SaveWmSummaryRowInput) => Promise<boolean>;
+  saveWeeklyOutlookRow: (payload: SaveWeeklyOutlookRowInput) => Promise<boolean>;
   deleteWorkItem: (workItemId: string, projectId: string) => Promise<boolean>;
   addBoqItem: (projectId: string, data: BoqItemInput) => Promise<boolean>;
   updateBoqItem: (
@@ -839,6 +842,7 @@ function AppStateCoordinator({
       addWorkItem: workflow.addWorkItem,
       updateWorkItem: workflow.updateWorkItem,
       saveWmSummaryRow: workflow.saveWmSummaryRow,
+      saveWeeklyOutlookRow: workflow.saveWeeklyOutlookRow,
       deleteWorkItem: workflow.deleteWorkItem,
       addBoqItem: workflow.addBoqItem,
       updateBoqItem: workflow.updateBoqItem,

@@ -551,4 +551,27 @@
     color: #374151 !important;
     font-weight: 700;
   }
+
+  .print-weekly-banner {
+    background-color: #0f7653 !important;
+    color: #ffffff !important;
+    border: 1px solid #0b5e42 !important;
+  }
+
+  .print-weekly-header th {
+    background-color: #0f7653 !important;
+    color: #ffffff !important;
+    border-color: #0b5e42 !important;
+  }
+
+  .print-weekly-cat {
+    background-color: #e8f5f0 !important;
+    color: #0b5e42 !important;
+  }
+
+  .print-weekly-attention-header {
+    background-color: #b91c1c !important;
+    color: #ffffff !important;
+    border: 1px solid #7f1d1d !important;
+  }
 }

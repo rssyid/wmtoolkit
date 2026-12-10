@@ -5,6 +5,7 @@ import { UserFacingError, formatActionError } from "@/server/errors";
 import {
   AddCommentSchema,
   CreateAfceSchema,
+  SaveWeeklyOutlookRowSchema,
   SaveWmSummaryRowSchema,
   isSafeAvatarUrl,
   isSafeHttpOrInternalUrl,
@@ -141,6 +142,24 @@ describe("server validation schemas & safe URL guards", () => {
       poUpdates: { materialDeadlineDate: "2026-12-28" },
     });
     assert.equal(validSummary.success, true);
+
+    const invalidWeeklyVol = SaveWeeklyOutlookRowSchema.safeParse({
+      projectId: "prj-1",
+      reportVolume: -5,
+    });
+    assert.equal(invalidWeeklyVol.success, false);
+
+    const validWeekly = SaveWeeklyOutlookRowSchema.safeParse({
+      projectId: "prj-1",
+      weeklyOutlook: "Potensi Carry Forward",
+      reportUom: "Meter",
+      reportVolume: 1200,
+      needsAttention: true,
+      weeklyIssue: "Muka air sungai masih tinggi",
+      correctiveAction: "Reschedule pemasangan W1 Desember\nMonitor ketinggian air harian",
+      reportNotes: "Sisa 2 unit belum terpasang",
+    });
+    assert.equal(validWeekly.success, true);
   });
 });
 

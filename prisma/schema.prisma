@@ -185,6 +185,12 @@ model Project {
   materialDeadlineDate DateTime?
   monthlyRiskStatus    String?
   reportNotes          String?                @db.Text
+  weeklyOutlook        String?
+  reportUom            String?
+  reportVolume         Float?
+  needsAttention       Boolean                @default(false)
+  weeklyIssue          String?                @db.Text
+  correctiveAction     String?                @db.Text
   createdById          String?
   createdBy            User?                  @relation("ProjectCreator", fields: [createdById], references: [id])
   createdAt            DateTime               @default(now())

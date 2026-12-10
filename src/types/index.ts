@@ -100,6 +100,8 @@ export interface ScheduleGanttGroup {
 
 export type MonthlyRiskStatus = "Done" | "On Track" | "WIP" | "Delay" | "Postpone";
 
+export type WeeklyOutlookStatus = "Selesai" | "On Target" | "Potensi Carry Forward";
+
 export interface Project {
   id: string;
   code: string;
@@ -149,6 +151,12 @@ export interface Project {
   materialDeadlineDate?: string | null;
   monthlyRiskStatus?: MonthlyRiskStatus | null;
   reportNotes?: string | null;
+  weeklyOutlook?: WeeklyOutlookStatus | null;
+  reportUom?: string | null;
+  reportVolume?: number | null;
+  needsAttention?: boolean;
+  weeklyIssue?: string | null;
+  correctiveAction?: string | null;
   deletedAt?: string | null;
 }
 

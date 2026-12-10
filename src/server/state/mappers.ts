@@ -321,6 +321,12 @@ export function mapProjectsAndWorkflowData(raw: ProjectsWorkflowRawInput): {
       materialDeadlineDate: p.materialDeadlineDate ? toDateStr(p.materialDeadlineDate) : null,
       monthlyRiskStatus: (p.monthlyRiskStatus || null) as Project["monthlyRiskStatus"],
       reportNotes: p.reportNotes ?? null,
+      weeklyOutlook: (p.weeklyOutlook || null) as Project["weeklyOutlook"],
+      reportUom: p.reportUom ?? null,
+      reportVolume: typeof p.reportVolume === "number" ? p.reportVolume : null,
+      needsAttention: Boolean(p.needsAttention),
+      weeklyIssue: p.weeklyIssue ?? null,
+      correctiveAction: p.correctiveAction ?? null,
       deletedAt: p.deletedAt ? toIsoUtc(p.deletedAt) : null,
       workItems: pWorkItems.map((wi) => ({
         id: wi.id,
