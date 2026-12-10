@@ -215,7 +215,7 @@ export function POCreateDialog({
 
   const handleRemoveItem = (id: string) => {
     if (items.length <= 1) {
-      toast.error("Minimal harus memiliki 1 item material");
+      toast.error("PO harus memiliki minimal 1 item material.");
       return;
     }
     setItems((prev) => prev.filter((it) => it.id !== id));
@@ -241,28 +241,28 @@ export function POCreateDialog({
 
   const handleSubmit = async () => {
     if (!poNumber.trim()) {
-      toast.error("Nomor PO wajib diisi");
+      toast.error("Isi nomor PO terlebih dahulu.");
       return;
     }
     const selectedPr = recommendedPrs.find((p) => p.id === relatedPrId);
     if (!selectedPr) {
-      toast.error("Pilih PR yang telah memiliki evaluasi vendor RECOMMENDED");
+      toast.error("Pilih PR yang sudah memiliki evaluasi vendor direkomendasikan.");
       return;
     }
     const selectedSupplier = suppliers.find((s) => s.id === supplierId);
     if (!selectedSupplier) {
-      toast.error("Pilih supplier rekanan yang valid");
+      toast.error("Pilih rekanan penyedia yang valid.");
       return;
     }
     if (!poDate || !releaseDate) {
-      toast.error("Tanggal terbit dan rilis PO wajib diisi");
+      toast.error("Isi tanggal terbit dan tanggal rilis PO terlebih dahulu.");
       return;
     }
     const invalidItem = items.find(
       (it) => !it.materialName.trim() || !it.unit.trim() || it.volume <= 0 || it.unitPrice < 0
     );
     if (invalidItem) {
-      toast.error("Setiap item material wajib memiliki nama, satuan, dan volume > 0");
+      toast.error("Pastikan setiap item material memiliki nama, satuan, dan volume lebih dari 0.");
       return;
     }
     if (isOverAfceBudget && (!overBudgetConfirmed || overBudgetReason.trim().length < 5)) {
@@ -295,7 +295,7 @@ export function POCreateDialog({
 
       if (!ok) return;
 
-      toast.success(`Purchase Order ${poNumber.trim()} berhasil diterbitkan!`);
+      toast.success(`PO ${poNumber.trim()} berhasil diterbitkan.`);
       onOpenChange(false);
     } finally {
       setIsSubmitting(false);
@@ -311,7 +311,7 @@ export function POCreateDialog({
             Terbitkan Purchase Order (PO)
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Hubungkan PO dengan PR terilis dan tentukan item material serta kuantum pengadaan.
+            Hubungkan PO dengan PR yang sudah dirilis, lalu isi daftar material dan jumlah pengadaan.
           </DialogDescription>
         </DialogHeader>
 
@@ -324,65 +324,65 @@ export function POCreateDialog({
               <Input
                 value={poNumber}
                 onChange={(e) => setPoNumber(e.target.value)}
-                placeholder="PO-2026-..."
+                placeholder="Contoh: PO-2026-001"
                 className="font-mono"
               />
             </div>
 
             <div>
               <label className="font-semibold text-ink-primary block mb-1">
-                Terkait Dokumen PR (Terverifikasi Vendor) <span className="text-status-danger-text">*</span>
+                Dokumen PR referensi (terverifikasi vendor) <span className="text-status-danger-text">*</span>
               </label>
               <SearchableSelect
                 value={relatedPrId}
                 onValueChange={handlePrChange}
                 placeholder={
                   recommendedPrs.length === 0
-                    ? "Belum ada PR dengan evaluasi RECOMMENDED"
-                    : "Pilih PR..."
+                    ? "Belum ada PR yang direkomendasikan"
+                    : "Pilih PR"
                 }
-                searchPlaceholder="Cari nomor PR atau deskripsi..."
+                searchPlaceholder="Cari nomor PR atau uraian"
                 triggerClassName="h-9 text-xs"
                 options={recommendedPrs.map((pr) => {
                   const evals = vendorEvaluations.filter((e) => e.prId === pr.id && e.result === "RECOMMENDED");
                   return {
                     value: pr.id,
                     label: `${pr.prNumber} (${pr.description.slice(0, 30)})`,
-                    subLabel: `${pr.workItemName} | ${evals.length} Vendor Direkomendasikan`,
+                    subLabel: `${pr.workItemName} | ${evals.length} vendor direkomendasikan`,
                   };
                 })}
               />
               {recommendedPrs.length === 0 && (
                 <p className="text-[11px] text-status-warning-text mt-1 flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                  <span>Belum ada PR dengan status Evaluasi Vendor RECOMMENDED pada proyek ini.</span>
+                  <span>Belum ada PR dengan evaluasi vendor direkomendasikan di proyek ini.</span>
                 </p>
               )}
             </div>
 
             <div>
               <label className="font-semibold text-ink-primary block mb-1">
-                Supplier / Rekanan <span className="text-status-danger-text">*</span>
+                Rekanan penyedia <span className="text-status-danger-text">*</span>
               </label>
               <SearchableSelect
                 value={supplierId}
                 onValueChange={setSupplierId}
-                placeholder="Pilih Supplier..."
-                searchPlaceholder="Cari nama rekanan/supplier..."
+                placeholder="Pilih rekanan"
+                searchPlaceholder="Cari nama rekanan"
                 triggerClassName="h-9 text-xs"
                 options={suppliers.map((sup) => {
                   const isRec = recommendedSupplierIds.has(sup.id);
                   return {
                     value: sup.id,
                     label: isRec ? `[Rekomendasi] ${sup.name}` : sup.name,
-                    subLabel: `${isRec ? "[DIREKOMENDASIKAN] " : ""}${sup.category} | NPWP: ${sup.npwp || "-"}`,
+                    subLabel: `${isRec ? "[Direkomendasikan] " : ""}${sup.category} | NPWP: ${sup.npwp || "-"}`,
                   };
                 })}
               />
               {recommendedSupplierIds.has(supplierId) && (
                 <p className="text-[10px] text-status-success-text font-semibold mt-1 flex items-center gap-1">
                   <Check className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  <span>Vendor terverifikasi dari Evaluasi Rekanan PR</span>
+                  <span>Vendor direkomendasikan dari hasil evaluasi PR.</span>
                 </p>
               )}
             </div>
@@ -391,7 +391,7 @@ export function POCreateDialog({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label htmlFor="po-date-input" className="font-semibold text-ink-primary block mb-1">
-                Tanggal Terbit Kontrak PO <span className="text-status-danger-text">*</span>
+                Tanggal terbit PO <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 id="po-date-input"
@@ -404,7 +404,7 @@ export function POCreateDialog({
 
             <div>
               <label htmlFor="po-release-date" className="font-semibold text-ink-primary block mb-1">
-                Tanggal Approval &amp; Rilis PO <span className="text-status-danger-text">*</span>
+                Tanggal persetujuan dan rilis PO <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 id="po-release-date"
@@ -417,7 +417,7 @@ export function POCreateDialog({
 
             <div>
               <label htmlFor="po-material-deadline" className="font-semibold text-ink-primary block mb-1">
-                Deadline Material Onsite (Opsional)
+                Tenggat material di lokasi (opsional)
               </label>
               <Input
                 id="po-material-deadline"
@@ -433,10 +433,10 @@ export function POCreateDialog({
           <div className="border border-line rounded-lg p-3 bg-sidebar space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-semibold text-xs text-ink-primary">
-                Daftar Item Material PO ({items.length} item)
+                Daftar item material PO ({items.length} item)
               </span>
               <Button size="sm" variant="outline" onClick={handleAddItem} className="gap-1 h-7 text-xs">
-                <Plus className="w-3.5 h-3.5" /> Tambah Item Material
+                <Plus className="w-3.5 h-3.5" /> Tambah item material
               </Button>
             </div>
 
@@ -451,8 +451,8 @@ export function POCreateDialog({
                       <SearchableSelect
                         value=""
                         onValueChange={(matId) => handleSelectCatalogMaterial(it.id, matId)}
-                        placeholder="Pilih dari Master Material (opsional)..."
-                        searchPlaceholder="Cari nama / kode SAP material..."
+                        placeholder="Pilih dari master material (opsional)"
+                        searchPlaceholder="Cari nama atau kode SAP material"
                         triggerClassName="h-7 text-[11px]"
                         options={materials.map((m) => ({
                           value: m.id,
@@ -468,7 +468,7 @@ export function POCreateDialog({
                         aria-label={`Nama material baris ${idx + 1}`}
                         value={it.materialName}
                         onChange={(e) => handleUpdateItem(it.id, "materialName", e.target.value)}
-                        placeholder="Nama material..."
+                        placeholder="Nama material"
                         className="h-8 text-xs"
                       />
                     </div>
@@ -497,7 +497,7 @@ export function POCreateDialog({
                         type="number"
                         value={it.unitPrice}
                         onChange={(e) => handleUpdateItem(it.id, "unitPrice", e.target.value)}
-                        placeholder="Harga Satuan"
+                        placeholder="Harga satuan"
                         className="h-8 text-xs font-mono"
                       />
                     </div>
@@ -519,7 +519,7 @@ export function POCreateDialog({
 
             {/* Total Value Summary */}
             <div className="flex items-center justify-between border-t border-line-subtle pt-2 text-xs font-medium">
-              <span className="text-ink-secondary">Total Nilai Kontrak PO:</span>
+              <span className="text-ink-secondary">Total nilai PO:</span>
               <span className="font-mono tabular-nums text-sm font-bold text-ink-primary">
                 {formatIDR(totalPoValue)}
               </span>
@@ -532,11 +532,11 @@ export function POCreateDialog({
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
                 <div>
                   <p className="font-semibold">
-                    Peringatan Anggaran: Total Komitmen Melebihi Plafon AFCE
+                    Peringatan anggaran: total komitmen melebihi plafon AFCE
                   </p>
                   <p className="text-[11px] font-mono tabular-nums mt-0.5">
-                    AFCE: {formatIDR(budgetSummary.approvedAfceValue)} | Proyeksi Total:{" "}
-                    {formatIDR(projectedTotalCommitment)} (Selisih:{" "}
+                    AFCE: {formatIDR(budgetSummary.approvedAfceValue)} | Proyeksi total:{" "}
+                    {formatIDR(projectedTotalCommitment)} (selisih:{" "}
                     {formatIDR(projectedTotalCommitment - budgetSummary.approvedAfceValue)})
                   </p>
                 </div>
@@ -548,12 +548,12 @@ export function POCreateDialog({
                   onChange={(e) => setOverBudgetConfirmed(e.target.checked)}
                   className="rounded border-line"
                 />
-                <span>Saya mengonfirmasi penerbitan PO meskipun melebihi anggaran AFCE</span>
+                <span>Saya tetap menerbitkan PO meski melebihi anggaran AFCE</span>
               </label>
               <Input
                 value={overBudgetReason}
                 onChange={(e) => setOverBudgetReason(e.target.value)}
-                placeholder="Alasan wajib (dicatat ke Audit Log), misal: Kenaikan harga material atau addendum..."
+                placeholder="Contoh: Kenaikan harga material atau adendum (wajib diisi)"
                 className="h-8 text-xs bg-surface"
               />
             </div>
@@ -562,14 +562,14 @@ export function POCreateDialog({
           {/* Lampiran PO */}
           <div className="space-y-1">
             <label htmlFor="po-attachment-input" className="font-semibold text-ink-primary block">
-              Lampiran Dokumen PO SAP (Opsional)
+              Lampiran dokumen PO SAP (opsional)
             </label>
             <div className="flex items-center gap-2">
               <Input
                 id="po-attachment-input"
                 value={attachmentName}
                 onChange={(e) => setAttachmentName(e.target.value)}
-                placeholder="Tautan Google Drive atau nama berkas PDF PO"
+                placeholder="Contoh: https://drive.google.com/... atau nama berkas PDF"
                 className="h-9 text-xs"
               />
               <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1.5 text-ink-primary">
@@ -600,7 +600,7 @@ export function POCreateDialog({
             onClick={handleSubmit}
             disabled={isSubmitting || uploadingAttachment || recommendedPrs.length === 0}
           >
-            {isSubmitting ? "Menyimpan..." : "Terbitkan Purchase Order"}
+            {isSubmitting ? "Menyimpan PO..." : "Terbitkan PO"}
           </Button>
         </DialogFooter>
       </DialogContent>

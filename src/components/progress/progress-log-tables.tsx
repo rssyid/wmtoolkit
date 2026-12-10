@@ -224,7 +224,7 @@ export function ProgressLogTables({
       : []),
     {
       key: "workItem",
-      header: "Item Pekerjaan WBS",
+      header: "Item pekerjaan WBS",
       sortable: true,
       onSort: () => toggleDailySort("workItem"),
       sortActive: dailySortField === "workItem",
@@ -245,7 +245,7 @@ export function ProgressLogTables({
     },
     {
       key: "activity",
-      header: "Aktivitas & Catatan",
+      header: "Aktivitas dan catatan",
       accessor: (log) => (
         <div className="min-w-[180px] max-w-[260px]">
           <div className="line-clamp-2 text-xs text-ink-primary">{log.activity || "-"}</div>
@@ -277,7 +277,7 @@ export function ProgressLogTables({
     },
     {
       key: "progressPercent",
-      header: "Progres Item",
+      header: "Progres item",
       sortable: true,
       numeric: true,
       onSort: () => toggleDailySort("progressPercent"),
@@ -330,7 +330,7 @@ export function ProgressLogTables({
                 ? log.photoUrl
                 : undefined
             }
-            title="Dokumentasi Progres Harian"
+            title="Dokumentasi progres harian"
           />
         ) : (
           <span className="text-[11px] text-ink-muted">-</span>
@@ -390,7 +390,7 @@ export function ProgressLogTables({
   const weeklyColumns: CompactColumn<WeeklyProgressRecord>[] = [
     {
       key: "endDate",
-      header: "Periode & Rentang",
+      header: "Periode dan rentang",
       sortable: true,
       numeric: true,
       onSort: () => toggleWeeklySort("endDate"),
@@ -400,7 +400,7 @@ export function ProgressLogTables({
         <div className="min-w-[170px] whitespace-nowrap">
           <div className="text-xs font-semibold text-ink-primary">{wp.period}</div>
           <div className="font-mono text-[11px] text-ink-muted tabular-nums">
-            {formatIDDate(wp.startDate)} s/d {formatIDDate(wp.endDate)}
+            {formatIDDate(wp.startDate)} sampai {formatIDDate(wp.endDate)}
           </div>
         </div>
       ),
@@ -435,7 +435,7 @@ export function ProgressLogTables({
       : []),
     {
       key: "workItem",
-      header: "Item Pekerjaan WBS",
+      header: "Item pekerjaan WBS",
       sortable: true,
       onSort: () => toggleWeeklySort("workItem"),
       sortActive: weeklySortField === "workItem",
@@ -536,7 +536,7 @@ export function ProgressLogTables({
     },
     {
       key: "notes",
-      header: "Pencatat & Catatan",
+      header: "Pencatat dan catatan",
       accessor: (wp) => (
         <div className="min-w-[160px] max-w-[220px]">
           <div className="text-xs font-medium text-ink-primary">{wp.createdBy || "-"}</div>
@@ -557,7 +557,7 @@ export function ProgressLogTables({
                 ? wp.photoUrl
                 : undefined
             }
-            title="Laporan Evaluasi Mingguan"
+            title="Laporan evaluasi mingguan"
           />
         ) : (
           <span className="text-[11px] text-ink-muted">-</span>
@@ -626,7 +626,7 @@ export function ProgressLogTables({
           <TabsList variant="view-switcher" className="border-b-0">
             <TabsTrigger value="DAILY" className="gap-1.5">
               <Activity className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Progres Harian</span>
+              <span>Progres harian</span>
               <span className="rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0 font-mono text-[11px] font-semibold text-ink-secondary tabular-nums">
                 {dailyLogs.length}
               </span>
@@ -634,7 +634,7 @@ export function ProgressLogTables({
 
             <TabsTrigger value="WEEKLY" className="gap-1.5">
               <CalendarRange className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Progres Mingguan</span>
+              <span>Progres mingguan</span>
               <span className="rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0 font-mono text-[11px] font-semibold text-ink-secondary tabular-nums">
                 {weeklyLogs.length}
               </span>
@@ -664,11 +664,11 @@ export function ProgressLogTables({
           emptyState={{
             title: hasActiveFilters
               ? "Tidak ada catatan progres yang cocok dengan filter"
-              : "Belum ada hasil input progres harian",
+              : "Belum ada catatan progres harian",
             description: hasActiveFilters
-              ? "Ubah kata kunci pencarian atau atur ulang filter untuk melihat catatan progres lainnya."
-              : "Catatan progres harian yang diinput oleh PIC atau Admin akan langsung tampil di tabel ini.",
-            actionLabel: hasActiveFilters && onResetFilters ? "Reset Filter" : undefined,
+              ? "Ubah kata kunci pencarian atau atur ulang filter untuk melihat catatan lainnya."
+              : "Catatan progres harian yang dicatat PIC atau Admin akan tampil di sini.",
+            actionLabel: hasActiveFilters && onResetFilters ? "Atur ulang filter" : undefined,
             onAction: hasActiveFilters ? onResetFilters : undefined,
           }}
         />
@@ -687,11 +687,11 @@ export function ProgressLogTables({
           emptyState={{
             title: hasActiveFilters
               ? "Tidak ada evaluasi mingguan yang cocok dengan filter"
-              : "Belum ada hasil input progres mingguan",
+              : "Belum ada evaluasi progres mingguan",
             description: hasActiveFilters
-              ? "Ubah kata kunci pencarian atau atur ulang filter untuk melihat catatan progres lainnya."
-              : "Evaluasi progres mingguan yang diinput oleh PIC atau Admin akan langsung tampil di tabel ini.",
-            actionLabel: hasActiveFilters && onResetFilters ? "Reset Filter" : undefined,
+              ? "Ubah kata kunci pencarian atau atur ulang filter untuk melihat evaluasi lainnya."
+              : "Evaluasi progres mingguan yang dicatat PIC atau Admin akan tampil di sini.",
+            actionLabel: hasActiveFilters && onResetFilters ? "Atur ulang filter" : undefined,
             onAction: hasActiveFilters ? onResetFilters : undefined,
           }}
         />

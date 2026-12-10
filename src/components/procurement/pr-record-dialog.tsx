@@ -85,21 +85,21 @@ export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogPr
 
   const handleSubmit = async () => {
     if (!prNumber.trim() || !sapPrNumber.trim()) {
-      toast.error("Nomor PR dan Nomor Dokumen SAP wajib diisi");
+      toast.error("Isi nomor PR dan nomor dokumen SAP terlebih dahulu.");
       return;
     }
     if (!releaseDate) {
-      toast.error("Tanggal approval & rilis PR wajib diisi");
+      toast.error("Isi tanggal persetujuan dan rilis PR terlebih dahulu.");
       return;
     }
     if (!workItemId) {
-      toast.error("Pilih item pekerjaan terkait");
+      toast.error("Pilih item pekerjaan untuk PR ini.");
       return;
     }
 
     const selectedWi = eligibleWorkItems.find((w) => w.id === workItemId);
     if (!selectedWi) {
-      toast.error("Item pekerjaan terkait untuk PR (non Physical Execution) tidak ditemukan.");
+      toast.error("Item pekerjaan untuk PR ini tidak ditemukan. Pilih item di luar tahap pelaksanaan fisik.");
       return;
     }
 
@@ -123,7 +123,7 @@ export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogPr
 
       if (!ok) return;
 
-      toast.success(`Purchase Requisition ${prNumber.trim()} berhasil dicatat!`);
+      toast.success(`PR ${prNumber.trim()} berhasil dicatat.`);
       onOpenChange(false);
     } finally {
       setIsSubmitting(false);
@@ -136,10 +136,10 @@ export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogPr
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <FilePlus2 className="w-4 h-4 text-status-info-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            Catat Rilis Purchase Requisition (PR)
+            Catat rilis Purchase Requisition (PR)
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Dokumentasikan nomor PR dan nomor reservasi SAP untuk proyek {project.code}.
+            Catat nomor PR dan nomor reservasi SAP untuk proyek {project.code}.
           </DialogDescription>
         </DialogHeader>
 
@@ -147,12 +147,12 @@ export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogPr
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Nomor PR Internal <span className="text-status-danger-text">*</span>
+                Nomor PR internal <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 value={prNumber}
                 onChange={(e) => setPrNumber(e.target.value)}
-                placeholder="PR-2026-..."
+                placeholder="Contoh: PR-2026-001"
                 className="h-9 text-xs font-mono"
               />
             </div>
@@ -164,7 +164,7 @@ export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogPr
               <Input
                 value={sapPrNumber}
                 onChange={(e) => setSapPrNumber(e.target.value)}
-                placeholder="10045..."
+                placeholder="Contoh: 100459701"
                 className="h-9 text-xs font-mono"
               />
             </div>
@@ -173,7 +173,7 @@ export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogPr
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
               <label htmlFor="pr-release-date" className="font-semibold text-ink-primary block">
-                Tanggal Approval &amp; Rilis PR <span className="text-status-danger-text">*</span>
+                Tanggal persetujuan dan rilis PR <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 id="pr-release-date"
@@ -186,7 +186,7 @@ export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogPr
 
             <div className="space-y-1">
               <label htmlFor="pr-po-deadline" className="font-semibold text-ink-primary block">
-                Deadline PO (Opsional)
+                Tenggat PO (opsional)
               </label>
               <Input
                 id="pr-po-deadline"
@@ -204,7 +204,7 @@ export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogPr
                 onValueChange={(val) => setPrType(val as PRType)}
                 options={[
                   { value: "Material", label: "Material" },
-                  { value: "Service", label: "Jasa / Service" },
+                  { value: "Service", label: "Jasa" },
                 ]}
               />
             </div>
@@ -212,14 +212,14 @@ export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogPr
 
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Item Pekerjaan Terkait <span className="text-status-danger-text">*</span>
+              Item pekerjaan WBS <span className="text-status-danger-text">*</span>
             </label>
             {eligibleWorkItems.length > 0 ? (
               <SearchableSelect
                 value={workItemId}
                 onValueChange={setWorkItemId}
-                placeholder="Pilih work item..."
-                searchPlaceholder="Cari item pekerjaan..."
+                placeholder="Pilih item pekerjaan"
+                searchPlaceholder="Cari nama item pekerjaan"
                 options={eligibleWorkItems.map((wi) => ({
                   value: wi.id,
                   label: wi.name,
@@ -228,17 +228,17 @@ export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogPr
               />
             ) : (
               <div className="px-3 py-2 rounded-md border bg-status-warning-bg border-status-warning-border text-status-warning-text text-[11px]">
-                Belum ada item pekerjaan fase pengadaan barang/persiapan pada proyek ini. Item berfase Physical Execution dikelola melalui jalur jasa (USPK).
+                Proyek ini belum memiliki item pekerjaan pengadaan barang atau persiapan. Item pelaksanaan fisik dikelola di jalur jasa (USPK).
               </div>
             )}
           </div>
 
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">Uraian Kebutuhan PR</label>
+            <label className="font-semibold text-ink-primary block">Uraian kebutuhan PR</label>
             <Textarea
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Deskripsi spesifikasi material atau lingkup sewa alat..."
+              placeholder="Contoh: Pengadaan sirtu 200 m3 untuk pengerasan jalan blok"
               rows={2}
               className="text-xs resize-none"
             />
@@ -246,13 +246,13 @@ export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogPr
 
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Lampiran Screenshot SAP / Dokumen Pendukung (Opsional)
+              Lampiran tangkapan layar SAP atau dokumen pendukung (opsional)
             </label>
             <div className="flex items-center gap-2">
               <Input
                 value={attachmentName}
                 onChange={(e) => setAttachmentName(e.target.value)}
-                placeholder="Tautan Google Drive atau nama berkas"
+                placeholder="Contoh: https://drive.google.com/... atau nama berkas"
                 className="h-9 text-xs"
               />
               <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1.5 text-ink-primary">
@@ -283,7 +283,7 @@ export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogPr
             onClick={handleSubmit}
             disabled={isSubmitting || uploadingAttachment || eligibleWorkItems.length === 0}
           >
-            {isSubmitting ? "Menyimpan..." : "Simpan Rilis PR"}
+            {isSubmitting ? "Menyimpan PR..." : "Simpan rilis PR"}
           </Button>
         </DialogFooter>
       </DialogContent>

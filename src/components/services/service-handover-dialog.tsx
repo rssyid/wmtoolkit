@@ -158,7 +158,7 @@ export function ServiceHandoverDialog({
 
   const handleSubmit = async () => {
     if (!selectedSpkId) {
-      toast.error("Pilih kontrak SPK referensi terlebih dahulu.");
+      toast.error("Pilih kontrak SPK terlebih dahulu.");
       return;
     }
     if (!handoverNumber.trim()) {
@@ -210,8 +210,8 @@ export function ServiceHandoverDialog({
 
       toast.success(
         existingHandover
-          ? `Dokumen ${handoverType} ${handoverNumber.trim()} diperbarui.`
-          : `Dokumen BAST Jasa ${handoverType} (${handoverNumber.trim()}) berhasil dicatat.`
+          ? `Dokumen ${handoverType} ${handoverNumber.trim()} berhasil diperbarui.`
+          : `BAST jasa ${handoverType} (${handoverNumber.trim()}) berhasil dicatat.`
       );
       onOpenChange(false);
     } finally {
@@ -225,7 +225,7 @@ export function ServiceHandoverDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
             <ClipboardCheck className="w-4 h-4 text-brand-subtle-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            {isEditMode ? "Ubah Dokumen Serah Terima Jasa" : "Catat Serah Terima Jasa (PHO / FHO)"}
+            {isEditMode ? "Ubah dokumen serah terima jasa" : "Catat serah terima jasa (PHO / FHO)"}
           </DialogTitle>
           <DialogDescription className="text-xs">
             Catat Provisional Handover (PHO) atau Final Handover (FHO) untuk kontrak SPK jasa proyek {project.code}.
@@ -236,7 +236,7 @@ export function ServiceHandoverDialog({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Kontrak SPK Jasa <span className="text-status-danger-text">*</span>
+                Kontrak SPK jasa <span className="text-status-danger-text">*</span>
               </label>
               <Select
                 value={selectedSpkId}
@@ -251,7 +251,7 @@ export function ServiceHandoverDialog({
                 disabled={isEditMode || Boolean(spk)}
               >
                 <SelectTrigger className="h-9 text-xs font-mono">
-                  <SelectValue placeholder="Pilih SPK aktif..." />
+                  <SelectValue placeholder="Pilih SPK aktif" />
                 </SelectTrigger>
                 <SelectContent>
                   {eligibleSpks.map((item) => (
@@ -265,7 +265,7 @@ export function ServiceHandoverDialog({
 
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Tahapan Serah Terima <span className="text-status-danger-text">*</span>
+                Tahapan serah terima <span className="text-status-danger-text">*</span>
               </label>
               <Select
                 value={handoverType}
@@ -276,8 +276,8 @@ export function ServiceHandoverDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="PHO">PHO (Provisional Handover - Serah Terima I)</SelectItem>
-                  <SelectItem value="FHO">FHO (Final Handover - Serah Terima II)</SelectItem>
+                  <SelectItem value="PHO">PHO (serah terima pertama)</SelectItem>
+                  <SelectItem value="FHO">FHO (serah terima akhir)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -286,7 +286,7 @@ export function ServiceHandoverDialog({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Nomor Dokumen <span className="text-status-danger-text">*</span>
+                Nomor dokumen <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 value={handoverNumber}
@@ -319,8 +319,8 @@ export function ServiceHandoverDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="COMPLETED">COMPLETED (Sah / Selesai)</SelectItem>
-                  <SelectItem value="PENDING">PENDING (Dalam Pemeriksaan)</SelectItem>
+                  <SelectItem value="COMPLETED">Selesai (sah)</SelectItem>
+                  <SelectItem value="PENDING">Menunggu (dalam pemeriksaan)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -329,7 +329,7 @@ export function ServiceHandoverDialog({
           {handoverType === "PHO" && (
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Akhir Masa Pemeliharaan / Retensi (Opsional)
+                Akhir masa pemeliharaan atau retensi (opsional)
               </label>
               <Input
                 type="date"
@@ -344,7 +344,7 @@ export function ServiceHandoverDialog({
             <div className="px-3 py-2 rounded-md border border-status-info-border bg-status-info-bg text-status-info-text text-[11px] flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <span>
-                Menyelesaikan FHO otomatis menutup kontrak SPK terkait menjadi status Selesai (CLOSED).
+                Menyelesaikan FHO otomatis menutup kontrak SPK ini.
               </span>
             </div>
           )}
@@ -352,59 +352,59 @@ export function ServiceHandoverDialog({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Pihak Penerima (Perusahaan) <span className="text-status-danger-text">*</span>
+                Pihak penerima (perusahaan) <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 value={receiverName}
                 onChange={(e) => setReceiverName(e.target.value)}
-                placeholder="Nama penerima BAST..."
+                placeholder="Contoh: Budi Santoso"
                 className="h-9 text-xs"
               />
               <Input
                 value={receiverJabatan}
                 onChange={(e) => setReceiverJabatan(e.target.value)}
-                placeholder="Jabatan penerima (mis: Estate Manager)..."
+                placeholder="Contoh: Manajer Kebun"
                 className="h-8 text-xs mt-1"
               />
             </div>
 
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Pihak Penyerah (Kontraktor) <span className="text-status-danger-text">*</span>
+                Pihak penyerah (kontraktor) <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 value={giverName}
                 onChange={(e) => setGiverName(e.target.value)}
-                placeholder="Nama wakil kontraktor..."
+                placeholder="Contoh: Hendra Wijaya"
                 className="h-9 text-xs"
               />
               <Input
                 value={giverCompany}
                 onChange={(e) => setGiverCompany(e.target.value)}
-                placeholder="Nama badan usaha kontraktor..."
+                placeholder="Contoh: CV Karya Sawit"
                 className="h-8 text-xs mt-1"
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">Catatan Pemeriksaan Lapangan</label>
+            <label className="font-semibold text-ink-primary block">Catatan pemeriksaan lapangan</label>
             <Textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={2}
-              placeholder="Catatan punch-list, volume terukur akhir, atau kondisi retensi..."
+              placeholder="Contoh: Pekerjaan sesuai volume akhir, masa retensi 90 hari"
               className="text-xs resize-none"
             />
           </div>
 
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">Lampiran Berita Acara (Opsional)</label>
+            <label className="font-semibold text-ink-primary block">Lampiran berita acara (opsional)</label>
             <div className="flex items-center gap-2">
               <Input
                 value={attachmentName}
                 onChange={(e) => setAttachmentName(e.target.value)}
-                placeholder="Tautan Google Drive atau nama berkas PDF BAST"
+                placeholder="Contoh: https://drive.google.com/... atau nama berkas PDF"
                 className="h-9 text-xs"
               />
               <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1.5 text-ink-primary">
@@ -435,7 +435,7 @@ export function ServiceHandoverDialog({
             onClick={handleSubmit}
             disabled={isSubmitting || uploadingAttachment || eligibleSpks.length === 0}
           >
-            {isSubmitting ? "Menyimpan..." : isEditMode ? "Simpan Perubahan" : `Simpan BAST ${handoverType}`}
+            {isSubmitting ? "Menyimpan BAST..." : isEditMode ? "Simpan perubahan" : `Simpan BAST ${handoverType}`}
           </Button>
         </DialogFooter>
       </DialogContent>

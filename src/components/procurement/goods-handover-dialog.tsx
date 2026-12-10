@@ -105,19 +105,19 @@ export function GoodsHandoverDialog({
 
   const handleSubmit = async () => {
     if (!handoverNumber.trim()) {
-      toast.error("Nomor BAST wajib diisi");
+      toast.error("Isi nomor BAST terlebih dahulu.");
       return;
     }
     if (!handoverDate) {
-      toast.error("Tanggal serah terima wajib diisi");
+      toast.error("Isi tanggal serah terima terlebih dahulu.");
       return;
     }
     if (!receiverName.trim() || !giverName.trim()) {
-      toast.error("Nama pihak penyerah dan penerima wajib diisi");
+      toast.error("Isi nama pihak penyerah dan penerima terlebih dahulu.");
       return;
     }
     if (!notes.trim()) {
-      toast.error("Catatan pemeriksaan kondisi dan fungsi barang wajib diisi");
+      toast.error("Isi catatan kondisi dan hasil pemeriksaan barang terlebih dahulu.");
       return;
     }
 
@@ -143,7 +143,7 @@ export function GoodsHandoverDialog({
       if (!ok) return;
 
       toast.success(
-        `Berita Acara Serah Terima ${handoverNumber.trim()} untuk PO ${po.poNumber} berhasil dicatat!`
+        `BAST ${handoverNumber.trim()} untuk PO ${po.poNumber} berhasil dicatat.`
       );
       onOpenChange(false);
       setNotes("");
@@ -158,10 +158,10 @@ export function GoodsHandoverDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <FileCheck className="w-4 h-4 text-brand-subtle-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            Catat Berita Acara Serah Terima (BAST Formal)
+            Catat Berita Acara Serah Terima (BAST)
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Pencatatan penyerahan resmi barang pesanan antara vendor penyedia dan pihak kebun.
+            Catat serah terima resmi barang antara vendor dan pihak kebun.
           </DialogDescription>
         </DialogHeader>
 
@@ -170,10 +170,10 @@ export function GoodsHandoverDialog({
           <div className="px-3 py-2 rounded-md border border-brand-border bg-brand-subtle flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="space-y-0.5">
               <div className="font-semibold text-brand-subtle-text font-mono tabular-nums">
-                PO: {po.poNumber} <span className="font-normal text-ink-secondary">(Ref PR: {po.relatedPrNumber})</span>
+                PO: {po.poNumber} <span className="font-normal text-ink-secondary">(referensi PR: {po.relatedPrNumber})</span>
               </div>
               <div className="text-[11px] text-ink-secondary tabular-nums">
-                {po.supplierName} | {po.items.length} Item | GR Gudang: {po.receiptProgressPercent}%
+                {po.supplierName} | {po.items.length} item | GR gudang: {po.receiptProgressPercent}%
               </div>
             </div>
             <span className="font-mono tabular-nums font-bold text-brand-subtle-text">
@@ -185,7 +185,7 @@ export function GoodsHandoverDialog({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Nomor Dokumen BAST <span className="text-status-danger-text">*</span>
+                Nomor dokumen BAST <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 value={handoverNumber}
@@ -196,7 +196,7 @@ export function GoodsHandoverDialog({
 
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Tanggal Serah Terima <span className="text-status-danger-text">*</span>
+                Tanggal serah terima <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 type="date"
@@ -208,7 +208,7 @@ export function GoodsHandoverDialog({
 
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Status Kesepakatan <span className="text-status-danger-text">*</span>
+                Status serah terima <span className="text-status-danger-text">*</span>
               </label>
               <Select
                 value={status}
@@ -221,13 +221,13 @@ export function GoodsHandoverDialog({
                   <SelectItem value="COMPLETED" className="text-status-success-text font-semibold">
                     <span className="flex items-center gap-1.5">
                       <Check className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      <span>COMPLETED (Diterima Baik)</span>
+                      <span>Selesai (diterima baik)</span>
                     </span>
                   </SelectItem>
                   <SelectItem value="PENDING" className="text-status-warning-text font-semibold">
                     <span className="flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      <span>PENDING (Uji Coba / Penyesuaian)</span>
+                      <span>Menunggu (uji coba atau penyesuaian)</span>
                     </span>
                   </SelectItem>
                 </SelectContent>
@@ -239,24 +239,24 @@ export function GoodsHandoverDialog({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="p-2.5 rounded-md border border-line-subtle bg-sidebar space-y-2">
               <div className="font-semibold text-xs text-ink-primary flex items-center justify-between">
-                <span>Pihak Penyerah (Vendor)</span>
+                <span>Pihak penyerah (vendor)</span>
                 <span className="text-[10px] text-ink-muted font-normal">Pihak 1</span>
               </div>
               <div className="space-y-2">
                 <div>
                   <label className="text-[11px] font-medium text-ink-secondary block mb-0.5">
-                    Nama Penanggung Jawab <span className="text-status-danger-text">*</span>
+                    Nama penanggung jawab <span className="text-status-danger-text">*</span>
                   </label>
                   <Input
                     value={giverName}
                     onChange={(e) => setGiverName(e.target.value)}
-                    placeholder="Nama perwakilan vendor"
+                    placeholder="Contoh: Budi Santoso"
                     className="h-8 text-xs bg-surface"
                   />
                 </div>
                 <div>
                   <label className="text-[11px] font-medium text-ink-secondary block mb-0.5">
-                    Perusahaan / Ekspedisi
+                    Perusahaan atau ekspedisi
                   </label>
                   <Input
                     value={giverCompany}
@@ -269,13 +269,13 @@ export function GoodsHandoverDialog({
 
             <div className="p-2.5 rounded-md border border-line-subtle bg-sidebar space-y-2">
               <div className="font-semibold text-xs text-ink-primary flex items-center justify-between">
-                <span>Pihak Penerima (Kebun)</span>
+                <span>Pihak penerima (kebun)</span>
                 <span className="text-[10px] text-ink-muted font-normal">Pihak 2</span>
               </div>
               <div className="space-y-2">
                 <div>
                   <label className="text-[11px] font-medium text-ink-secondary block mb-0.5">
-                    Nama Penerima <span className="text-status-danger-text">*</span>
+                    Nama penerima <span className="text-status-danger-text">*</span>
                   </label>
                   <Input
                     value={receiverName}
@@ -285,7 +285,7 @@ export function GoodsHandoverDialog({
                 </div>
                 <div>
                   <label className="text-[11px] font-medium text-ink-secondary block mb-0.5">
-                    Jabatan Penerima
+                    Jabatan penerima
                   </label>
                   <Input
                     value={receiverJabatan}
@@ -300,11 +300,11 @@ export function GoodsHandoverDialog({
           {/* Catatan Pengujian & Pemeriksaan */}
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Catatan Kondisi Barang &amp; Hasil Uji Fisik Lapangan <span className="text-status-danger-text">*</span>
+              Catatan kondisi barang dan hasil uji lapangan <span className="text-status-danger-text">*</span>
             </label>
             <Textarea
               rows={2}
-              placeholder="Catat kondisi fisik barang (bebas cacat, kemasan utuh, sertifikasi sesuai) dan hasil pengujian lapangan bila ada..."
+              placeholder="Contoh: Barang bebas cacat, kemasan utuh, dan lolos uji fungsi"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="text-xs resize-none"
@@ -314,18 +314,18 @@ export function GoodsHandoverDialog({
           {/* Berkas Scan Dokumen BAST */}
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Lampiran Dokumen BAST Bertanda Tangan (Opsional)
+              Lampiran dokumen BAST bertanda tangan (opsional)
             </label>
             <div className="flex gap-2">
               <Input
-                placeholder="Tautan Google Drive atau nama berkas BAST"
+                placeholder="Contoh: https://drive.google.com/... atau nama berkas"
                 value={attachmentName}
                 onChange={(e) => setAttachmentName(e.target.value)}
                 className="h-8 text-xs font-mono"
               />
               <label className="h-8 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
                 <UploadCloud className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
-                <span>{uploadingAttachment ? "Mengunggah..." : "Unggah"}</span>
+                <span>{uploadingAttachment ? "Mengunggah berkas..." : "Unggah"}</span>
                 <input
                   type="file"
                   className="sr-only"
@@ -355,7 +355,7 @@ export function GoodsHandoverDialog({
             className="text-xs gap-1"
           >
             <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-            {isSubmitting ? "Menyimpan..." : "Simpan Berita Acara (BAST)"}
+            {isSubmitting ? "Menyimpan BAST..." : "Simpan BAST"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -193,23 +193,23 @@ export function SPKCreateDialog({
 
   const handleSubmit = async () => {
     if (!activeUspk) {
-      toast.error("Pilih USPK yang sudah lolos evaluasi teknis (RECOMMENDED) dan belum memiliki SPK");
+      toast.error("Pilih USPK yang sudah direkomendasikan dan belum memiliki SPK.");
       return;
     }
     if (!spkNumber.trim()) {
-      toast.error("Nomor SPK resmi wajib diisi");
+      toast.error("Isi nomor SPK resmi terlebih dahulu.");
       return;
     }
     if (!value || Number(value) <= 0) {
-      toast.error("Nilai kontrak SPK harus lebih besar dari Rp 0");
+      toast.error("Nilai kontrak SPK harus lebih dari Rp0.");
       return;
     }
     if (!startDate || !endDate || !releaseDate) {
-      toast.error("Tanggal mulai, selesai, dan tanggal penerbitan kontrak wajib diisi");
+      toast.error("Isi tanggal mulai, selesai, dan tanggal terbit kontrak.");
       return;
     }
     if (new Date(endDate) < new Date(startDate)) {
-      toast.error("Tanggal akhir kontrak tidak boleh lebih awal dari tanggal mulai");
+      toast.error("Tanggal akhir kontrak tidak boleh lebih awal dari tanggal mulai.");
       return;
     }
     if (activeSpkUspkIds.has(activeUspk.id)) {
@@ -251,7 +251,7 @@ export function SPKCreateDialog({
       if (!ok) return;
 
       toast.success(
-        `Surat Perintah Kerja ${spkNumber.trim()} untuk rekanan ${activeUspk.vendorName} berhasil diterbitkan!`
+        `SPK ${spkNumber.trim()} untuk ${activeUspk.vendorName} berhasil diterbitkan.`
       );
 
       onOpenChange(false);
@@ -270,10 +270,10 @@ export function SPKCreateDialog({
             </div>
             <div>
               <DialogTitle className="text-base font-bold">
-                Terbitkan Surat Perintah Kerja (SPK) Resmi
+                Terbitkan Surat Perintah Kerja (SPK)
               </DialogTitle>
               <DialogDescription className="text-xs">
-                Penerbitan kontrak ikatan kerja definitif rekanan 1:1 berdasarkan USPK yang lolos evaluasi teknis.
+                Terbitkan kontrak kerja 1:1 berdasarkan USPK yang sudah lolos evaluasi teknis.
               </DialogDescription>
             </div>
           </div>
@@ -284,9 +284,9 @@ export function SPKCreateDialog({
             <div className="p-2.5 rounded-lg border border-status-warning-border bg-status-warning-bg text-status-warning-text text-xs flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
               <div>
-                <p className="font-semibold">Tidak Ada USPK Tersedia untuk Penerbitan SPK</p>
+                <p className="font-semibold">Belum ada USPK siap untuk SPK</p>
                 <p className="text-[11px] mt-0.5">
-                  Penerbitan SPK membutuhkan USPK dengan evaluasi teknis berstatus <strong>RECOMMENDED</strong> yang belum memiliki SPK aktif.
+                  Penerbitan SPK membutuhkan USPK yang direkomendasikan dan belum memiliki SPK aktif.
                 </p>
               </div>
             </div>
@@ -295,16 +295,16 @@ export function SPKCreateDialog({
           {/* Row 1: Pilih USPK Rujukan */}
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Dasar Usulan SPK (USPK) <span className="text-status-danger-text">*</span>
+              Dasar USPK <span className="text-status-danger-text">*</span>
             </label>
             <Select value={selectedUspkId} onValueChange={handleUspkChange} disabled={eligibleUspks.length === 0}>
               <SelectTrigger className="h-9 text-xs">
-                <SelectValue placeholder="Pilih USPK lolos evaluasi..." />
+                <SelectValue placeholder="Pilih USPK yang lolos evaluasi" />
               </SelectTrigger>
               <SelectContent>
                 {eligibleUspks.map((u) => (
                   <SelectItem key={u.id} value={u.id} className="text-xs">
-                    {u.uspkNumber} - {u.vendorName} ({formatIDR(u.value)}) [Lolos Evaluasi]
+                    {u.uspkNumber} - {u.vendorName} ({formatIDR(u.value)}) [Lolos evaluasi]
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -323,18 +323,18 @@ export function SPKCreateDialog({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Nomor SPK Resmi <span className="text-status-danger-text">*</span>
+                Nomor SPK resmi <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 value={spkNumber}
                 onChange={(e) => setSpkNumber(e.target.value)}
-                placeholder="SPK-2026-0..."
+                placeholder="Contoh: SPK-2026-001"
                 className="h-9 font-mono text-xs"
               />
             </div>
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Status Kontrak SPK
+                Status kontrak SPK
               </label>
               <Select
                 value={status}
@@ -345,9 +345,9 @@ export function SPKCreateDialog({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="ACTIVE" className="text-status-success-text font-semibold">
-                    ACTIVE (Kontrak Berjalan)
+                    Aktif (kontrak berjalan)
                   </SelectItem>
-                  <SelectItem value="DRAFT">DRAFT (Konsep Kontrak)</SelectItem>
+                  <SelectItem value="DRAFT">Draf (konsep kontrak)</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -358,7 +358,7 @@ export function SPKCreateDialog({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-ink-primary block">
-                  Nilai Kontrak (Rp) <span className="text-status-danger-text">*</span>
+                  Nilai kontrak (Rp) <span className="text-status-danger-text">*</span>
                 </label>
                 <Input
                   type="number"
@@ -370,7 +370,7 @@ export function SPKCreateDialog({
 
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-ink-primary block">
-                  Volume Target <span className="text-status-danger-text">*</span>
+                  Volume target <span className="text-status-danger-text">*</span>
                 </label>
                 <Input
                   type="number"
@@ -378,26 +378,26 @@ export function SPKCreateDialog({
                   step="any"
                   value={targetVolume}
                   onChange={(e) => setTargetVolume(e.target.value === "" ? "" : Number(e.target.value))}
-                  placeholder="Misal: 500"
+                  placeholder="Contoh: 500"
                   className="h-8 font-mono tabular-nums text-xs bg-surface"
                 />
               </div>
 
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-ink-primary block">
-                  Satuan (uoM) <span className="text-status-danger-text">*</span>
+                  Satuan <span className="text-status-danger-text">*</span>
                 </label>
                 <Input
                   value={unit}
                   onChange={(e) => setUnit(e.target.value)}
-                  placeholder="M3, M, Ha, Titik..."
+                  placeholder="Contoh: M3, M, Ha"
                   className="h-8 text-xs font-mono uppercase bg-surface"
                 />
               </div>
             </div>
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
               <span className="text-ink-secondary">
-                Target diwariskan dari USPK dan dipotong otomatis saat input progress harian.
+                Target diambil dari USPK dan berkurang otomatis saat progres harian dicatat.
               </span>
               <span className="font-mono tabular-nums font-bold text-brand-subtle-text">
                 {formatIDR(Number(value) || 0)}
@@ -409,7 +409,7 @@ export function SPKCreateDialog({
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-ink-muted" /> Mulai Kontrak
+                <Calendar className="w-3.5 h-3.5 text-ink-muted" /> Mulai kontrak
               </label>
               <Input
                 type="date"
@@ -420,7 +420,7 @@ export function SPKCreateDialog({
             </div>
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-ink-muted" /> Akhir Kontrak
+                <Calendar className="w-3.5 h-3.5 text-ink-muted" /> Akhir kontrak
               </label>
               <Input
                 type="date"
@@ -431,7 +431,7 @@ export function SPKCreateDialog({
             </div>
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-ink-muted" /> Tanggal Terbit
+                <Calendar className="w-3.5 h-3.5 text-ink-muted" /> Tanggal terbit
               </label>
               <Input
                 type="date"
@@ -445,12 +445,12 @@ export function SPKCreateDialog({
           {/* Row 5: Ketentuan Khusus & Lampiran */}
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Ketentuan Khusus & Pembayaran (Opsional)
+              Ketentuan khusus dan pembayaran (opsional)
             </label>
             <Textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Ketentuan termin, jaminan pelaksanaan, sanksi keterlambatan, retensi..."
+              placeholder="Contoh: Pembayaran per termin dengan retensi 5%"
               rows={2}
               className="text-xs leading-relaxed resize-none"
             />
@@ -458,13 +458,13 @@ export function SPKCreateDialog({
 
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary flex items-center gap-1">
-              <UploadCloud className="w-3.5 h-3.5 text-ink-muted" /> Lampiran Dokumen SPK Ditandatangani (Opsional)
+              <UploadCloud className="w-3.5 h-3.5 text-ink-muted" /> Lampiran dokumen SPK bertanda tangan (opsional)
             </label>
             <div className="flex items-center gap-2">
               <Input
                 value={attachmentName}
                 onChange={(e) => setAttachmentName(e.target.value)}
-                placeholder="Tautan Google Drive atau nama berkas kontrak SPK"
+                placeholder="Contoh: https://drive.google.com/... atau nama berkas"
                 className="h-9 text-xs"
               />
               <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
@@ -491,11 +491,11 @@ export function SPKCreateDialog({
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
                 <div>
                   <p className="font-semibold">
-                    Peringatan Anggaran: Total Komitmen Melebihi Plafon AFCE
+                    Peringatan anggaran: total komitmen melebihi plafon AFCE
                   </p>
                   <p className="text-[11px] font-mono tabular-nums mt-0.5">
-                    AFCE: {formatIDR(budgetSummary.approvedAfceValue)} | Proyeksi Total:{" "}
-                    {formatIDR(projectedTotalCommitment)} (Selisih:{" "}
+                    AFCE: {formatIDR(budgetSummary.approvedAfceValue)} | Proyeksi total:{" "}
+                    {formatIDR(projectedTotalCommitment)} (selisih:{" "}
                     {formatIDR(projectedTotalCommitment - budgetSummary.approvedAfceValue)})
                   </p>
                 </div>
@@ -507,12 +507,12 @@ export function SPKCreateDialog({
                   onChange={(e) => setOverBudgetConfirmed(e.target.checked)}
                   className="rounded border-line"
                 />
-                <span>Konfirmasi penerbitan SPK meskipun melebihi anggaran AFCE</span>
+                <span>Saya tetap menerbitkan SPK meski melebihi anggaran AFCE</span>
               </label>
               <Input
                 value={overBudgetReason}
                 onChange={(e) => setOverBudgetReason(e.target.value)}
-                placeholder="Alasan over-budget wajib diisi (dicatat ke Audit Log)..."
+                placeholder="Contoh: Penambahan panjang saluran (wajib diisi)"
                 className="h-8 text-xs bg-surface"
               />
             </div>
@@ -537,7 +537,7 @@ export function SPKCreateDialog({
             className="gap-1"
           >
             <FileCheck2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-            {isSubmitting ? "Menyimpan..." : "Terbitkan SPK"}
+            {isSubmitting ? "Menerbitkan SPK..." : "Terbitkan SPK"}
           </Button>
         </DialogFooter>
       </DialogContent>

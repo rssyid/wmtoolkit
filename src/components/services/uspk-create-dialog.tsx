@@ -146,39 +146,39 @@ export function USPKCreateDialog({
 
   const handleSubmit = async () => {
     if (!uspkNumber.trim()) {
-      toast.error("Nomor USPK wajib diisi");
+      toast.error("Isi nomor USPK terlebih dahulu.");
       return;
     }
     if (!uspkDate) {
-      toast.error("Tanggal USPK wajib diisi");
+      toast.error("Isi tanggal USPK terlebih dahulu.");
       return;
     }
     if (!effectiveVendorName) {
-      toast.error("Nama rekanan penyedia jasa wajib dipilih/diisi");
+      toast.error("Pilih atau isi nama penyedia jasa terlebih dahulu.");
       return;
     }
     if (!scope.trim()) {
-      toast.error("Lingkup pekerjaan teknis wajib diisi");
+      toast.error("Isi lingkup pekerjaan teknis terlebih dahulu.");
       return;
     }
     if (!targetVolume || Number(targetVolume) <= 0) {
-      toast.error("Target volume kerja harus lebih besar dari 0");
+      toast.error("Target volume kerja harus lebih dari 0.");
       return;
     }
     if (!unit.trim()) {
-      toast.error("Satuan ukuran (uoM) pekerjaan wajib diisi");
+      toast.error("Isi satuan ukuran pekerjaan terlebih dahulu.");
       return;
     }
     if (!value || Number(value) <= 0) {
-      toast.error("Nilai penawaran usulan harus lebih besar dari Rp 0");
+      toast.error("Nilai penawaran harus lebih dari Rp0.");
       return;
     }
     if (!startDate || !endDate) {
-      toast.error("Tanggal awal dan akhir pelaksanaan wajib diisi");
+      toast.error("Isi tanggal mulai dan tanggal selesai pelaksanaan.");
       return;
     }
     if (new Date(endDate) < new Date(startDate)) {
-      toast.error("Tanggal target selesai tidak boleh lebih awal dari tanggal mulai");
+      toast.error("Tanggal target selesai tidak boleh lebih awal dari tanggal mulai.");
       return;
     }
     if (isOverAfceBudget && (!overBudgetConfirmed || overBudgetReason.trim().length < 5)) {
@@ -217,7 +217,7 @@ export function USPKCreateDialog({
       if (!ok) return;
 
       toast.success(
-        `Usulan SPK ${uspkNumber.trim()} untuk rekanan ${effectiveVendorName} berhasil dicatat!`
+        `USPK ${uspkNumber.trim()} untuk ${effectiveVendorName} berhasil dicatat.`
       );
 
       setScope("");
@@ -239,10 +239,10 @@ export function USPKCreateDialog({
             </div>
             <div>
               <DialogTitle className="text-base font-bold">
-                Buat Usulan SPK (USPK) Baru
+                Buat Usulan SPK (USPK) baru
               </DialogTitle>
               <DialogDescription className="text-xs">
-                Pencatatan usulan rekanan penyedia jasa, lingkup teknis, dan nilai penawaran untuk proyek {project.code}.
+                Catat usulan penyedia jasa, lingkup kerja, dan nilai penawaran untuk proyek {project.code}.
               </DialogDescription>
             </div>
           </div>
@@ -258,7 +258,7 @@ export function USPKCreateDialog({
               <Input
                 value={uspkNumber}
                 onChange={(e) => setUspkNumber(e.target.value)}
-                placeholder="USPK-2026-00..."
+                placeholder="Contoh: USPK-2026-001"
                 className="h-9 font-mono text-xs"
               />
             </div>
@@ -275,7 +275,7 @@ export function USPKCreateDialog({
             </div>
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Status Pengajuan
+                Status pengajuan
               </label>
               <Select
                 value={status}
@@ -285,8 +285,8 @@ export function USPKCreateDialog({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="SUBMITTED">SUBMITTED (Diajukan)</SelectItem>
-                  <SelectItem value="DRAFT">DRAFT (Konsep Awal)</SelectItem>
+                  <SelectItem value="SUBMITTED">Diajukan</SelectItem>
+                  <SelectItem value="DRAFT">Draf</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -296,7 +296,7 @@ export function USPKCreateDialog({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Rekanan Kontraktor / Pelaksana Jasa <span className="text-status-danger-text">*</span>
+                Kontraktor atau pelaksana jasa <span className="text-status-danger-text">*</span>
               </label>
               <SearchableSelect
                 value={vendorId}
@@ -307,8 +307,8 @@ export function USPKCreateDialog({
                 options={[
                   {
                     value: SWAKELOLA_VENDOR_VALUE,
-                    label: "Swakelola (Tim Internal Kebun)",
-                    subLabel: "Pelaksanaan internal kebun tanpa kontraktor eksternal",
+                    label: "Swakelola (tim internal kebun)",
+                    subLabel: "Dikerjakan tim kebun tanpa kontraktor luar",
                     badge: "Internal",
                   },
                   ...suppliers.map((s) => ({
@@ -316,15 +316,15 @@ export function USPKCreateDialog({
                     label: `${s.name} (${s.category})`,
                   })),
                 ]}
-                placeholder="Cari atau pilih rekanan / swakelola..."
+                placeholder="Cari atau pilih rekanan atau Swakelola"
               />
               <Input
                 value={customVendorName}
                 onChange={(e) => setCustomVendorName(e.target.value)}
                 placeholder={
                   isSwakelola
-                    ? "Opsional: nama tim swakelola khusus (default: Tim Swakelola Kebun)"
-                    : "Atau ketik nama baru jika belum di master..."
+                    ? "Opsional: nama tim Swakelola khusus"
+                    : "Atau ketik nama rekanan baru"
                 }
                 className="h-8 text-xs placeholder:text-[11px]"
               />
@@ -333,7 +333,7 @@ export function USPKCreateDialog({
             {project.workItems.length > 0 && (
               <div className="space-y-1">
                 <label className="font-semibold text-ink-primary block">
-                  Item Pekerjaan Proyek Terkait (WBS)
+                  Item pekerjaan WBS
                 </label>
                 {eligibleWorkItems.length > 0 ? (
                   <Select
@@ -348,19 +348,19 @@ export function USPKCreateDialog({
                     }}
                   >
                     <SelectTrigger className="h-9 text-xs">
-                      <SelectValue placeholder="Pilih WBS terkait..." />
+                      <SelectValue placeholder="Pilih item WBS" />
                     </SelectTrigger>
                     <SelectContent>
                       {eligibleWorkItems.map((wi) => (
                         <SelectItem key={wi.id} value={wi.id} className="text-xs">
-                          {wi.name} (Bobot: {wi.weight}% | {wi.phase})
+                          {wi.name} (bobot: {wi.weight}% | {wi.phase})
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
                 ) : (
                   <div className="px-3 py-2 rounded-md border bg-status-warning-bg border-status-warning-border text-status-warning-text text-[11px]">
-                    Belum ada item pekerjaan jasa/fisik (Physical Execution / Tender). Item Supporting Materials dikelola melalui PR.
+                    Belum ada item pekerjaan fisik. Item material pendukung dikelola melalui jalur PR.
                   </div>
                 )}
               </div>
@@ -370,12 +370,12 @@ export function USPKCreateDialog({
           {/* Row 3: Lingkup Pekerjaan Teknis */}
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Lingkup Pekerjaan Teknis (Scope of Work) <span className="text-status-danger-text">*</span>
+              Lingkup pekerjaan teknis <span className="text-status-danger-text">*</span>
             </label>
             <Textarea
               value={scope}
               onChange={(e) => setScope(e.target.value)}
-              placeholder="Deskripsikan spesifikasi pekerjaan teknis, volume, lokasi detail, metode pelaksanaan..."
+              placeholder="Contoh: Galian parit blok A12 sepanjang 500 m dengan alat berat"
               rows={2}
               className="text-xs leading-relaxed resize-none"
             />
@@ -386,7 +386,7 @@ export function USPKCreateDialog({
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-ink-primary block">
-                  Volume Target <span className="text-status-danger-text">*</span>
+                  Volume target <span className="text-status-danger-text">*</span>
                 </label>
                 <Input
                   type="number"
@@ -394,19 +394,19 @@ export function USPKCreateDialog({
                   step="any"
                   value={targetVolume}
                   onChange={(e) => setTargetVolume(e.target.value === "" ? "" : Number(e.target.value))}
-                  placeholder="Misal: 500"
+                  placeholder="Contoh: 500"
                   className="h-8 font-mono tabular-nums text-xs bg-surface"
                 />
               </div>
 
               <div className="space-y-1">
                 <label className="text-[11px] font-semibold text-ink-primary block">
-                  Satuan (uoM) <span className="text-status-danger-text">*</span>
+                  Satuan <span className="text-status-danger-text">*</span>
                 </label>
                 <Input
                   value={unit}
                   onChange={(e) => setUnit(e.target.value)}
-                  placeholder="M3, M, Ha, Titik..."
+                  placeholder="Contoh: M3, M, Ha"
                   className="h-8 text-xs font-mono uppercase bg-surface"
                 />
               </div>
@@ -414,7 +414,7 @@ export function USPKCreateDialog({
               <div className="space-y-1">
                 <div className="flex items-center justify-between gap-1">
                   <label className="text-[11px] font-semibold text-ink-primary">
-                    Nilai Penawaran (Rp) <span className="text-status-danger-text">*</span>
+                    Nilai penawaran (Rp) <span className="text-status-danger-text">*</span>
                   </label>
                 </div>
                 <Input
@@ -457,7 +457,7 @@ export function USPKCreateDialog({
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
                 <label className="font-semibold text-ink-primary flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-ink-muted" /> Mulai
+                  <Calendar className="w-3.5 h-3.5 text-ink-muted" /> Tanggal mulai
                 </label>
                 <Input
                   type="date"
@@ -468,7 +468,7 @@ export function USPKCreateDialog({
               </div>
               <div className="space-y-1">
                 <label className="font-semibold text-ink-primary flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-ink-muted" /> Target Selesai
+                  <Calendar className="w-3.5 h-3.5 text-ink-muted" /> Target selesai
                 </label>
                 <Input
                   type="date"
@@ -481,13 +481,13 @@ export function USPKCreateDialog({
 
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary flex items-center gap-1">
-                <UploadCloud className="w-3.5 h-3.5 text-ink-muted" /> Proposal Teknis (Opsional)
+                <UploadCloud className="w-3.5 h-3.5 text-ink-muted" /> Proposal teknis (opsional)
               </label>
               <div className="flex items-center gap-1.5">
                 <Input
                   value={attachmentName}
                   onChange={(e) => setAttachmentName(e.target.value)}
-                  placeholder="Tautan Drive atau nama berkas"
+                  placeholder="Contoh: https://drive.google.com/... atau nama berkas"
                   className="h-9 text-xs"
                 />
                 <label className="h-9 px-2.5 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
@@ -515,11 +515,11 @@ export function USPKCreateDialog({
                 <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
                 <div>
                   <p className="font-semibold">
-                    Peringatan Anggaran: Proyeksi Komitmen Melebihi Plafon AFCE
+                    Peringatan anggaran: proyeksi komitmen melebihi plafon AFCE
                   </p>
                   <p className="text-[11px] font-mono tabular-nums mt-0.5">
-                    AFCE: {formatIDR(budgetSummary.approvedAfceValue)} | Proyeksi Total:{" "}
-                    {formatIDR(projectedTotalCommitment)} (Selisih:{" "}
+                    AFCE: {formatIDR(budgetSummary.approvedAfceValue)} | Proyeksi total:{" "}
+                    {formatIDR(projectedTotalCommitment)} (selisih:{" "}
                     {formatIDR(projectedTotalCommitment - budgetSummary.approvedAfceValue)})
                   </p>
                 </div>
@@ -531,12 +531,12 @@ export function USPKCreateDialog({
                   onChange={(e) => setOverBudgetConfirmed(e.target.checked)}
                   className="rounded border-line"
                 />
-                <span>Konfirmasi pembuatan USPK melebihi sisa anggaran AFCE</span>
+                <span>Saya tetap membuat USPK meski melebihi sisa anggaran AFCE</span>
               </label>
               <Input
                 value={overBudgetReason}
                 onChange={(e) => setOverBudgetReason(e.target.value)}
-                placeholder="Alasan over-budget wajib diisi (dicatat ke Audit Log)..."
+                placeholder="Contoh: Penyesuaian volume galian di lapangan (wajib diisi)"
                 className="h-8 text-xs bg-surface"
               />
             </div>
@@ -561,7 +561,7 @@ export function USPKCreateDialog({
             className="gap-1"
           >
             <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-            {isSubmitting ? "Menyimpan..." : "Simpan USPK"}
+            {isSubmitting ? "Menyimpan USPK..." : "Simpan USPK"}
           </Button>
         </DialogFooter>
       </DialogContent>

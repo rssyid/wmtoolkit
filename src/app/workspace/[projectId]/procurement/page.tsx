@@ -395,7 +395,7 @@ function UnifiedProcurementHubContent() {
     );
     if (!hasRecommended) {
       toast.error(
-        "PO hanya dapat diterbitkan untuk PR yang memiliki minimal satu Evaluasi Rekanan berstatus Direkomendasikan."
+        "PO hanya bisa diterbitkan untuk PR yang memiliki minimal satu evaluasi vendor direkomendasikan."
       );
       return;
     }
@@ -414,7 +414,7 @@ function UnifiedProcurementHubContent() {
     }
     if (!hasRecommendedEval && uspk.status !== "APPROVED") {
       toast.error(
-        "SPK hanya dapat diterbitkan setelah Evaluasi Teknis menyatakan Direkomendasikan atau USPK Disetujui."
+        "SPK hanya bisa diterbitkan setelah evaluasi teknis direkomendasikan atau USPK disetujui."
       );
       return;
     }
@@ -623,7 +623,7 @@ function UnifiedProcurementHubContent() {
     },
     {
       key: "prNumber",
-      header: "Nomor PR & SAP",
+      header: "Nomor PR dan SAP",
       accessor: (pr) => (
         <div>
           <div className="font-semibold text-xs text-ink-primary font-mono tabular-nums">
@@ -637,12 +637,12 @@ function UnifiedProcurementHubContent() {
     },
     {
       key: "workItem",
-      header: "Item Pekerjaan",
+      header: "Item pekerjaan",
       accessor: (pr) => <span className="text-xs text-ink-primary">{pr.workItemName}</span>,
     },
     {
       key: "releaseDate",
-      header: "Tgl Rilis",
+      header: "Tanggal rilis",
       numeric: true,
       accessor: (pr) => (
         <div className="space-y-0.5 tabular-nums">
@@ -651,7 +651,7 @@ function UnifiedProcurementHubContent() {
           </span>
           {pr.poDeadlineDate && (
             <span className="text-[11px] text-ink-muted block">
-              Deadline PO: {formatIDDate(pr.poDeadlineDate)}
+              Tenggat PO: {formatIDDate(pr.poDeadlineDate)}
             </span>
           )}
         </div>
@@ -664,7 +664,7 @@ function UnifiedProcurementHubContent() {
     },
     {
       key: "eval",
-      header: "Evaluasi Rekanan",
+      header: "Evaluasi rekanan",
       accessor: (pr) => {
         const prEvals = vendorEvaluations.filter((ve) => ve.prId === pr.id);
         const recommendedEval = prEvals.find((e) => e.result === "RECOMMENDED");
@@ -676,7 +676,7 @@ function UnifiedProcurementHubContent() {
             status={
               recommendedEval
                 ? recommendedEval.supplierName
-                : `${prEvals.length} Evaluasi (Belum Layak)`
+                : `${prEvals.length} evaluasi (belum layak)`
             }
             tone={recommendedEval ? "success" : "danger"}
             size="sm"
@@ -687,7 +687,7 @@ function UnifiedProcurementHubContent() {
     },
     {
       key: "linkedPos",
-      header: "PO Terhubung",
+      header: "PO terhubung",
       accessor: (pr) => {
         const linkedPos = activePos.filter((po) => po.relatedPrId === pr.id);
         return linkedPos.length > 0 ? (
@@ -746,9 +746,9 @@ function UnifiedProcurementHubContent() {
                   disabled={!canCreateProcurement || !recommendedEval || pr.status !== "Released"}
                   title={
                     pr.status !== "Released"
-                      ? "Rilis PR terlebih dahulu sebelum menerbitkan PO"
+                      ? "Rilis PR dulu sebelum menerbitkan PO"
                       : !recommendedEval
-                      ? "Lakukan Evaluasi Vendor (Direkomendasikan) sebelum menerbitkan PO"
+                      ? "Lakukan evaluasi vendor (direkomendasikan) sebelum menerbitkan PO"
                       : "Terbitkan PO dari PR ini"
                   }
                   onClick={() => handleCreatePoFromPr(pr.id)}
@@ -810,7 +810,7 @@ function UnifiedProcurementHubContent() {
     },
     {
       key: "supplierName",
-      header: "Rekanan / Vendor",
+      header: "Rekanan vendor",
       accessor: (ve) => <span className="font-medium text-xs text-ink-primary">{ve.supplierName}</span>,
     },
     {
@@ -843,7 +843,7 @@ function UnifiedProcurementHubContent() {
       header: "Hasil",
       accessor: (ve) => (
         <StatusPill
-          status={ve.result === "RECOMMENDED" ? "Direkomendasikan" : "Tidak Direkomendasikan"}
+          status={ve.result === "RECOMMENDED" ? "Direkomendasikan" : "Tidak direkomendasikan"}
           tone={ve.result === "RECOMMENDED" ? "success" : "danger"}
           size="sm"
         />
@@ -900,7 +900,7 @@ function UnifiedProcurementHubContent() {
     },
     {
       key: "relatedPrNumber",
-      header: "PR Referensi",
+      header: "PR referensi",
       accessor: (po) => (
         <span className="font-mono tabular-nums text-xs text-ink-secondary">
           {po.relatedPrNumber}
@@ -909,7 +909,7 @@ function UnifiedProcurementHubContent() {
     },
     {
       key: "supplierName",
-      header: "Rekanan Penyedia",
+      header: "Rekanan penyedia",
       accessor: (po) => <span className="font-medium text-xs text-ink-primary">{po.supplierName}</span>,
     },
     {
@@ -923,7 +923,7 @@ function UnifiedProcurementHubContent() {
           </span>
           {po.materialDeadlineDate && (
             <span className="text-[11px] text-ink-muted block">
-              Deadline Material: {formatIDDate(po.materialDeadlineDate)}
+              Tenggat material: {formatIDDate(po.materialDeadlineDate)}
             </span>
           )}
         </div>
@@ -973,7 +973,7 @@ function UnifiedProcurementHubContent() {
         const poHandover = projectHandovers.find((h) => h.poId === po.id);
         return poHandover ? (
           <StatusPill
-            status={poHandover.status === "COMPLETED" ? "BAST Selesai" : "BAST Pending"}
+            status={poHandover.status === "COMPLETED" ? "BAST selesai" : "BAST menunggu"}
             tone={poHandover.status === "COMPLETED" ? "success" : "warning"}
             size="sm"
           />
@@ -1014,7 +1014,7 @@ function UnifiedProcurementHubContent() {
               disabled={po.status !== "Released"}
               title={
                 po.status !== "Released"
-                  ? "GR hanya tersedia untuk PO berstatus Released"
+                  ? "GR hanya tersedia untuk PO yang sudah dirilis"
                   : "Catat penerimaan barang (GR)"
               }
               onClick={() => {
@@ -1032,7 +1032,7 @@ function UnifiedProcurementHubContent() {
               title={
                 poHandover
                   ? `BAST ${poHandover.handoverNumber} sudah tercatat untuk PO ini`
-                  : "Catat BAST Barang"
+                  : "Catat BAST barang"
               }
               onClick={() => {
                 setSelectedPoForHandover(po);
@@ -1058,7 +1058,7 @@ function UnifiedProcurementHubContent() {
               disabled={poGrs.length > 0 || !!poHandover}
               title={
                 poGrs.length > 0 || !!poHandover
-                  ? "PO yang sudah memiliki GR atau BAST tidak dapat diarsipkan"
+                  ? "PO yang sudah memiliki GR atau BAST tidak bisa diarsipkan"
                   : "Arsipkan PO"
               }
               onClick={() =>
@@ -1131,7 +1131,7 @@ function UnifiedProcurementHubContent() {
     },
     {
       key: "status",
-      header: "Status Item",
+      header: "Status item",
       accessor: (it) => <StatusPill status={it.status} size="sm" />,
     },
   ];
@@ -1139,7 +1139,7 @@ function UnifiedProcurementHubContent() {
   const grColumns: CompactColumn<GoodsReceipt>[] = [
     {
       key: "grNumber",
-      header: "No. GR / PO",
+      header: "No. GR dan PO",
       accessor: (gr) => (
         <div>
           <div className="font-mono tabular-nums font-bold text-xs text-brand-subtle-text">
@@ -1153,7 +1153,7 @@ function UnifiedProcurementHubContent() {
     },
     {
       key: "receiptDate",
-      header: "Tgl Terima",
+      header: "Tanggal terima",
       numeric: true,
       accessor: (gr) => (
         <span className="font-mono tabular-nums text-xs text-ink-secondary">
@@ -1200,7 +1200,7 @@ function UnifiedProcurementHubContent() {
                   aria-label={`Hapus GR ${gr.grNumber}`}
                   title={
                     hasCompletedBast
-                      ? "GR terkunci karena PO sudah memiliki BAST COMPLETED"
+                      ? "GR terkunci karena PO sudah memiliki BAST selesai"
                       : "Hapus catatan GR"
                   }
                   onClick={() => setDeleteGrTarget(gr)}
@@ -1218,7 +1218,7 @@ function UnifiedProcurementHubContent() {
   const handoverColumns: CompactColumn<GoodsHandover>[] = [
     {
       key: "handoverNumber",
-      header: "No. BAST / PO",
+      header: "No. BAST dan PO",
       accessor: (gh) => (
         <div>
           <div className="font-mono tabular-nums font-bold text-xs text-ink-primary">
@@ -1242,7 +1242,7 @@ function UnifiedProcurementHubContent() {
     },
     {
       key: "parties",
-      header: "Penyerah / Penerima",
+      header: "Penyerah dan penerima",
       accessor: (gh) => (
         <div>
           <div className="font-medium text-xs text-ink-primary">{gh.giverName}</div>
@@ -1300,19 +1300,19 @@ function UnifiedProcurementHubContent() {
             {uspk.uspkNumber}
           </span>
           <span className="text-[11px] text-ink-muted font-mono tabular-nums">
-            {formatIDDate(uspk.startDate)} s/d {formatIDDate(uspk.endDate)}
+            {formatIDDate(uspk.startDate)} sampai {formatIDDate(uspk.endDate)}
           </span>
         </div>
       ),
     },
     {
       key: "vendorName",
-      header: "Rekanan Kontraktor",
+      header: "Rekanan kontraktor",
       accessor: (uspk) => <span className="font-medium text-xs text-ink-primary">{uspk.vendorName}</span>,
     },
     {
       key: "scope",
-      header: "Lingkup & Volume",
+      header: "Lingkup dan volume",
       cellClassName: "max-w-xs",
       accessor: (uspk) => (
         <div>
@@ -1325,7 +1325,7 @@ function UnifiedProcurementHubContent() {
     },
     {
       key: "value",
-      header: "Nilai Usulan",
+      header: "Nilai usulan",
       numeric: true,
       accessor: (uspk) => (
         <span className="font-mono font-semibold text-xs text-ink-primary">
@@ -1340,7 +1340,7 @@ function UnifiedProcurementHubContent() {
     },
     {
       key: "eval",
-      header: "Evaluasi Teknis",
+      header: "Evaluasi teknis",
       accessor: (uspk) => {
         const evalRecord = projectTechEvals.find((e) => e.uspkId === uspk.id);
         if (!evalRecord) {
@@ -1351,7 +1351,7 @@ function UnifiedProcurementHubContent() {
             status={
               evalRecord.result === "RECOMMENDED"
                 ? `Direkomendasikan${evalRecord.score ? ` (${evalRecord.score})` : ""}`
-                : "Tidak Disetujui"
+                : "Tidak disetujui"
             }
             tone={evalRecord.result === "RECOMMENDED" ? "success" : "danger"}
             size="sm"
@@ -1422,7 +1422,7 @@ function UnifiedProcurementHubContent() {
                     disabled={!canReleaseSpk}
                     title={
                       !canReleaseSpk
-                        ? "Memerlukan Evaluasi Teknis Direkomendasikan atau USPK Disetujui"
+                        ? "Memerlukan evaluasi teknis direkomendasikan atau USPK disetujui"
                         : "Rilis kontrak SPK"
                     }
                     onClick={() => handleCreateSpkFromUspk(uspk)}
@@ -1517,7 +1517,7 @@ function UnifiedProcurementHubContent() {
       header: "Keputusan",
       accessor: (te) => (
         <StatusPill
-          status={te.result === "RECOMMENDED" ? "Direkomendasikan" : "Tidak Disetujui"}
+          status={te.result === "RECOMMENDED" ? "Direkomendasikan" : "Tidak disetujui"}
           tone={te.result === "RECOMMENDED" ? "success" : "danger"}
           size="sm"
         />
@@ -1551,7 +1551,7 @@ function UnifiedProcurementHubContent() {
     },
     {
       key: "vendorName",
-      header: "Kontraktor & Paket",
+      header: "Kontraktor dan paket",
       accessor: (spk) => (
         <div>
           <div className="font-semibold text-xs text-ink-primary flex items-center gap-1">
@@ -1566,7 +1566,7 @@ function UnifiedProcurementHubContent() {
     },
     {
       key: "realized",
-      header: "Realisasi Volume",
+      header: "Realisasi volume",
       cellClassName: "min-w-[140px]",
       accessor: (spk) => {
         const summary = getSpkProgressSummary(spk.id);
@@ -1594,7 +1594,7 @@ function UnifiedProcurementHubContent() {
     },
     {
       key: "value",
-      header: "Nilai Kontrak",
+      header: "Nilai kontrak",
       align: "right",
       numeric: true,
       accessor: (spk) => (
@@ -1605,15 +1605,15 @@ function UnifiedProcurementHubContent() {
     },
     {
       key: "period",
-      header: "Periode Pelaksanaan",
+      header: "Periode pelaksanaan",
       accessor: (spk) => {
         const duration = calculateDaysBetween(spk.startDate, spk.endDate);
         return (
           <div className="font-mono tabular-nums text-[11px]">
             <span className="block text-ink-primary">
-              {formatIDDate(spk.startDate)} s/d {formatIDDate(spk.endDate)}
+              {formatIDDate(spk.startDate)} sampai {formatIDDate(spk.endDate)}
             </span>
-            <span className="text-ink-muted">{duration} Hari</span>
+            <span className="text-ink-muted">{duration} hari</span>
           </div>
         );
       },
@@ -1667,7 +1667,7 @@ function UnifiedProcurementHubContent() {
                 </>
               ) : (
                 <>
-                  <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Buka Kembali
+                  <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Buka kembali
                 </>
               )}
             </Button>
@@ -1704,7 +1704,7 @@ function UnifiedProcurementHubContent() {
   const serviceHandoverColumns: CompactColumn<ServiceHandover>[] = [
     {
       key: "handoverNumber",
-      header: "Dokumen & SPK",
+      header: "Dokumen dan SPK",
       accessor: (sh) => {
         const spk = activeSpks.find((s) => s.id === sh.spkId);
         return (
@@ -1728,14 +1728,14 @@ function UnifiedProcurementHubContent() {
     },
     {
       key: "handoverDate",
-      header: "Tanggal & Retensi",
+      header: "Tanggal dan retensi",
       numeric: true,
       accessor: (sh) => (
         <div className="font-mono tabular-nums text-xs">
           <div className="text-ink-primary">{formatIDDate(sh.handoverDate)}</div>
           {sh.retentionEndDate && (
             <div className="text-[11px] text-ink-muted">
-              Retensi s/d {formatIDDate(sh.retentionEndDate)}
+              Retensi hingga {formatIDDate(sh.retentionEndDate)}
             </div>
           )}
         </div>
@@ -1743,7 +1743,7 @@ function UnifiedProcurementHubContent() {
     },
     {
       key: "parties",
-      header: "Penyerah / Penerima",
+      header: "Penyerah dan penerima",
       accessor: (sh) => (
         <div>
           <div className="font-medium text-xs text-ink-primary">{sh.giverName}</div>
@@ -1808,10 +1808,10 @@ function UnifiedProcurementHubContent() {
           <AlertTriangle className="w-4 h-4 text-status-warning-text shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
           <div>
             <p className="font-semibold text-status-warning-text">
-              Dokumen AFCE belum berstatus Disetujui
+              Dokumen AFCE belum disetujui
             </p>
             <p className="text-status-warning-text/90 mt-0.5">
-              Penerbitan PR, PO, USPK, maupun SPK baru dikunci hingga pencatatan otorisasi AFCE SAP selesai disetujui penuh.
+              Penerbitan PR, PO, USPK, dan SPK dikunci sampai persetujuan AFCE SAP dicatat penuh.
             </p>
           </div>
         </div>
@@ -1834,11 +1834,11 @@ function UnifiedProcurementHubContent() {
                 <Layers className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
               </span>
               <h2 className="text-base font-semibold text-ink-primary">
-                Hub Pengadaan Barang &amp; Kontrak Jasa
+                Pengadaan barang dan kontrak jasa
               </h2>
             </div>
             <p className="text-xs text-ink-secondary mt-0.5">
-              Kelola jalur pengadaan material (PR, Evaluasi Vendor, PO, GR, BAST) dan jalur jasa kontraktor (USPK, Evaluasi Teknis, SPK).
+              Kelola pengadaan barang (PR, evaluasi vendor, PO, GR, BAST) dan kontrak jasa (USPK, evaluasi teknis, SPK).
             </p>
           </div>
 
@@ -1851,7 +1851,7 @@ function UnifiedProcurementHubContent() {
                 onClick={() => setPrDialogOpen(true)}
                 className="h-9 text-xs gap-1.5"
               >
-                <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Catat PR (Barang)
+                <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Catat PR (barang)
               </Button>
               <Button
                 size="sm"
@@ -1859,7 +1859,7 @@ function UnifiedProcurementHubContent() {
                 onClick={() => setUspkDialogOpen(true)}
                 className="h-9 text-xs gap-1.5 font-medium"
               >
-                <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Buat USPK (Jasa)
+                <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Buat USPK (jasa)
               </Button>
             </div>
           )}
@@ -1875,13 +1875,13 @@ function UnifiedProcurementHubContent() {
               <TabsTrigger variant="view-switcher" value="barang" className="gap-2">
                 <ShoppingCart className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                 <span>
-                  Jalur Barang ({activePrs.length} PR / {activePos.length} PO)
+                  Jalur barang ({activePrs.length} PR / {activePos.length} PO)
                 </span>
               </TabsTrigger>
               <TabsTrigger variant="view-switcher" value="jasa" className="gap-2">
                 <Briefcase className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                 <span>
-                  Jalur Jasa ({activeUspks.length} USPK / {activeSpks.length} SPK)
+                  Jalur jasa ({activeUspks.length} USPK / {activeSpks.length} SPK)
                 </span>
               </TabsTrigger>
             </TabsList>
@@ -1910,7 +1910,7 @@ function UnifiedProcurementHubContent() {
                   htmlFor="toggle-procurement-archive"
                   className="text-xs font-medium text-ink-secondary cursor-pointer select-none tabular-nums"
                 >
-                  Tampilkan Arsip Terhapus ({totalArchivedCount})
+                  Tampilkan arsip terhapus ({totalArchivedCount})
                 </label>
               </div>
             )}
@@ -1927,9 +1927,9 @@ function UnifiedProcurementHubContent() {
                 1
               </span>
               <div>
-                <span className="font-semibold text-ink-primary block">PR Diterbitkan</span>
+                <span className="font-semibold text-ink-primary block">PR diterbitkan</span>
                 <span className="text-[11px] text-ink-muted tabular-nums">
-                  {activePrs.length} Dokumen PR
+                  {activePrs.length} dokumen PR
                 </span>
               </div>
             </div>
@@ -1939,9 +1939,9 @@ function UnifiedProcurementHubContent() {
                 2
               </span>
               <div>
-                <span className="font-semibold text-ink-primary block">Evaluasi Vendor</span>
+                <span className="font-semibold text-ink-primary block">Evaluasi vendor</span>
                 <span className="text-[11px] text-ink-muted tabular-nums">
-                  {projectVendorEvals.length} Catatan Evaluasi
+                  {projectVendorEvals.length} catatan evaluasi
                 </span>
               </div>
             </div>
@@ -1951,9 +1951,9 @@ function UnifiedProcurementHubContent() {
                 3
               </span>
               <div>
-                <span className="font-semibold text-ink-primary block">PO Diterbitkan</span>
+                <span className="font-semibold text-ink-primary block">PO diterbitkan</span>
                 <span className="text-[11px] text-ink-muted tabular-nums">
-                  {activePos.length} Dokumen PO
+                  {activePos.length} dokumen PO
                 </span>
               </div>
             </div>
@@ -1963,7 +1963,7 @@ function UnifiedProcurementHubContent() {
                 4
               </span>
               <div>
-                <span className="font-semibold text-ink-primary block">GR &amp; BAST</span>
+                <span className="font-semibold text-ink-primary block">GR dan BAST</span>
                 <span className="text-[11px] text-ink-muted tabular-nums">
                   {projectGrs.length} GR / {projectHandovers.length} BAST
                 </span>
@@ -1979,7 +1979,7 @@ function UnifiedProcurementHubContent() {
                   Daftar Purchase Requisition (PR)
                 </CardTitle>
                 <p className="text-xs text-ink-secondary mt-0.5">
-                  PO hanya dapat diterbitkan setelah PR memiliki Evaluasi Rekanan berstatus Direkomendasikan.
+                  PO hanya bisa diterbitkan setelah PR memiliki evaluasi rekanan yang direkomendasikan.
                 </p>
               </div>
               {canCreateProcurement && (
@@ -2009,7 +2009,7 @@ function UnifiedProcurementHubContent() {
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
                           <ShoppingCart className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
-                          <span>PO Terhubung ke <span className="font-mono">{pr.prNumber}</span></span>
+                          <span>PO terhubung ke <span className="font-mono">{pr.prNumber}</span></span>
                         </span>
                         {pr.attachmentName && (
                           <AttachmentPreview
@@ -2077,8 +2077,8 @@ function UnifiedProcurementHubContent() {
                                         poHandover
                                           ? `BAST ${poHandover.handoverNumber} sudah tercatat untuk PO ini`
                                           : po.status === "Draft" || po.status === "Cancelled"
-                                          ? "BAST hanya dapat dicatat untuk PO yang sudah Released/Closed"
-                                          : "Input BAST Barang"
+                                          ? "BAST hanya bisa dicatat untuk PO yang sudah dirilis atau ditutup"
+                                          : "Catat BAST barang"
                                       }
                                       onClick={() => {
                                         setSelectedPoForHandover(po);
@@ -2087,7 +2087,7 @@ function UnifiedProcurementHubContent() {
                                       className="h-8 text-xs px-2.5 gap-1"
                                     >
                                       <BadgeCheck className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
-                                      {poHandover ? "BAST (Ada)" : "Input BAST"}
+                                      {poHandover ? "BAST tercatat" : "Catat BAST"}
                                     </Button>
                                   </div>
                                 )}
@@ -2109,7 +2109,7 @@ function UnifiedProcurementHubContent() {
             <CardHeader className="pb-3 border-b border-line-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <CardTitle className="text-sm font-semibold text-ink-primary">
-                  Riwayat Evaluasi Rekanan Barang ({projectVendorEvals.length})
+                  Riwayat evaluasi rekanan barang ({projectVendorEvals.length})
                 </CardTitle>
                 <p className="text-xs text-ink-secondary mt-0.5">
                   Penilaian kualifikasi penawaran vendor sebelum PO diterbitkan.
@@ -2130,7 +2130,7 @@ function UnifiedProcurementHubContent() {
                     }}
                     className="h-9 text-xs gap-1.5"
                   >
-                    <ClipboardCheck className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Catat Evaluasi Vendor
+                    <ClipboardCheck className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Catat evaluasi vendor
                   </Button>
                 );
               })()}
@@ -2142,7 +2142,7 @@ function UnifiedProcurementHubContent() {
                 keyExtractor={(ve) => ve.id}
                 emptyState={{
                   title: "Belum ada catatan evaluasi rekanan",
-                  description: "Belum ada catatan evaluasi rekanan untuk PR pada proyek ini.",
+                  description: "Catat hasil evaluasi vendor pada baris PR untuk memulai penerbitan PO.",
                 }}
                 className="border-0 rounded-none"
               />
@@ -2154,7 +2154,7 @@ function UnifiedProcurementHubContent() {
             <CardHeader className="pb-3 border-b border-line-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <CardTitle className="text-sm font-semibold text-ink-primary">
-                  Purchase Order (PO) &amp; Item Material ({activePos.length})
+                  Purchase Order (PO) dan item material ({activePos.length})
                 </CardTitle>
                 <p className="text-xs text-ink-secondary mt-0.5">
                   Pantau rincian material pesanan, progres penerimaan gudang (GR), dan status BAST per PO.
@@ -2174,7 +2174,7 @@ function UnifiedProcurementHubContent() {
                   }}
                   className="h-9 text-xs gap-1.5"
                 >
-                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Terbitkan PO Baru
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Terbitkan PO baru
                 </Button>
               )}
             </CardHeader>
@@ -2185,14 +2185,14 @@ function UnifiedProcurementHubContent() {
                 keyExtractor={(po) => po.id}
                 emptyState={{
                   title: "Belum ada Purchase Order",
-                  description: "Belum ada Purchase Order yang diterbitkan untuk proyek ini.",
+                  description: "Evaluasi PR terlebih dahulu, lalu terbitkan PO baru untuk proyek ini.",
                 }}
                 renderExpandedRow={(po) => {
                   if (!expandedPoIds[po.id]) return null;
                   return (
                     <div className="p-3 pl-10 space-y-2 border-b border-line-subtle">
                       <div className="flex items-center justify-between text-xs font-semibold text-ink-primary">
-                        <span>Rincian Material PO <span className="font-mono">{po.poNumber}</span></span>
+                        <span>Rincian material PO <span className="font-mono">{po.poNumber}</span></span>
                         {po.attachmentName && (
                           <AttachmentPreview
                             filename={po.attachmentName}
@@ -2220,7 +2220,7 @@ function UnifiedProcurementHubContent() {
               <CardHeader className="pb-3 border-b border-line-subtle flex flex-row items-center justify-between">
                 <CardTitle className="text-sm font-semibold text-ink-primary flex items-center gap-2">
                   <PackageCheck className="w-4 h-4 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
-                  Riwayat Goods Receipt ({projectGrs.length})
+                  Riwayat Goods Receipt (GR) ({projectGrs.length})
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
@@ -2230,7 +2230,7 @@ function UnifiedProcurementHubContent() {
                   keyExtractor={(gr) => gr.id}
                   emptyState={{
                     title: "Belum ada transaksi penerimaan gudang (GR)",
-                    description: "Catat penerimaan barang (GR) pada masing-masing PO di atas.",
+                    description: "Catat penerimaan barang (GR) melalui baris PO di atas.",
                   }}
                   className="border-0 rounded-none"
                 />
@@ -2258,7 +2258,7 @@ function UnifiedProcurementHubContent() {
                       title={
                         eligiblePoForBast
                           ? `Catat BAST untuk ${eligiblePoForBast.poNumber}`
-                          : "Seluruh PO aktif sudah memiliki BAST atau masih berstatus Draft"
+                          : "Seluruh PO aktif sudah memiliki BAST atau masih berstatus draf"
                       }
                       onClick={() => {
                         if (!eligiblePoForBast) return;
@@ -2279,7 +2279,7 @@ function UnifiedProcurementHubContent() {
                   keyExtractor={(gh) => gh.id}
                   emptyState={{
                     title: "Belum ada dokumen BAST",
-                    description: "Belum ada dokumen BAST serah terima barang pada proyek ini.",
+                    description: "Catat dokumen BAST setelah barang pesanan selesai diterima di lokasi.",
                   }}
                   className="border-0 rounded-none"
                 />
@@ -2300,7 +2300,7 @@ function UnifiedProcurementHubContent() {
               <div>
                 <span className="font-semibold text-ink-primary block">Usulan USPK</span>
                 <span className="text-[11px] text-ink-muted tabular-nums">
-                  {activeUspks.length} Dokumen USPK
+                  {activeUspks.length} dokumen USPK
                 </span>
               </div>
             </div>
@@ -2310,9 +2310,9 @@ function UnifiedProcurementHubContent() {
                 2
               </span>
               <div>
-                <span className="font-semibold text-ink-primary block">Evaluasi Teknis</span>
+                <span className="font-semibold text-ink-primary block">Evaluasi teknis</span>
                 <span className="text-[11px] text-ink-muted tabular-nums">
-                  {projectTechEvals.length} Evaluasi
+                  {projectTechEvals.length} evaluasi
                 </span>
               </div>
             </div>
@@ -2322,9 +2322,9 @@ function UnifiedProcurementHubContent() {
                 3
               </span>
               <div>
-                <span className="font-semibold text-ink-primary block">Kontrak SPK Rilis</span>
+                <span className="font-semibold text-ink-primary block">Kontrak SPK rilis</span>
                 <span className="text-[11px] text-ink-muted tabular-nums">
-                  {activeSpks.length} Dokumen SPK
+                  {activeSpks.length} dokumen SPK
                 </span>
               </div>
             </div>
@@ -2334,7 +2334,7 @@ function UnifiedProcurementHubContent() {
                 4
               </span>
               <div>
-                <span className="font-semibold text-ink-primary block">Pelaksanaan Lapangan</span>
+                <span className="font-semibold text-ink-primary block">Pelaksanaan lapangan</span>
                 <span className="text-[11px] text-ink-muted tabular-nums">
                   Progres: {project.progress}%
                 </span>
@@ -2350,7 +2350,7 @@ function UnifiedProcurementHubContent() {
                   Daftar Usulan SPK (USPK)
                 </CardTitle>
                 <p className="text-xs text-ink-secondary mt-0.5">
-                  Rilis SPK bersifat 1:1 terhadap USPK dan mensyaratkan Evaluasi Teknis Direkomendasikan atau USPK Disetujui.
+                  Satu USPK hanya bisa terbit menjadi satu SPK setelah evaluasi teknis direkomendasikan atau USPK disetujui.
                 </p>
               </div>
               {canCreateProcurement && (
@@ -2359,7 +2359,7 @@ function UnifiedProcurementHubContent() {
                   onClick={() => setUspkDialogOpen(true)}
                   className="h-9 text-xs gap-1"
                 >
-                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Buat USPK Baru
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Buat USPK baru
                 </Button>
               )}
             </CardHeader>
@@ -2382,7 +2382,7 @@ function UnifiedProcurementHubContent() {
             <CardHeader className="pb-3 border-b border-line-subtle flex flex-row flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle className="text-sm font-semibold text-ink-primary">
-                  Riwayat Evaluasi Teknis Jasa ({projectTechEvals.length})
+                  Riwayat evaluasi teknis jasa ({projectTechEvals.length})
                 </CardTitle>
                 <p className="text-xs text-ink-secondary mt-0.5">
                   Penilaian kelayakan teknis kontraktor sebelum kontrak SPK diterbitkan.
@@ -2403,7 +2403,7 @@ function UnifiedProcurementHubContent() {
                     }}
                     className="h-9 text-xs gap-1.5"
                   >
-                    <ClipboardCheck className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Catat Evaluasi Teknis
+                    <ClipboardCheck className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Catat evaluasi teknis
                   </Button>
                 );
               })()}
@@ -2415,7 +2415,7 @@ function UnifiedProcurementHubContent() {
                 keyExtractor={(te) => te.id}
                 emptyState={{
                   title: "Belum ada catatan evaluasi teknis",
-                  description: "Belum ada catatan evaluasi teknis untuk USPK proyek ini.",
+                  description: "Catat hasil evaluasi teknis pada baris USPK untuk membuka penerbitan SPK.",
                 }}
                 className="border-0 rounded-none"
               />
@@ -2427,7 +2427,7 @@ function UnifiedProcurementHubContent() {
             <CardHeader className="pb-3 border-b border-line-subtle flex flex-row flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle className="text-sm font-semibold text-ink-primary">
-                  Surat Perintah Kerja (SPK) &amp; Realisasi Volume ({activeSpks.length})
+                  Surat Perintah Kerja (SPK) dan realisasi volume ({activeSpks.length})
                 </CardTitle>
                 <p className="text-xs text-ink-secondary mt-0.5">
                   Pantau nilai kontrak, durasi pelaksanaan, realisasi volume dari log harian, serta status tutup kontrak.
@@ -2468,7 +2468,7 @@ function UnifiedProcurementHubContent() {
                 keyExtractor={(spk) => spk.id}
                 emptyState={{
                   title: "Belum ada kontrak SPK",
-                  description: "Belum ada kontrak SPK yang diterbitkan pada proyek ini.",
+                  description: "Evaluasi USPK terlebih dahulu, lalu terbitkan SPK untuk memulai pelaksanaan jasa.",
                 }}
                 className="border-0 rounded-none"
               />
@@ -2480,10 +2480,10 @@ function UnifiedProcurementHubContent() {
             <CardHeader className="pb-3 border-b border-line-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <CardTitle className="text-sm font-semibold text-ink-primary">
-                  Serah Terima Jasa (PHO &amp; FHO) ({projectServiceHandovers.length})
+                  Serah terima jasa (PHO dan FHO) ({projectServiceHandovers.length})
                 </CardTitle>
                 <p className="text-xs text-ink-secondary mt-0.5">
-                  Catatan Provisional Handover (PHO / masa pemeliharaan) dan Final Handover (FHO) untuk kontrak SPK jasa.
+                  Catat serah terima pertama (PHO) dan serah terima akhir (FHO) untuk kontrak SPK jasa.
                 </p>
               </div>
               {canEditProjects && activeSpks.some((s) => s.status !== "DRAFT") && (
@@ -2530,7 +2530,7 @@ function UnifiedProcurementHubContent() {
           <CardHeader className="pb-3 border-b border-status-warning-border bg-status-warning-bg">
             <CardTitle className="text-sm font-semibold flex items-center gap-2 text-status-warning-text">
               <Archive className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-              Arsip Dokumen Pengadaan Terhapus ({totalArchivedCount})
+              Arsip dokumen pengadaan terhapus ({totalArchivedCount})
             </CardTitle>
           </CardHeader>
           <CardContent className="p-4 space-y-2 text-xs">
@@ -2623,10 +2623,10 @@ function UnifiedProcurementHubContent() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">
-              Arsipkan Dokumen Pengadaan
+              Arsipkan dokumen pengadaan
             </DialogTitle>
             <DialogDescription className="text-xs pt-1">
-              Dokumen <strong>{archiveTarget?.label}</strong> akan dipindahkan ke arsip terhapus (soft delete) dan dapat dipulihkan kapan saja.
+              Dokumen {archiveTarget?.label} akan dipindahkan ke arsip terhapus. Anda dapat memulihkannya kapan saja.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
@@ -2648,7 +2648,7 @@ function UnifiedProcurementHubContent() {
               onClick={handleConfirmArchive}
               className="h-9 text-xs"
             >
-              Ya, Arsipkan
+              Arsipkan dokumen
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2659,13 +2659,13 @@ function UnifiedProcurementHubContent() {
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">
               {spkStatusTarget?.nextStatus === "CLOSED"
-                ? "Konfirmasi Tutup Kontrak SPK"
-                : "Konfirmasi Aktifkan Kembali SPK"}
+                ? "Tutup kontrak SPK"
+                : "Aktifkan kembali SPK"}
             </DialogTitle>
             <DialogDescription className="text-xs pt-1">
               {spkStatusTarget?.nextStatus === "CLOSED"
-                ? `Tutup kontrak ${spkStatusTarget?.spk.spkNumber} setelah seluruh pekerjaan kontraktor selesai?`
-                : `Aktifkan kembali kontrak ${spkStatusTarget?.spk.spkNumber} menjadi status ACTIVE?`}
+                ? `Kontrak ${spkStatusTarget?.spk.spkNumber} akan ditandai selesai dan input progres baru untuk SPK ini akan dikunci.`
+                : `Kontrak ${spkStatusTarget?.spk.spkNumber} akan diaktifkan kembali agar pencatatan progres bisa dilanjutkan.`}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
@@ -2686,7 +2686,7 @@ function UnifiedProcurementHubContent() {
               onClick={handleConfirmSpkStatus}
               className="h-9 text-xs"
             >
-              Ya, Ubah Status
+              Ubah status SPK
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2757,9 +2757,9 @@ function UnifiedProcurementHubContent() {
       <Dialog open={!!deleteGrTarget} onOpenChange={(o) => !o && setDeleteGrTarget(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-sm font-semibold">Konfirmasi Hapus GR</DialogTitle>
+            <DialogTitle className="text-sm font-semibold">Hapus catatan GR</DialogTitle>
             <DialogDescription className="text-xs pt-1">
-              Hapus catatan penerimaan barang <strong>{deleteGrTarget?.grNumber}</strong>? Sisa pesanan PO dan progres material akan dihitung ulang.
+              Catatan penerimaan barang {deleteGrTarget?.grNumber} akan dihapus permanen. Sisa pesanan PO dan progres material akan dihitung ulang.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
@@ -2781,7 +2781,7 @@ function UnifiedProcurementHubContent() {
               onClick={handleConfirmDeleteGr}
               className="h-9 text-xs"
             >
-              Ya, Hapus GR
+              Hapus GR
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2793,7 +2793,7 @@ function UnifiedProcurementHubContent() {
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">Ubah Purchase Requisition (PR)</DialogTitle>
             <DialogDescription className="text-xs">
-              Perbarui detail Purchase Requisition, estimasi nilai, dan tautan dokumen referensi SAP.
+              Perbarui detail PR, status, tenggat PO, dan tautan dokumen referensi SAP.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSavePrEdit} className="flex flex-col min-h-0 flex-1">
@@ -2816,20 +2816,20 @@ function UnifiedProcurementHubContent() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Draft">Draft</SelectItem>
-                      <SelectItem value="Released">Released</SelectItem>
-                      <SelectItem value="Closed">Closed</SelectItem>
-                      <SelectItem value="Cancelled">Cancelled</SelectItem>
+                      <SelectItem value="Draft">Draf</SelectItem>
+                      <SelectItem value="Released">Dirilis</SelectItem>
+                      <SelectItem value="Closed">Ditutup</SelectItem>
+                      <SelectItem value="Cancelled">Dibatalkan</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Deadline Rilis PO</label>
+                  <label className="font-semibold block mb-1">Tenggat rilis PO</label>
                   <Input type="date" value={editPrDeadline} onChange={(e) => setEditPrDeadline(e.target.value)} className="h-9 text-xs font-mono" />
                 </div>
               </div>
               <div>
-                <label className="font-semibold block mb-1">Uraian Permintaan</label>
+                <label className="font-semibold block mb-1">Uraian permintaan</label>
                 <Textarea value={editPrDesc} onChange={(e) => setEditPrDesc(e.target.value)} rows={2} className="text-xs resize-none" />
               </div>
               <div>
@@ -2851,7 +2851,7 @@ function UnifiedProcurementHubContent() {
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">Ubah Purchase Order (PO)</DialogTitle>
             <DialogDescription className="text-xs">
-              Perbarui nomor Purchase Order, rekanan vendor, nilai komitmen, dan target kedatangan barang.
+              Perbarui nomor PO, status, tanggal rilis, dan tenggat kedatangan barang.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSavePoEdit} className="flex flex-col min-h-0 flex-1">
@@ -2868,10 +2868,10 @@ function UnifiedProcurementHubContent() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="Draft">Draft</SelectItem>
-                      <SelectItem value="Released">Released</SelectItem>
-                      <SelectItem value="Closed">Closed</SelectItem>
-                      <SelectItem value="Cancelled">Cancelled</SelectItem>
+                      <SelectItem value="Draft">Draf</SelectItem>
+                      <SelectItem value="Released">Dirilis</SelectItem>
+                      <SelectItem value="Closed">Ditutup</SelectItem>
+                      <SelectItem value="Cancelled">Dibatalkan</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -2882,11 +2882,11 @@ function UnifiedProcurementHubContent() {
                   <Input type="date" value={editPoDate} onChange={(e) => setEditPoDate(e.target.value)} className="h-9 text-xs font-mono" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Tanggal Rilis</label>
+                  <label className="font-semibold block mb-1">Tanggal rilis</label>
                   <Input type="date" value={editPoReleaseDate} onChange={(e) => setEditPoReleaseDate(e.target.value)} className="h-9 text-xs font-mono" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Deadline Onsite</label>
+                  <label className="font-semibold block mb-1">Tenggat di lokasi</label>
                   <Input type="date" value={editPoDeadline} onChange={(e) => setEditPoDeadline(e.target.value)} className="h-9 text-xs font-mono" />
                 </div>
               </div>
@@ -2907,9 +2907,9 @@ function UnifiedProcurementHubContent() {
       <Dialog open={!!editingGoodsHandover} onOpenChange={(o) => !o && setEditingGoodsHandover(null)}>
         <DialogContent scrollable className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="text-sm font-semibold">Ubah BAST Barang</DialogTitle>
+            <DialogTitle className="text-sm font-semibold">Ubah BAST barang</DialogTitle>
             <DialogDescription className="text-xs">
-              Perbarui nomor berita acara serah terima barang, tanggal efektif, dan catatan penerimaan.
+              Perbarui nomor BAST barang, tanggal serah terima, dan catatan penerimaan.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveGoodsHandoverEdit} className="flex flex-col min-h-0 flex-1">
@@ -2930,8 +2930,8 @@ function UnifiedProcurementHubContent() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="COMPLETED">COMPLETED</SelectItem>
-                      <SelectItem value="PENDING">PENDING</SelectItem>
+                      <SelectItem value="COMPLETED">Selesai</SelectItem>
+                      <SelectItem value="PENDING">Menunggu</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -2947,9 +2947,9 @@ function UnifiedProcurementHubContent() {
                 </div>
               </div>
               <div>
-                <label className="font-semibold block mb-1">Catatan &amp; Lampiran</label>
-                <Input value={editGhNotes} onChange={(e) => setEditGhNotes(e.target.value)} placeholder="Catatan..." className="h-9 text-xs mb-2" />
-                <Input value={editGhAttachment} onChange={(e) => setEditGhAttachment(e.target.value)} placeholder="Tautan atau nama file lampiran..." className="h-9 text-xs" />
+                <label className="font-semibold block mb-1">Catatan dan lampiran</label>
+                <Input value={editGhNotes} onChange={(e) => setEditGhNotes(e.target.value)} placeholder="Contoh: Barang diterima dalam kondisi baik" className="h-9 text-xs mb-2" />
+                <Input value={editGhAttachment} onChange={(e) => setEditGhAttachment(e.target.value)} placeholder="Contoh: https://drive.google.com/... atau nama berkas" className="h-9 text-xs" />
               </div>
             </DialogBody>
             <DialogFooter>
@@ -2966,7 +2966,7 @@ function UnifiedProcurementHubContent() {
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">Ubah Usulan SPK (USPK)</DialogTitle>
             <DialogDescription className="text-xs">
-              Perbarui rincian usulan surat perintah kerja, nilai estimasi jasa, dan dokumen pendukung teknis.
+              Perbarui rincian USPK, nilai penawaran jasa, dan dokumen pendukung teknis.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveUspkEdit} className="flex flex-col min-h-0 flex-1">
@@ -2977,13 +2977,13 @@ function UnifiedProcurementHubContent() {
                   <Input value={editUspkNumber} onChange={(e) => setEditUspkNumber(e.target.value)} className="h-9 text-xs font-mono" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Nilai Penawaran (Rp)</label>
+                  <label className="font-semibold block mb-1">Nilai penawaran (Rp)</label>
                   <Input type="number" min="0" value={editUspkValue} onChange={(e) => setEditUspkValue(Number(e.target.value))} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Target Volume</label>
+                  <label className="font-semibold block mb-1">Target volume</label>
                   <Input type="number" min="0.01" step="any" value={editUspkVol} onChange={(e) => setEditUspkVol(e.target.value === "" ? "" : Number(e.target.value))} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
                 <div>
@@ -2993,16 +2993,16 @@ function UnifiedProcurementHubContent() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Mulai</label>
+                  <label className="font-semibold block mb-1">Tanggal mulai</label>
                   <Input type="date" value={editUspkStart} onChange={(e) => setEditUspkStart(e.target.value)} className="h-9 text-xs font-mono" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Selesai</label>
+                  <label className="font-semibold block mb-1">Tanggal selesai</label>
                   <Input type="date" value={editUspkEnd} onChange={(e) => setEditUspkEnd(e.target.value)} className="h-9 text-xs font-mono" />
                 </div>
               </div>
               <div>
-                <label className="font-semibold block mb-1">Lingkup Kerja</label>
+                <label className="font-semibold block mb-1">Lingkup kerja</label>
                 <Textarea value={editUspkScope} onChange={(e) => setEditUspkScope(e.target.value)} rows={2} className="text-xs resize-none" />
               </div>
               <div>
@@ -3022,9 +3022,9 @@ function UnifiedProcurementHubContent() {
       <Dialog open={!!editingSpk} onOpenChange={(o) => !o && setEditingSpk(null)}>
         <DialogContent scrollable className="sm:max-w-lg">
           <DialogHeader>
-            <DialogTitle className="text-sm font-semibold">Ubah Kontrak SPK</DialogTitle>
+            <DialogTitle className="text-sm font-semibold">Ubah kontrak SPK</DialogTitle>
             <DialogDescription className="text-xs">
-              Perbarui nomor kontrak SPK, rekanan pelaksana jasa, nilai kontrak, dan jadwal pelaksanaan.
+              Perbarui nomor kontrak SPK, nilai kontrak, target volume, dan jadwal pelaksanaan.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleSaveSpkEdit} className="flex flex-col min-h-0 flex-1">
@@ -3041,20 +3041,20 @@ function UnifiedProcurementHubContent() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="DRAFT">DRAFT</SelectItem>
-                      <SelectItem value="ACTIVE">ACTIVE</SelectItem>
-                      <SelectItem value="CLOSED">CLOSED</SelectItem>
+                      <SelectItem value="DRAFT">Draf</SelectItem>
+                      <SelectItem value="ACTIVE">Aktif</SelectItem>
+                      <SelectItem value="CLOSED">Ditutup</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Nilai Kontrak (Rp)</label>
+                  <label className="font-semibold block mb-1">Nilai kontrak (Rp)</label>
                   <Input type="number" min="0" value={editSpkValue} onChange={(e) => setEditSpkValue(Number(e.target.value))} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Target Volume</label>
+                  <label className="font-semibold block mb-1">Target volume</label>
                   <Input type="number" min="0.01" step="any" value={editSpkVol} onChange={(e) => setEditSpkVol(e.target.value === "" ? "" : Number(e.target.value))} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
                 <div>
@@ -3064,18 +3064,18 @@ function UnifiedProcurementHubContent() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Mulai</label>
+                  <label className="font-semibold block mb-1">Tanggal mulai</label>
                   <Input type="date" value={editSpkStart} onChange={(e) => setEditSpkStart(e.target.value)} className="h-9 text-xs font-mono" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Selesai</label>
+                  <label className="font-semibold block mb-1">Tanggal selesai</label>
                   <Input type="date" value={editSpkEnd} onChange={(e) => setEditSpkEnd(e.target.value)} className="h-9 text-xs font-mono" />
                 </div>
               </div>
               <div>
-                <label className="font-semibold block mb-1">Catatan &amp; Lampiran</label>
-                <Input value={editSpkNotes} onChange={(e) => setEditSpkNotes(e.target.value)} placeholder="Catatan..." className="h-9 text-xs mb-2" />
-                <Input value={editSpkAttachment} onChange={(e) => setEditSpkAttachment(e.target.value)} placeholder="Lampiran SPK..." className="h-9 text-xs" />
+                <label className="font-semibold block mb-1">Catatan dan lampiran</label>
+                <Input value={editSpkNotes} onChange={(e) => setEditSpkNotes(e.target.value)} placeholder="Contoh: Pembayaran per termin" className="h-9 text-xs mb-2" />
+                <Input value={editSpkAttachment} onChange={(e) => setEditSpkAttachment(e.target.value)} placeholder="Contoh: https://drive.google.com/... atau nama berkas" className="h-9 text-xs" />
               </div>
             </DialogBody>
             <DialogFooter>
@@ -3094,7 +3094,7 @@ export default function UnifiedProcurementHub() {
     <Suspense
       fallback={
         <div className="p-6 text-xs text-ink-secondary">
-          Memuat hub pengadaan proyek...
+          Memuat data pengadaan proyek...
         </div>
       }
     >

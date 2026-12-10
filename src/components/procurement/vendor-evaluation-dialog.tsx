@@ -93,24 +93,24 @@ export function VendorEvaluationDialog({
 
   const handleSubmit = async () => {
     if (!supplierId || !selectedSupplier) {
-      toast.error("Pilih rekanan vendor yang dievaluasi");
+      toast.error("Pilih rekanan vendor yang akan dievaluasi.");
       return;
     }
     if (!evaluationDate) {
-      toast.error("Tanggal evaluasi wajib diisi");
+      toast.error("Isi tanggal evaluasi terlebih dahulu.");
       return;
     }
     const parsedScore = Number(score);
     if (Number.isNaN(parsedScore) || parsedScore < 0 || parsedScore > 100) {
-      toast.error("Skor penilaian harus bernilai antara 0 sampai 100");
+      toast.error("Skor penilaian harus antara 0 sampai 100.");
       return;
     }
     if (!evaluatorName.trim()) {
-      toast.error("Nama evaluator pengadaan wajib diisi");
+      toast.error("Isi nama evaluator pengadaan terlebih dahulu.");
       return;
     }
     if (!notes.trim()) {
-      toast.error("Catatan evaluasi teknis & komersial wajib diisi");
+      toast.error("Isi catatan evaluasi teknis dan komersial terlebih dahulu.");
       return;
     }
 
@@ -134,7 +134,7 @@ export function VendorEvaluationDialog({
       if (!ok) return;
 
       toast.success(
-        `Evaluasi vendor ${selectedSupplier.name} untuk PR ${pr.prNumber} berhasil dicatat (${result === "RECOMMENDED" ? "Direkomendasikan" : "Tidak Direkomendasikan"})!`
+        `Evaluasi vendor ${selectedSupplier.name} untuk PR ${pr.prNumber} berhasil dicatat (${result === "RECOMMENDED" ? "Direkomendasikan" : "Tidak direkomendasikan"}).`
       );
       onOpenChange(false);
       setNotes("");
@@ -150,10 +150,10 @@ export function VendorEvaluationDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
             <ClipboardCheck className="w-4 h-4 text-status-info-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            Catat Evaluasi Vendor Rekanan Barang
+            Catat evaluasi vendor barang
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Pencatatan hasil penilaian kelaikan teknis, komparasi harga, dan kapasitas rekanan untuk penerbitan PO.
+            Catat penilaian teknis, perbandingan harga, dan kapasitas rekanan sebelum menerbitkan PO.
           </DialogDescription>
         </DialogHeader>
 
@@ -175,7 +175,7 @@ export function VendorEvaluationDialog({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Rekanan Vendor <span className="text-status-danger-text">*</span>
+                Rekanan vendor <span className="text-status-danger-text">*</span>
               </label>
               <SearchableSelect
                 options={suppliers.map((s) => ({
@@ -185,13 +185,13 @@ export function VendorEvaluationDialog({
                 }))}
                 value={supplierId}
                 onValueChange={setSupplierId}
-                placeholder="Cari & pilih vendor rekanan..."
+                placeholder="Cari dan pilih vendor rekanan"
               />
             </div>
 
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Hasil Rekomendasi <span className="text-status-danger-text">*</span>
+                Hasil rekomendasi <span className="text-status-danger-text">*</span>
               </label>
               <Select
                 value={result}
@@ -204,13 +204,13 @@ export function VendorEvaluationDialog({
                   <SelectItem value="RECOMMENDED" className="text-status-success-text font-semibold">
                     <span className="flex items-center gap-1.5">
                       <Check className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      <span>RECOMMENDED (Direkomendasikan)</span>
+                      <span>Direkomendasikan</span>
                     </span>
                   </SelectItem>
                   <SelectItem value="NOT_RECOMMENDED" className="text-status-danger-text font-semibold">
                     <span className="flex items-center gap-1.5">
                       <X className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      <span>NOT RECOMMENDED (Gugur / Tidak Layak)</span>
+                      <span>Tidak direkomendasikan (tidak layak)</span>
                     </span>
                   </SelectItem>
                 </SelectContent>
@@ -222,7 +222,7 @@ export function VendorEvaluationDialog({
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Tgl Evaluasi <span className="text-status-danger-text">*</span>
+                Tanggal evaluasi <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 type="date"
@@ -234,7 +234,7 @@ export function VendorEvaluationDialog({
 
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Skor (1-100)
+                Skor (0 sampai 100)
               </label>
               <Input
                 type="number"
@@ -248,7 +248,7 @@ export function VendorEvaluationDialog({
 
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Nama Evaluator <span className="text-status-danger-text">*</span>
+                Nama evaluator <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 value={evaluatorName}
@@ -259,7 +259,7 @@ export function VendorEvaluationDialog({
 
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Jabatan Evaluator
+                Jabatan evaluator
               </label>
               <Input
                 value={evaluatorJabatan}
@@ -272,11 +272,11 @@ export function VendorEvaluationDialog({
           {/* Catatan Evaluasi Teknis & Komersial */}
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Catatan Evaluasi Teknis &amp; Komersial <span className="text-status-danger-text">*</span>
+              Catatan evaluasi teknis dan komersial <span className="text-status-danger-text">*</span>
             </label>
             <Textarea
               rows={2}
-              placeholder="Jelaskan justifikasi teknis, ketersediaan workshop, uji bahan, kepatuhan spesifikasi, garansi, atau komparasi harga..."
+              placeholder="Contoh: Harga kompetitif, stok tersedia, dan spesifikasi sesuai syarat teknis"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className="text-xs resize-none"
@@ -286,11 +286,11 @@ export function VendorEvaluationDialog({
           {/* Dokumen Bukti Komparasi / Berita Acara */}
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Lampiran Dokumen Berita Acara Komparasi / Evaluasi (Opsional)
+              Lampiran berita acara perbandingan atau evaluasi (opsional)
             </label>
             <div className="flex gap-2">
               <Input
-                placeholder="Tautan Google Drive atau nama berkas berita acara"
+                placeholder="Contoh: https://drive.google.com/... atau nama berkas"
                 value={attachmentName}
                 onChange={(e) => setAttachmentName(e.target.value)}
                 className="h-8 text-xs font-mono"
@@ -331,7 +331,7 @@ export function VendorEvaluationDialog({
             className="text-xs gap-1"
           >
             <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-            {isSubmitting ? "Menyimpan..." : "Simpan Evaluasi Vendor"}
+            {isSubmitting ? "Menyimpan evaluasi..." : "Simpan evaluasi vendor"}
           </Button>
         </DialogFooter>
       </DialogContent>

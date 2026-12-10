@@ -55,7 +55,7 @@ export function TechnicalEvaluationDialog({
 
   const [evaluationDate, setEvaluationDate] = useState("");
   const [result, setResult] = useState<TechnicalEvaluationResult>("RECOMMENDED");
-  const [rekomendasi, setRekomendasi] = useState("Disetujui untuk Penerbitan Kontrak SPK");
+  const [rekomendasi, setRekomendasi] = useState("Disetujui untuk penerbitan kontrak SPK");
   const [score, setScore] = useState<number>(90);
   const [evaluatorName, setEvaluatorName] = useState(userProfile?.fullName || "");
   const [evaluatorJabatan, setEvaluatorJabatan] = useState(userProfile?.role || "");
@@ -70,7 +70,7 @@ export function TechnicalEvaluationDialog({
       setEvaluatorName(userProfile?.fullName || "");
       setEvaluatorJabatan(userProfile?.role || "");
       setResult("RECOMMENDED");
-      setRekomendasi("Disetujui untuk Penerbitan Kontrak SPK");
+      setRekomendasi("Disetujui untuk penerbitan kontrak SPK");
       setScore(90);
       setNotes("");
       setAttachmentName("");
@@ -104,24 +104,24 @@ export function TechnicalEvaluationDialog({
 
   const handleSubmit = async () => {
     if (!evaluationDate) {
-      toast.error("Tanggal evaluasi teknis wajib diisi");
+      toast.error("Isi tanggal evaluasi teknis terlebih dahulu.");
       return;
     }
     const parsedScore = Number(score);
     if (Number.isNaN(parsedScore) || parsedScore < 0 || parsedScore > 100) {
-      toast.error("Skor evaluasi teknis harus bernilai 0 sampai 100");
+      toast.error("Skor evaluasi teknis harus antara 0 sampai 100.");
       return;
     }
     if (!evaluatorName.trim()) {
-      toast.error("Nama penilai / evaluator teknis wajib diisi");
+      toast.error("Isi nama evaluator teknis terlebih dahulu.");
       return;
     }
     if (!rekomendasi.trim()) {
-      toast.error("Rekomendasi formal wajib diisi");
+      toast.error("Isi rekomendasi formal terlebih dahulu.");
       return;
     }
     if (!notes.trim()) {
-      toast.error("Catatan evaluasi teknis wajib diisi sebagai dasar rekomendasi");
+      toast.error("Isi catatan evaluasi teknis sebagai dasar rekomendasi.");
       return;
     }
 
@@ -144,9 +144,9 @@ export function TechnicalEvaluationDialog({
       if (!ok) return;
 
       toast.success(
-        `Evaluasi teknis untuk ${uspk.uspkNumber} (${uspk.vendorName}) berhasil dicatat: ${
-          result === "RECOMMENDED" ? "DIREKOMENDASIKAN (Status USPK: Approved)" : "TIDAK DIREKOMENDASIKAN"
-        }`
+        `Evaluasi teknis ${uspk.uspkNumber} (${uspk.vendorName}) berhasil dicatat: ${
+          result === "RECOMMENDED" ? "Direkomendasikan" : "Tidak direkomendasikan"
+        }.`
       );
 
       onOpenChange(false);
@@ -165,10 +165,10 @@ export function TechnicalEvaluationDialog({
             </div>
             <div>
               <DialogTitle className="text-base font-bold">
-                Catat Evaluasi Teknis Rekanan Jasa
+                Catat evaluasi teknis rekanan jasa
               </DialogTitle>
               <DialogDescription className="text-xs">
-                Penilaian kelaikan metodologi teknis, peralatan, dan kapasitas kontraktor untuk {uspk.uspkNumber}.
+                Nilai metode kerja, kesiapan alat, dan kapasitas kontraktor untuk {uspk.uspkNumber}.
               </DialogDescription>
             </div>
           </div>
@@ -182,7 +182,7 @@ export function TechnicalEvaluationDialog({
                 <span className="font-mono tabular-nums font-bold text-ink-primary">{uspk.uspkNumber}</span>
                 <span className="font-semibold text-ink-primary">{uspk.vendorName}</span>
                 <span className="text-[11px] text-ink-secondary font-mono tabular-nums">
-                  ({formatIDDate(uspk.startDate)} s/d {formatIDDate(uspk.endDate)})
+                  ({formatIDDate(uspk.startDate)} sampai {formatIDDate(uspk.endDate)})
                 </span>
               </div>
               <div className="flex items-center gap-2">
@@ -196,7 +196,7 @@ export function TechnicalEvaluationDialog({
                 </span>
               </div>
             </div>
-            <p className="text-ink-secondary truncate text-[11px] italic">
+            <p className="text-ink-secondary truncate text-[11px]">
               &quot;{uspk.scope}&quot;
             </p>
           </div>
@@ -205,7 +205,7 @@ export function TechnicalEvaluationDialog({
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div className="sm:col-span-6 space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Hasil Evaluasi Kelaikan <span className="text-status-danger-text">*</span>
+                Hasil evaluasi <span className="text-status-danger-text">*</span>
               </label>
               <Select
                 value={result}
@@ -218,13 +218,13 @@ export function TechnicalEvaluationDialog({
                   <SelectItem value="RECOMMENDED" className="text-status-success-text font-semibold">
                     <span className="flex items-center gap-1.5">
                       <Check className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      <span>DIREKOMENDASIKAN (Memenuhi Syarat)</span>
+                      <span>Direkomendasikan (memenuhi syarat)</span>
                     </span>
                   </SelectItem>
                   <SelectItem value="NOT_RECOMMENDED" className="text-status-danger-text font-semibold">
                     <span className="flex items-center gap-1.5">
                       <X className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      <span>TIDAK DIREKOMENDASIKAN (Gugur Teknis)</span>
+                      <span>Tidak direkomendasikan (tidak memenuhi syarat)</span>
                     </span>
                   </SelectItem>
                 </SelectContent>
@@ -233,7 +233,7 @@ export function TechnicalEvaluationDialog({
 
             <div className="sm:col-span-3 space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Skor (0-100)
+                Skor (0 sampai 100)
               </label>
               <Input
                 type="number"
@@ -247,7 +247,7 @@ export function TechnicalEvaluationDialog({
 
             <div className="sm:col-span-3 space-y-1">
               <label className="font-semibold text-ink-primary flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" /> Tgl Evaluasi <span className="text-status-danger-text">*</span>
+                <Calendar className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" /> Tanggal evaluasi <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 type="date"
@@ -262,23 +262,23 @@ export function TechnicalEvaluationDialog({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary flex items-center gap-1">
-                <UserCheck className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" /> Nama Evaluator Teknis <span className="text-status-danger-text">*</span>
+                <UserCheck className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" /> Nama evaluator teknis <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 value={evaluatorName}
                 onChange={(e) => setEvaluatorName(e.target.value)}
-                placeholder="Nama evaluator..."
+                placeholder="Contoh: Andi Wijaya"
                 className="h-9 text-xs"
               />
             </div>
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Jabatan Evaluator
+                Jabatan evaluator
               </label>
               <Input
                 value={evaluatorJabatan}
                 onChange={(e) => setEvaluatorJabatan(e.target.value)}
-                placeholder="Manager Estate / Area / Water Management"
+                placeholder="Contoh: Manajer Kebun atau Water Management"
                 className="h-9 text-xs"
               />
             </div>
@@ -287,12 +287,12 @@ export function TechnicalEvaluationDialog({
           {/* Row 3: Rekomendasi Formal */}
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Rekomendasi Formal <span className="text-status-danger-text">*</span>
+              Rekomendasi formal <span className="text-status-danger-text">*</span>
             </label>
             <Input
               value={rekomendasi}
               onChange={(e) => setRekomendasi(e.target.value)}
-              placeholder="Disetujui untuk Penerbitan SPK..."
+              placeholder="Contoh: Disetujui untuk penerbitan SPK"
               className="h-9 text-xs"
             />
           </div>
@@ -300,12 +300,12 @@ export function TechnicalEvaluationDialog({
           {/* Row 4: Catatan Evaluasi Teknis */}
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Catatan &amp; Justifikasi Teknis Lapangan <span className="text-status-danger-text">*</span>
+              Catatan dan dasar teknis lapangan <span className="text-status-danger-text">*</span>
             </label>
             <Textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Jelaskan hasil uji kesiapan alat berat, kecukupan tenaga kerja, track record rekanan, kepatuhan K3, atau alasan jika tidak direkomendasikan..."
+              placeholder="Contoh: Alat berat siap, tenaga kerja cukup, dan memenuhi syarat K3"
               rows={3}
               className="text-xs leading-relaxed resize-none"
             />
@@ -314,13 +314,13 @@ export function TechnicalEvaluationDialog({
           {/* Row 5: Berita Acara Evaluasi */}
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary flex items-center gap-1">
-              <UploadCloud className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" /> Lampiran Berita Acara Evaluasi Teknis (Opsional)
+              <UploadCloud className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" /> Lampiran berita acara evaluasi teknis (opsional)
             </label>
             <div className="flex items-center gap-2">
               <Input
                 value={attachmentName}
                 onChange={(e) => setAttachmentName(e.target.value)}
-                placeholder="Tautan Google Drive atau nama berkas berita acara"
+                placeholder="Contoh: https://drive.google.com/... atau nama berkas"
                 className="h-9 text-xs"
               />
               <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
@@ -363,12 +363,12 @@ export function TechnicalEvaluationDialog({
             {result === "RECOMMENDED" ? (
               <>
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                {isSubmitting ? "Menyimpan..." : "Simpan & Rekomendasikan"}
+                {isSubmitting ? "Menyimpan evaluasi..." : "Simpan dan rekomendasikan"}
               </>
             ) : (
               <>
                 <XCircle className="w-3.5 h-3.5" />
-                {isSubmitting ? "Menyimpan..." : "Simpan Penolakan"}
+                {isSubmitting ? "Menyimpan evaluasi..." : "Simpan penolakan"}
               </>
             )}
           </Button>

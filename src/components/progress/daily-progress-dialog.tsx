@@ -313,27 +313,27 @@ export function DailyProgressDialog({
 
   const handleSubmit = async () => {
     if (!date) {
-      toast.error("Tanggal kegiatan wajib diisi");
+      toast.error("Isi tanggal kegiatan terlebih dahulu.");
       return;
     }
     if (!selectedWi || !workItemId) {
-      toast.error("Pilih item pekerjaan fisik (Physical Execution)");
+      toast.error("Pilih item pekerjaan fisik terlebih dahulu.");
       return;
     }
     if (isWeeklyOnlyMode) {
-      toast.error("Item WBS ini menggunakan mode Pelaporan Mingguan. Catat melalui Log Mingguan.");
+      toast.error("Item WBS ini memakai pelaporan mingguan. Catat melalui dialog Log mingguan.");
       return;
     }
     if (!hasValidTarget) {
-      toast.error("Item pekerjaan fisik belum memiliki SPK berstatus Aktif (ACTIVE) dengan target volume.");
+      toast.error("Item pekerjaan fisik ini belum memiliki SPK aktif dengan target volume.");
       return;
     }
     if (!activity.trim()) {
-      toast.error("Deskripsi aktivitas fisik harian wajib diisi");
+      toast.error("Isi uraian aktivitas lapangan terlebih dahulu.");
       return;
     }
     if (typeof actualVolume !== "number" || actualVolume <= 0) {
-      toast.error("Volume aktual / hasil kerja hari ini harus lebih besar dari 0");
+      toast.error("Volume hasil kerja hari ini harus lebih dari 0.");
       return;
     }
 
@@ -387,10 +387,10 @@ export function DailyProgressDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
             <HardHat className="w-4 h-4 text-status-warning-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            Input Progress Harian (Daily Site Log)
+            Catat progres harian
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Catat hasil pengerjaan fisik harian. Volume aktual otomatis memotong target dan menghitung persentase capaian.
+            Catat hasil kerja fisik harian. Volume baru otomatis mengurangi sisa target dan menghitung persentase capaian.
           </DialogDescription>
         </DialogHeader>
 
@@ -400,18 +400,18 @@ export function DailyProgressDialog({
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-status-info-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                Pekerjaan Fisik (WBS) <span className="text-status-danger-text">*</span>
+                Pekerjaan fisik (WBS) <span className="text-status-danger-text">*</span>
               </label>
               <SearchableSelect
                 value={workItemId}
                 onValueChange={handleWorkItemChange}
-                placeholder="Pilih pekerjaan fisik..."
-                searchPlaceholder="Cari pekerjaan fisik..."
+                placeholder="Pilih pekerjaan fisik"
+                searchPlaceholder="Cari nama pekerjaan fisik"
                 disabled={physicalWorkItems.length === 0}
                 options={physicalWorkItems.map((wi) => ({
                   value: wi.id,
                   label: wi.name,
-                  subLabel: `Progress: ${wi.progress}% | Bobot: ${wi.weight}%`,
+                  subLabel: `Progres: ${wi.progress}% | Bobot: ${wi.weight}%`,
                 }))}
               />
             </div>
@@ -419,17 +419,17 @@ export function DailyProgressDialog({
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary flex items-center gap-1.5">
                 <FileSignature className="w-3.5 h-3.5 text-status-info-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                Kontrak SPK / Sumber Target
+                Kontrak SPK atau sumber target
               </label>
               <Select value={selectedSpkId} onValueChange={handleSpkChange}>
                 <SelectTrigger className="h-9 text-xs">
-                  <SelectValue placeholder="Pilih SPK Kontraktor..." />
+                  <SelectValue placeholder="Pilih SPK kontraktor" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="none">
                     {resolvedTarget.sourceType === "USPK"
                       ? `USPK ${resolvedTarget.uspk?.uspkNumber} (${resolvedTarget.uspk?.vendorName})`
-                      : "Tanpa SPK (Ambil dari USPK)"}
+                      : "Tanpa SPK (ambil dari USPK)"}
                   </SelectItem>
                   {matchingItemSpks.map((spk) => {
                     const isMatch = spk.workItemId === workItemId;
@@ -437,7 +437,7 @@ export function DailyProgressDialog({
                       <SelectItem key={spk.id} value={spk.id}>
                         {spk.spkNumber} - {spk.vendorName}
                         {spk.targetVolume ? ` (Target: ${spk.targetVolume} ${spk.unit})` : ""}
-                        {isMatch ? " [Terkait WBS]" : ""}
+                        {isMatch ? " [Sesuai WBS]" : ""}
                       </SelectItem>
                     );
                   })}
@@ -466,7 +466,7 @@ export function DailyProgressDialog({
                     onClick={() => setActualVolume(lastLogForItem.actualVolume ?? "")}
                     className="px-2 py-1 rounded border border-status-info-border bg-surface hover:bg-surface-hover text-[11px] font-medium text-status-info-text transition-colors duration-150 cursor-pointer"
                   >
-                    Pakai Vol. ({lastLogForItem.actualVolume})
+                    Pakai volume ({lastLogForItem.actualVolume})
                   </button>
                 )}
                 {lastLogForItem.activity && (
@@ -476,7 +476,7 @@ export function DailyProgressDialog({
                     className="px-2 py-1 rounded border border-status-info-border bg-surface hover:bg-surface-hover text-[11px] font-medium text-status-info-text inline-flex items-center gap-1 transition-colors duration-150 cursor-pointer"
                   >
                     <Copy className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
-                    Salin Aktivitas
+                    Salin aktivitas
                   </button>
                 )}
               </div>
@@ -486,11 +486,11 @@ export function DailyProgressDialog({
           {/* Baris 2: Target SPK/USPK Wajib & Kolam Sisa Terpadu */}
           {physicalWorkItems.length === 0 ? (
             <div className="px-3 py-2.5 rounded-md border bg-status-warning-bg border-status-warning-border text-status-warning-text text-xs">
-              Proyek ini belum memiliki item pekerjaan fisik (Physical Execution). Item material dihitung otomatis dari PO/GR/BAST.
+              Proyek ini belum memiliki item pekerjaan fisik. Progres material dihitung otomatis dari PO, GR, dan BAST.
             </div>
           ) : isWeeklyOnlyMode ? (
             <div className="px-3 py-2.5 rounded-md border bg-status-info-bg border-status-info-border text-status-info-text text-xs">
-              Item WBS <strong>{selectedWi?.name}</strong> menggunakan mode Pelaporan Mingguan. Gunakan dialog Laporan Mingguan agar progres tidak terhitung ganda.
+              Item WBS {selectedWi?.name} memakai pelaporan mingguan. Gunakan dialog laporan mingguan agar progres tidak terhitung ganda.
             </div>
           ) : hasValidTarget ? (
             <div className="px-3 py-2 rounded-md border bg-brand-subtle border-brand-border space-y-1.5">
@@ -512,7 +512,7 @@ export function DailyProgressDialog({
                   {actVolNum > 0 && (
                     <span className="text-brand-subtle-text inline-flex items-center gap-0.5 font-semibold">
                       <ArrowDownRight className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
-                      Sisa Baru: {newRemainingVolume} {effectiveUnit}
+                      Sisa baru: {newRemainingVolume} {effectiveUnit}
                     </span>
                   )}
                 </div>
@@ -538,7 +538,7 @@ export function DailyProgressDialog({
                   onClick={() => onOpenChange(false)}
                   className="font-semibold underline hover:opacity-80"
                 >
-                  Buka Pengadaan Jasa (USPK/SPK)
+                  Buka pengadaan jasa (USPK dan SPK)
                 </Link>
               </p>
             </div>
@@ -549,7 +549,7 @@ export function DailyProgressDialog({
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary flex items-center justify-between">
                 <span>
-                  Vol. Aktual (Hasil Hari Ini) <span className="text-status-danger-text">*</span>
+                  Volume hasil hari ini <span className="text-status-danger-text">*</span>
                 </span>
                 <span className="text-[10px] text-ink-muted font-mono tabular-nums">
                   {lastLogForItem?.actualVolume
@@ -567,7 +567,7 @@ export function DailyProgressDialog({
                   onChange={(e) =>
                     setActualVolume(e.target.value === "" ? "" : Number(e.target.value))
                   }
-                  placeholder={`Hasil hari ini (${effectiveUnit})`}
+                  placeholder={`Contoh: 15 (${effectiveUnit})`}
                   className="h-9 font-mono tabular-nums font-bold text-sm"
                 />
                 <span className="h-9 text-xs font-mono font-bold px-2.5 rounded-md bg-sidebar text-ink-secondary border border-line-subtle flex items-center shrink-0">
@@ -578,7 +578,7 @@ export function DailyProgressDialog({
 
             <div className="space-y-1">
               <span className="font-semibold text-ink-primary text-[11px] block">
-                Total Capaian Item (Otomatis)
+                Total capaian item (otomatis)
               </span>
               <div className="h-9 px-3 rounded-md border bg-brand-subtle border-brand-border flex items-center justify-between">
                 <div className="flex items-center gap-1.5 text-brand-subtle-text font-medium text-xs tabular-nums">
@@ -595,7 +595,7 @@ export function DailyProgressDialog({
           {/* Baris 4: Tanggal, Cuaca & Tenaga Kerja (3 Kolom) */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">Tanggal Kegiatan</label>
+              <label className="font-semibold text-ink-primary block">Tanggal kegiatan</label>
               <Input
                 type="date"
                 value={date}
@@ -605,7 +605,7 @@ export function DailyProgressDialog({
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">Kondisi Cuaca</label>
+              <label className="font-semibold text-ink-primary block">Kondisi cuaca</label>
               <Select
                 value={weather}
                 onValueChange={(val: "Cerah" | "Hujan" | "Berawan") => setWeather(val)}
@@ -617,19 +617,19 @@ export function DailyProgressDialog({
                   <SelectItem value="Cerah">
                     <span className="flex items-center gap-1.5">
                       <Sun className="w-3.5 h-3.5 text-status-warning-text" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Cerah Terik</span>
+                      <span>Cerah terik</span>
                     </span>
                   </SelectItem>
                   <SelectItem value="Berawan">
                     <span className="flex items-center gap-1.5">
                       <CloudSun className="w-3.5 h-3.5 text-status-info-text" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Berawan / Redup</span>
+                      <span>Berawan atau redup</span>
                     </span>
                   </SelectItem>
                   <SelectItem value="Hujan">
                     <span className="flex items-center gap-1.5">
                       <CloudRain className="w-3.5 h-3.5 text-status-info-text" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Hujan Deras</span>
+                      <span>Hujan deras</span>
                     </span>
                   </SelectItem>
                 </SelectContent>
@@ -638,7 +638,7 @@ export function DailyProgressDialog({
 
             <div className="space-y-1">
               <label htmlFor="daily-manpower" className="font-semibold text-ink-primary block">
-                Tenaga Kerja (Orang)
+                Tenaga kerja (orang)
               </label>
               <Input
                 id="daily-manpower"
@@ -658,12 +658,12 @@ export function DailyProgressDialog({
           {/* Baris 5: Aktivitas Lapangan */}
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Uraian Aktivitas Lapangan <span className="text-status-danger-text">*</span>
+              Uraian aktivitas lapangan <span className="text-status-danger-text">*</span>
             </label>
             <Textarea
               value={activity}
               onChange={(e) => setActivity(e.target.value)}
-              placeholder="Contoh: Pengecoran pilar kiri, pemasangan besi tulangan D16, pembersihan parit..."
+              placeholder="Contoh: Pengecoran pilar kiri dan pembersihan parit"
               rows={2}
               className="text-xs resize-none"
             />
@@ -679,7 +679,7 @@ export function DailyProgressDialog({
             >
               <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
                 <span className="font-semibold text-ink-primary">
-                  Detail Tambahan & Foto Lapangan (Opsional)
+                  Detail tambahan dan foto lapangan (opsional)
                 </span>
                 <span className="text-[11px] text-ink-muted truncate">
                   Pencatat: {createdBy || userProfile?.fullName || "-"}
@@ -698,12 +698,12 @@ export function DailyProgressDialog({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <label className="font-semibold text-ink-primary block">
-                      Catatan / Kendala Teknis
+                      Catatan atau kendala teknis
                     </label>
                     <Input
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
-                      placeholder="Material pasir mencukupi, cuaca mendukung..."
+                      placeholder="Contoh: Material pasir cukup dan akses jalan lancar"
                       className="h-8 text-xs bg-surface"
                     />
                   </div>
@@ -711,12 +711,12 @@ export function DailyProgressDialog({
                   <div className="space-y-1">
                     <label className="font-semibold text-ink-primary flex items-center gap-1">
                       <UserCheck className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
-                      Pengawas / Pencatat Lapangan
+                      Pengawas atau pencatat lapangan
                     </label>
                     <Input
                       value={createdBy}
                       onChange={(e) => setCreatedBy(e.target.value)}
-                      placeholder="Nama pengawas lapangan..."
+                      placeholder="Contoh: Rahmat Hidayat"
                       className="h-8 text-xs bg-surface"
                     />
                   </div>
@@ -724,10 +724,10 @@ export function DailyProgressDialog({
 
                 <div className="space-y-1">
                   <label className="font-semibold text-ink-primary flex items-center justify-between">
-                    <span>Foto Lapangan / Dokumentasi Fisik</span>
+                    <span>Foto lapangan atau dokumentasi fisik</span>
                     {uploadingPhoto && (
                       <span className="text-[10px] text-brand-subtle-text flex items-center gap-1 font-normal">
-                        <Loader2 className="w-3 h-3 animate-spin" strokeWidth={1.75} aria-hidden="true" /> Mengunggah ke Drive...
+                        <Loader2 className="w-3 h-3 animate-spin" strokeWidth={1.75} aria-hidden="true" /> Mengunggah foto ke Google Drive...
                       </span>
                     )}
                   </label>
@@ -735,12 +735,12 @@ export function DailyProgressDialog({
                     <Input
                       value={photoName}
                       onChange={(e) => setPhotoName(e.target.value)}
-                      placeholder="Nama berkas atau unggah foto ke Google Drive"
+                      placeholder="Contoh: foto-saluran-blok-a1.jpg"
                       className="h-8 text-xs bg-surface"
                     />
                     <label className="h-8 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 text-ink-primary transition-colors duration-150 gap-1.5">
                       <UploadCloud className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Unggah Foto</span>
+                      <span>Unggah foto</span>
                       <input
                         type="file"
                         className="sr-only"
@@ -767,7 +767,7 @@ export function DailyProgressDialog({
             className="font-semibold gap-1.5"
           >
             <HardHat className="w-3.5 h-3.5" />
-            {isSubmitting ? "Menyimpan..." : "Simpan Progress Harian"}
+            {isSubmitting ? "Menyimpan progres..." : "Simpan progres harian"}
           </Button>
         </DialogFooter>
       </DialogContent>

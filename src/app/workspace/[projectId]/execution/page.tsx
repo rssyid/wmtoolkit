@@ -34,7 +34,7 @@ const SCurveChart = dynamic(
     loading: () => (
       <div
         role="status"
-        aria-label="Memuat grafik Kurva S"
+        aria-label="Memuat grafik Kurva-S"
         className="h-64 w-full rounded-md border border-line-subtle bg-surface-active/60 animate-pulse"
       />
     ),
@@ -404,13 +404,13 @@ function UnifiedExecutionHubContent() {
   const handleQuickSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!canRecordProgress) {
-      toast.error("Progres hanya dapat dicatat oleh PIC/Admin setelah AFCE disetujui.");
+      toast.error("Hanya PIC atau Admin yang dapat mencatat progres setelah AFCE disetujui.");
       return;
     }
     const targetWiId = activeQuickWorkItemId;
     const selectedWi = physicalWorkItems.find((w) => w.id === targetWiId);
     if (!selectedWi) {
-      toast.error("Proyek ini belum memiliki item pekerjaan fisik (Physical Execution).");
+      toast.error("Proyek ini belum memiliki item pekerjaan fisik.");
       return;
     }
 
@@ -422,17 +422,17 @@ function UnifiedExecutionHubContent() {
       strictSource: true,
     });
     if (selectedWi.progressMode === "Weekly") {
-      toast.error("Item pekerjaan ini menggunakan mode Pelaporan Mingguan. Catat via Log Mingguan.");
+      toast.error("Item pekerjaan ini memakai mode mingguan. Catat melalui dialog Log mingguan.");
       return;
     }
     if (resolved.targetVolume <= 0 || resolved.spk?.status !== "ACTIVE") {
-      toast.error("Item pekerjaan fisik belum memiliki SPK berstatus Aktif (ACTIVE) dengan target volume.");
+      toast.error("Item pekerjaan fisik ini belum memiliki SPK aktif dengan target volume.");
       return;
     }
 
     const volNum = Number(quickVolume);
     if (!volNum || volNum <= 0) {
-      toast.error("Volume realisasi harian harus lebih besar dari 0.");
+      toast.error("Volume realisasi harian harus lebih dari 0.");
       return;
     }
 
@@ -453,7 +453,7 @@ function UnifiedExecutionHubContent() {
     const computedPercent = calculateVolumeProgressPercent(cumulativeVolume, targetVol, 0);
 
     if (Number.isNaN(computedPercent) || computedPercent < 0 || computedPercent > 100) {
-      toast.error("Persentase progres komulatif harus berada di antara 0 dan 100%.");
+      toast.error("Persentase progres kumulatif harus antara 0 sampai 100%.");
       return;
     }
 
@@ -481,7 +481,7 @@ function UnifiedExecutionHubContent() {
         createdBy: userProfile.fullName || "PIC Proyek",
       });
       if (ok) {
-        toast.success("Catatan progres harian berhasil disimpan ke database.");
+        toast.success("Catatan progres harian berhasil disimpan.");
         setQuickActivity("");
         setQuickVolume("");
         setQuickManpower("");
@@ -719,7 +719,7 @@ function UnifiedExecutionHubContent() {
     },
     {
       key: "workItemName",
-      header: "Komponen Kerja",
+      header: "Komponen kerja",
       accessor: (log) => <span className="font-medium text-xs text-ink-primary">{log.workItemName}</span>,
     },
     {
@@ -773,7 +773,7 @@ function UnifiedExecutionHubContent() {
                 ? log.photoUrl
                 : undefined
             }
-            title="Dokumentasi Fisik Lapangan"
+            title="Dokumentasi fisik lapangan"
           />
         ) : (
           <span className="text-ink-muted text-[11px]">-</span>
@@ -828,17 +828,17 @@ function UnifiedExecutionHubContent() {
     },
     {
       key: "dateRange",
-      header: "Rentang Tanggal",
+      header: "Rentang tanggal",
       numeric: true,
       accessor: (wp) => (
         <span className="font-mono tabular-nums text-xs text-ink-secondary whitespace-nowrap">
-          {formatIDDate(wp.startDate)} s/d {formatIDDate(wp.endDate)}
+          {formatIDDate(wp.startDate)} sampai {formatIDDate(wp.endDate)}
         </span>
       ),
     },
     {
       key: "workItemName",
-      header: "Komponen Kerja",
+      header: "Komponen kerja",
       accessor: (wp) => <span className="text-xs text-ink-primary">{wp.workItemName}</span>,
     },
     {
@@ -932,12 +932,12 @@ function UnifiedExecutionHubContent() {
   const wbsColumns: CompactColumn<WorkItem>[] = [
     {
       key: "name",
-      header: "Nama Item Pekerjaan",
+      header: "Nama item pekerjaan",
       accessor: (wi) => (
         <div>
           <div className="font-semibold text-xs text-ink-primary">{wi.name}</div>
           <div className="text-[11px] text-ink-muted">
-            Fase: {wi.phase} / Mode: {wi.progressMode}
+            Fase: {wi.phase} | Mode: {wi.progressMode === "Weekly" ? "Mingguan" : "Harian"}
           </div>
         </div>
       ),
@@ -964,11 +964,11 @@ function UnifiedExecutionHubContent() {
     },
     {
       key: "schedule",
-      header: "Jadwal Rencana",
+      header: "Jadwal rencana",
       numeric: true,
       accessor: (wi) => (
         <span className="font-mono tabular-nums text-xs text-ink-secondary whitespace-nowrap">
-          {formatIDDate(wi.startDate)} s/d {formatIDDate(wi.endDate)}
+          {formatIDDate(wi.startDate)} sampai {formatIDDate(wi.endDate)}
         </span>
       ),
     },
@@ -987,7 +987,7 @@ function UnifiedExecutionHubContent() {
     },
     {
       key: "logs",
-      header: "Log Tercatat",
+      header: "Log tercatat",
       accessor: (wi) => {
         const counts = wbsLogCounts.get(wi.id) || { daily: 0, weekly: 0 };
         const isSelectedFilter = wbsLogWorkItemFilter === wi.id;
@@ -1005,9 +1005,9 @@ function UnifiedExecutionHubContent() {
                   ? "bg-brand text-ink-on-accent border-brand-border"
                   : "bg-sidebar hover:bg-surface-hover text-ink-primary border-line-subtle"
               )}
-              title="Filter list ke progres harian item ini"
+              title="Saring daftar ke progres harian item ini"
             >
-              {counts.daily} Harian
+              {counts.daily} harian
             </button>
             <button
               type="button"
@@ -1021,9 +1021,9 @@ function UnifiedExecutionHubContent() {
                   ? "bg-brand text-ink-on-accent border-brand-border"
                   : "bg-sidebar hover:bg-surface-hover text-ink-primary border-line-subtle"
               )}
-              title="Filter list ke progres mingguan item ini"
+              title="Saring daftar ke progres mingguan item ini"
             >
-              {counts.weekly} Mingguan
+              {counts.weekly} mingguan
             </button>
           </div>
         );
@@ -1101,7 +1101,7 @@ function UnifiedExecutionHubContent() {
     },
     {
       key: "previousEndDate",
-      header: "Target Lama",
+      header: "Target lama",
       numeric: true,
       accessor: (rev) => (
         <span className="font-mono tabular-nums text-xs text-ink-secondary">
@@ -1111,7 +1111,7 @@ function UnifiedExecutionHubContent() {
     },
     {
       key: "newEndDate",
-      header: "Target Baru",
+      header: "Target baru",
       numeric: true,
       accessor: (rev) => (
         <span className="font-mono tabular-nums font-bold text-xs text-brand-subtle-text">
@@ -1125,7 +1125,7 @@ function UnifiedExecutionHubContent() {
       numeric: true,
       accessor: (rev) => (
         <span className="font-mono tabular-nums font-semibold text-xs text-status-warning-text">
-          +{rev.extendedWeeks} Minggu
+          +{rev.extendedWeeks} minggu
         </span>
       ),
     },
@@ -1136,7 +1136,7 @@ function UnifiedExecutionHubContent() {
     },
     {
       key: "actor",
-      header: "Pengaju / Penyetuju",
+      header: "Pengaju dan penyetuju",
       accessor: (rev) => (
         <div>
           <span className="font-semibold text-xs text-ink-primary block">
@@ -1176,7 +1176,7 @@ function UnifiedExecutionHubContent() {
   const boqColumns: CompactColumn<BOQItem>[] = [
     {
       key: "itemCode",
-      header: "Kode Item",
+      header: "Kode item",
       accessor: (boq) => (
         <span className="font-mono tabular-nums font-semibold text-xs text-ink-primary">
           {boq.itemCode}
@@ -1185,7 +1185,7 @@ function UnifiedExecutionHubContent() {
     },
     {
       key: "name",
-      header: "Uraian Pekerjaan / Material",
+      header: "Uraian pekerjaan atau material",
       accessor: (boq) => <span className="font-medium text-xs text-ink-primary">{boq.name}</span>,
     },
     {
@@ -1206,7 +1206,7 @@ function UnifiedExecutionHubContent() {
     },
     {
       key: "unitPrice",
-      header: "Harga Satuan",
+      header: "Harga satuan",
       align: "right",
       numeric: true,
       accessor: (boq) => (
@@ -1217,7 +1217,7 @@ function UnifiedExecutionHubContent() {
     },
     {
       key: "totalPrice",
-      header: "Total Harga",
+      header: "Total harga",
       align: "right",
       numeric: true,
       accessor: (boq) => (
@@ -1290,10 +1290,10 @@ function UnifiedExecutionHubContent() {
           <AlertTriangle className="w-4 h-4 text-status-warning-text shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
           <div>
             <p className="font-semibold text-status-warning-text">
-              Dokumen AFCE belum berstatus Disetujui
+              Dokumen AFCE belum disetujui
             </p>
             <p className="text-status-warning-text/90 mt-0.5">
-              Pencatatan log progres harian &amp; mingguan dikunci hingga otorisasi AFCE SAP berstatus Disetujui.
+              Pencatatan progres harian dan mingguan dikunci sampai persetujuan AFCE SAP dicatat.
             </p>
           </div>
         </div>
@@ -1309,11 +1309,11 @@ function UnifiedExecutionHubContent() {
                   <HardHat className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                 </span>
                 <h2 className="text-base font-semibold text-ink-primary">
-                  Hub Pelaksanaan &amp; Progres Fisik
+                  Pelaksanaan dan progres fisik
                 </h2>
               </div>
               <p className="text-xs text-ink-secondary mt-0.5">
-                Pantau Kurva S, catat log harian/mingguan, kelola WBS berbobot, jadwal Gantt, serta BOQ teknis.
+                Pantau Kurva-S, catat log progres, dan kelola WBS, jadwal Gantt, serta BOQ proyek.
               </p>
             </div>
 
@@ -1326,7 +1326,7 @@ function UnifiedExecutionHubContent() {
                   onClick={() => setDailyDialogOpen(true)}
                   className="h-9 text-xs gap-1.5"
                 >
-                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Log Harian
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Log harian
                 </Button>
                 <Button
                   size="sm"
@@ -1334,7 +1334,7 @@ function UnifiedExecutionHubContent() {
                   onClick={() => setWeeklyDialogOpen(true)}
                   className="h-9 text-xs gap-1.5 font-medium"
                 >
-                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Log Mingguan
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Log mingguan
                 </Button>
               </div>
             )}
@@ -1342,19 +1342,19 @@ function UnifiedExecutionHubContent() {
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-line-subtle text-xs">
             <div>
-              <span className="text-ink-muted block text-[11px]">Realisasi Fisik Total</span>
+              <span className="text-ink-muted block text-[11px]">Realisasi fisik total</span>
               <span className="text-lg font-bold font-mono tabular-nums text-brand-subtle-text">
                 {project.progress}%
               </span>
             </div>
             <div>
-              <span className="text-ink-muted block text-[11px]">Durasi Kontrak</span>
+              <span className="text-ink-muted block text-[11px]">Durasi kontrak</span>
               <span className="text-lg font-bold font-mono tabular-nums text-ink-primary">
-                {project.durationDays} Hari
+                {project.durationDays} hari
               </span>
             </div>
             <div>
-              <span className="text-ink-muted block text-[11px]">Deviasi Jadwal</span>
+              <span className="text-ink-muted block text-[11px]">Deviasi jadwal</span>
               <span
                 className={cn(
                   "text-lg font-bold font-mono tabular-nums",
@@ -1364,14 +1364,14 @@ function UnifiedExecutionHubContent() {
                 )}
               >
                 {project.scheduleVarianceDays > 0
-                  ? `+${project.scheduleVarianceDays} hr (Terlambat)`
-                  : "Tepat Waktu"}
+                  ? `+${project.scheduleVarianceDays} hari (terlambat)`
+                  : "Tepat waktu"}
               </span>
             </div>
             <div>
-              <span className="text-ink-muted block text-[11px]">Item Pekerjaan WBS</span>
+              <span className="text-ink-muted block text-[11px]">Item pekerjaan WBS</span>
               <span className="text-lg font-bold font-mono tabular-nums text-ink-primary">
-                {workItems.length} Komponen
+                {workItems.length} komponen
               </span>
             </div>
           </div>
@@ -1382,19 +1382,19 @@ function UnifiedExecutionHubContent() {
             <TabsList variant="view-switcher" className="h-11 w-full justify-start overflow-x-auto no-scrollbar">
               <TabsTrigger variant="view-switcher" value="progress" className="gap-1.5">
                 <TrendingUp className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Kurva S &amp; Log Fisik ({projectDaily.length})</span>
+                <span>Kurva-S dan log fisik ({projectDaily.length})</span>
               </TabsTrigger>
               <TabsTrigger variant="view-switcher" value="work-items" className="gap-1.5">
                 <Layers className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Item Pekerjaan WBS ({workItems.length})</span>
+                <span>Item pekerjaan WBS ({workItems.length})</span>
               </TabsTrigger>
               <TabsTrigger variant="view-switcher" value="schedule" className="gap-1.5">
                 <CalendarClock className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Jadwal &amp; Matriks Gantt</span>
+                <span>Jadwal dan matriks Gantt</span>
               </TabsTrigger>
               <TabsTrigger variant="view-switcher" value="boq" className="gap-1.5">
                 <ClipboardList className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Survey &amp; BOQ ({boqList.length})</span>
+                <span>Survei dan BOQ ({boqList.length})</span>
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -1409,22 +1409,22 @@ function UnifiedExecutionHubContent() {
               <CardHeader className="pb-2 border-b border-line-subtle flex flex-row flex-wrap items-center justify-between gap-2">
                 <div>
                   <CardTitle className="text-sm font-semibold text-ink-primary">
-                    Kurva S Rencana vs Realisasi Aktual
+                    Kurva-S rencana vs realisasi aktual
                   </CardTitle>
                   <p className="text-xs text-ink-secondary mt-0.5">
-                    Teragregasi otomatis per minggu dari jadwal WBS fisik dan gabungan log Harian serta Mingguan.
+                    Dihitung otomatis per minggu dari jadwal WBS fisik serta log harian dan mingguan.
                   </p>
                 </div>
                 <Badge variant="outline" className="text-[11px] font-mono tabular-nums">
-                  {chartData.filter((d) => d.actual !== null).length} / {chartData.length} Minggu
+                  {chartData.filter((d) => d.actual !== null).length} / {chartData.length} minggu
                 </Badge>
               </CardHeader>
               <CardContent className="p-4">
                 {chartData.length === 0 ? (
                   <EmptyState
                     icon={<TrendingUp className="w-8 h-8 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />}
-                    title="Belum ada jadwal WBS untuk Kurva S"
-                    description="Tambahkan item pekerjaan fisik beserta rentang tanggal pelaksanaan pada tab Item Pekerjaan WBS untuk menampilkan Kurva S otomatis."
+                    title="Belum ada jadwal WBS untuk Kurva-S"
+                    description="Tambahkan item pekerjaan fisik beserta rentang tanggal di tab Item pekerjaan WBS untuk menampilkan Kurva-S."
                   />
                 ) : (
                   <SCurveChart
@@ -1440,17 +1440,17 @@ function UnifiedExecutionHubContent() {
                 <CardHeader className="pb-2 border-b border-brand-border/60">
                   <div className="flex items-center gap-1.5 text-brand-subtle-text font-semibold text-xs">
                     <Activity className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-                    Input Progres Harian Cepat
+                    Catat progres harian cepat
                   </div>
                   <p className="text-[11px] text-ink-secondary">
-                    Catat progres lapangan harian ke komponen WBS proyek.
+                    Catat progres lapangan harian ke item WBS proyek.
                   </p>
                 </CardHeader>
                 <CardContent className="p-3.5">
                   <form onSubmit={handleQuickSubmit} className="space-y-2.5 text-xs">
                     <div>
                       <label htmlFor="quick-wi" className="text-[11px] font-medium text-ink-primary block mb-1">
-                        Pekerjaan Fisik (WBS)
+                        Pekerjaan fisik (WBS)
                       </label>
                       <Select
                         value={activeQuickWorkItemId}
@@ -1458,7 +1458,7 @@ function UnifiedExecutionHubContent() {
                         disabled={!canRecordProgress || physicalWorkItems.length === 0}
                       >
                         <SelectTrigger id="quick-wi" className="h-9 text-xs">
-                          <SelectValue placeholder="Pilih pekerjaan fisik..." />
+                          <SelectValue placeholder="Pilih pekerjaan fisik" />
                         </SelectTrigger>
                         <SelectContent>
                           {physicalWorkItems.map((wi) => (
@@ -1522,11 +1522,11 @@ function UnifiedExecutionHubContent() {
 
                     <div>
                       <label htmlFor="quick-activity" className="text-[11px] font-medium text-ink-primary block mb-1">
-                        Aktivitas Lapangan
+                        Aktivitas lapangan
                       </label>
                       <Input
                         id="quick-activity"
-                        placeholder="Contoh: Pemasangan bronjong & cerucuk"
+                        placeholder="Contoh: Pemasangan bronjong dan cerucuk"
                         value={quickActivity}
                         onChange={(e) => setQuickActivity(e.target.value)}
                         disabled={!canRecordProgress}
@@ -1536,13 +1536,13 @@ function UnifiedExecutionHubContent() {
 
                     {physicalWorkItems.length === 0 ? (
                       <div className="p-2.5 rounded-md border bg-status-warning-bg border-status-warning-border text-status-warning-text text-[11px] space-y-1">
-                        <p className="font-semibold">Tidak ada item pekerjaan fisik (Physical Execution).</p>
-                        <p>Progres item material dihitung otomatis melalui alur PO/GR/BAST.</p>
+                        <p className="font-semibold">Belum ada item pekerjaan fisik.</p>
+                        <p>Progres item material dihitung otomatis melalui alur PO, GR, dan BAST.</p>
                       </div>
                     ) : quickIsWeeklyOnly ? (
                       <div className="p-2.5 rounded-md border bg-status-info-bg border-status-info-border text-status-info-text text-[11px] space-y-1">
-                        <p className="font-semibold">Mode Pelaporan Mingguan</p>
-                        <p>Item WBS ini dicatat melalui Log Mingguan agar progres tidak terhitung ganda.</p>
+                        <p className="font-semibold">Mode pelaporan mingguan</p>
+                        <p>Item WBS ini dicatat lewat Log mingguan agar progres tidak terhitung ganda.</p>
                       </div>
                     ) : quickHasTargetVolume ? (
                       <div className="px-2.5 py-2 rounded-md border border-brand-border bg-surface text-[11px] space-y-1">
@@ -1580,7 +1580,7 @@ function UnifiedExecutionHubContent() {
                           href={`/workspace/${projectId}/procurement?track=jasa`}
                           className="inline-flex items-center font-semibold underline hover:opacity-80"
                         >
-                          Buka Pengadaan Jasa (USPK/SPK)
+                          Buka pengadaan jasa (USPK dan SPK)
                         </Link>
                       </div>
                     )}
@@ -1588,7 +1588,7 @@ function UnifiedExecutionHubContent() {
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <label htmlFor="quick-volume" className="text-[11px] font-medium text-ink-primary flex items-center justify-between mb-1">
-                          <span>Volume Hari Ini</span>
+                          <span>Volume hari ini</span>
                           {quickHasTargetVolume && (
                             <span className="text-[10px] font-mono text-ink-muted">
                               ({quickVolumeMeta.unit})
@@ -1618,10 +1618,10 @@ function UnifiedExecutionHubContent() {
                       </div>
                       <div>
                         <label htmlFor="quick-percent" className="text-[11px] font-medium text-ink-primary flex items-center justify-between mb-1">
-                          <span>Progres Item (%)</span>
+                          <span>Progres item (%)</span>
                           {quickHasTargetVolume && (
                             <span className="text-[10px] font-mono font-semibold text-brand-subtle-text">
-                              Auto
+                              Otomatis
                             </span>
                           )}
                         </label>
@@ -1630,7 +1630,7 @@ function UnifiedExecutionHubContent() {
                           type="number"
                           min="0"
                           max="100"
-                          placeholder="0-100"
+                          placeholder="0 sampai 100"
                           value={quickDisplayedPercent}
                           readOnly
                           disabled={!canRecordProgress || !quickHasTargetVolume}
@@ -1642,14 +1642,14 @@ function UnifiedExecutionHubContent() {
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <div>
                         <label htmlFor="quick-manpower" className="text-[11px] font-medium text-ink-primary block mb-1">
-                          Tenaga Kerja
+                          Tenaga kerja
                         </label>
                         <Input
                           id="quick-manpower"
                           type="number"
                           min="0"
                           step="1"
-                          placeholder="Orang"
+                          placeholder="Contoh: 8"
                           value={quickManpower}
                           onChange={(e) =>
                             setQuickManpower(
@@ -1662,11 +1662,11 @@ function UnifiedExecutionHubContent() {
                       </div>
                       <div className="sm:col-span-2">
                         <label htmlFor="quick-notes" className="text-[11px] font-medium text-ink-primary block mb-1">
-                          Catatan Kendala / Alat
+                          Catatan kendala atau alat
                         </label>
                         <Input
                           id="quick-notes"
-                          placeholder="Opsional"
+                          placeholder="Contoh: Alat berat siap"
                           value={quickNotes}
                           onChange={(e) => setQuickNotes(e.target.value)}
                           disabled={!canRecordProgress || quickIsWeeklyOnly}
@@ -1688,7 +1688,7 @@ function UnifiedExecutionHubContent() {
                       className="w-full h-9 text-xs font-medium gap-1.5"
                     >
                       <Send className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      {isQuickSubmitting ? "Menyimpan..." : "Simpan Laporan Harian"}
+                      {isQuickSubmitting ? "Menyimpan progres..." : "Simpan progres harian"}
                     </Button>
                   </form>
                 </CardContent>
@@ -1696,9 +1696,9 @@ function UnifiedExecutionHubContent() {
             ) : (
               <Card className="border-line bg-surface p-4 text-xs text-ink-secondary text-center flex flex-col items-center justify-center">
                 <HardHat className="w-8 h-8 text-ink-muted mb-2" strokeWidth={1.75} aria-hidden="true" />
-                <p className="font-semibold text-ink-primary">Akses Baca Saja</p>
+                <p className="font-semibold text-ink-primary">Akses baca saja</p>
                 <p className="text-[11px] mt-1">
-                  Hanya PIC proyek atau Administrator yang dapat mencatat laporan progres harian.
+                  Hanya PIC proyek atau Admin yang dapat mencatat progres harian.
                 </p>
               </Card>
             )}
@@ -1709,7 +1709,7 @@ function UnifiedExecutionHubContent() {
             <CardHeader className="pb-3 border-b border-line-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <CardTitle className="text-sm font-semibold text-ink-primary">
-                  Riwayat Laporan Progres Harian ({projectDaily.length})
+                  Riwayat progres harian ({projectDaily.length})
                 </CardTitle>
                 <p className="text-xs text-ink-secondary mt-0.5">
                   Daftar realisasi volume harian dan kondisi cuaca lapangan.
@@ -1722,7 +1722,7 @@ function UnifiedExecutionHubContent() {
                   onClick={() => setDailyDialogOpen(true)}
                   className="h-9 text-xs gap-1"
                 >
-                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Form Harian Lengkap
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Buka form harian
                 </Button>
               )}
             </CardHeader>
@@ -1773,7 +1773,7 @@ function UnifiedExecutionHubContent() {
             <CardHeader className="pb-3 border-b border-line-subtle flex flex-row flex-wrap items-center justify-between gap-2">
               <div>
                 <CardTitle className="text-sm font-semibold text-ink-primary">
-                  Evaluasi Kurva S Mingguan ({projectWeekly.length})
+                  Evaluasi Kurva-S mingguan ({projectWeekly.length})
                 </CardTitle>
               </div>
               {canRecordProgress && (
@@ -1783,7 +1783,7 @@ function UnifiedExecutionHubContent() {
                   onClick={() => setWeeklyDialogOpen(true)}
                   className="h-9 text-xs gap-1"
                 >
-                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Catat Log Mingguan
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Catat log mingguan
                 </Button>
               )}
             </CardHeader>
@@ -1810,16 +1810,16 @@ function UnifiedExecutionHubContent() {
             <CardHeader className="p-4 border-b border-line-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <CardTitle className="text-sm font-semibold text-ink-primary">
-                  Daftar Item Pekerjaan (Work Breakdown Structure)
+                  Daftar item pekerjaan (WBS)
                 </CardTitle>
                 <p className="text-xs text-ink-secondary mt-0.5">
-                  Kelola tugas fisik/material, jadwal rencana, serta bobot kontribusi terhadap progres proyek (target total 100%).
+                  Kelola tugas fisik dan material, jadwal rencana, serta bobot kontribusi proyek (target total 100%).
                 </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-mono tabular-nums font-medium px-2.5 py-1.5 rounded bg-sidebar border border-line-subtle text-ink-secondary">
-                  Total Bobot:{" "}
+                  Total bobot:{" "}
                   <b
                     className={
                       totalWeight === 100
@@ -1836,7 +1836,7 @@ function UnifiedExecutionHubContent() {
                     onClick={handleOpenAddWbs}
                     className="h-9 gap-1.5 text-xs"
                   >
-                    <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah Item WBS
+                    <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah item WBS
                   </Button>
                 )}
               </div>
@@ -1852,7 +1852,7 @@ function UnifiedExecutionHubContent() {
                 emptyState={{
                   title: "Belum ada item pekerjaan WBS",
                   description: "Tambahkan item pekerjaan untuk mengukur progres fisik proyek secara terstruktur.",
-                  actionLabel: canEditProjects ? "Tambah Item WBS" : undefined,
+                  actionLabel: canEditProjects ? "Tambah item WBS" : undefined,
                   onAction: canEditProjects ? handleOpenAddWbs : undefined,
                 }}
                 className="border-0 rounded-none"
@@ -1865,7 +1865,7 @@ function UnifiedExecutionHubContent() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 bg-surface p-4 rounded-lg border border-line">
               <div>
                 <h3 className="text-sm font-semibold text-ink-primary">
-                  Daftar Hasil Input Progres Harian &amp; Mingguan
+                  Daftar hasil input progres harian dan mingguan
                 </h3>
                 <p className="text-xs text-ink-secondary mt-0.5">
                   Pantau seluruh catatan realisasi harian dan evaluasi mingguan pada item pekerjaan proyek ini.
@@ -1885,7 +1885,7 @@ function UnifiedExecutionHubContent() {
                     }
                     className="h-9 text-xs gap-1.5"
                   >
-                    <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Log Harian
+                    <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Log harian
                   </Button>
                   <Button
                     type="button"
@@ -1897,7 +1897,7 @@ function UnifiedExecutionHubContent() {
                     }
                     className="h-9 text-xs gap-1.5 font-medium"
                   >
-                    <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Log Mingguan
+                    <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Log mingguan
                   </Button>
                 </div>
               )}
@@ -1906,14 +1906,14 @@ function UnifiedExecutionHubContent() {
             <div className="flex flex-col sm:flex-row items-stretch sm:items-end gap-2.5 bg-surface p-3 rounded-lg border border-line">
               <div className="relative flex-1">
                 <label htmlFor="wbs-log-search" className="text-[11px] font-medium text-ink-secondary block mb-1">
-                  Cari Catatan Progres
+                  Cari catatan progres
                 </label>
                 <div className="relative">
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
                   <Input
                     id="wbs-log-search"
                     type="text"
-                    placeholder="Cari aktivitas, periode, catatan, atau pencatat..."
+                    placeholder="Contoh: galian, minggu 1, atau nama pencatat"
                     value={wbsLogSearch}
                     onChange={(e) => setWbsLogSearch(e.target.value)}
                     className="pl-9 pr-8 text-xs h-9"
@@ -1933,14 +1933,14 @@ function UnifiedExecutionHubContent() {
 
               <div className="w-full sm:w-[260px]">
                 <label htmlFor="wbs-log-item-filter" className="text-[11px] font-medium text-ink-secondary block mb-1">
-                  Filter Item Pekerjaan WBS
+                  Saring item pekerjaan WBS
                 </label>
                 <Select value={wbsLogWorkItemFilter} onValueChange={setWbsLogWorkItemFilter}>
                   <SelectTrigger id="wbs-log-item-filter" className="h-9 text-xs">
-                    <SelectValue placeholder="Semua Item WBS" />
+                    <SelectValue placeholder="Semua item WBS" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="ALL">Semua Item WBS ({workItems.length})</SelectItem>
+                    <SelectItem value="ALL">Semua item WBS ({workItems.length})</SelectItem>
                     {workItems.map((wi) => (
                       <SelectItem key={wi.id} value={wi.id}>
                         {wi.name}
@@ -1962,7 +1962,7 @@ function UnifiedExecutionHubContent() {
                   className="h-9 text-xs text-ink-secondary hover:text-ink-primary gap-1.5 shrink-0"
                 >
                   <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  <span>Reset</span>
+                  <span>Atur ulang</span>
                 </Button>
               )}
             </div>
@@ -2011,32 +2011,32 @@ function UnifiedExecutionHubContent() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <Card className="p-4 border-line bg-surface">
               <span className="text-xs text-ink-secondary font-medium block">
-                Jadwal Baseline (Awal)
+                Jadwal baseline awal
               </span>
               <div className="mt-1 font-mono tabular-nums text-sm font-bold text-ink-primary">
-                {formatIDDate(project.baselineStartDate)} s/d {formatIDDate(project.baselineEndDate)}
+                {formatIDDate(project.baselineStartDate)} sampai {formatIDDate(project.baselineEndDate)}
               </div>
               <span className="text-[11px] text-ink-muted tabular-nums block mt-1">
-                Durasi Baseline: {baselineDays} Hari
+                Durasi baseline: {baselineDays} hari
               </span>
             </Card>
 
             <Card className="p-4 border-brand-border bg-brand-subtle">
               <span className="text-xs text-brand-subtle-text font-semibold block">
-                Target Penyelesaian Saat Ini
+                Target selesai saat ini
               </span>
               <div className="mt-1 font-mono tabular-nums text-sm font-bold text-brand-subtle-text">
                 {formatIDDate(project.targetEndDate)}
               </div>
               <span className="text-[11px] text-ink-secondary tabular-nums block mt-1">
-                Total Durasi Berjalan: {targetDays} Hari
+                Total durasi berjalan: {targetDays} hari
               </span>
             </Card>
 
             <Card className="p-4 border-line bg-surface flex flex-col justify-between gap-2">
               <div>
                 <span className="text-xs text-ink-secondary font-medium block">
-                  Deviasi &amp; Riwayat Addendum
+                  Deviasi dan riwayat adendum
                 </span>
                 <div className="mt-1 flex items-baseline gap-2">
                   <span
@@ -2048,11 +2048,11 @@ function UnifiedExecutionHubContent() {
                     )}
                   >
                     {project.scheduleVarianceDays > 0
-                      ? `+${project.scheduleVarianceDays} Hari Deviasi`
-                      : "Sesuai Jadwal"}
+                      ? `+${project.scheduleVarianceDays} hari deviasi`
+                      : "Sesuai jadwal"}
                   </span>
                   <span className="text-xs text-ink-muted tabular-nums">
-                    ({(project.revisions || []).length}x Revisi)
+                    ({(project.revisions || []).length}x revisi)
                   </span>
                 </div>
               </div>
@@ -2062,7 +2062,7 @@ function UnifiedExecutionHubContent() {
                   onClick={() => setRevisionDialogOpen(true)}
                   className="w-full text-xs h-9 border border-status-warning-border bg-status-warning-bg text-status-warning-text hover:bg-status-warning-bg/80 font-semibold"
                 >
-                  <CalendarClock className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.75} aria-hidden="true" /> Ajukan Revisi Jadwal
+                  <CalendarClock className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.75} aria-hidden="true" /> Ajukan revisi jadwal
                 </Button>
               )}
             </Card>
@@ -2086,11 +2086,11 @@ function UnifiedExecutionHubContent() {
               <div className="flex items-center gap-2">
                 <History className="w-4 h-4 text-status-warning-text" strokeWidth={1.75} aria-hidden="true" />
                 <CardTitle className="text-sm font-semibold text-ink-primary">
-                  Riwayat Perubahan Jadwal (Addendum Log)
+                  Riwayat perubahan jadwal (adendum)
                 </CardTitle>
               </div>
               <span className="text-xs text-ink-secondary font-mono tabular-nums">
-                {(project.revisions || []).length} Catatan Riwayat
+                {(project.revisions || []).length} catatan riwayat
               </span>
             </CardHeader>
             <CardContent className="p-0">
@@ -2115,17 +2115,17 @@ function UnifiedExecutionHubContent() {
           <Card className="p-4 bg-sidebar border-line">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
               <div className="space-y-1">
-                <div className="flex items-center gap-1.5 font-semibold text-brand-subtle-text uppercase tracking-wider">
+                <div className="flex items-center gap-1.5 font-semibold text-brand-subtle-text tracking-wider">
                   <MapPin className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  <span>Informasi Lokasi &amp; Survey Teknis Proyek</span>
+                  <span>Informasi lokasi dan survei teknis proyek</span>
                 </div>
                 <p className="text-ink-primary font-medium">
-                  Lokasi Kebun: {project.locationName || "-"}
+                  Lokasi kebun: {project.locationName || "-"}
                   {project.blockCode ? ` | Blok: ${project.blockCode}` : ""}
                 </p>
               </div>
               <div className="text-[11px] text-ink-secondary font-mono tabular-nums">
-                Tanggal Baseline: {formatIDDate(project.baselineStartDate)} | PIC: {project.picName || "-"}
+                Tanggal baseline: {formatIDDate(project.baselineStartDate)} | PIC: {project.picName || "-"}
               </div>
             </div>
           </Card>
@@ -2134,7 +2134,7 @@ function UnifiedExecutionHubContent() {
             <CardHeader className="p-4 border-b border-line-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <CardTitle className="text-sm font-semibold text-ink-primary">
-                  Bill of Quantities (BOQ) Rencana Anggaran ({boqList.length} Item)
+                  Rencana anggaran BOQ ({boqList.length} item)
                 </CardTitle>
                 <p className="text-xs text-ink-secondary mt-0.5">
                   Rincian volume, satuan, harga satuan, dan nilai total pekerjaan.
@@ -2155,7 +2155,7 @@ function UnifiedExecutionHubContent() {
                   }}
                   className="h-9 gap-1.5 text-xs"
                 >
-                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah Item BOQ
+                  <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah item BOQ
                 </Button>
               )}
             </CardHeader>
@@ -2174,11 +2174,11 @@ function UnifiedExecutionHubContent() {
               {boqList.length > 0 && (
                 <div className="p-4 border-t border-line-subtle bg-sidebar flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
                   <span className="text-ink-secondary font-medium tabular-nums">
-                    Total Nilai BOQ Terinci ({boqList.length} Item):
+                    Total nilai BOQ ({boqList.length} item):
                   </span>
                   <div className="flex items-center gap-4 font-mono tabular-nums">
                     <span>
-                      Total Bobot: <strong className="text-ink-primary">{totalBoqWeight}%</strong>
+                      Total bobot: <strong className="text-ink-primary">{totalBoqWeight}%</strong>
                     </span>
                     <strong className="text-base text-brand-subtle-text">
                       <CurrencyText value={totalBoqValue} />
@@ -2196,7 +2196,7 @@ function UnifiedExecutionHubContent() {
         <DialogContent scrollable className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">
-              {editingWorkItem ? "Ubah Item Pekerjaan (WBS)" : "Tambah Item Pekerjaan (WBS)"}
+              {editingWorkItem ? "Ubah item pekerjaan (WBS)" : "Tambah item pekerjaan (WBS)"}
             </DialogTitle>
             <DialogDescription className="text-xs">
               Tentukan komponen pekerjaan dan bobot kontribusi progres terhadap proyek.
@@ -2206,13 +2206,13 @@ function UnifiedExecutionHubContent() {
             <DialogBody className="space-y-3 text-xs">
             <div>
               <label htmlFor="wbs-name" className="font-semibold block mb-1 text-ink-primary">
-                Nama Item Pekerjaan <span className="text-status-danger-text">*</span>
+                Nama item pekerjaan <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 id="wbs-name"
                 value={wiName}
                 onChange={(e) => setWiName(e.target.value)}
-                placeholder="Contoh: Galian Saluran Utama"
+                placeholder="Contoh: Galian saluran utama"
                 className="h-9 text-xs"
               />
             </div>
@@ -2220,15 +2220,15 @@ function UnifiedExecutionHubContent() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="wbs-type" className="font-semibold block mb-1 text-ink-primary">
-                  Tipe Pekerjaan
+                  Tipe pekerjaan
                 </label>
                 <Select value={wiType} onValueChange={(v: "Physical" | "Material") => setWiType(v)}>
                   <SelectTrigger id="wbs-type" className="h-9 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Physical">Pekerjaan Fisik</SelectItem>
-                    <SelectItem value="Material">Komponen Material</SelectItem>
+                    <SelectItem value="Physical">Pekerjaan fisik</SelectItem>
+                    <SelectItem value="Material">Komponen material</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -2251,7 +2251,7 @@ function UnifiedExecutionHubContent() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="wbs-start" className="font-semibold block mb-1">
-                  Tanggal Mulai
+                  Tanggal mulai
                 </label>
                 <Input
                   id="wbs-start"
@@ -2263,7 +2263,7 @@ function UnifiedExecutionHubContent() {
               </div>
               <div>
                 <label htmlFor="wbs-end" className="font-semibold block mb-1">
-                  Tanggal Selesai
+                  Tanggal selesai
                 </label>
                 <Input
                   id="wbs-end"
@@ -2278,7 +2278,7 @@ function UnifiedExecutionHubContent() {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="wbs-proc" className="font-semibold block mb-1">
-                  Metode Pengadaan
+                  Metode pengadaan
                 </label>
                 <Select
                   value={wiProcurementType}
@@ -2290,13 +2290,13 @@ function UnifiedExecutionHubContent() {
                   <SelectContent>
                     <SelectItem value="Tender">Tender</SelectItem>
                     <SelectItem value="Swakelola">Swakelola</SelectItem>
-                    <SelectItem value="Purchase">Purchase Langsung</SelectItem>
+                    <SelectItem value="Purchase">Pembelian langsung</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
               <div>
                 <label htmlFor="wbs-mode" className="font-semibold block mb-1">
-                  Mode Pelaporan
+                  Mode pelaporan
                 </label>
                 <Select
                   value={wiProgressMode}
@@ -2306,8 +2306,8 @@ function UnifiedExecutionHubContent() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="Daily">Harian (Daily)</SelectItem>
-                    <SelectItem value="Weekly">Mingguan (Weekly)</SelectItem>
+                    <SelectItem value="Daily">Harian</SelectItem>
+                    <SelectItem value="Weekly">Mingguan</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -2315,7 +2315,7 @@ function UnifiedExecutionHubContent() {
 
             <div>
               <label htmlFor="wbs-phase" className="font-semibold block mb-1">
-                Fase Pelaksanaan
+                Fase pelaksanaan
               </label>
               <Select
                 value={wiPhase}
@@ -2325,9 +2325,9 @@ function UnifiedExecutionHubContent() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="Tender">Persiapan & Tender</SelectItem>
-                  <SelectItem value="Physical Execution">Pelaksanaan Fisik</SelectItem>
-                  <SelectItem value="Supporting Materials">Material Pendukung</SelectItem>
+                  <SelectItem value="Tender">Persiapan dan tender</SelectItem>
+                  <SelectItem value="Physical Execution">Pelaksanaan fisik</SelectItem>
+                  <SelectItem value="Supporting Materials">Material pendukung</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -2350,7 +2350,7 @@ function UnifiedExecutionHubContent() {
                 disabled={isSavingWbs}
                 className="h-9 text-xs"
               >
-                {isSavingWbs ? "Menyimpan..." : "Simpan Item WBS"}
+                {isSavingWbs ? "Menyimpan item WBS..." : "Simpan item WBS"}
               </Button>
             </DialogFooter>
           </form>
@@ -2368,7 +2368,7 @@ function UnifiedExecutionHubContent() {
         <DialogContent scrollable className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">
-              {editingBoqItem ? "Ubah Item Survey & BOQ" : "Tambah Item Survey & BOQ"}
+              {editingBoqItem ? "Ubah item survei dan BOQ" : "Tambah item survei dan BOQ"}
             </DialogTitle>
             <DialogDescription className="text-xs text-ink-secondary">
               Tambahkan rincian item kuantitas dan harga satuan anggaran proyek.
@@ -2379,7 +2379,7 @@ function UnifiedExecutionHubContent() {
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <label htmlFor="boq-code" className="font-semibold block mb-1">
-                  Kode Item
+                  Kode item
                 </label>
                 <Input
                   id="boq-code"
@@ -2390,13 +2390,13 @@ function UnifiedExecutionHubContent() {
               </div>
               <div className="col-span-2">
                 <label htmlFor="boq-name" className="font-semibold block mb-1 text-ink-primary">
-                  Uraian Pekerjaan <span className="text-status-danger-text">*</span>
+                  Uraian pekerjaan <span className="text-status-danger-text">*</span>
                 </label>
                 <Input
                   id="boq-name"
                   value={boqName}
                   onChange={(e) => setBoqName(e.target.value)}
-                  placeholder="Contoh: Beton K-225 Gorong-Gorong"
+                  placeholder="Contoh: Beton K-225 gorong-gorong"
                   className="h-9 text-xs"
                 />
               </div>
@@ -2425,7 +2425,7 @@ function UnifiedExecutionHubContent() {
                   id="boq-unit"
                   value={boqUnit}
                   onChange={(e) => setBoqUnit(e.target.value)}
-                  placeholder="M3 / M1 / Unit"
+                  placeholder="Contoh: M3, M1, Unit"
                   className="h-9 text-xs"
                 />
               </div>
@@ -2447,7 +2447,7 @@ function UnifiedExecutionHubContent() {
 
             <div>
               <label htmlFor="boq-price" className="font-semibold block mb-1">
-                Harga Satuan (Rp)
+                Harga satuan (Rp)
               </label>
               <Input
                 id="boq-price"
@@ -2458,7 +2458,7 @@ function UnifiedExecutionHubContent() {
                 className="h-9 text-xs font-mono"
               />
               <p className="text-[11px] text-ink-muted mt-1">
-                Estimasi Total: <strong className="text-ink-primary font-mono tabular-nums">{formatIDR(boqVolume * boqUnitPrice)}</strong>
+                Estimasi total: <strong className="text-ink-primary font-mono tabular-nums">{formatIDR(boqVolume * boqUnitPrice)}</strong>
               </p>
             </div>
 
@@ -2480,7 +2480,7 @@ function UnifiedExecutionHubContent() {
                 disabled={isSavingBoq}
                 className="h-9 text-xs"
               >
-                {isSavingBoq ? "Menyimpan..." : "Simpan Item BOQ"}
+                {isSavingBoq ? "Menyimpan item BOQ..." : "Simpan item BOQ"}
               </Button>
             </DialogFooter>
           </form>
@@ -2498,8 +2498,8 @@ function UnifiedExecutionHubContent() {
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">
               {editingProgressLog?.kind === "weekly"
-                ? "Ubah Evaluasi Progres Mingguan"
-                : "Ubah Log Progres Harian"}
+                ? "Ubah evaluasi progres mingguan"
+                : "Ubah log progres harian"}
             </DialogTitle>
             <DialogDescription className="text-xs text-ink-secondary">
               Perubahan volume atau periode akan menghitung ulang progres kumulatif WBS dan proyek secara otomatis.
@@ -2512,7 +2512,7 @@ function UnifiedExecutionHubContent() {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label htmlFor="edit-daily-date" className="font-semibold block mb-1">
-                        Tanggal Kegiatan
+                        Tanggal kegiatan
                       </label>
                       <Input
                         id="edit-daily-date"
@@ -2543,7 +2543,7 @@ function UnifiedExecutionHubContent() {
                   </div>
                   <div>
                     <label htmlFor="edit-daily-activity" className="font-semibold block mb-1">
-                      Uraian Aktivitas
+                      Uraian aktivitas
                     </label>
                     <Input
                       id="edit-daily-activity"
@@ -2571,7 +2571,7 @@ function UnifiedExecutionHubContent() {
                     </div>
                     <div>
                       <label htmlFor="edit-daily-manpower" className="font-semibold block mb-1">
-                        Tenaga Kerja (Orang)
+                        Tenaga kerja (orang)
                       </label>
                       <Input
                         id="edit-daily-manpower"
@@ -2593,7 +2593,7 @@ function UnifiedExecutionHubContent() {
                 <>
                   <div>
                     <label htmlFor="edit-weekly-period" className="font-semibold block mb-1">
-                      Nama Periode
+                      Nama periode
                     </label>
                     <Input
                       id="edit-weekly-period"
@@ -2605,7 +2605,7 @@ function UnifiedExecutionHubContent() {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label htmlFor="edit-weekly-start" className="font-semibold block mb-1">
-                        Tanggal Mulai
+                        Tanggal mulai
                       </label>
                       <Input
                         id="edit-weekly-start"
@@ -2617,7 +2617,7 @@ function UnifiedExecutionHubContent() {
                     </div>
                     <div>
                       <label htmlFor="edit-weekly-end" className="font-semibold block mb-1">
-                        Tanggal Selesai
+                        Tanggal selesai
                       </label>
                       <Input
                         id="edit-weekly-end"
@@ -2631,7 +2631,7 @@ function UnifiedExecutionHubContent() {
                   <div className="grid grid-cols-2 gap-3">
                     <div>
                       <label htmlFor="edit-weekly-planned" className="font-semibold block mb-1">
-                        Rencana Baseline (%)
+                        Rencana baseline (%)
                       </label>
                       <Input
                         id="edit-weekly-planned"
@@ -2664,7 +2664,7 @@ function UnifiedExecutionHubContent() {
               ) : null}
               <div>
                 <label htmlFor="edit-log-notes" className="font-semibold block mb-1">
-                  Catatan Evaluasi / Kendala
+                  Catatan evaluasi atau kendala
                 </label>
                 <Input
                   id="edit-log-notes"
@@ -2691,7 +2691,7 @@ function UnifiedExecutionHubContent() {
                 disabled={isSavingProgressEdit}
                 className="h-9 text-xs"
               >
-                {isSavingProgressEdit ? "Menyimpan..." : "Simpan Perubahan"}
+                {isSavingProgressEdit ? "Menyimpan perubahan..." : "Simpan perubahan"}
               </Button>
             </DialogFooter>
           </form>
@@ -2702,9 +2702,9 @@ function UnifiedExecutionHubContent() {
       <Dialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-sm font-semibold">Konfirmasi Hapus Data</DialogTitle>
+            <DialogTitle className="text-sm font-semibold">Hapus data proyek</DialogTitle>
             <DialogDescription className="text-xs text-ink-secondary pt-1">
-              Hapus <strong>{deleteTarget?.label}</strong> dari proyek ini? Tindakan ini tidak dapat dibatalkan.
+              Data {deleteTarget?.label} akan dihapus permanen dari proyek ini dan tidak dapat dikembalikan.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
@@ -2726,7 +2726,7 @@ function UnifiedExecutionHubContent() {
               onClick={handleConfirmDelete}
               className="h-9 text-xs"
             >
-              Ya, Hapus
+              Hapus data
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2765,7 +2765,7 @@ export default function UnifiedExecutionHub() {
     <Suspense
       fallback={
         <div className="p-6 text-xs text-ink-secondary">
-          Memuat hub pelaksanaan proyek...
+          Memuat data pelaksanaan proyek...
         </div>
       }
     >

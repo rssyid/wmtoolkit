@@ -85,24 +85,24 @@ export function GRReceiptDialog({
 
   const handleSubmit = async () => {
     if (!grNumber.trim()) {
-      toast.error("Nomor GR wajib diisi");
+      toast.error("Isi nomor dokumen GR terlebih dahulu.");
       return;
     }
     if (!receiptDate) {
-      toast.error("Tanggal terima fisik wajib diisi");
+      toast.error("Isi tanggal terima fisik terlebih dahulu.");
       return;
     }
     if (!selectedItem) {
-      toast.error("Pilih item material yang diterima");
+      toast.error("Pilih item material yang diterima.");
       return;
     }
     if (receivedVolume <= 0) {
-      toast.error("Volume penerimaan harus lebih dari 0");
+      toast.error("Jumlah penerimaan harus lebih dari 0.");
       return;
     }
     if (receivedVolume > selectedItem.remainingVolume) {
       toast.error(
-        `Volume penerimaan (${receivedVolume}) melebihi sisa pesanan (${selectedItem.remainingVolume})`
+        `Jumlah penerimaan (${receivedVolume}) melebihi sisa pesanan (${selectedItem.remainingVolume}).`
       );
       return;
     }
@@ -118,7 +118,7 @@ export function GRReceiptDialog({
         materialName: selectedItem.materialName,
         receivedVolume,
         unit: selectedItem.unit,
-        notes: notes.trim() || `Penerimaan fisik material ${selectedItem.materialName} di gudang estate`,
+        notes: notes.trim() || `Penerimaan fisik material ${selectedItem.materialName} di gudang kebun`,
         attachmentName: attachmentName.trim() || undefined,
         recordedBy: userProfile?.fullName || "",
       });
@@ -126,7 +126,7 @@ export function GRReceiptDialog({
       if (!ok) return;
 
       toast.success(
-        `Penerimaan ${receivedVolume} ${selectedItem.unit} material berhasil dicatat! Sisa diperbarui.`
+        `Penerimaan ${receivedVolume} ${selectedItem.unit} material berhasil dicatat. Sisa pesanan telah diperbarui.`
       );
       onOpenChange(false);
     } finally {
@@ -140,10 +140,10 @@ export function GRReceiptDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <PackageCheck className="w-4 h-4 text-brand-subtle-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            Catat Penerimaan Barang (Goods Receipt)
+            Catat penerimaan barang (GR)
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Pencatatan parsial atau penuh material PO {po.poNumber} dari {po.supplierName}.
+            Catat penerimaan sebagian atau penuh material PO {po.poNumber} dari {po.supplierName}.
           </DialogDescription>
         </DialogHeader>
 
@@ -151,18 +151,18 @@ export function GRReceiptDialog({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Nomor Dokumen GR <span className="text-status-danger-text">*</span>
+                Nomor dokumen GR <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 value={grNumber}
                 onChange={(e) => setGrNumber(e.target.value)}
-                placeholder="GR-2026-..."
+                placeholder="Contoh: GR-2026-001"
                 className="h-9 font-mono text-xs"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">Tanggal Terima Fisik</label>
+              <label className="font-semibold text-ink-primary block">Tanggal terima fisik</label>
               <Input
                 type="date"
                 value={receiptDate}
@@ -175,13 +175,13 @@ export function GRReceiptDialog({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Pilih Item Material PO <span className="text-status-danger-text">*</span>
+                Item material PO <span className="text-status-danger-text">*</span>
               </label>
               <SearchableSelect
                 value={selectedItemId}
                 onValueChange={setSelectedItemId}
-                placeholder="Pilih item..."
-                searchPlaceholder="Cari item material..."
+                placeholder="Pilih item material"
+                searchPlaceholder="Cari nama material"
                 options={po.items.map((it) => ({
                   value: it.id,
                   label: it.materialName,
@@ -192,7 +192,7 @@ export function GRReceiptDialog({
 
             <div className="space-y-1">
               <label className="font-semibold text-ink-primary block">
-                Kuantitas Diterima ({selectedItem?.unit || "Unit"}) <span className="text-status-danger-text">*</span>
+                Jumlah diterima ({selectedItem?.unit || "Unit"}) <span className="text-status-danger-text">*</span>
               </label>
               <Input
                 type="number"
@@ -200,7 +200,7 @@ export function GRReceiptDialog({
                 max={selectedItem?.remainingVolume || 9999}
                 value={receivedVolume || ""}
                 onChange={(e) => setReceivedVolume(Number(e.target.value))}
-                placeholder="Masukkan jumlah diterima..."
+                placeholder="Contoh: 50"
                 className="h-9 font-mono font-bold text-sm"
               />
             </div>
@@ -222,18 +222,18 @@ export function GRReceiptDialog({
 
           {selectedItem && receivedVolume > selectedItem.remainingVolume && (
             <p className="text-[11px] text-status-danger-text flex items-center gap-1">
-              <AlertCircle className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" /> Melebihi sisa pemesanan ({selectedItem.remainingVolume})
+              <AlertCircle className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" /> Jumlah melebihi sisa pesanan ({selectedItem.remainingVolume}).
             </p>
           )}
 
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Catatan Kondisi Fisik / Hasil Pemeriksaan Gudang
+              Catatan kondisi fisik dan pemeriksaan gudang
             </label>
             <Textarea
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Kondisi kemasan utuh, sertifikat mill sheet terlampir..."
+              placeholder="Contoh: Kemasan utuh dan sertifikat material terlampir"
               rows={2}
               className="text-xs resize-none"
             />
@@ -241,13 +241,13 @@ export function GRReceiptDialog({
 
           <div className="space-y-1">
             <label className="font-semibold text-ink-primary block">
-              Lampiran Surat Jalan / Screenshot GR SAP (Opsional)
+              Lampiran surat jalan atau tangkapan layar GR SAP (opsional)
             </label>
             <div className="flex items-center gap-2">
               <Input
                 value={attachmentName}
                 onChange={(e) => setAttachmentName(e.target.value)}
-                placeholder="Tautan Google Drive atau nama berkas"
+                placeholder="Contoh: https://drive.google.com/... atau nama berkas"
                 className="h-9 text-xs"
               />
               <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1.5 text-ink-primary">
@@ -278,7 +278,7 @@ export function GRReceiptDialog({
             onClick={handleSubmit}
             disabled={isSubmitting || uploadingAttachment}
           >
-            {isSubmitting ? "Menyimpan..." : "Konfirmasi Simpan GR"}
+            {isSubmitting ? "Menyimpan GR..." : "Simpan GR"}
           </Button>
         </DialogFooter>
       </DialogContent>

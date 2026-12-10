@@ -49,7 +49,7 @@ export function SCurveChart({ data, prefersReducedMotion }: SCurveChartProps) {
           <Line
             type="monotone"
             dataKey="plan"
-            name="Rencana Baseline (%)"
+            name="Rencana baseline (%)"
             stroke="var(--text-muted)"
             strokeDasharray="4 4"
             strokeWidth={2}
@@ -59,7 +59,7 @@ export function SCurveChart({ data, prefersReducedMotion }: SCurveChartProps) {
           <Line
             type="monotone"
             dataKey="actual"
-            name="Realisasi Aktual (%)"
+            name="Realisasi aktual (%)"
             stroke="var(--accent-primary)"
             strokeWidth={2.5}
             dot={{ r: 3 }}

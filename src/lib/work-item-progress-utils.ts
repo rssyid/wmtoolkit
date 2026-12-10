@@ -188,7 +188,7 @@ export function resolveWorkItemVolumeTarget(params: {
           targetVolume: logVol,
           unit: latestLog.unit?.trim() || "M3",
           sourceType: "LOG",
-          sourceLabel: "Log Harian Sebelumnya",
+          sourceLabel: "Log harian sebelumnya",
         };
       }
     }
