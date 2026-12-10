@@ -329,7 +329,7 @@ export function MasterDataProvider({
       reg,
       addMasterDataRegionAction,
       (res) => res.region,
-      "Gagal menyimpan wilayah ke server"
+      "Gagal menyimpan wilayah ke server. Coba lagi."
     );
   const updateMasterDataRegion = (id: string, reg: Partial<Region>) =>
     runUpdateMasterData(
@@ -338,7 +338,7 @@ export function MasterDataProvider({
       id,
       reg,
       updateMasterDataRegionAction,
-      "Gagal memperbarui data wilayah"
+      "Gagal memperbarui data wilayah. Coba lagi."
     );
   const deleteMasterDataRegion = (id: string) =>
     runDeleteMasterData(
@@ -346,7 +346,7 @@ export function MasterDataProvider({
       setRegions,
       id,
       deleteMasterDataRegionAction,
-      "Gagal menghapus wilayah"
+      "Gagal menghapus wilayah. Coba lagi."
     );
 
   const addMasterDataCompany = (cmp: Omit<Company, "id" | "updatedAt">) =>
@@ -356,7 +356,7 @@ export function MasterDataProvider({
       cmp,
       addMasterDataCompanyAction,
       (res) => res.company,
-      "Gagal menyimpan perusahaan ke server"
+      "Gagal menyimpan perusahaan ke server. Coba lagi."
     );
   const updateMasterDataCompany = (id: string, cmp: Partial<Company>) =>
     runUpdateMasterData(
@@ -365,7 +365,7 @@ export function MasterDataProvider({
       id,
       cmp,
       updateMasterDataCompanyAction,
-      "Gagal memperbarui data perusahaan"
+      "Gagal memperbarui data perusahaan. Coba lagi."
     );
   const deleteMasterDataCompany = (id: string) =>
     runDeleteMasterData(
@@ -373,7 +373,7 @@ export function MasterDataProvider({
       setCompanies,
       id,
       deleteMasterDataCompanyAction,
-      "Gagal menghapus perusahaan"
+      "Gagal menghapus perusahaan. Coba lagi."
     );
 
   const addMasterDataLocation = (loc: Omit<EstateLocation, "id" | "updatedAt">) =>
@@ -383,7 +383,7 @@ export function MasterDataProvider({
       loc,
       addMasterDataLocationAction,
       (res) => res.location,
-      "Gagal menyimpan kebun ke server"
+      "Gagal menyimpan kebun ke server. Coba lagi."
     );
   const updateMasterDataLocation = (id: string, loc: Partial<EstateLocation>) =>
     runUpdateMasterData(
@@ -392,7 +392,7 @@ export function MasterDataProvider({
       id,
       loc,
       updateMasterDataLocationAction,
-      "Gagal memperbarui data kebun"
+      "Gagal memperbarui data kebun. Coba lagi."
     );
   const deleteMasterDataLocation = (id: string) =>
     runDeleteMasterData(
@@ -400,7 +400,7 @@ export function MasterDataProvider({
       setLocations,
       id,
       deleteMasterDataLocationAction,
-      "Gagal menghapus kebun"
+      "Gagal menghapus kebun. Coba lagi."
     );
 
   const addMasterDataBlock = (blk: Omit<EstateBlock, "id" | "updatedAt">) =>
@@ -410,7 +410,7 @@ export function MasterDataProvider({
       blk,
       addMasterDataBlockAction,
       (res) => res.block,
-      "Gagal menyimpan blok kebun ke server"
+      "Gagal menyimpan blok kebun ke server. Coba lagi."
     );
   const updateMasterDataBlock = (id: string, blk: Partial<EstateBlock>) =>
     runUpdateMasterData(
@@ -419,7 +419,7 @@ export function MasterDataProvider({
       id,
       blk,
       updateMasterDataBlockAction,
-      "Gagal memperbarui data blok kebun"
+      "Gagal memperbarui data blok kebun. Coba lagi."
     );
   const deleteMasterDataBlock = (id: string) =>
     runDeleteMasterData(
@@ -427,7 +427,7 @@ export function MasterDataProvider({
       setBlocks,
       id,
       deleteMasterDataBlockAction,
-      "Gagal menghapus blok kebun"
+      "Gagal menghapus blok kebun. Coba lagi."
     );
 
   const addMasterDataMaterial = (mat: Omit<MaterialCatalogItem, "id" | "updatedAt">) =>
@@ -437,7 +437,7 @@ export function MasterDataProvider({
       mat,
       addMasterDataMaterialAction,
       (res) => res.material,
-      "Gagal menyimpan katalog material ke server"
+      "Gagal menyimpan katalog material ke server. Coba lagi."
     );
   const updateMasterDataMaterial = (id: string, mat: Partial<MaterialCatalogItem>) =>
     runUpdateMasterData(
@@ -446,7 +446,7 @@ export function MasterDataProvider({
       id,
       mat,
       updateMasterDataMaterialAction,
-      "Gagal memperbarui katalog material"
+      "Gagal memperbarui katalog material. Coba lagi."
     );
   const deleteMasterDataMaterial = (id: string) =>
     runDeleteMasterData(
@@ -454,7 +454,7 @@ export function MasterDataProvider({
       setMaterials,
       id,
       deleteMasterDataMaterialAction,
-      "Gagal menghapus item material"
+      "Gagal menghapus item material. Coba lagi."
     );
 
   const addMasterDataSupplier = (sup: Omit<Supplier, "id" | "updatedAt">) =>
@@ -464,7 +464,7 @@ export function MasterDataProvider({
       sup,
       addMasterDataSupplierAction,
       (res) => res.supplier,
-      "Gagal menyimpan rekanan/vendor ke server"
+      "Gagal menyimpan data rekanan ke server. Coba lagi."
     );
   const updateMasterDataSupplier = (id: string, sup: Partial<Supplier>) =>
     runUpdateMasterData(
@@ -473,7 +473,7 @@ export function MasterDataProvider({
       id,
       sup,
       updateMasterDataSupplierAction,
-      "Gagal memperbarui data rekanan/vendor"
+      "Gagal memperbarui data rekanan. Coba lagi."
     );
   const deleteMasterDataSupplier = (id: string) =>
     runDeleteMasterData(
@@ -481,7 +481,7 @@ export function MasterDataProvider({
       setSuppliers,
       id,
       deleteMasterDataSupplierAction,
-      "Gagal menghapus rekanan/vendor"
+      "Gagal menghapus data rekanan. Coba lagi."
     );
 
   const addMasterDataUser = (user: Omit<AppUser, "id" | "updatedAt">) =>
@@ -491,7 +491,7 @@ export function MasterDataProvider({
       user,
       addMasterDataUserAction,
       (res) => res.user,
-      "Gagal menyimpan pengguna ke server"
+      "Gagal menyimpan pengguna ke server. Coba lagi."
     );
   const updateMasterDataUser = (id: string, user: Partial<AppUser>) =>
     runUpdateMasterData(
@@ -500,7 +500,7 @@ export function MasterDataProvider({
       id,
       user,
       updateMasterDataUserAction,
-      "Gagal memperbarui data pengguna"
+      "Gagal memperbarui data pengguna. Coba lagi."
     );
 
   const deleteMasterDataUser = async (id: string): Promise<boolean> => {
@@ -513,7 +513,7 @@ export function MasterDataProvider({
         if (original) {
           setUsers((prev) => [...prev, original]);
         }
-        toast.error(res.error || "Gagal menghapus pengguna");
+        toast.error(res.error || "Gagal menghapus pengguna. Coba lagi.");
         return false;
       }
 
@@ -533,7 +533,7 @@ export function MasterDataProvider({
       if (original) {
         setUsers((prev) => [...prev, original]);
       }
-      toast.error(formatErrorMessage(err, "Gagal menghapus pengguna"));
+      toast.error(formatErrorMessage(err, "Gagal menghapus pengguna. Coba lagi."));
       return false;
     }
   };
@@ -545,7 +545,7 @@ export function MasterDataProvider({
       rule,
       addApprovalMatrixRuleAction,
       (res) => res.rule,
-      "Gagal menyimpan tingkatan approval ke server"
+      "Gagal menyimpan tingkatan persetujuan ke server. Coba lagi."
     );
   const updateApprovalMatrixRule = (id: string, rule: Partial<ApprovalMatrixRule>) =>
     runUpdateMasterData(
@@ -554,7 +554,7 @@ export function MasterDataProvider({
       id,
       rule,
       updateApprovalMatrixRuleAction,
-      "Gagal memperbarui tingkatan approval"
+      "Gagal memperbarui tingkatan persetujuan. Coba lagi."
     );
   const deleteApprovalMatrixRule = (id: string) =>
     runDeleteMasterData(
@@ -562,7 +562,7 @@ export function MasterDataProvider({
       setApprovalMatrix,
       id,
       deleteApprovalMatrixRuleAction,
-      "Gagal menghapus tingkatan approval"
+      "Gagal menghapus tingkatan persetujuan. Coba lagi."
     );
 
   const toggleApprovalLevel = async (tierId: string, levelIndex: number): Promise<boolean> => {
@@ -587,7 +587,7 @@ export function MasterDataProvider({
         setApprovalMatrix((prev) =>
           prev.map((rule) => (rule.id === tierId ? originalRule : rule))
         );
-        toast.error(res.error || "Gagal memperbarui level matriks persetujuan.");
+        toast.error(res.error || "Gagal memperbarui level matriks persetujuan. Coba lagi.");
         return false;
       }
       broadcastStateSync("MASTER_DATA");
@@ -596,7 +596,9 @@ export function MasterDataProvider({
       setApprovalMatrix((prev) =>
         prev.map((rule) => (rule.id === tierId ? originalRule : rule))
       );
-      toast.error(formatErrorMessage(err, "Gagal memperbarui level matriks persetujuan."));
+      toast.error(
+        formatErrorMessage(err, "Gagal memperbarui level matriks persetujuan. Coba lagi.")
+      );
       return false;
     }
   };
@@ -608,7 +610,7 @@ export function MasterDataProvider({
       item,
       addMasterDataProjectCategoryAction,
       (res) => res.category,
-      "Gagal menyimpan kategori proyek ke server"
+      "Gagal menyimpan kategori proyek ke server. Coba lagi."
     );
   const updateMasterDataProjectCategory = (
     id: string,
@@ -620,7 +622,7 @@ export function MasterDataProvider({
       id,
       item,
       updateMasterDataProjectCategoryAction,
-      "Gagal memperbarui kategori proyek"
+      "Gagal memperbarui kategori proyek. Coba lagi."
     );
   const deleteMasterDataProjectCategory = (id: string) =>
     runDeleteMasterData(
@@ -628,7 +630,7 @@ export function MasterDataProvider({
       setProjectCategories,
       id,
       deleteMasterDataProjectCategoryAction,
-      "Gagal menghapus kategori proyek"
+      "Gagal menghapus kategori proyek. Coba lagi."
     );
 
   const addMasterDataProjectType = (item: Omit<ProjectTypeItem, "id" | "updatedAt">) =>
@@ -638,7 +640,7 @@ export function MasterDataProvider({
       item,
       addMasterDataProjectTypeAction,
       (res) => res.projectType,
-      "Gagal menyimpan tipe proyek ke server"
+      "Gagal menyimpan tipe proyek ke server. Coba lagi."
     );
   const updateMasterDataProjectType = (id: string, item: Partial<ProjectTypeItem>) =>
     runUpdateMasterData(
@@ -647,7 +649,7 @@ export function MasterDataProvider({
       id,
       item,
       updateMasterDataProjectTypeAction,
-      "Gagal memperbarui tipe proyek"
+      "Gagal memperbarui tipe proyek. Coba lagi."
     );
   const deleteMasterDataProjectType = (id: string) =>
     runDeleteMasterData(
@@ -655,7 +657,7 @@ export function MasterDataProvider({
       setProjectTypes,
       id,
       deleteMasterDataProjectTypeAction,
-      "Gagal menghapus tipe proyek"
+      "Gagal menghapus tipe proyek. Coba lagi."
     );
 
   const addMasterDataProcurementType = (item: Omit<ProcurementTypeItem, "id" | "updatedAt">) =>
@@ -665,7 +667,7 @@ export function MasterDataProvider({
       item,
       addMasterDataProcurementTypeAction,
       (res) => res.procurementType,
-      "Gagal menyimpan metode pengadaan ke server"
+      "Gagal menyimpan metode pengadaan ke server. Coba lagi."
     );
   const updateMasterDataProcurementType = (
     id: string,
@@ -677,7 +679,7 @@ export function MasterDataProvider({
       id,
       item,
       updateMasterDataProcurementTypeAction,
-      "Gagal memperbarui metode pengadaan"
+      "Gagal memperbarui metode pengadaan. Coba lagi."
     );
   const deleteMasterDataProcurementType = (id: string) =>
     runDeleteMasterData(
@@ -685,7 +687,7 @@ export function MasterDataProvider({
       setProcurementTypes,
       id,
       deleteMasterDataProcurementTypeAction,
-      "Gagal menghapus metode pengadaan"
+      "Gagal menghapus metode pengadaan. Coba lagi."
     );
 
   const actionsRef = useRef({

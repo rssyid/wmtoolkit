@@ -28,7 +28,7 @@ const NotificationsQuerySchema = z
   })
   .optional();
 
-const ProjectCollabSchema = z.string().min(1, "ID proyek wajib diisi");
+const ProjectCollabSchema = z.string().min(1, "ID proyek wajib diisi.");
 
 const AUDIT_ENTITY_TYPE_ENUM = z.enum([
   "PROJECT",
@@ -73,7 +73,7 @@ export async function getProjectsSliceAction() {
   if (!userId) {
     return {
       success: false as const,
-      error: "UNAUTHORIZED: Sesi Anda telah berakhir. Silakan login kembali.",
+      error: "UNAUTHORIZED: Sesi Anda sudah berakhir. Masuk kembali untuk melanjutkan.",
     };
   }
   return loadProjectsAndWorkflowSlice(userId);
@@ -84,7 +84,7 @@ export async function getMasterDataSliceAction() {
   if (!userId) {
     return {
       success: false as const,
-      error: "UNAUTHORIZED: Sesi Anda telah berakhir. Silakan login kembali.",
+      error: "UNAUTHORIZED: Sesi Anda sudah berakhir. Masuk kembali untuk melanjutkan.",
     };
   }
   return loadMasterDataSlice(userId);
@@ -96,7 +96,7 @@ export async function getNotificationsSliceAction(rawInput?: unknown) {
     if (!userId) {
       return {
         success: false as const,
-        error: "UNAUTHORIZED: Sesi Anda telah berakhir. Silakan login kembali.",
+        error: "UNAUTHORIZED: Sesi Anda sudah berakhir. Masuk kembali untuk melanjutkan.",
       };
     }
     const parsed = NotificationsQuerySchema.parse(rawInput);
@@ -104,7 +104,10 @@ export async function getNotificationsSliceAction(rawInput?: unknown) {
   } catch (error: unknown) {
     return {
       success: false as const,
-      error: formatActionError(error, "Parameter notifikasi tidak valid."),
+      error: formatActionError(
+        error,
+        "Parameter notifikasi tidak valid. Muat ulang halaman lalu coba lagi."
+      ),
     };
   }
 }
@@ -115,7 +118,7 @@ export async function getProjectCollaborationAction(rawProjectId: unknown) {
     if (!userId) {
       return {
         success: false as const,
-        error: "UNAUTHORIZED: Sesi Anda telah berakhir. Silakan login kembali.",
+        error: "UNAUTHORIZED: Sesi Anda sudah berakhir. Masuk kembali untuk melanjutkan.",
       };
     }
     const projectId = ProjectCollabSchema.parse(rawProjectId);
@@ -123,7 +126,10 @@ export async function getProjectCollaborationAction(rawProjectId: unknown) {
   } catch (error: unknown) {
     return {
       success: false as const,
-      error: formatActionError(error, "Parameter ID proyek tidak valid."),
+      error: formatActionError(
+        error,
+        "Parameter ID proyek tidak valid. Pilih ulang proyek lalu coba lagi."
+      ),
     };
   }
 }
@@ -135,7 +141,10 @@ export async function getAuditLogsPageAction(rawInput?: unknown) {
   } catch (error: unknown) {
     return {
       success: false as const,
-      error: formatActionError(error, "Parameter filter audit log tidak valid."),
+      error: formatActionError(
+        error,
+        "Parameter filter audit log tidak valid. Periksa filter Anda lalu coba lagi."
+      ),
     };
   }
 }
@@ -147,7 +156,10 @@ export async function exportAuditLogsCsvDataAction(rawInput?: unknown) {
   } catch (error: unknown) {
     return {
       success: false as const,
-      error: formatActionError(error, "Parameter ekspor audit log tidak valid."),
+      error: formatActionError(
+        error,
+        "Parameter ekspor audit log tidak valid. Periksa filter Anda lalu coba lagi."
+      ),
     };
   }
 }

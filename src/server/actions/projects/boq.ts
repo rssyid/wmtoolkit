@@ -14,7 +14,10 @@ export async function addBoqItemAction(projectId: string, data: unknown) {
 
     const project = await requireProjectManageAccess(user, projectId);
     if (!project || project.deletedAt) {
-      return { success: false, error: "Proyek tidak ditemukan atau berada dalam arsip terhapus." };
+      return {
+        success: false,
+        error: "Proyek tidak ditemukan atau sudah berada di Recycle Bin. Pulihkan proyek terlebih dahulu.",
+      };
     }
 
     const boq = await db.boqItem.create({
@@ -46,7 +49,10 @@ export async function addBoqItemAction(projectId: string, data: unknown) {
     return { success: true, boqItem: toPlainObject(boq) };
   } catch (err: unknown) {
     console.error("Gagal menambah item BOQ:", err);
-    return { success: false, error: formatActionError(err, "Gagal menambah item BOQ.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menambah item BOQ. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -60,7 +66,11 @@ export async function updateBoqItemAction(boqItemId: string, rawData: unknown) {
       include: { project: { select: { id: true, name: true, deletedAt: true } } },
     });
     if (!existing || existing.project.deletedAt) {
-      return { success: false, error: "Item BOQ atau proyek induk tidak ditemukan / sudah diarsipkan." };
+      return {
+        success: false,
+        error:
+          "Item BOQ atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -111,7 +121,10 @@ export async function updateBoqItemAction(boqItemId: string, rawData: unknown) {
     return { success: true, boqItem: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui item BOQ:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui item BOQ.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memperbarui item BOQ. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -123,7 +136,11 @@ export async function deleteBoqItemAction(boqItemId: string) {
       include: { project: { select: { id: true, name: true, deletedAt: true } } },
     });
     if (!existing || existing.project.deletedAt) {
-      return { success: false, error: "Item BOQ atau proyek induk tidak ditemukan / sudah diarsipkan." };
+      return {
+        success: false,
+        error:
+          "Item BOQ atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -143,6 +160,9 @@ export async function deleteBoqItemAction(boqItemId: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus item BOQ:", err);
-    return { success: false, error: formatActionError(err, "Gagal menghapus item BOQ.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menghapus item BOQ. Coba beberapa saat lagi."),
+    };
   }
 }

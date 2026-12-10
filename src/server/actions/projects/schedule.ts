@@ -15,12 +15,19 @@ export async function reviseScheduleAction(projectId: string, rawInput: unknown)
 
     const projectAccess = await requireProjectManageAccess(user, projectId);
     if (!projectAccess) {
-      return { success: false, error: "Proyek tidak ditemukan." };
+      return {
+        success: false,
+        error: "Proyek tidak ditemukan. Muat ulang halaman lalu pilih proyek aktif.",
+      };
     }
 
     const existing = await db.project.findUnique({ where: { id: projectId } });
     if (!existing || existing.deletedAt) {
-      return { success: false, error: "Proyek tidak ditemukan atau berada dalam arsip terhapus." };
+      return {
+        success: false,
+        error:
+          "Proyek tidak ditemukan atau sudah berada di Recycle Bin. Pulihkan proyek terlebih dahulu.",
+      };
     }
 
     const prevEndMs = new Date(parsed.previousEndDate).getTime();
@@ -28,7 +35,8 @@ export async function reviseScheduleAction(projectId: string, rawInput: unknown)
     if (!Number.isFinite(prevEndMs) || !Number.isFinite(newEndMs) || newEndMs <= prevEndMs) {
       return {
         success: false,
-        error: "Tanggal selesai baru harus lebih lambat daripada tanggal selesai sebelumnya.",
+        error:
+          "Tanggal selesai baru harus lebih lambat dari tanggal selesai sebelumnya. Periksa tanggal pilihan Anda lalu coba lagi.",
       };
     }
 
@@ -109,6 +117,9 @@ export async function reviseScheduleAction(projectId: string, rawInput: unknown)
     return { success: true, revision: toPlainObject(revision) };
   } catch (err: unknown) {
     console.error("Gagal mencatat revisi jadwal:", err);
-    return { success: false, error: formatActionError(err, "Gagal mencatat revisi jadwal.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal mencatat revisi jadwal. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }

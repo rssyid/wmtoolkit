@@ -23,8 +23,8 @@ export async function seedMasterDataAction() {
       action: "UPDATE",
       entityType: "SYSTEM",
       entityId: "master-data-seed",
-      entityTitle: "Sinkronisasi Master Data",
-      notes: `Admin ${user.name} melakukan sinkronisasi Master Data standar ke basis data.`,
+      entityTitle: "Sinkronisasi master data",
+      notes: `Admin ${user.name} menyinkronkan master data standar ke basis data.`,
     });
 
     revalidatePath("/dashboard");
@@ -32,10 +32,13 @@ export async function seedMasterDataAction() {
     revalidatePath("/settings");
     revalidatePath("/notifications");
     revalidatePath("/master-data/locations");
-    return { success: true, message: "Master Data berhasil disinkronkan ke basis data." };
+    return { success: true, message: "Master data berhasil disinkronkan ke basis data." };
   } catch (error: unknown) {
     console.error("Gagal sinkronisasi master data:", error);
-    return { success: false, message: formatActionError(error, "Gagal sinkronisasi master data.") };
+    return {
+      success: false,
+      message: formatActionError(error, "Gagal menyinkronkan master data. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -67,7 +70,10 @@ export async function seedDemoProjectsAction() {
     };
   } catch (error: unknown) {
     console.error("Gagal memuat data proyek demo:", error);
-    return { success: false, message: formatActionError(error, "Gagal memuat data proyek demo.") };
+    return {
+      success: false,
+      message: formatActionError(error, "Gagal memuat data proyek demo. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -97,7 +103,10 @@ export async function clearDemoDataAction() {
     };
   } catch (error: unknown) {
     console.error("Gagal membersihkan data transaksi:", error);
-    return { success: false, message: formatActionError(error, "Gagal membersihkan data transaksi.") };
+    return {
+      success: false,
+      message: formatActionError(error, "Gagal membersihkan data transaksi. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -108,7 +117,7 @@ export async function resetToEmptyProductionAction(confirmationText?: string) {
     if (confirmationText !== "PRODUKSI") {
       return {
         success: false,
-        message: 'Konfirmasi gagal. Ketik kata kunci "PRODUKSI" secara tepat untuk melanjutkan.',
+        message: 'Konfirmasi belum cocok. Ketik kata kunci "PRODUKSI" secara tepat untuk melanjutkan.',
       };
     }
 
@@ -135,7 +144,10 @@ export async function resetToEmptyProductionAction(confirmationText?: string) {
     };
   } catch (error: unknown) {
     console.error("Gagal melakukan reset produksi:", error);
-    return { success: false, message: formatActionError(error, "Gagal melakukan reset produksi.") };
+    return {
+      success: false,
+      message: formatActionError(error, "Gagal mereset data produksi. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -157,7 +169,7 @@ export async function resetAllUsersOnboardingAction(rawInput?: unknown) {
       action: "UPDATE",
       entityType: "SYSTEM",
       entityId: "onboarding-all-users",
-      entityTitle: "Reset Panduan PIC Semua User",
+      entityTitle: "Reset panduan PIC semua pengguna",
       afterData: {
         affectedUsers: updated.count,
         showWelcomeModal: parsed.showWelcomeModal,
@@ -177,7 +189,10 @@ export async function resetAllUsersOnboardingAction(rawInput?: unknown) {
     console.error("Gagal mereset panduan PIC seluruh pengguna:", error);
     return {
       success: false,
-      error: formatActionError(error, "Gagal mereset panduan PIC seluruh pengguna."),
+      error: formatActionError(
+        error,
+        "Gagal mereset panduan PIC semua pengguna. Coba beberapa saat lagi."
+      ),
     };
   }
 }

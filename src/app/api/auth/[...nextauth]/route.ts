@@ -15,7 +15,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "Terlalu banyak percobaan login dari alamat IP ini. Silakan coba lagi beberapa menit lagi.",
+            "Terlalu banyak percobaan masuk dari alamat IP ini. Tunggu beberapa menit lalu coba lagi.",
         },
         {
           status: 429,

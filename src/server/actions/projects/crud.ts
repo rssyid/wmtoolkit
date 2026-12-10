@@ -35,7 +35,8 @@ export async function createProjectAction(rawInput: unknown) {
     if (toProjectStatusEnum(parsed.status) === "COMPLETED") {
       return {
         success: false,
-        error: "Proyek baru tidak dapat langsung berstatus Selesai. Gunakan fitur Penutupan Proyek.",
+        error:
+          "Proyek baru belum bisa langsung berstatus Selesai. Gunakan fitur Penutupan proyek setelah proyek berjalan.",
       };
     }
 
@@ -250,7 +251,7 @@ export async function createProjectAction(rawInput: unknown) {
         await createTargetedNotificationsTx(tx, {
           userIds: [newProject.picId],
           type: "NEW_TASK",
-          title: `Penugasan PIC Proyek ${newProject.projectCode}`,
+          title: `Penugasan PIC proyek ${newProject.projectCode}`,
           message: `Anda ditugaskan sebagai PIC Proyek "${newProject.name}" oleh ${user.name}.`,
           priority: "info",
           linkUrl: `/workspace/${newProject.id}`,
@@ -285,7 +286,10 @@ export async function createProjectAction(rawInput: unknown) {
     };
   } catch (err: unknown) {
     console.error("Gagal membuat proyek:", err);
-    return { success: false, error: formatActionError(err, "Gagal membuat proyek baru.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal membuat proyek baru. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -296,13 +300,16 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
 
     const projectAccess = await requireProjectManageAccess(user, projectId);
     if (!projectAccess) {
-      return { success: false, error: "Proyek tidak ditemukan." };
+      return {
+        success: false,
+        error: "Proyek tidak ditemukan. Muat ulang halaman lalu pilih proyek aktif.",
+      };
     }
 
     if (parsed.status && toProjectStatusEnum(parsed.status) === "COMPLETED") {
       return {
         success: false,
-        error: "Gunakan fitur Penutupan Proyek untuk menyelesaikan proyek ke status Selesai.",
+        error: "Gunakan fitur Penutupan proyek untuk menyelesaikan proyek ke status Selesai.",
       };
     }
 
@@ -326,7 +333,11 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
       include: { workItems: true, boqItems: true },
     });
     if (!existing || existing.deletedAt) {
-      return { success: false, error: "Proyek tidak ditemukan atau berada dalam arsip terhapus." };
+      return {
+        success: false,
+        error:
+          "Proyek tidak ditemukan atau sudah berada di Recycle Bin. Pulihkan proyek terlebih dahulu.",
+      };
     }
 
     const result = await db.$transaction(async (tx) => {
@@ -569,7 +580,7 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
         await createTargetedNotificationsTx(tx, {
           userIds: [parsed.picId],
           type: "NEW_TASK",
-          title: `Penugasan PIC Proyek ${updated.projectCode}`,
+          title: `Penugasan PIC proyek ${updated.projectCode}`,
           message: `Anda ditugaskan sebagai PIC Proyek "${updated.name}" oleh ${user.name}.`,
           priority: "info",
           linkUrl: `/workspace/${updated.id}`,
@@ -597,7 +608,10 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
     return { success: true, project: toPlainObject(result) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui proyek:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui proyek.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memperbarui data proyek. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -633,7 +647,13 @@ export async function deleteProjectAction(projectId: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus proyek:", err);
-    return { success: false, error: formatActionError(err, "Gagal memindahkan proyek ke arsip.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal memindahkan proyek ke Recycle Bin. Coba beberapa saat lagi."
+      ),
+    };
   }
 }
 
@@ -663,7 +683,10 @@ export async function hardDeleteProjectAction(projectId: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus proyek permanen:", err);
-    return { success: false, error: formatActionError(err, "Gagal menghapus proyek permanen.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menghapus proyek permanen. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -676,7 +699,7 @@ export async function emptyRecycleBinAction() {
     });
 
     if (deletedProjects.length === 0) {
-      return { success: true, count: 0, message: "Arsip terhapus sudah kosong." };
+      return { success: true, count: 0, message: "Recycle Bin sudah kosong." };
     }
 
     await db.$transaction(async (tx) => {
@@ -696,7 +719,10 @@ export async function emptyRecycleBinAction() {
     return { success: true, count: deletedProjects.length };
   } catch (err: unknown) {
     console.error("Gagal mengosongkan arsip proyek:", err);
-    return { success: false, error: formatActionError(err, "Gagal mengosongkan arsip terhapus.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal mengosongkan Recycle Bin. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -732,7 +758,13 @@ export async function restoreProjectAction(projectId: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal memulihkan proyek:", err);
-    return { success: false, error: formatActionError(err, "Gagal memulihkan proyek.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal memulihkan proyek dari Recycle Bin. Coba beberapa saat lagi."
+      ),
+    };
   }
 }
 
@@ -749,7 +781,10 @@ export async function getProjectDriveFolderAction(projectId: string): Promise<{
     const project = await requireProjectReadAccess(user, projectId);
 
     if (!project) {
-      return { success: false, message: "Proyek tidak ditemukan." };
+      return {
+        success: false,
+        message: "Proyek tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+      };
     }
 
     const provider = getActiveStorageProvider();
@@ -766,7 +801,7 @@ export async function getProjectDriveFolderAction(projectId: string): Promise<{
     if (!provider) {
       return {
         success: false,
-        message: "Penyimpanan berkas cloud belum dikonfigurasi pada server.",
+        message: "Penyimpanan berkas cloud belum dikonfigurasi pada server. Hubungi Admin.",
       };
     }
 
@@ -797,7 +832,10 @@ export async function getProjectDriveFolderAction(projectId: string): Promise<{
     console.error(`Gagal mendapatkan folder penyimpanan untuk proyek ${projectId}:`, error);
     return {
       success: false,
-      message: formatActionError(error, "Gagal mengakses folder penyimpanan cloud."),
+      message: formatActionError(
+        error,
+        "Gagal mengakses folder penyimpanan cloud. Hubungi Admin."
+      ),
     };
   }
 }
@@ -809,7 +847,10 @@ export async function closeProjectAction(projectId: string, rawInput: unknown) {
 
     const projectAccess = await requireProjectManageAccess(user, projectId);
     if (!projectAccess) {
-      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Proyek tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu pilih proyek aktif.",
+      };
     }
 
     const txResult = await db.$transaction(async (tx) => {
@@ -828,7 +869,10 @@ export async function closeProjectAction(projectId: string, rawInput: unknown) {
         },
       });
       if (!existing) {
-        return { error: "Proyek tidak ditemukan atau sudah diarsipkan." } as const;
+        return {
+          error:
+            "Proyek tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu pilih proyek aktif.",
+        } as const;
       }
 
       const openPosWithoutBast = existing.pos.filter(
@@ -849,10 +893,10 @@ export async function closeProjectAction(projectId: string, rawInput: unknown) {
           parts.push(`${openPosWithoutBast.length} PO belum memiliki BAST selesai`);
         }
         if (openSpks.length > 0) {
-          parts.push(`${openSpks.length} SPK belum berstatus CLOSED`);
+          parts.push(`${openSpks.length} SPK belum berstatus Closed`);
         }
         return {
-          error: `Penutupan proyek tertahan (${parts.join(", ")}). Lengkapi prasyarat atau konfirmasi dengan catatan penutupan.`,
+          error: `Penutupan proyek tertahan (${parts.join(", ")}). Lengkapi prasyarat atau isi catatan penutupan untuk menutup paksa.`,
         } as const;
       }
 
@@ -903,6 +947,9 @@ export async function closeProjectAction(projectId: string, rawInput: unknown) {
     return { success: true, project: toPlainObject(txResult.closed) };
   } catch (err: unknown) {
     console.error("Gagal menutup proyek:", err);
-    return { success: false, error: formatActionError(err, "Gagal menutup proyek.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menutup proyek. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }

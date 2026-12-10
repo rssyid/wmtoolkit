@@ -56,7 +56,10 @@ export async function addMasterDataLocationAction(rawInput: unknown) {
 
     const existing = await db.estateLocation.findUnique({ where: { code: parsed.code } });
     if (existing) {
-      return { success: false, error: `Kode kebun "${parsed.code}" sudah terdaftar.` };
+      return {
+        success: false,
+        error: `Kode kebun "${parsed.code}" sudah terdaftar. Gunakan kode kebun lain.`,
+      };
     }
 
     const loc = await db.estateLocation.create({
@@ -84,7 +87,10 @@ export async function addMasterDataLocationAction(rawInput: unknown) {
     return { success: true, location: loc };
   } catch (err: unknown) {
     console.error("Gagal menambah data kebun:", err);
-    return { success: false, error: formatActionError(err, "Gagal menambah data kebun.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menambah data kebun. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -98,7 +104,10 @@ export async function updateMasterDataLocationAction(id: string, rawInput: unkno
         where: { code: parsed.code, NOT: { id } },
       });
       if (existing) {
-        return { success: false, error: `Kode kebun "${parsed.code}" sudah digunakan.` };
+        return {
+          success: false,
+          error: `Kode kebun "${parsed.code}" sudah dipakai. Gunakan kode kebun lain.`,
+        };
       }
     }
 
@@ -127,7 +136,10 @@ export async function updateMasterDataLocationAction(id: string, rawInput: unkno
     return { success: true, location: updated };
   } catch (err: unknown) {
     console.error("Gagal memperbarui data kebun:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui data kebun.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memperbarui data kebun. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -141,12 +153,12 @@ export async function deleteMasterDataLocationAction(id: string) {
     ]);
 
     if (!existing) {
-      return { success: false, error: "Data kebun tidak ditemukan." };
+      return { success: false, error: "Data kebun tidak ditemukan. Muat ulang halaman lalu coba lagi." };
     }
     if (blockCount > 0 || projectCount > 0) {
       return {
         success: false,
-        error: `Kebun tidak dapat dihapus karena masih terhubung dengan ${blockCount} blok dan ${projectCount} proyek.`,
+        error: `Kebun belum bisa dihapus karena masih terhubung ke ${blockCount} blok dan ${projectCount} proyek. Hapus atau pindahkan data tersebut terlebih dahulu.`,
       };
     }
 
@@ -163,7 +175,10 @@ export async function deleteMasterDataLocationAction(id: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus data kebun:", err);
-    return { success: false, error: formatActionError(err, "Gagal menghapus data kebun.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menghapus data kebun. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -176,7 +191,10 @@ export async function addMasterDataCompanyAction(rawInput: unknown) {
 
     const existing = await db.company.findUnique({ where: { code: parsed.code } });
     if (existing) {
-      return { success: false, error: `Kode perusahaan "${parsed.code}" sudah terdaftar.` };
+      return {
+        success: false,
+        error: `Kode perusahaan "${parsed.code}" sudah terdaftar. Gunakan kode perusahaan lain.`,
+      };
     }
 
     const cmp = await db.company.create({
@@ -200,7 +218,10 @@ export async function addMasterDataCompanyAction(rawInput: unknown) {
     return { success: true, company: cmp };
   } catch (err: unknown) {
     console.error("Gagal menambah data perusahaan:", err);
-    return { success: false, error: formatActionError(err, "Gagal menambah data perusahaan.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menambah data perusahaan. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -214,7 +235,10 @@ export async function updateMasterDataCompanyAction(id: string, rawInput: unknow
         where: { code: parsed.code, NOT: { id } },
       });
       if (existing) {
-        return { success: false, error: `Kode perusahaan "${parsed.code}" sudah digunakan.` };
+        return {
+          success: false,
+          error: `Kode perusahaan "${parsed.code}" sudah dipakai. Gunakan kode perusahaan lain.`,
+        };
       }
     }
 
@@ -239,7 +263,10 @@ export async function updateMasterDataCompanyAction(id: string, rawInput: unknow
     return { success: true, company: updated };
   } catch (err: unknown) {
     console.error("Gagal memperbarui data perusahaan:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui data perusahaan.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memperbarui data perusahaan. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -252,12 +279,15 @@ export async function deleteMasterDataCompanyAction(id: string) {
     ]);
 
     if (!existing) {
-      return { success: false, error: "Data perusahaan tidak ditemukan." };
+      return {
+        success: false,
+        error: "Data perusahaan tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     if (estateCount > 0) {
       return {
         success: false,
-        error: `Perusahaan tidak dapat dihapus karena masih menaungi ${estateCount} kebun.`,
+        error: `Perusahaan belum bisa dihapus karena masih menaungi ${estateCount} kebun. Pindahkan atau hapus kebun tersebut terlebih dahulu.`,
       };
     }
 
@@ -274,7 +304,10 @@ export async function deleteMasterDataCompanyAction(id: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus data perusahaan:", err);
-    return { success: false, error: formatActionError(err, "Gagal menghapus data perusahaan.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menghapus data perusahaan. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -287,7 +320,10 @@ export async function addMasterDataRegionAction(rawInput: unknown) {
 
     const existing = await db.region.findUnique({ where: { code: parsed.code } });
     if (existing) {
-      return { success: false, error: `Kode wilayah "${parsed.code}" sudah terdaftar.` };
+      return {
+        success: false,
+        error: `Kode wilayah "${parsed.code}" sudah terdaftar. Gunakan kode wilayah lain.`,
+      };
     }
 
     const reg = await db.region.create({
@@ -311,7 +347,10 @@ export async function addMasterDataRegionAction(rawInput: unknown) {
     return { success: true, region: reg };
   } catch (err: unknown) {
     console.error("Gagal menambah data wilayah:", err);
-    return { success: false, error: formatActionError(err, "Gagal menambah data wilayah.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menambah data wilayah. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -325,7 +364,10 @@ export async function updateMasterDataRegionAction(id: string, rawInput: unknown
         where: { code: parsed.code, NOT: { id } },
       });
       if (existing) {
-        return { success: false, error: `Kode wilayah "${parsed.code}" sudah digunakan.` };
+        return {
+          success: false,
+          error: `Kode wilayah "${parsed.code}" sudah dipakai. Gunakan kode wilayah lain.`,
+        };
       }
     }
 
@@ -350,7 +392,10 @@ export async function updateMasterDataRegionAction(id: string, rawInput: unknown
     return { success: true, region: updated };
   } catch (err: unknown) {
     console.error("Gagal memperbarui data wilayah:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui data wilayah.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memperbarui data wilayah. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -363,12 +408,15 @@ export async function deleteMasterDataRegionAction(id: string) {
     ]);
 
     if (!existing) {
-      return { success: false, error: "Data wilayah tidak ditemukan." };
+      return {
+        success: false,
+        error: "Data wilayah tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     if (estateCount > 0) {
       return {
         success: false,
-        error: `Wilayah tidak dapat dihapus karena masih menaungi ${estateCount} kebun.`,
+        error: `Wilayah belum bisa dihapus karena masih menaungi ${estateCount} kebun. Pindahkan atau hapus kebun tersebut terlebih dahulu.`,
       };
     }
 
@@ -385,7 +433,10 @@ export async function deleteMasterDataRegionAction(id: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus data wilayah:", err);
-    return { success: false, error: formatActionError(err, "Gagal menghapus data wilayah.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menghapus data wilayah. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -400,7 +451,10 @@ export async function addMasterDataBlockAction(rawInput: unknown) {
       where: { estateId: parsed.estateId, code: parsed.code },
     });
     if (existing) {
-      return { success: false, error: `Kode blok "${parsed.code}" sudah terdaftar pada kebun ini.` };
+      return {
+        success: false,
+        error: `Kode blok "${parsed.code}" sudah terdaftar pada kebun ini. Gunakan kode blok lain.`,
+      };
     }
 
     const blk = await db.estateBlock.create({
@@ -428,7 +482,10 @@ export async function addMasterDataBlockAction(rawInput: unknown) {
     return { success: true, block: blk };
   } catch (err: unknown) {
     console.error("Gagal menambah data blok:", err);
-    return { success: false, error: formatActionError(err, "Gagal menambah data blok.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menambah data blok. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -445,7 +502,10 @@ export async function updateMasterDataBlockAction(id: string, rawInput: unknown)
           where: { estateId: targetEstateId, code: parsed.code, NOT: { id } },
         });
         if (existing) {
-          return { success: false, error: `Kode blok "${parsed.code}" sudah digunakan pada kebun ini.` };
+          return {
+            success: false,
+            error: `Kode blok "${parsed.code}" sudah dipakai pada kebun ini. Gunakan kode blok lain.`,
+          };
         }
       }
     }
@@ -475,7 +535,10 @@ export async function updateMasterDataBlockAction(id: string, rawInput: unknown)
     return { success: true, block: updated };
   } catch (err: unknown) {
     console.error("Gagal memperbarui data blok:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui data blok.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memperbarui data blok. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -488,12 +551,12 @@ export async function deleteMasterDataBlockAction(id: string) {
     ]);
 
     if (!existing) {
-      return { success: false, error: "Data blok tidak ditemukan." };
+      return { success: false, error: "Data blok tidak ditemukan. Muat ulang halaman lalu coba lagi." };
     }
     if (projectCount > 0) {
       return {
         success: false,
-        error: `Blok tidak dapat dihapus karena masih terikat dengan ${projectCount} proyek.`,
+        error: `Blok belum bisa dihapus karena masih terhubung ke ${projectCount} proyek. Lepas blok dari proyek tersebut terlebih dahulu.`,
       };
     }
 
@@ -510,7 +573,10 @@ export async function deleteMasterDataBlockAction(id: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus data blok:", err);
-    return { success: false, error: formatActionError(err, "Gagal menghapus data blok.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menghapus data blok. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -525,7 +591,10 @@ export async function addMasterDataMaterialAction(data: unknown) {
       where: { sapCode: parsed.sapCode },
     });
     if (existing) {
-      return { success: false, error: `Kode material SAP "${parsed.sapCode}" sudah terdaftar.` };
+      return {
+        success: false,
+        error: `Kode material SAP "${parsed.sapCode}" sudah terdaftar. Gunakan kode SAP lain.`,
+      };
     }
 
     const mat = await db.materialCatalogItem.create({
@@ -551,7 +620,10 @@ export async function addMasterDataMaterialAction(data: unknown) {
     return { success: true, material: toPlainObject(mat) };
   } catch (err: unknown) {
     console.error("Gagal menambah material:", err);
-    return { success: false, error: formatActionError(err, "Gagal menambah material.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menambah material. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -565,7 +637,10 @@ export async function updateMasterDataMaterialAction(id: string, data: unknown) 
         where: { sapCode: parsed.sapCode, NOT: { id } },
       });
       if (existing) {
-        return { success: false, error: `Kode material SAP "${parsed.sapCode}" sudah digunakan.` };
+        return {
+          success: false,
+          error: `Kode material SAP "${parsed.sapCode}" sudah dipakai. Gunakan kode SAP lain.`,
+        };
       }
     }
 
@@ -592,7 +667,10 @@ export async function updateMasterDataMaterialAction(id: string, data: unknown) 
     return { success: true, material: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui material:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui material.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memperbarui material. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -601,7 +679,7 @@ export async function deleteMasterDataMaterialAction(id: string) {
     const admin = await requireRole(["ADMIN"]);
     const existing = await db.materialCatalogItem.findUnique({ where: { id } });
     if (!existing) {
-      return { success: false, error: "Material tidak ditemukan." };
+      return { success: false, error: "Material tidak ditemukan. Muat ulang halaman lalu coba lagi." };
     }
 
     const poItemUsage = await db.poItem.count({
@@ -612,7 +690,7 @@ export async function deleteMasterDataMaterialAction(id: string) {
     if (poItemUsage > 0) {
       return {
         success: false,
-        error: `Material tidak dapat dihapus karena tercatat pada ${poItemUsage} item PO.`,
+        error: `Material belum bisa dihapus karena tercatat pada ${poItemUsage} item PO.`,
       };
     }
 
@@ -629,7 +707,10 @@ export async function deleteMasterDataMaterialAction(id: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus material:", err);
-    return { success: false, error: formatActionError(err, "Gagal menghapus material.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menghapus material. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -642,7 +723,10 @@ export async function addMasterDataSupplierAction(data: unknown) {
 
     const existing = await db.supplier.findUnique({ where: { code: parsed.code } });
     if (existing) {
-      return { success: false, error: `Kode rekanan "${parsed.code}" sudah terdaftar.` };
+      return {
+        success: false,
+        error: `Kode rekanan "${parsed.code}" sudah terdaftar. Gunakan kode rekanan lain.`,
+      };
     }
 
     const sup = await db.supplier.create({
@@ -670,7 +754,10 @@ export async function addMasterDataSupplierAction(data: unknown) {
     return { success: true, supplier: sup };
   } catch (err: unknown) {
     console.error("Gagal menambah rekanan:", err);
-    return { success: false, error: formatActionError(err, "Gagal menambah rekanan.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menambah rekanan. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -684,7 +771,10 @@ export async function updateMasterDataSupplierAction(id: string, data: unknown) 
         where: { code: parsed.code, NOT: { id } },
       });
       if (existing) {
-        return { success: false, error: `Kode rekanan "${parsed.code}" sudah digunakan.` };
+        return {
+          success: false,
+          error: `Kode rekanan "${parsed.code}" sudah dipakai. Gunakan kode rekanan lain.`,
+        };
       }
     }
 
@@ -713,7 +803,10 @@ export async function updateMasterDataSupplierAction(id: string, data: unknown) 
     return { success: true, supplier: updated };
   } catch (err: unknown) {
     console.error("Gagal memperbarui rekanan:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui rekanan.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memperbarui rekanan. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -727,12 +820,15 @@ export async function deleteMasterDataSupplierAction(id: string) {
     ]);
 
     if (!existing) {
-      return { success: false, error: "Data rekanan tidak ditemukan." };
+      return {
+        success: false,
+        error: "Data rekanan tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     if (poCount > 0 || evalCount > 0) {
       return {
         success: false,
-        error: `Rekanan tidak dapat dihapus karena masih terhubung dengan ${poCount} PO dan ${evalCount} catatan evaluasi.`,
+        error: `Rekanan belum bisa dihapus karena masih terhubung ke ${poCount} PO dan ${evalCount} catatan evaluasi.`,
       };
     }
 
@@ -749,7 +845,10 @@ export async function deleteMasterDataSupplierAction(id: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus rekanan:", err);
-    return { success: false, error: formatActionError(err, "Gagal menghapus rekanan.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menghapus rekanan. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -763,7 +862,10 @@ export async function addMasterDataUserAction(data: unknown) {
 
     const existing = await db.user.findUnique({ where: { email: cleanEmail } });
     if (existing) {
-      return { success: false, error: `Email "${cleanEmail}" sudah terdaftar.` };
+      return {
+        success: false,
+        error: `Email "${cleanEmail}" sudah terdaftar. Gunakan alamat email lain.`,
+      };
     }
 
     const bcrypt = await import("bcryptjs");
@@ -782,7 +884,7 @@ export async function addMasterDataUserAction(data: unknown) {
         if (existingCompanies.length !== validatedCompanyIds.length) {
           return {
             success: false,
-            error: "Sebagian ID PT/Perusahaan yang ditugaskan tidak ditemukan.",
+            error: "Sebagian ID perusahaan (PT) yang ditugaskan tidak ditemukan. Muat ulang halaman lalu pilih ulang.",
           };
         }
       }
@@ -822,7 +924,10 @@ export async function addMasterDataUserAction(data: unknown) {
     return { success: true, user: createdUser };
   } catch (err: unknown) {
     console.error("Gagal menambah pengguna:", err);
-    return { success: false, error: formatActionError(err, "Gagal menambah pengguna.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menambah pengguna. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -836,7 +941,7 @@ export async function updateMasterDataUserAction(id: string, data: unknown) {
       select: USER_PUBLIC_SELECT,
     });
     if (!beforeUser) {
-      return { success: false, error: "Pengguna tidak ditemukan." };
+      return { success: false, error: "Pengguna tidak ditemukan. Muat ulang halaman lalu coba lagi." };
     }
 
     const roleVal = parsed.systemRole !== undefined ? parsed.systemRole : parsed.role;
@@ -844,13 +949,13 @@ export async function updateMasterDataUserAction(id: string, data: unknown) {
       if (roleVal && roleVal !== "ADMIN") {
         return {
           success: false,
-          error: "Anda tidak dapat menurunkan peran Administrator akun Anda sendiri.",
+          error: "Anda belum bisa menurunkan peran Admin pada akun Anda sendiri. Minta Admin lain untuk mengubahnya.",
         };
       }
       if (parsed.status === "Inactive") {
         return {
           success: false,
-          error: "Anda tidak dapat menonaktifkan akun Anda sendiri.",
+          error: "Anda belum bisa menonaktifkan akun Anda sendiri. Minta Admin lain untuk menonaktifkannya.",
         };
       }
     }
@@ -862,7 +967,10 @@ export async function updateMasterDataUserAction(id: string, data: unknown) {
         where: { email: cleanEmail, NOT: { id } },
       });
       if (existing) {
-        return { success: false, error: `Email "${cleanEmail}" sudah digunakan oleh pengguna lain.` };
+        return {
+          success: false,
+          error: `Email "${cleanEmail}" sudah dipakai pengguna lain. Gunakan alamat email lain.`,
+        };
       }
     }
 
@@ -883,7 +991,7 @@ export async function updateMasterDataUserAction(id: string, data: unknown) {
         if (existingCompanies.length !== validatedCompanyIds.length) {
           return {
             success: false,
-            error: "Sebagian ID PT/Perusahaan yang ditugaskan tidak ditemukan.",
+            error: "Sebagian ID perusahaan (PT) yang ditugaskan tidak ditemukan. Muat ulang halaman lalu pilih ulang.",
           };
         }
       }
@@ -929,7 +1037,10 @@ export async function updateMasterDataUserAction(id: string, data: unknown) {
     return { success: true, user: updated };
   } catch (err: unknown) {
     console.error("Gagal memperbarui pengguna:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui pengguna.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memperbarui pengguna. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -937,7 +1048,10 @@ export async function deleteMasterDataUserAction(id: string) {
   try {
     const currentAdmin = await requireRole(["ADMIN"]);
     if (currentAdmin.id === id) {
-      return { success: false, error: "Anda tidak dapat menghapus akun administrator Anda sendiri." };
+      return {
+        success: false,
+        error: "Anda belum bisa menghapus akun Admin Anda sendiri. Minta Admin lain jika akun perlu dinonaktifkan.",
+      };
     }
 
     const existing = await db.user.findUnique({
@@ -945,7 +1059,7 @@ export async function deleteMasterDataUserAction(id: string) {
       select: { id: true, name: true, email: true, role: true },
     });
     if (!existing) {
-      return { success: false, error: "Pengguna tidak ditemukan." };
+      return { success: false, error: "Pengguna tidak ditemukan. Muat ulang halaman lalu coba lagi." };
     }
 
     const usageCounts = await Promise.all([
@@ -999,7 +1113,10 @@ export async function deleteMasterDataUserAction(id: string) {
     return { success: true, deactivated: false };
   } catch (err: unknown) {
     console.error("Gagal menghapus pengguna:", err);
-    return { success: false, error: formatActionError(err, "Gagal menghapus pengguna.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menghapus pengguna. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -1027,7 +1144,13 @@ export async function updateApprovalMatrixAction(id: string, levels: unknown[]) 
     return { success: true, matrix: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui matriks persetujuan:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui matriks persetujuan.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal memperbarui matriks persetujuan. Coba beberapa saat lagi."
+      ),
+    };
   }
 }
 
@@ -1058,7 +1181,10 @@ export async function addApprovalMatrixRuleAction(data: unknown) {
     return { success: true, rule: toPlainObject(rule) };
   } catch (err: unknown) {
     console.error("Gagal menambah aturan matriks persetujuan:", err);
-    return { success: false, error: formatActionError(err, "Gagal menambah aturan matriks.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menambah aturan matriks. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -1069,7 +1195,10 @@ export async function updateApprovalMatrixRuleAction(id: string, data: unknown) 
 
     const existing = await db.approvalMatrixRule.findUnique({ where: { id } });
     if (!existing) {
-      return { success: false, error: "Aturan matriks tidak ditemukan." };
+      return {
+        success: false,
+        error: "Aturan matriks tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+      };
     }
 
     const nextMin = parsed.minValue !== undefined ? Number(parsed.minValue) : Number(existing.minValue);
@@ -1103,7 +1232,10 @@ export async function updateApprovalMatrixRuleAction(id: string, data: unknown) 
     return { success: true, rule: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui aturan matriks persetujuan:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui aturan matriks.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memperbarui aturan matriks. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -1128,7 +1260,10 @@ export async function deleteApprovalMatrixRuleAction(id: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus aturan matriks persetujuan:", err);
-    return { success: false, error: formatActionError(err, "Gagal menghapus aturan matriks.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menghapus aturan matriks. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -1141,7 +1276,10 @@ export async function addMasterDataProjectCategoryAction(data: unknown) {
 
     const existing = await db.projectCategoryItem.findUnique({ where: { code: parsed.code } });
     if (existing) {
-      return { success: false, error: `Kode kategori "${parsed.code}" sudah terdaftar.` };
+      return {
+        success: false,
+        error: `Kode kategori "${parsed.code}" sudah terdaftar. Gunakan kode kategori lain.`,
+      };
     }
 
     const item = await db.projectCategoryItem.create({
@@ -1165,7 +1303,10 @@ export async function addMasterDataProjectCategoryAction(data: unknown) {
     return { success: true, category: item };
   } catch (err: unknown) {
     console.error("Gagal menambah kategori proyek:", err);
-    return { success: false, error: formatActionError(err, "Gagal menambah kategori proyek.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menambah kategori proyek. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -1179,7 +1320,10 @@ export async function updateMasterDataProjectCategoryAction(id: string, data: un
         where: { code: parsed.code, NOT: { id } },
       });
       if (existing) {
-        return { success: false, error: `Kode kategori "${parsed.code}" sudah digunakan.` };
+        return {
+          success: false,
+          error: `Kode kategori "${parsed.code}" sudah dipakai. Gunakan kode kategori lain.`,
+        };
       }
     }
 
@@ -1204,7 +1348,10 @@ export async function updateMasterDataProjectCategoryAction(id: string, data: un
     return { success: true, category: updated };
   } catch (err: unknown) {
     console.error("Gagal memperbarui kategori proyek:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui kategori proyek.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memperbarui kategori proyek. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -1217,12 +1364,15 @@ export async function deleteMasterDataProjectCategoryAction(id: string) {
     ]);
 
     if (!existing) {
-      return { success: false, error: "Kategori proyek tidak ditemukan." };
+      return {
+        success: false,
+        error: "Kategori proyek tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     if (projectCount > 0) {
       return {
         success: false,
-        error: `Kategori proyek tidak dapat dihapus karena masih digunakan pada ${projectCount} proyek.`,
+        error: `Kategori proyek belum bisa dihapus karena masih dipakai pada ${projectCount} proyek.`,
       };
     }
 
@@ -1239,7 +1389,10 @@ export async function deleteMasterDataProjectCategoryAction(id: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus kategori proyek:", err);
-    return { success: false, error: formatActionError(err, "Gagal menghapus kategori proyek.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menghapus kategori proyek. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -1252,7 +1405,10 @@ export async function addMasterDataProjectTypeAction(data: unknown) {
 
     const existing = await db.projectTypeItem.findUnique({ where: { code: parsed.code } });
     if (existing) {
-      return { success: false, error: `Kode tipe proyek "${parsed.code}" sudah terdaftar.` };
+      return {
+        success: false,
+        error: `Kode tipe proyek "${parsed.code}" sudah terdaftar. Gunakan kode tipe lain.`,
+      };
     }
 
     const item = await db.projectTypeItem.create({
@@ -1276,7 +1432,10 @@ export async function addMasterDataProjectTypeAction(data: unknown) {
     return { success: true, projectType: item };
   } catch (err: unknown) {
     console.error("Gagal menambah tipe proyek:", err);
-    return { success: false, error: formatActionError(err, "Gagal menambah tipe proyek.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menambah tipe proyek. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -1290,7 +1449,10 @@ export async function updateMasterDataProjectTypeAction(id: string, data: unknow
         where: { code: parsed.code, NOT: { id } },
       });
       if (existing) {
-        return { success: false, error: `Kode tipe proyek "${parsed.code}" sudah digunakan.` };
+        return {
+          success: false,
+          error: `Kode tipe proyek "${parsed.code}" sudah dipakai. Gunakan kode tipe lain.`,
+        };
       }
     }
 
@@ -1315,7 +1477,10 @@ export async function updateMasterDataProjectTypeAction(id: string, data: unknow
     return { success: true, projectType: updated };
   } catch (err: unknown) {
     console.error("Gagal memperbarui tipe proyek:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui tipe proyek.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memperbarui tipe proyek. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -1324,14 +1489,17 @@ export async function deleteMasterDataProjectTypeAction(id: string) {
     const admin = await requireRole(["ADMIN"]);
     const existing = await db.projectTypeItem.findUnique({ where: { id } });
     if (!existing) {
-      return { success: false, error: "Tipe proyek tidak ditemukan." };
+      return {
+        success: false,
+        error: "Tipe proyek tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+      };
     }
 
     const usageCount = await db.project.count({ where: { projectType: existing.name } });
     if (usageCount > 0) {
       return {
         success: false,
-        error: `Tipe proyek tidak dapat dihapus karena masih digunakan oleh ${usageCount} proyek.`,
+        error: `Tipe proyek belum bisa dihapus karena masih dipakai oleh ${usageCount} proyek.`,
       };
     }
 
@@ -1348,7 +1516,10 @@ export async function deleteMasterDataProjectTypeAction(id: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus tipe proyek:", err);
-    return { success: false, error: formatActionError(err, "Gagal menghapus tipe proyek.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menghapus tipe proyek. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -1361,7 +1532,10 @@ export async function addMasterDataProcurementTypeAction(data: unknown) {
 
     const existing = await db.procurementTypeItem.findUnique({ where: { code: parsed.code } });
     if (existing) {
-      return { success: false, error: `Kode metode pengadaan "${parsed.code}" sudah terdaftar.` };
+      return {
+        success: false,
+        error: `Kode metode pengadaan "${parsed.code}" sudah terdaftar. Gunakan kode lain.`,
+      };
     }
 
     const item = await db.procurementTypeItem.create({
@@ -1385,7 +1559,13 @@ export async function addMasterDataProcurementTypeAction(data: unknown) {
     return { success: true, procurementType: item };
   } catch (err: unknown) {
     console.error("Gagal menambah tipe pengadaan:", err);
-    return { success: false, error: formatActionError(err, "Gagal menambah metode pengadaan.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal menambah metode pengadaan. Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }
 
@@ -1399,7 +1579,10 @@ export async function updateMasterDataProcurementTypeAction(id: string, data: un
         where: { code: parsed.code, NOT: { id } },
       });
       if (existing) {
-        return { success: false, error: `Kode metode pengadaan "${parsed.code}" sudah digunakan.` };
+        return {
+          success: false,
+          error: `Kode metode pengadaan "${parsed.code}" sudah dipakai. Gunakan kode lain.`,
+        };
       }
     }
 
@@ -1424,7 +1607,13 @@ export async function updateMasterDataProcurementTypeAction(id: string, data: un
     return { success: true, procurementType: updated };
   } catch (err: unknown) {
     console.error("Gagal memperbarui tipe pengadaan:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui metode pengadaan.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal memperbarui metode pengadaan. Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }
 
@@ -1433,14 +1622,17 @@ export async function deleteMasterDataProcurementTypeAction(id: string) {
     const admin = await requireRole(["ADMIN"]);
     const existing = await db.procurementTypeItem.findUnique({ where: { id } });
     if (!existing) {
-      return { success: false, error: "Metode pengadaan tidak ditemukan." };
+      return {
+        success: false,
+        error: "Metode pengadaan tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+      };
     }
 
     const usageCount = await db.project.count({ where: { procurementType: existing.name } });
     if (usageCount > 0) {
       return {
         success: false,
-        error: `Metode pengadaan tidak dapat dihapus karena masih digunakan oleh ${usageCount} proyek.`,
+        error: `Metode pengadaan belum bisa dihapus karena masih dipakai oleh ${usageCount} proyek.`,
       };
     }
 
@@ -1457,6 +1649,9 @@ export async function deleteMasterDataProcurementTypeAction(id: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus tipe pengadaan:", err);
-    return { success: false, error: formatActionError(err, "Gagal menghapus metode pengadaan.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menghapus metode pengadaan. Coba beberapa saat lagi."),
+    };
   }
 }

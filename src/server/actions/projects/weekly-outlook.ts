@@ -16,7 +16,8 @@ export async function saveWeeklyOutlookRowAction(rawInput: unknown) {
     if (!projectAccess || projectAccess.deletedAt) {
       return {
         success: false,
-        error: "Proyek tidak ditemukan atau berada dalam arsip terhapus.",
+        error:
+          "Proyek tidak ditemukan atau sudah berada di Recycle Bin. Pulihkan proyek terlebih dahulu.",
       };
     }
 
@@ -38,7 +39,9 @@ export async function saveWeeklyOutlookRowAction(rawInput: unknown) {
       });
 
       if (!existing) {
-        throw new UserFacingError("Proyek tidak ditemukan atau sudah diarsipkan.");
+        throw new UserFacingError(
+          "Proyek tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
       }
 
       const updated = await tx.project.update({
@@ -96,7 +99,7 @@ export async function saveWeeklyOutlookRowAction(rawInput: unknown) {
         correctiveAction: txResult.updated.correctiveAction,
         reportNotes: txResult.updated.reportNotes,
       },
-      notes: `Data Weekly Report proyek "${txResult.updated.name}" diperbarui oleh ${user.name}`,
+      notes: `Data laporan mingguan proyek "${txResult.updated.name}" diperbarui oleh ${user.name}`,
     });
 
     return { success: true, project: toPlainObject(txResult.updated) };
@@ -104,7 +107,10 @@ export async function saveWeeklyOutlookRowAction(rawInput: unknown) {
     console.error("Gagal menyimpan Weekly Report proyek:", err);
     return {
       success: false,
-      error: formatActionError(err, "Gagal menyimpan pembaruan Weekly Report proyek."),
+      error: formatActionError(
+        err,
+        "Gagal menyimpan pembaruan laporan mingguan proyek. Periksa isian Anda lalu coba lagi."
+      ),
     };
   }
 }

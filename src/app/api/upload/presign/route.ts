@@ -15,14 +15,18 @@ export async function POST(req: NextRequest) {
     const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json(
-        { success: false, error: "Sesi Anda telah berakhir. Silakan login kembali." },
+        { success: false, error: "Sesi Anda sudah berakhir. Masuk kembali untuk melanjutkan." },
         { status: 401 }
       );
     }
 
     if (user.role === "VIEWER") {
       return NextResponse.json(
-        { success: false, error: "Peran VIEWER tidak memiliki izin untuk mengunggah berkas." },
+        {
+          success: false,
+          error:
+            "Peran Viewer belum memiliki izin untuk mengunggah berkas. Hubungi Admin jika Anda membutuhkan akses unggah.",
+        },
         { status: 403 }
       );
     }
@@ -51,7 +55,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         {
           success: false,
-          error: "Penyimpanan berkas cloud belum dikonfigurasi pada server. Hubungi administrator.",
+          error: "Penyimpanan berkas cloud belum dikonfigurasi pada server. Hubungi Admin.",
         },
         { status: 503 }
       );
@@ -66,7 +70,10 @@ export async function POST(req: NextRequest) {
 
     if (!body || typeof body.fileName !== "string" || typeof body.size !== "number") {
       return NextResponse.json(
-        { success: false, error: "Payload permintaan unggah tidak valid." },
+        {
+          success: false,
+          error: "Data permintaan unggah tidak valid. Pilih ulang berkas lalu coba lagi.",
+        },
         { status: 400 }
       );
     }
@@ -96,7 +103,10 @@ export async function POST(req: NextRequest) {
         const projectAccess = await requireProjectApproveAccess(user, projectId);
         if (!projectAccess || projectAccess.deletedAt) {
           return NextResponse.json(
-            { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." },
+            {
+              success: false,
+              error: "Proyek tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu pilih proyek aktif.",
+            },
             { status: 404 }
           );
         }
@@ -105,12 +115,15 @@ export async function POST(req: NextRequest) {
         const msg =
           authErr instanceof Error
             ? authErr.message.replace(/^(UNAUTHORIZED|FORBIDDEN):\s*/, "")
-            : "Anda tidak memiliki izin mengunggah berkas ke proyek ini.";
+            : "Anda belum memiliki izin mengunggah berkas ke proyek ini. Hubungi PIC atau Admin.";
         return NextResponse.json({ success: false, error: msg }, { status: 403 });
       }
     } else if (user.role !== "ADMIN") {
       return NextResponse.json(
-        { success: false, error: "ID proyek wajib disertakan untuk mengunggah berkas." },
+        {
+          success: false,
+          error: "ID proyek wajib disertakan untuk mengunggah berkas. Pilih proyek terlebih dahulu.",
+        },
         { status: 400 }
       );
     }
@@ -147,8 +160,8 @@ export async function POST(req: NextRequest) {
         success: false,
         error:
           status === 503
-            ? "Penyimpanan berkas cloud sedang tidak tersedia. Hubungi administrator."
-            : "Gagal menyiapkan tautan unggah cloud.",
+            ? "Penyimpanan berkas cloud sedang tidak tersedia. Coba lagi nanti atau hubungi Admin."
+            : "Gagal menyiapkan tautan unggah cloud. Coba beberapa saat lagi.",
       },
       { status }
     );

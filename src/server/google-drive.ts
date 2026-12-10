@@ -232,11 +232,11 @@ export function formatGoogleDriveError(
   const combined = `${details.message} ${details.apiError ?? ""} ${details.reason ?? ""}`.toLowerCase();
 
   if (combined.includes("invalid_grant") || combined.includes("invalid_rapt")) {
-    return "Token OAuth 2.0 Google Drive telah kedaluwarsa atau dicabut (invalid_grant). Pastikan status OAuth Consent Screen di Google Cloud Console sudah 'In production' (bukan Testing 7 hari), lalu perbarui GOOGLE_REFRESH_TOKEN.";
+    return "Token OAuth 2.0 Google Drive sudah kedaluwarsa atau dicabut (invalid_grant). Pastikan status OAuth Consent Screen di Google Cloud Console sudah 'In production' (bukan Testing 7 hari), lalu perbarui GOOGLE_REFRESH_TOKEN.";
   }
 
   if (combined.includes("invalid_client") || combined.includes("unauthorized_client")) {
-    return "Kredensial OAuth 2.0 Google Drive (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET) tidak valid. Periksa kembali konfigurasi server.";
+    return "Kredensial OAuth 2.0 Google Drive (GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET) tidak valid. Hubungi Admin untuk memeriksa konfigurasi server.";
   }
 
   if (isServiceAccountQuotaError(error)) {
@@ -244,7 +244,7 @@ export function formatGoogleDriveError(
   }
 
   if (details.code === 404 || combined.includes("file not found") || details.reason === "notFound") {
-    return "Folder tujuan Google Drive tidak ditemukan atau belum dibagikan ke akun Google Drive yang terkonfigurasi. Periksa GOOGLE_DRIVE_FOLDER_ID.";
+    return "Folder tujuan Google Drive tidak ditemukan atau belum dibagikan ke akun Google Drive yang terkonfigurasi. Hubungi Admin untuk memeriksa GOOGLE_DRIVE_FOLDER_ID.";
   }
 
   if (
@@ -257,7 +257,7 @@ export function formatGoogleDriveError(
   }
 
   const msg = details.message || "Kesalahan API Google Drive";
-  return `Gagal ${actionContext}: ${msg}`;
+  return `Gagal ${actionContext}: ${msg}.`;
 }
 
 function classifyGoogleDriveStatus(error: unknown): 503 | 500 {
@@ -281,7 +281,7 @@ async function runWithDriveFallback<T>(
   const primaryClient = getGoogleDriveClient();
   if (!primaryClient || !activeMode) {
     throw new GoogleDriveError(
-      "Integrasi Google Drive belum dikonfigurasi pada server. Hubungi administrator untuk melengkapi kredensial.",
+      "Integrasi Google Drive belum dikonfigurasi pada server. Hubungi Admin untuk melengkapi kredensial.",
       503
     );
   }
@@ -341,7 +341,7 @@ export async function getOrCreateGoogleDriveFolder({
 }): Promise<DriveFolderInfo> {
   if (!isGoogleDriveConfigured()) {
     throw new GoogleDriveError(
-      "Integrasi Google Drive belum dikonfigurasi pada server. Hubungi administrator untuk melengkapi kredensial.",
+      "Integrasi Google Drive belum dikonfigurasi pada server. Hubungi Admin untuk melengkapi kredensial.",
       503
     );
   }
@@ -401,7 +401,7 @@ export async function getOrCreateGoogleDriveFolder({
     const newFolder = createRes.data;
     if (!newFolder.id) {
       throw new GoogleDriveError(
-        `Google Drive gagal mengembalikan ID folder baru: "${folderName}".`,
+        `Google Drive gagal mengembalikan ID folder baru untuk "${folderName}". Coba beberapa saat lagi.`,
         500
       );
     }
@@ -441,7 +441,7 @@ export async function uploadFileToGoogleDrive({
 }): Promise<UploadResult> {
   if (!isGoogleDriveConfigured()) {
     throw new GoogleDriveError(
-      "Integrasi Google Drive belum dikonfigurasi pada server. Berkas tidak dapat diunggah.",
+      "Integrasi Google Drive belum dikonfigurasi pada server sehingga berkas belum bisa diunggah. Hubungi Admin.",
       503
     );
   }
@@ -465,7 +465,10 @@ export async function uploadFileToGoogleDrive({
 
     const file = res.data;
     if (!file.id) {
-      throw new GoogleDriveError("Google Drive tidak mengembalikan ID berkas.", 500);
+      throw new GoogleDriveError(
+        "Google Drive tidak mengembalikan ID berkas. Coba unggah ulang beberapa saat lagi.",
+        500
+      );
     }
 
     const sizeKb = file.size
@@ -504,7 +507,7 @@ export async function checkGoogleDriveConnection(
   const authMode = getActiveGoogleDriveAuthMode();
   if (!authMode) {
     throw new GoogleDriveError(
-      "Integrasi Google Drive belum dikonfigurasi pada server.",
+      "Integrasi Google Drive belum dikonfigurasi pada server. Hubungi Admin.",
       503
     );
   }

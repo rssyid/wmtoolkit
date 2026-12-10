@@ -31,13 +31,16 @@ export async function createUspkAction(rawInput: unknown) {
     if (parsed.status === "APPROVED" || parsed.status === "REJECTED") {
       return {
         success: false,
-        error: "Status Disetujui atau Ditolak pada USPK hanya ditetapkan melalui hasil Evaluasi Teknis.",
+        error: "Status Disetujui atau Ditolak pada USPK hanya ditetapkan melalui hasil Evaluasi teknis.",
       };
     }
 
     const project = await requireProjectManageAccess(user, parsed.projectId);
     if (!project || project.deletedAt) {
-      return { success: false, error: "Proyek referensi tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Proyek rujukan tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu pilih proyek aktif.",
+      };
     }
 
     const afce = parsed.afceId
@@ -53,7 +56,7 @@ export async function createUspkAction(rawInput: unknown) {
     if (!afce) {
       return {
         success: false,
-        error: "Usulan SPK (USPK) tidak dapat dibuat sebelum dokumen AFCE proyek berstatus Disetujui (APPROVED).",
+        error: "Usulan SPK (USPK) belum bisa dibuat sebelum dokumen AFCE proyek berstatus Disetujui.",
       };
     }
 
@@ -63,7 +66,10 @@ export async function createUspkAction(rawInput: unknown) {
         select: { id: true },
       });
       if (!workItem) {
-        return { success: false, error: "Item pekerjaan (WBS) referensi tidak ditemukan pada proyek ini." };
+        return {
+          success: false,
+          error: "Item pekerjaan (WBS) rujukan tidak ditemukan pada proyek ini. Pilih ulang item WBS lalu coba lagi.",
+        };
       }
     }
 
@@ -131,7 +137,10 @@ export async function createUspkAction(rawInput: unknown) {
     return { success: true, uspk: toPlainObject(uspk) };
   } catch (err: unknown) {
     console.error("Gagal membuat USPK:", err);
-    return { success: false, error: formatActionError(err, "Gagal membuat Usulan SPK.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal membuat Usulan SPK. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -145,7 +154,10 @@ export async function updateUspkAction(uspkId: string, rawInput: unknown) {
       include: { project: { select: { id: true, name: true, deletedAt: true } } },
     });
     if (!existing || existing.deletedAt || existing.project.deletedAt) {
-      return { success: false, error: "Dokumen USPK atau proyek induk tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Dokumen USPK atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+      };
     }
 
     await requireProjectManageAccess(user, existing.projectId);
@@ -224,7 +236,10 @@ export async function updateUspkAction(uspkId: string, rawInput: unknown) {
     return { success: true, uspk: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui USPK:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui Usulan SPK.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memperbarui Usulan SPK. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -244,7 +259,10 @@ export async function updateUspkStatusAction(uspkId: string, status: string, dec
       },
     });
     if (!existing || existing.deletedAt || existing.project.deletedAt) {
-      return { success: false, error: "Dokumen USPK atau proyek induk tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Dokumen USPK atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+      };
     }
 
     await requireProjectManageAccess(user, existing.projectId);
@@ -254,7 +272,7 @@ export async function updateUspkStatusAction(uspkId: string, status: string, dec
       if (!latestEval || latestEval.result !== "RECOMMENDED") {
         return {
           success: false,
-          error: "USPK tidak dapat disetujui tanpa Evaluasi Teknis terbaru berstatus Direkomendasikan.",
+          error: "USPK belum bisa disetujui sebelum memiliki Evaluasi teknis terbaru berstatus Direkomendasikan.",
         };
       }
     }
@@ -282,7 +300,10 @@ export async function updateUspkStatusAction(uspkId: string, status: string, dec
     return { success: true, uspk: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui status USPK:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui status USPK.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memperbarui status USPK. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -294,13 +315,17 @@ export async function softDeleteUspkAction(uspkId: string) {
       include: { project: { select: { id: true, name: true } }, spks: true },
     });
     if (!existing) {
-      return { success: false, error: "Dokumen USPK tidak ditemukan." };
+      return {
+        success: false,
+        error: "Dokumen USPK tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectManageAccess(user, existing.projectId);
     if (existing.spks.some((s) => !s.deletedAt)) {
       return {
         success: false,
-        error: "USPK tidak dapat diarsipkan karena sudah memiliki kontrak SPK aktif.",
+        error:
+          "USPK belum bisa diarsipkan karena sudah memiliki kontrak SPK aktif. Arsipkan SPK tersebut terlebih dahulu.",
       };
     }
 
@@ -322,7 +347,10 @@ export async function softDeleteUspkAction(uspkId: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal mengarsipkan USPK:", err);
-    return { success: false, error: formatActionError(err, "Gagal mengarsipkan USPK.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal mengarsipkan USPK. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -362,7 +390,10 @@ export async function restoreUspkAction(uspkId: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal memulihkan USPK:", err);
-    return { success: false, error: formatActionError(err, "Gagal memulihkan USPK.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memulihkan USPK. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -383,13 +414,16 @@ export async function recordTechnicalEvaluationAction(rawInput: unknown) {
       },
     });
     if (!uspk || uspk.deletedAt || uspk.project.deletedAt) {
-      return { success: false, error: "USPK referensi tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "USPK rujukan tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectApproveAccess(user, uspk.projectId);
     if (parsed.result === "NOT_RECOMMENDED" && uspk.spks.length > 0) {
       return {
         success: false,
-        error: `Evaluasi teknis tidak dapat ditolak karena USPK sudah memiliki kontrak SPK aktif (${uspk.spks[0].spkNumber}).`,
+        error: `Evaluasi teknis belum bisa ditolak karena USPK sudah memiliki kontrak SPK aktif (${uspk.spks[0].spkNumber}).`,
       };
     }
 
@@ -446,7 +480,10 @@ export async function recordTechnicalEvaluationAction(rawInput: unknown) {
     return { success: true, evaluation: toPlainObject(evaluation) };
   } catch (err: unknown) {
     console.error("Gagal mencatat evaluasi teknis:", err);
-    return { success: false, error: formatActionError(err, "Gagal mencatat evaluasi teknis.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal mencatat evaluasi teknis. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -457,7 +494,10 @@ export async function createSpkAction(rawInput: unknown) {
 
     const projectAccess = await requireProjectManageAccess(user, parsed.projectId);
     if (!projectAccess || projectAccess.deletedAt) {
-      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Proyek tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu pilih proyek aktif.",
+      };
     }
 
     const uspk = await db.uspk.findUnique({
@@ -470,14 +510,17 @@ export async function createSpkAction(rawInput: unknown) {
       },
     });
     if (!uspk || uspk.deletedAt || uspk.projectId !== parsed.projectId) {
-      return { success: false, error: "USPK referensi tidak ditemukan atau tidak sesuai dengan proyek ini." };
+      return {
+        success: false,
+        error: "USPK rujukan tidak ditemukan atau tidak sesuai dengan proyek ini. Pilih ulang USPK lalu coba lagi.",
+      };
     }
 
     const activeSpk = uspk.spks.find((s) => !s.deletedAt);
     if (activeSpk) {
       return {
         success: false,
-        error: `USPK ${uspk.uspkNumber} sudah memiliki kontrak SPK (${activeSpk.spkNumber}) karena relasi 1 USPK : 1 SPK.`,
+        error: `USPK ${uspk.uspkNumber} sudah memiliki kontrak SPK (${activeSpk.spkNumber}) karena aturan 1 USPK untuk 1 SPK.`,
       };
     }
 
@@ -488,7 +531,7 @@ export async function createSpkAction(rawInput: unknown) {
       return {
         success: false,
         error:
-          "SPK tidak dapat diterbitkan sebelum USPK berstatus Disetujui dan memiliki Evaluasi Teknis terbaru berstatus Direkomendasikan.",
+          "SPK belum bisa diterbitkan sebelum USPK berstatus Disetujui dan memiliki Evaluasi teknis terbaru berstatus Direkomendasikan.",
       };
     }
 
@@ -556,7 +599,13 @@ export async function createSpkAction(rawInput: unknown) {
     return { success: true, spk: toPlainObject(spk) };
   } catch (err: unknown) {
     console.error("Gagal menerbitkan SPK:", err);
-    return { success: false, error: formatActionError(err, "Gagal menerbitkan Surat Perintah Kerja.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal menerbitkan Surat Perintah Kerja. Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }
 
@@ -570,7 +619,10 @@ export async function updateSpkAction(spkId: string, rawInput: unknown) {
       include: { project: { select: { id: true, name: true } } },
     });
     if (!existing || existing.deletedAt) {
-      return { success: false, error: "Dokumen SPK tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Dokumen SPK tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -643,7 +695,13 @@ export async function updateSpkAction(spkId: string, rawInput: unknown) {
     return { success: true, spk: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui SPK:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui Surat Perintah Kerja.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal memperbarui Surat Perintah Kerja. Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }
 
@@ -657,7 +715,10 @@ export async function updateSpkStatusAction(spkId: string, status: string) {
       include: { project: { select: { id: true, name: true, deletedAt: true } } },
     });
     if (!existing || existing.deletedAt || existing.project.deletedAt) {
-      return { success: false, error: "Dokumen SPK atau proyek induk tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Dokumen SPK atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -703,7 +764,10 @@ export async function updateSpkStatusAction(spkId: string, status: string) {
     return { success: true, spk: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui status SPK:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui status SPK.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memperbarui status SPK. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -715,7 +779,10 @@ export async function softDeleteSpkAction(spkId: string) {
       include: { project: { select: { id: true, name: true } } },
     });
     if (!existing) {
-      return { success: false, error: "Dokumen SPK tidak ditemukan." };
+      return {
+        success: false,
+        error: "Dokumen SPK tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -727,7 +794,7 @@ export async function softDeleteSpkAction(spkId: string) {
     if (logCount > 0 || handoverCount > 0) {
       return {
         success: false,
-        error: `SPK tidak dapat diarsipkan karena sudah terhubung dengan ${logCount} log progres dan ${handoverCount} BAST Jasa (PHO/FHO).`,
+        error: `SPK belum bisa diarsipkan karena sudah terhubung ke ${logCount} log progres dan ${handoverCount} BAST Jasa (PHO atau FHO).`,
       };
     }
 
@@ -749,7 +816,10 @@ export async function softDeleteSpkAction(spkId: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal mengarsipkan SPK:", err);
-    return { success: false, error: formatActionError(err, "Gagal mengarsipkan SPK.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal mengarsipkan SPK. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -783,7 +853,7 @@ export async function restoreSpkAction(spkId: string) {
       }
       if (spkRow.uspk?.deletedAt) {
         throw new UserFacingError(
-          `USPK referensi (${spkRow.uspk.uspkNumber}) masih berada di arsip terhapus. Pulihkan USPK terlebih dahulu sebelum memulihkan SPK.`
+          `USPK rujukan (${spkRow.uspk.uspkNumber}) masih berada di arsip terhapus. Pulihkan USPK terlebih dahulu sebelum memulihkan SPK.`
         );
       }
       if (spkRow.uspkId) {
@@ -798,7 +868,7 @@ export async function restoreSpkAction(spkId: string) {
         });
         if (conflictSpk) {
           throw new UserFacingError(
-            `USPK ${spkRow.uspk?.uspkNumber || spkRow.uspkId} sudah memiliki kontrak SPK aktif (${conflictSpk.spkNumber}). Arsipkan SPK aktif tersebut terlebih dahulu.`
+            `USPK ${spkRow.uspk?.uspkNumber || spkRow.uspkId} sudah memiliki kontrak SPK aktif (${conflictSpk.spkNumber}). Arsipkan SPK aktif itu terlebih dahulu.`
           );
         }
       }
@@ -824,7 +894,10 @@ export async function restoreSpkAction(spkId: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal memulihkan SPK:", err);
-    return { success: false, error: formatActionError(err, "Gagal memulihkan SPK.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memulihkan SPK. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -843,12 +916,16 @@ export async function recordServiceHandoverAction(rawInput: unknown) {
       include: { project: { select: { id: true, name: true } } },
     });
     if (!spk) {
-      return { success: false, error: "Kontrak SPK referensi tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Kontrak SPK rujukan tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     if (spk.status === "DRAFT") {
       return {
         success: false,
-        error: "Serah terima jasa (PHO/FHO) hanya dapat dicatat untuk SPK berstatus Aktif atau Selesai.",
+        error:
+          "Serah terima jasa (PHO atau FHO) hanya dapat dicatat untuk SPK berstatus Aktif atau Selesai. Aktifkan SPK terlebih dahulu.",
       };
     }
 
@@ -923,7 +1000,13 @@ export async function recordServiceHandoverAction(rawInput: unknown) {
     return { success: true, handover: toPlainObject(handover) };
   } catch (err: unknown) {
     console.error("Gagal mencatat BAST Jasa:", err);
-    return { success: false, error: formatActionError(err, "Gagal mencatat serah terima jasa (PHO/FHO).") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal mencatat serah terima jasa (PHO atau FHO). Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }
 
@@ -940,7 +1023,11 @@ export async function updateServiceHandoverAction(handoverId: string, rawInput: 
       },
     });
     if (!existing || existing.project.deletedAt || existing.spk.deletedAt) {
-      return { success: false, error: "Dokumen BAST Jasa, SPK, atau proyek induk tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error:
+          "Dokumen BAST Jasa, SPK, atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -1011,6 +1098,12 @@ export async function updateServiceHandoverAction(handoverId: string, rawInput: 
     return { success: true, handover: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui BAST Jasa:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui serah terima jasa (PHO/FHO).") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal memperbarui serah terima jasa (PHO atau FHO). Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }

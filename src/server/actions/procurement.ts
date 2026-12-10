@@ -64,7 +64,10 @@ export async function createPrAction(rawInput: unknown) {
 
     const project = await requireProjectManageAccess(user, parsed.projectId);
     if (!project || project.deletedAt) {
-      return { success: false, error: "Proyek referensi tidak ditemukan atau berada di Recycle Bin." };
+      return {
+        success: false,
+        error: "Proyek rujukan tidak ditemukan atau sudah berada di Recycle Bin. Pulihkan proyek terlebih dahulu.",
+      };
     }
 
     const afce = await db.afce.findFirst({
@@ -73,7 +76,7 @@ export async function createPrAction(rawInput: unknown) {
     if (!afce) {
       return {
         success: false,
-        error: "Purchase Requisition (PR) tidak dapat dicatat sebelum dokumen AFCE proyek berstatus Disetujui (APPROVED).",
+        error: "Purchase Requisition (PR) belum bisa dicatat sebelum dokumen AFCE proyek berstatus Disetujui.",
       };
     }
 
@@ -83,7 +86,10 @@ export async function createPrAction(rawInput: unknown) {
         select: { id: true },
       });
       if (!wi) {
-        return { success: false, error: "Item pekerjaan (WBS) referensi tidak ditemukan pada proyek ini." };
+        return {
+          success: false,
+          error: "Item pekerjaan (WBS) rujukan tidak ditemukan pada proyek ini. Pilih ulang item WBS lalu coba lagi.",
+        };
       }
     }
 
@@ -133,7 +139,13 @@ export async function createPrAction(rawInput: unknown) {
     return { success: true, pr: toPlainObject(pr) };
   } catch (err: unknown) {
     console.error("Gagal mencatat PR:", err);
-    return { success: false, error: formatActionError(err, "Gagal mencatat Purchase Requisition.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal mencatat Purchase Requisition. Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }
 
@@ -147,7 +159,10 @@ export async function updatePrAction(prId: string, rawInput: unknown) {
       include: { project: { select: { id: true, name: true, deletedAt: true } } },
     });
     if (!existing || existing.deletedAt || existing.project.deletedAt) {
-      return { success: false, error: "Dokumen PR atau proyek induk tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Dokumen PR atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -213,7 +228,13 @@ export async function updatePrAction(prId: string, rawInput: unknown) {
     return { success: true, pr: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui PR:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui Purchase Requisition.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal memperbarui Purchase Requisition. Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }
 
@@ -225,7 +246,10 @@ export async function softDeletePrAction(prId: string) {
       include: { project: { select: { id: true, name: true } } },
     });
     if (!existing) {
-      return { success: false, error: "Dokumen PR tidak ditemukan." };
+      return {
+        success: false,
+        error: "Dokumen PR tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -235,7 +259,7 @@ export async function softDeletePrAction(prId: string) {
     if (activePoCount > 0) {
       return {
         success: false,
-        error: `PR tidak dapat diarsipkan karena masih terhubung dengan ${activePoCount} PO aktif.`,
+        error: `PR belum bisa diarsipkan karena masih terhubung ke ${activePoCount} PO aktif. Arsipkan PO tersebut terlebih dahulu.`,
       };
     }
 
@@ -257,7 +281,10 @@ export async function softDeletePrAction(prId: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal mengarsipkan PR:", err);
-    return { success: false, error: formatActionError(err, "Gagal mengarsipkan PR.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal mengarsipkan PR. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -297,7 +324,10 @@ export async function restorePrAction(prId: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal memulihkan PR:", err);
-    return { success: false, error: formatActionError(err, "Gagal memulihkan PR.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memulihkan PR. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -317,7 +347,10 @@ export async function recordVendorEvaluationAction(rawInput: unknown) {
       },
     });
     if (!pr || pr.deletedAt || pr.project.deletedAt) {
-      return { success: false, error: "PR referensi tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "PR rujukan tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectApproveAccess(user, pr.projectId);
 
@@ -365,7 +398,13 @@ export async function recordVendorEvaluationAction(rawInput: unknown) {
     return { success: true, evaluation: toPlainObject(evaluation) };
   } catch (err: unknown) {
     console.error("Gagal mencatat evaluasi vendor:", err);
-    return { success: false, error: formatActionError(err, "Gagal mencatat evaluasi rekanan.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal mencatat evaluasi rekanan. Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }
 
@@ -376,7 +415,10 @@ export async function createPoAction(rawInput: unknown) {
 
     const projectAccess = await requireProjectManageAccess(user, parsed.projectId);
     if (!projectAccess || projectAccess.deletedAt) {
-      return { success: false, error: "Proyek referensi tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Proyek rujukan tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu pilih proyek aktif.",
+      };
     }
 
     const relatedPr = await db.purchaseRequisition.findFirst({
@@ -384,12 +426,15 @@ export async function createPoAction(rawInput: unknown) {
       select: { id: true, status: true, prNumber: true },
     });
     if (!relatedPr) {
-      return { success: false, error: "PR referensi tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "PR rujukan tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     if (relatedPr.status !== "RELEASED") {
       return {
         success: false,
-        error: `PO hanya dapat diterbitkan dari PR berstatus Released (status ${relatedPr.prNumber}: ${relatedPr.status}).`,
+        error: `PO hanya dapat diterbitkan dari PR berstatus Released (status ${relatedPr.prNumber}: ${relatedPr.status}). Ubah status PR menjadi Released terlebih dahulu.`,
       };
     }
 
@@ -404,7 +449,7 @@ export async function createPoAction(rawInput: unknown) {
       return {
         success: false,
         error:
-          "PO tidak dapat diterbitkan sebelum PR terkait memiliki minimal satu Evaluasi Rekanan berstatus Direkomendasikan.",
+          "PO belum bisa diterbitkan sebelum PR memiliki minimal satu Evaluasi rekanan berstatus Direkomendasikan.",
       };
     }
 
@@ -506,7 +551,13 @@ export async function createPoAction(rawInput: unknown) {
     return { success: true, po: toPlainObject(po) };
   } catch (err: unknown) {
     console.error("Gagal menerbitkan PO:", err);
-    return { success: false, error: formatActionError(err, "Gagal menerbitkan Purchase Order.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal menerbitkan Purchase Order. Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }
 
@@ -520,7 +571,10 @@ export async function updatePoAction(poId: string, rawInput: unknown) {
       include: { project: { select: { id: true, name: true, deletedAt: true } } },
     });
     if (!existing || existing.deletedAt || existing.project.deletedAt) {
-      return { success: false, error: "Dokumen PO atau proyek induk tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Dokumen PO atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -586,7 +640,13 @@ export async function updatePoAction(poId: string, rawInput: unknown) {
     return { success: true, po: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui PO:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui Purchase Order.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal memperbarui Purchase Order. Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }
 
@@ -598,7 +658,10 @@ export async function softDeletePoAction(poId: string) {
       include: { project: { select: { id: true, name: true } } },
     });
     if (!existing) {
-      return { success: false, error: "Dokumen PO tidak ditemukan." };
+      return {
+        success: false,
+        error: "Dokumen PO tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -625,7 +688,10 @@ export async function softDeletePoAction(poId: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal mengarsipkan PO:", err);
-    return { success: false, error: formatActionError(err, "Gagal mengarsipkan PO.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal mengarsipkan PO. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -640,7 +706,10 @@ export async function restorePoAction(poId: string) {
       },
     });
     if (!existing) {
-      return { success: false, error: "Dokumen PO tidak ditemukan." };
+      return {
+        success: false,
+        error: "Dokumen PO tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectManageAccess(user, existing.projectId);
     if (existing.project.deletedAt) {
@@ -652,7 +721,7 @@ export async function restorePoAction(poId: string) {
     if (existing.pr?.deletedAt) {
       return {
         success: false,
-        error: `PR referensi (${existing.pr.prNumber}) masih berada di arsip terhapus. Pulihkan PR terlebih dahulu sebelum memulihkan PO.`,
+        error: `PR rujukan (${existing.pr.prNumber}) masih berada di arsip terhapus. Pulihkan PR terlebih dahulu sebelum memulihkan PO.`,
       };
     }
 
@@ -679,7 +748,10 @@ export async function restorePoAction(poId: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal memulihkan PO:", err);
-    return { success: false, error: formatActionError(err, "Gagal memulihkan PO.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memulihkan PO. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -698,7 +770,10 @@ export async function recordGoodsReceiptAction(rawInput: unknown) {
       },
     });
     if (!poHeader || poHeader.deletedAt || poHeader.project.deletedAt) {
-      return { success: false, error: "Purchase Order atau proyek induk tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Purchase Order atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectManageAccess(user, poHeader.projectId);
 
@@ -716,22 +791,28 @@ export async function recordGoodsReceiptAction(rawInput: unknown) {
         },
       });
       if (!po || po.deletedAt || po.project.deletedAt) {
-        throw new UserFacingError("Purchase Order atau proyek induk tidak ditemukan atau sudah diarsipkan.");
+        throw new UserFacingError(
+          "Purchase Order atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
       }
       if (po.status !== "RELEASED") {
-        throw new UserFacingError("Penerimaan barang (GR) hanya dapat dicatat untuk PO berstatus Released.");
+        throw new UserFacingError(
+          "Penerimaan barang (GR) hanya dapat dicatat untuk PO berstatus Released."
+        );
       }
       if (po.items.length > 0 && !parsed.itemId) {
-        throw new UserFacingError("Pilih item material PO yang diterima.");
+        throw new UserFacingError("Pilih item material PO yang diterima terlebih dahulu.");
       }
       if (parsed.itemId) {
         const targetItem = po.items.find((it) => it.id === parsed.itemId);
         if (!targetItem) {
-          throw new UserFacingError("Item material PO tidak ditemukan pada kontrak PO ini.");
+          throw new UserFacingError(
+            "Item material PO tidak ditemukan pada kontrak PO ini. Muat ulang halaman lalu pilih ulang item."
+          );
         }
         if (parsed.receivedVolume > targetItem.remainingVolume) {
           throw new UserFacingError(
-            `Volume diterima (${parsed.receivedVolume}) melebihi sisa pesanan (${targetItem.remainingVolume} ${targetItem.unit}).`
+            `Volume diterima (${parsed.receivedVolume}) melebihi sisa pesanan (${targetItem.remainingVolume} ${targetItem.unit}). Kurangi jumlah volume lalu coba lagi.`
           );
         }
       }
@@ -821,7 +902,13 @@ export async function recordGoodsReceiptAction(rawInput: unknown) {
     };
   } catch (err: unknown) {
     console.error("Gagal mencatat Goods Receipt:", err);
-    return { success: false, error: formatActionError(err, "Gagal mencatat penerimaan barang.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal mencatat penerimaan barang. Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }
 
@@ -847,7 +934,8 @@ export async function deleteGoodsReceiptAction(grId: string) {
     if (!existingHeader || existingHeader.po.deletedAt || existingHeader.po.project.deletedAt) {
       return {
         success: false,
-        error: "Catatan penerimaan barang (GR) atau PO terkait tidak ditemukan / sudah diarsipkan.",
+        error:
+          "Catatan penerimaan barang (GR) atau PO tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
       };
     }
     await requireProjectManageAccess(user, existingHeader.po.projectId);
@@ -872,14 +960,14 @@ export async function deleteGoodsReceiptAction(grId: string) {
       });
       if (!existing || existing.po.deletedAt || existing.po.project.deletedAt) {
         throw new UserFacingError(
-          "Catatan penerimaan barang (GR) atau PO terkait tidak ditemukan / sudah diarsipkan."
+          "Catatan penerimaan barang (GR) atau PO tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
         );
       }
 
       const hasCompletedBast = existing.po.goodsHandovers.some((h) => h.status === "COMPLETED");
       if (hasCompletedBast) {
         throw new UserFacingError(
-          "GR tidak dapat dihapus karena PO terkait sudah memiliki BAST Barang berstatus Selesai (COMPLETED)."
+          "GR belum bisa dihapus karena PO sudah memiliki BAST Barang berstatus Selesai."
         );
       }
 
@@ -951,7 +1039,10 @@ export async function deleteGoodsReceiptAction(grId: string) {
     return { success: true, receiptProgressPercent: txResult.receiptProgressPercent };
   } catch (err: unknown) {
     console.error("Gagal menghapus Goods Receipt:", err);
-    return { success: false, error: formatActionError(err, "Gagal menghapus penerimaan barang.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menghapus penerimaan barang. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -962,7 +1053,10 @@ export async function recordGoodsHandoverAction(rawInput: unknown) {
 
     const projectAccess = await requireProjectManageAccess(user, parsed.projectId);
     if (!projectAccess || projectAccess.deletedAt) {
-      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Proyek tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu pilih proyek aktif.",
+      };
     }
 
     const handover = await db.$transaction(async (tx) => {
@@ -972,7 +1066,7 @@ export async function recordGoodsHandoverAction(rawInput: unknown) {
       });
       if (!po) {
         throw new UserFacingError(
-          "Purchase Order referensi tidak ditemukan pada proyek ini atau sudah diarsipkan."
+          "Purchase Order rujukan tidak ditemukan pada proyek ini atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
         );
       }
       if (po.status !== "RELEASED") {
@@ -985,7 +1079,7 @@ export async function recordGoodsHandoverAction(rawInput: unknown) {
         const grCount = await tx.goodsReceipt.count({ where: { poId: parsed.poId } });
         if (grCount === 0) {
           throw new UserFacingError(
-            "Catat penerimaan barang (Goods Receipt) terlebih dahulu sebelum menyelesaikan BAST Barang."
+            "Catat penerimaan barang (GR) terlebih dahulu sebelum menyelesaikan BAST Barang."
           );
         }
       }
@@ -1067,7 +1161,13 @@ export async function recordGoodsHandoverAction(rawInput: unknown) {
     return { success: true, handover: toPlainObject(handover) };
   } catch (err: unknown) {
     console.error("Gagal mencatat BAST:", err);
-    return { success: false, error: formatActionError(err, "Gagal mencatat BAST serah terima barang.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal mencatat BAST Barang. Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }
 
@@ -1088,14 +1188,18 @@ export async function updateGoodsHandoverAction(handoverId: string, rawInput: un
       },
     });
     if (!existing || existing.po.deletedAt || existing.po.project.deletedAt) {
-      return { success: false, error: "Dokumen BAST Barang, PO, atau proyek induk tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error:
+          "Dokumen BAST Barang, PO, atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
     if (existing.status === "COMPLETED" && parsed.status === "PENDING") {
       return {
         success: false,
-        error: "Status BAST Barang yang sudah Selesai tidak dapat diturunkan kembali ke Pending.",
+        error: "Status BAST Barang yang sudah Selesai belum bisa diturunkan kembali ke Pending.",
       };
     }
 
@@ -1104,7 +1208,7 @@ export async function updateGoodsHandoverAction(handoverId: string, rawInput: un
         const grCount = await tx.goodsReceipt.count({ where: { poId: existing.poId } });
         if (grCount === 0) {
           throw new UserFacingError(
-            "Catat penerimaan barang (Goods Receipt) terlebih dahulu sebelum menyelesaikan BAST Barang."
+            "Catat penerimaan barang (GR) terlebih dahulu sebelum menyelesaikan BAST Barang."
           );
         }
       }
@@ -1181,6 +1285,12 @@ export async function updateGoodsHandoverAction(handoverId: string, rawInput: un
     return { success: true, handover: toPlainObject(updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui BAST Barang:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui BAST serah terima barang.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal memperbarui BAST Barang. Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }

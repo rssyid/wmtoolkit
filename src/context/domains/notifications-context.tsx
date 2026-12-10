@@ -168,10 +168,12 @@ export function NotificationsProvider({
         setServerUnreadCount(res.data.unreadNotificationCount);
         setHasMoreNotifications(res.data.hasMoreNotifications);
       } else if (!res.success) {
-        toast.error(res.error || "Gagal memuat notifikasi tambahan.");
+        toast.error(res.error || "Gagal memuat notifikasi tambahan. Coba beberapa saat lagi.");
       }
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal memuat notifikasi tambahan."));
+      toast.error(
+        formatErrorMessage(err, "Gagal memuat notifikasi tambahan. Coba beberapa saat lagi.")
+      );
     } finally {
       setIsLoadingMoreNotifications(false);
     }
@@ -192,14 +194,16 @@ export function NotificationsProvider({
         if (!res.success) {
           setNotifications(previous);
           setServerUnreadCount(prevUnread);
-          toast.error(res.error || "Gagal memperbarui status notifikasi.");
+          toast.error(res.error || "Gagal memperbarui status notifikasi. Coba beberapa saat lagi.");
           return;
         }
         broadcastStateSync("NOTIFICATIONS");
       } catch (err) {
         setNotifications(previous);
         setServerUnreadCount(prevUnread);
-        toast.error(formatErrorMessage(err, "Gagal memperbarui status notifikasi."));
+        toast.error(
+          formatErrorMessage(err, "Gagal memperbarui status notifikasi. Coba beberapa saat lagi.")
+        );
       }
     },
     [notifications, serverUnreadCount]
@@ -216,15 +220,17 @@ export function NotificationsProvider({
       if (!res.success) {
         setNotifications(previous);
         setServerUnreadCount(prevUnread);
-        toast.error(res.error || "Gagal menandai semua notifikasi.");
+        toast.error(res.error || "Gagal menandai semua notifikasi. Coba beberapa saat lagi.");
         return;
       }
       broadcastStateSync("NOTIFICATIONS");
-      toast.success("Semua notifikasi telah ditandai sebagai dibaca.");
+      toast.success("Semua notifikasi sudah ditandai dibaca.");
     } catch (err) {
       setNotifications(previous);
       setServerUnreadCount(prevUnread);
-      toast.error(formatErrorMessage(err, "Gagal menandai semua notifikasi."));
+      toast.error(
+        formatErrorMessage(err, "Gagal menandai semua notifikasi. Coba beberapa saat lagi.")
+      );
     }
   }, [notifications, serverUnreadCount]);
 
@@ -243,15 +249,15 @@ export function NotificationsProvider({
         if (!res.success) {
           setNotifications(previous);
           setServerUnreadCount(prevUnread);
-          toast.error(res.error || "Gagal menghapus notifikasi.");
+          toast.error(res.error || "Gagal menghapus notifikasi. Coba beberapa saat lagi.");
           return;
         }
         broadcastStateSync("NOTIFICATIONS");
-        toast.info("Notifikasi telah dihapus.");
+        toast.info("Notifikasi berhasil dihapus.");
       } catch (err) {
         setNotifications(previous);
         setServerUnreadCount(prevUnread);
-        toast.error(formatErrorMessage(err, "Gagal menghapus notifikasi."));
+        toast.error(formatErrorMessage(err, "Gagal menghapus notifikasi. Coba beberapa saat lagi."));
       }
     },
     [notifications, serverUnreadCount]
@@ -269,15 +275,15 @@ export function NotificationsProvider({
       if (!res.success) {
         setNotifications(previous);
         setServerUnreadCount(prevUnread);
-        toast.error(res.error || "Gagal membersihkan notifikasi.");
+        toast.error(res.error || "Gagal membersihkan notifikasi. Coba beberapa saat lagi.");
         return;
       }
       broadcastStateSync("NOTIFICATIONS");
-      toast.info("Semua notifikasi telah dibersihkan.");
+      toast.info("Semua notifikasi berhasil dibersihkan.");
     } catch (err) {
       setNotifications(previous);
       setServerUnreadCount(prevUnread);
-      toast.error(formatErrorMessage(err, "Gagal membersihkan notifikasi."));
+      toast.error(formatErrorMessage(err, "Gagal membersihkan notifikasi. Coba beberapa saat lagi."));
     }
   }, [notifications, serverUnreadCount]);
 
@@ -328,14 +334,16 @@ export function NotificationsProvider({
         const res = await updateNotificationSettingAction(type, isEnabled);
         if (!res.success) {
           setNotificationSettings(previous);
-          toast.error(res.error || "Gagal memperbarui pengaturan notifikasi.");
+          toast.error(res.error || "Gagal memperbarui pengaturan notifikasi. Coba beberapa saat lagi.");
           return;
         }
         broadcastStateSync("NOTIFICATIONS");
         toast.success("Pengaturan notifikasi berhasil diperbarui.");
       } catch (err) {
         setNotificationSettings(previous);
-        toast.error(formatErrorMessage(err, "Gagal memperbarui pengaturan notifikasi."));
+        toast.error(
+          formatErrorMessage(err, "Gagal memperbarui pengaturan notifikasi. Coba beberapa saat lagi.")
+        );
       }
     },
     [activeUserId, notificationSettings]
@@ -346,7 +354,8 @@ export function NotificationsProvider({
       const response = await fetch("/api/cron/check-deadlines", { method: "POST" });
       const payload = await response.json();
       if (!response.ok || !payload.success) {
-        const errorMsg = payload?.error || "Gagal menjalankan pemeriksaan pengingat.";
+        const errorMsg =
+          payload?.error || "Gagal memeriksa pengingat tenggat. Coba beberapa saat lagi.";
         toast.error(errorMsg);
         return { success: false, generatedCount: 0, message: errorMsg };
       }
@@ -360,8 +369,8 @@ export function NotificationsProvider({
 
       const msg =
         generatedCount > 0
-          ? `Pemeriksaan selesai: ${generatedCount} pengingat baru dibuat.`
-          : "Pemeriksaan selesai: seluruh proyek & persetujuan sudah terpantau.";
+          ? `Pemeriksaan selesai. ${generatedCount} pengingat baru dibuat.`
+          : "Pemeriksaan selesai. Seluruh proyek dan persetujuan sudah terpantau.";
       if (generatedCount > 0) {
         toast.success(msg);
       } else {
@@ -369,7 +378,10 @@ export function NotificationsProvider({
       }
       return { success: true, generatedCount, message: msg };
     } catch (err) {
-      const errorMsg = formatErrorMessage(err, "Gagal menghubungi layanan pengingat server.");
+      const errorMsg = formatErrorMessage(
+        err,
+        "Gagal menghubungi layanan pengingat server. Coba beberapa saat lagi."
+      );
       toast.error(errorMsg);
       return { success: false, generatedCount: 0, message: errorMsg };
     }

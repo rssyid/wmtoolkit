@@ -475,11 +475,16 @@ export function ProjectsWorkflowProvider({
             broadcastStateSync("PROJECTS");
           }
         } else if (!res.success) {
-          setLoadError(res.error || "Gagal menyegarkan data proyek dari server.");
+          setLoadError(
+            res.error || "Gagal menyegarkan data proyek dari server. Muat ulang halaman lalu coba lagi."
+          );
         }
       } catch (err) {
         if (seq !== refreshSeqRef.current) return;
-        const msg = formatErrorMessage(err, "Gagal menyegarkan data proyek dari database.");
+        const msg = formatErrorMessage(
+          err,
+          "Gagal menyegarkan data proyek dari server. Muat ulang halaman lalu coba lagi."
+        );
         setLoadError(msg);
         console.warn("Gagal menyegarkan slice proyek:", err);
       }
@@ -577,14 +582,16 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await createProjectAction(payload);
       if (!res.success || !res.project) {
-        toast.error(res.error || "Gagal menyimpan proyek baru ke database.");
+        toast.error(res.error || "Gagal menyimpan proyek baru. Periksa isian Anda lalu coba lagi.");
         return null;
       }
 
       await refreshProjectsSlice();
       return res.project.id;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal menyimpan proyek baru."));
+      toast.error(
+        formatErrorMessage(err, "Gagal menyimpan proyek baru. Periksa isian Anda lalu coba lagi.")
+      );
       return null;
     }
   };
@@ -599,14 +606,16 @@ export function ProjectsWorkflowProvider({
       const res = await updateProjectAction(id, updates);
       if (!res.success) {
         setProjects(previousProjects);
-        toast.error(res.error || "Gagal memperbarui data proyek.");
+        toast.error(res.error || "Gagal memperbarui data proyek. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
       return true;
     } catch (err) {
       setProjects(previousProjects);
-      toast.error(formatErrorMessage(err, "Gagal memperbarui data proyek."));
+      toast.error(
+        formatErrorMessage(err, "Gagal memperbarui data proyek. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -625,7 +634,7 @@ export function ProjectsWorkflowProvider({
       const res = await deleteProjectAction(projectId);
       if (!res.success) {
         setProjects(previousProjects);
-        toast.error(res.error || "Gagal memindahkan proyek ke Recycle Bin.");
+        toast.error(res.error || "Gagal memindahkan proyek ke Recycle Bin. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
@@ -633,7 +642,9 @@ export function ProjectsWorkflowProvider({
       return true;
     } catch (err) {
       setProjects(previousProjects);
-      toast.error(formatErrorMessage(err, "Gagal menghapus proyek."));
+      toast.error(
+        formatErrorMessage(err, "Gagal memindahkan proyek ke Recycle Bin. Coba beberapa saat lagi.")
+      );
       return false;
     }
   };
@@ -651,7 +662,7 @@ export function ProjectsWorkflowProvider({
       const res = await restoreProjectAction(projectId);
       if (!res.success) {
         setProjects(previousProjects);
-        toast.error(res.error || "Gagal memulihkan proyek dari Recycle Bin.");
+        toast.error(res.error || "Gagal memulihkan proyek dari Recycle Bin. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
@@ -659,7 +670,9 @@ export function ProjectsWorkflowProvider({
       return true;
     } catch (err) {
       setProjects(previousProjects);
-      toast.error(formatErrorMessage(err, "Gagal memulihkan proyek."));
+      toast.error(
+        formatErrorMessage(err, "Gagal memulihkan proyek dari Recycle Bin. Coba beberapa saat lagi.")
+      );
       return false;
     }
   };
@@ -671,14 +684,16 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await hardDeleteProjectAction(projectId);
       if (!res.success) {
-        toast.error(res.error || "Gagal menghapus proyek secara permanen.");
+        toast.error(res.error || "Gagal menghapus proyek permanen. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success(`Proyek ${projectCode} berhasil dihapus permanen dari sistem.`);
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal menghapus proyek permanen."));
+      toast.error(
+        formatErrorMessage(err, "Gagal menghapus proyek permanen. Coba beberapa saat lagi.")
+      );
       return false;
     }
   };
@@ -687,7 +702,7 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await emptyRecycleBinAction();
       if (!res.success) {
-        toast.error(res.error || "Gagal mengosongkan Recycle Bin.");
+        toast.error(res.error || "Gagal mengosongkan Recycle Bin. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
@@ -696,7 +711,7 @@ export function ProjectsWorkflowProvider({
       );
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal mengosongkan Recycle Bin."));
+      toast.error(formatErrorMessage(err, "Gagal mengosongkan Recycle Bin. Coba beberapa saat lagi."));
       return false;
     }
   };
@@ -708,14 +723,16 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await closeProjectAction(projectId, payload);
       if (!res.success) {
-        toast.error(res.error || "Gagal menutup proyek.");
+        toast.error(res.error || "Gagal menutup proyek. Periksa prasyarat penutupan lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
-      toast.success("Proyek berhasil ditutup menjadi Completed.");
+      toast.success("Proyek berhasil ditutup menjadi Selesai.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal menutup proyek."));
+      toast.error(
+        formatErrorMessage(err, "Gagal menutup proyek. Periksa prasyarat penutupan lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -755,14 +772,16 @@ export function ProjectsWorkflowProvider({
       const res = await reviseScheduleAction(projectId, revision);
       if (!res.success) {
         setProjects(previousProjects);
-        toast.error(res.error || "Gagal mencatat revisi jadwal.");
+        toast.error(res.error || "Gagal mencatat revisi jadwal. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
       return true;
     } catch (err) {
       setProjects(previousProjects);
-      toast.error(formatErrorMessage(err, "Gagal mencatat revisi jadwal."));
+      toast.error(
+        formatErrorMessage(err, "Gagal mencatat revisi jadwal. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -771,14 +790,16 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await addWorkItemAction(projectId, data);
       if (!res.success) {
-        toast.error(res.error || "Gagal menambahkan item pekerjaan.");
+        toast.error(res.error || "Gagal menambahkan item pekerjaan. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Item pekerjaan WBS berhasil ditambahkan.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal menambahkan item pekerjaan."));
+      toast.error(
+        formatErrorMessage(err, "Gagal menambahkan item pekerjaan. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -791,14 +812,16 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await updateWorkItemAction(workItemId, updates);
       if (!res.success) {
-        toast.error(res.error || "Gagal memperbarui item pekerjaan.");
+        toast.error(res.error || "Gagal memperbarui item pekerjaan. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Item pekerjaan WBS berhasil diperbarui.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal memperbarui item pekerjaan."));
+      toast.error(
+        formatErrorMessage(err, "Gagal memperbarui item pekerjaan. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -807,14 +830,21 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await saveWmSummaryRowAction(payload);
       if (!res.success) {
-        toast.error(res.error || "Gagal menyimpan ringkasan item pembelian.");
+        toast.error(
+          res.error || "Gagal menyimpan ringkasan item pembelian. Periksa isian Anda lalu coba lagi."
+        );
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Ringkasan item pembelian berhasil diperbarui.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal menyimpan ringkasan item pembelian."));
+      toast.error(
+        formatErrorMessage(
+          err,
+          "Gagal menyimpan ringkasan item pembelian. Periksa isian Anda lalu coba lagi."
+        )
+      );
       return false;
     }
   };
@@ -825,14 +855,21 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await saveWeeklyOutlookRowAction(payload);
       if (!res.success) {
-        toast.error(res.error || "Gagal menyimpan pembaruan Weekly Report.");
+        toast.error(
+          res.error || "Gagal menyimpan pembaruan laporan mingguan. Periksa isian Anda lalu coba lagi."
+        );
         return false;
       }
       await refreshProjectsSlice();
-      toast.success("Data Weekly Report proyek berhasil diperbarui.");
+      toast.success("Data laporan mingguan proyek berhasil diperbarui.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal menyimpan pembaruan Weekly Report."));
+      toast.error(
+        formatErrorMessage(
+          err,
+          "Gagal menyimpan pembaruan laporan mingguan. Periksa isian Anda lalu coba lagi."
+        )
+      );
       return false;
     }
   };
@@ -841,14 +878,14 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await deleteWorkItemAction(workItemId);
       if (!res.success) {
-        toast.error(res.error || "Gagal menghapus item pekerjaan.");
+        toast.error(res.error || "Gagal menghapus item pekerjaan. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Item pekerjaan WBS berhasil dihapus.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal menghapus item pekerjaan."));
+      toast.error(formatErrorMessage(err, "Gagal menghapus item pekerjaan. Coba beberapa saat lagi."));
       return false;
     }
   };
@@ -857,14 +894,16 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await addBoqItemAction(projectId, data);
       if (!res.success) {
-        toast.error(res.error || "Gagal menambahkan item BOQ.");
+        toast.error(res.error || "Gagal menambahkan item BOQ. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
-      toast.success("Item Survey & BOQ berhasil ditambahkan.");
+      toast.success("Item survei dan BOQ berhasil ditambahkan.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal menambahkan item BOQ."));
+      toast.error(
+        formatErrorMessage(err, "Gagal menambahkan item BOQ. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -877,14 +916,16 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await updateBoqItemAction(boqItemId, updates);
       if (!res.success) {
-        toast.error(res.error || "Gagal memperbarui item BOQ.");
+        toast.error(res.error || "Gagal memperbarui item BOQ. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
-      toast.success("Item Survey & BOQ berhasil diperbarui.");
+      toast.success("Item survei dan BOQ berhasil diperbarui.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal memperbarui item BOQ."));
+      toast.error(
+        formatErrorMessage(err, "Gagal memperbarui item BOQ. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -893,14 +934,14 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await deleteBoqItemAction(boqItemId);
       if (!res.success) {
-        toast.error(res.error || "Gagal menghapus item BOQ.");
+        toast.error(res.error || "Gagal menghapus item BOQ. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
-      toast.success("Item Survey & BOQ berhasil dihapus.");
+      toast.success("Item survei dan BOQ berhasil dihapus.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal menghapus item BOQ."));
+      toast.error(formatErrorMessage(err, "Gagal menghapus item BOQ. Coba beberapa saat lagi."));
       return false;
     }
   };
@@ -921,13 +962,15 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await createAfceAction(data);
       if (!res.success) {
-        toast.error(res.error || "Gagal membuat dokumen AFCE baru.");
+        toast.error(res.error || "Gagal membuat dokumen AFCE baru. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal membuat dokumen AFCE baru."));
+      toast.error(
+        formatErrorMessage(err, "Gagal membuat dokumen AFCE baru. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -988,8 +1031,8 @@ export function ProjectsWorkflowProvider({
               ? {
                   approvalStatus:
                     target.status === "Draft"
-                      ? "Draft AFCE Preparation"
-                      : `Waiting Level 1: ${matrixUpdates.currentApproverRole} Approval`,
+                      ? "Penyusunan draf AFCE"
+                      : `Menunggu persetujuan level 1: ${matrixUpdates.currentApproverRole}`,
                 }
               : {}),
             lastUpdated: getTodayDateString(),
@@ -1008,7 +1051,7 @@ export function ProjectsWorkflowProvider({
       if (!res.success) {
         setAfces(previousAfces);
         setProjects(previousProjects);
-        toast.error(res.error || "Gagal memperbarui dokumen AFCE.");
+        toast.error(res.error || "Gagal memperbarui dokumen AFCE. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
@@ -1016,7 +1059,9 @@ export function ProjectsWorkflowProvider({
     } catch (err) {
       setAfces(previousAfces);
       setProjects(previousProjects);
-      toast.error(formatErrorMessage(err, "Gagal memperbarui dokumen AFCE."));
+      toast.error(
+        formatErrorMessage(err, "Gagal memperbarui dokumen AFCE. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -1028,7 +1073,7 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await syncAfceWithMatrixAction(target.id);
       if (!res.success) {
-        toast.error(res.error || "Gagal menyinkronkan matriks AFCE.");
+        toast.error(res.error || "Gagal menyinkronkan matriks AFCE. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
@@ -1037,7 +1082,7 @@ export function ProjectsWorkflowProvider({
       );
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal menyinkronkan matriks AFCE."));
+      toast.error(formatErrorMessage(err, "Gagal menyinkronkan matriks AFCE. Coba beberapa saat lagi."));
       return false;
     }
   };
@@ -1137,7 +1182,7 @@ export function ProjectsWorkflowProvider({
           ? {
               ...p,
               afceStatus: "Pending Approval",
-              approvalStatus: `Waiting Level ${activeIdx + 1}: ${targetRole} Approval`,
+              approvalStatus: `Menunggu persetujuan level ${activeIdx + 1}: ${targetRole}`,
               lastUpdated: subDate,
             }
           : p
@@ -1149,7 +1194,7 @@ export function ProjectsWorkflowProvider({
       if (!res.success) {
         setAfces(previousAfces);
         setProjects(previousProjects);
-        toast.error(res.error || "Gagal mengajukan dokumen AFCE.");
+        toast.error(res.error || "Gagal mengajukan dokumen AFCE. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
@@ -1157,7 +1202,7 @@ export function ProjectsWorkflowProvider({
     } catch (err) {
       setAfces(previousAfces);
       setProjects(previousProjects);
-      toast.error(formatErrorMessage(err, "Gagal mengajukan dokumen AFCE."));
+      toast.error(formatErrorMessage(err, "Gagal mengajukan dokumen AFCE. Coba beberapa saat lagi."));
       return false;
     }
   };
@@ -1303,12 +1348,12 @@ export function ProjectsWorkflowProvider({
               afceStatus: nextStatus,
               approvalStatus:
                 nextStatus === "Approved"
-                  ? `Approved by ${approverRole}`
+                  ? `Disetujui oleh ${approverRole}`
                   : nextStatus === "Need Revision"
-                  ? `Needs Revision (${approverRole})`
+                  ? `Perlu revisi (${approverRole})`
                   : nextStatus === "Rejected"
-                  ? `Rejected by ${approverRole}`
-                  : `Waiting Level ${nextLevel}: ${nextRole} Approval`,
+                  ? `Ditolak oleh ${approverRole}`
+                  : `Menunggu persetujuan level ${nextLevel}: ${nextRole}`,
               lastUpdated: actDate,
             }
           : p
@@ -1331,7 +1376,7 @@ export function ProjectsWorkflowProvider({
       if (!res.success) {
         setAfces(previousAfces);
         setProjects(previousProjects);
-        toast.error(res.error || "Gagal memproses persetujuan AFCE.");
+        toast.error(res.error || "Gagal memproses persetujuan AFCE. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
@@ -1339,7 +1384,9 @@ export function ProjectsWorkflowProvider({
     } catch (err) {
       setAfces(previousAfces);
       setProjects(previousProjects);
-      toast.error(formatErrorMessage(err, "Gagal memproses persetujuan AFCE."));
+      toast.error(
+        formatErrorMessage(err, "Gagal memproses persetujuan AFCE. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -1348,14 +1395,14 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await softDeleteAfceAction(afceId);
       if (!res.success) {
-        toast.error(res.error || "Gagal mengarsipkan dokumen AFCE.");
+        toast.error(res.error || "Gagal mengarsipkan dokumen AFCE. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Dokumen AFCE berhasil diarsipkan.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal mengarsipkan dokumen AFCE."));
+      toast.error(formatErrorMessage(err, "Gagal mengarsipkan dokumen AFCE. Coba beberapa saat lagi."));
       return false;
     }
   };
@@ -1364,14 +1411,14 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await restoreAfceAction(afceId);
       if (!res.success) {
-        toast.error(res.error || "Gagal memulihkan dokumen AFCE.");
+        toast.error(res.error || "Gagal memulihkan dokumen AFCE. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Dokumen AFCE berhasil dipulihkan.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal memulihkan dokumen AFCE."));
+      toast.error(formatErrorMessage(err, "Gagal memulihkan dokumen AFCE. Coba beberapa saat lagi."));
       return false;
     }
   };
@@ -1386,13 +1433,20 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await createPrAction(prData);
       if (!res.success) {
-        toast.error(res.error || "Gagal mencatat Purchase Requisition.");
+        toast.error(
+          res.error || "Gagal mencatat Purchase Requisition. Periksa isian Anda lalu coba lagi."
+        );
         return false;
       }
       await refreshProjectsSlice();
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal mencatat Purchase Requisition."));
+      toast.error(
+        formatErrorMessage(
+          err,
+          "Gagal mencatat Purchase Requisition. Periksa isian Anda lalu coba lagi."
+        )
+      );
       return false;
     }
   };
@@ -1414,14 +1468,21 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await updatePrAction(prId, updates);
       if (!res.success) {
-        toast.error(res.error || "Gagal memperbarui Purchase Requisition.");
+        toast.error(
+          res.error || "Gagal memperbarui Purchase Requisition. Periksa isian Anda lalu coba lagi."
+        );
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Purchase Requisition berhasil diperbarui.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal memperbarui Purchase Requisition."));
+      toast.error(
+        formatErrorMessage(
+          err,
+          "Gagal memperbarui Purchase Requisition. Periksa isian Anda lalu coba lagi."
+        )
+      );
       return false;
     }
   };
@@ -1430,14 +1491,16 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await softDeletePrAction(prId);
       if (!res.success) {
-        toast.error(res.error || "Gagal mengarsipkan Purchase Requisition.");
+        toast.error(res.error || "Gagal mengarsipkan Purchase Requisition. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Purchase Requisition berhasil diarsipkan.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal mengarsipkan Purchase Requisition."));
+      toast.error(
+        formatErrorMessage(err, "Gagal mengarsipkan Purchase Requisition. Coba beberapa saat lagi.")
+      );
       return false;
     }
   };
@@ -1446,14 +1509,16 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await restorePrAction(prId);
       if (!res.success) {
-        toast.error(res.error || "Gagal memulihkan Purchase Requisition.");
+        toast.error(res.error || "Gagal memulihkan Purchase Requisition. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Purchase Requisition berhasil dipulihkan.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal memulihkan Purchase Requisition."));
+      toast.error(
+        formatErrorMessage(err, "Gagal memulihkan Purchase Requisition. Coba beberapa saat lagi.")
+      );
       return false;
     }
   };
@@ -1464,13 +1529,15 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await recordVendorEvaluationAction(evaluationData);
       if (!res.success) {
-        toast.error(res.error || "Gagal mencatat evaluasi rekanan.");
+        toast.error(res.error || "Gagal mencatat evaluasi rekanan. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal mencatat evaluasi rekanan."));
+      toast.error(
+        formatErrorMessage(err, "Gagal mencatat evaluasi rekanan. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -1483,13 +1550,15 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await createPoAction(poData);
       if (!res.success) {
-        toast.error(res.error || "Gagal menerbitkan Purchase Order.");
+        toast.error(res.error || "Gagal menerbitkan Purchase Order. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal menerbitkan Purchase Order."));
+      toast.error(
+        formatErrorMessage(err, "Gagal menerbitkan Purchase Order. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -1508,14 +1577,16 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await updatePoAction(poId, updates);
       if (!res.success) {
-        toast.error(res.error || "Gagal memperbarui Purchase Order.");
+        toast.error(res.error || "Gagal memperbarui Purchase Order. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Purchase Order berhasil diperbarui.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal memperbarui Purchase Order."));
+      toast.error(
+        formatErrorMessage(err, "Gagal memperbarui Purchase Order. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -1524,14 +1595,16 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await softDeletePoAction(poId);
       if (!res.success) {
-        toast.error(res.error || "Gagal mengarsipkan Purchase Order.");
+        toast.error(res.error || "Gagal mengarsipkan Purchase Order. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Purchase Order berhasil diarsipkan.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal mengarsipkan Purchase Order."));
+      toast.error(
+        formatErrorMessage(err, "Gagal mengarsipkan Purchase Order. Coba beberapa saat lagi.")
+      );
       return false;
     }
   };
@@ -1540,14 +1613,16 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await restorePoAction(poId);
       if (!res.success) {
-        toast.error(res.error || "Gagal memulihkan Purchase Order.");
+        toast.error(res.error || "Gagal memulihkan Purchase Order. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Purchase Order berhasil dipulihkan.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal memulihkan Purchase Order."));
+      toast.error(
+        formatErrorMessage(err, "Gagal memulihkan Purchase Order. Coba beberapa saat lagi.")
+      );
       return false;
     }
   };
@@ -1556,13 +1631,15 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await recordGoodsReceiptAction(grData);
       if (!res.success) {
-        toast.error(res.error || "Gagal mencatat penerimaan barang.");
+        toast.error(res.error || "Gagal mencatat penerimaan barang. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal mencatat penerimaan barang."));
+      toast.error(
+        formatErrorMessage(err, "Gagal mencatat penerimaan barang. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -1571,14 +1648,16 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await deleteGoodsReceiptAction(grId);
       if (!res.success) {
-        toast.error(res.error || "Gagal menghapus catatan penerimaan barang.");
+        toast.error(res.error || "Gagal menghapus catatan penerimaan barang. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Catatan penerimaan barang (GR) berhasil dihapus.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal menghapus catatan penerimaan barang."));
+      toast.error(
+        formatErrorMessage(err, "Gagal menghapus catatan penerimaan barang. Coba beberapa saat lagi.")
+      );
       return false;
     }
   };
@@ -1589,13 +1668,15 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await recordGoodsHandoverAction(handoverData);
       if (!res.success) {
-        toast.error(res.error || "Gagal mencatat serah terima barang.");
+        toast.error(res.error || "Gagal mencatat serah terima barang. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal mencatat serah terima barang."));
+      toast.error(
+        formatErrorMessage(err, "Gagal mencatat serah terima barang. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -1607,14 +1688,16 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await updateGoodsHandoverAction(handoverId, updates);
       if (!res.success) {
-        toast.error(res.error || "Gagal memperbarui BAST Barang.");
+        toast.error(res.error || "Gagal memperbarui BAST Barang. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Dokumen BAST Barang berhasil diperbarui.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal memperbarui BAST Barang."));
+      toast.error(
+        formatErrorMessage(err, "Gagal memperbarui BAST Barang. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -1629,13 +1712,15 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await createUspkAction(data);
       if (!res.success) {
-        toast.error(res.error || "Gagal mencatat Usulan SPK.");
+        toast.error(res.error || "Gagal mencatat Usulan SPK. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal mencatat Usulan SPK."));
+      toast.error(
+        formatErrorMessage(err, "Gagal mencatat Usulan SPK. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -1647,14 +1732,16 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await updateUspkAction(uspkId, updates);
       if (!res.success) {
-        toast.error(res.error || "Gagal memperbarui Usulan SPK.");
+        toast.error(res.error || "Gagal memperbarui Usulan SPK. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Dokumen USPK berhasil diperbarui.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal memperbarui Usulan SPK."));
+      toast.error(
+        formatErrorMessage(err, "Gagal memperbarui Usulan SPK. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -1685,14 +1772,14 @@ export function ProjectsWorkflowProvider({
       const res = await updateUspkStatusAction(id, status, decidedAt);
       if (!res.success) {
         setUspks(previousUspks);
-        toast.error(res.error || "Gagal memperbarui status USPK.");
+        toast.error(res.error || "Gagal memperbarui status USPK. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
       return true;
     } catch (err) {
       setUspks(previousUspks);
-      toast.error(formatErrorMessage(err, "Gagal memperbarui status USPK."));
+      toast.error(formatErrorMessage(err, "Gagal memperbarui status USPK. Coba beberapa saat lagi."));
       return false;
     }
   };
@@ -1701,14 +1788,14 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await softDeleteUspkAction(uspkId);
       if (!res.success) {
-        toast.error(res.error || "Gagal mengarsipkan USPK.");
+        toast.error(res.error || "Gagal mengarsipkan USPK. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Usulan SPK berhasil diarsipkan.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal mengarsipkan USPK."));
+      toast.error(formatErrorMessage(err, "Gagal mengarsipkan USPK. Coba beberapa saat lagi."));
       return false;
     }
   };
@@ -1717,14 +1804,14 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await restoreUspkAction(uspkId);
       if (!res.success) {
-        toast.error(res.error || "Gagal memulihkan USPK.");
+        toast.error(res.error || "Gagal memulihkan USPK. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Usulan SPK berhasil dipulihkan.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal memulihkan USPK."));
+      toast.error(formatErrorMessage(err, "Gagal memulihkan USPK. Coba beberapa saat lagi."));
       return false;
     }
   };
@@ -1735,13 +1822,15 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await recordTechnicalEvaluationAction(data);
       if (!res.success) {
-        toast.error(res.error || "Gagal mencatat evaluasi teknis.");
+        toast.error(res.error || "Gagal mencatat evaluasi teknis. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal mencatat evaluasi teknis."));
+      toast.error(
+        formatErrorMessage(err, "Gagal mencatat evaluasi teknis. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -1752,13 +1841,15 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await createSpkAction(data);
       if (!res.success) {
-        toast.error(res.error || "Gagal menerbitkan kontrak SPK.");
+        toast.error(res.error || "Gagal menerbitkan kontrak SPK. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal menerbitkan kontrak SPK."));
+      toast.error(
+        formatErrorMessage(err, "Gagal menerbitkan kontrak SPK. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -1770,14 +1861,16 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await updateSpkAction(spkId, updates);
       if (!res.success) {
-        toast.error(res.error || "Gagal memperbarui kontrak SPK.");
+        toast.error(res.error || "Gagal memperbarui kontrak SPK. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Dokumen SPK berhasil diperbarui.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal memperbarui kontrak SPK."));
+      toast.error(
+        formatErrorMessage(err, "Gagal memperbarui kontrak SPK. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -1790,14 +1883,14 @@ export function ProjectsWorkflowProvider({
       const res = await updateSpkStatusAction(id, status);
       if (!res.success) {
         setSpkContracts(previousSpks);
-        toast.error(res.error || "Gagal memperbarui status SPK.");
+        toast.error(res.error || "Gagal memperbarui status SPK. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
       return true;
     } catch (err) {
       setSpkContracts(previousSpks);
-      toast.error(formatErrorMessage(err, "Gagal memperbarui status SPK."));
+      toast.error(formatErrorMessage(err, "Gagal memperbarui status SPK. Coba beberapa saat lagi."));
       return false;
     }
   };
@@ -1806,14 +1899,14 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await softDeleteSpkAction(spkId);
       if (!res.success) {
-        toast.error(res.error || "Gagal mengarsipkan SPK.");
+        toast.error(res.error || "Gagal mengarsipkan SPK. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Surat Perintah Kerja berhasil diarsipkan.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal mengarsipkan SPK."));
+      toast.error(formatErrorMessage(err, "Gagal mengarsipkan SPK. Coba beberapa saat lagi."));
       return false;
     }
   };
@@ -1822,14 +1915,14 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await restoreSpkAction(spkId);
       if (!res.success) {
-        toast.error(res.error || "Gagal memulihkan SPK.");
+        toast.error(res.error || "Gagal memulihkan SPK. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Surat Perintah Kerja berhasil dipulihkan.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal memulihkan SPK."));
+      toast.error(formatErrorMessage(err, "Gagal memulihkan SPK. Coba beberapa saat lagi."));
       return false;
     }
   };
@@ -1840,13 +1933,20 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await recordServiceHandoverAction(handoverData);
       if (!res.success) {
-        toast.error(res.error || "Gagal mencatat serah terima jasa (PHO/FHO).");
+        toast.error(
+          res.error || "Gagal mencatat serah terima jasa (PHO atau FHO). Periksa isian Anda lalu coba lagi."
+        );
         return false;
       }
       await refreshProjectsSlice();
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal mencatat serah terima jasa (PHO/FHO)."));
+      toast.error(
+        formatErrorMessage(
+          err,
+          "Gagal mencatat serah terima jasa (PHO atau FHO). Periksa isian Anda lalu coba lagi."
+        )
+      );
       return false;
     }
   };
@@ -1863,14 +1963,21 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await updateServiceHandoverAction(handoverId, updates);
       if (!res.success) {
-        toast.error(res.error || "Gagal memperbarui serah terima jasa (PHO/FHO).");
+        toast.error(
+          res.error || "Gagal memperbarui serah terima jasa (PHO atau FHO). Periksa isian Anda lalu coba lagi."
+        );
         return false;
       }
       await refreshProjectsSlice();
-      toast.success("Dokumen BAST Jasa (PHO/FHO) berhasil diperbarui.");
+      toast.success("Dokumen BAST Jasa (PHO atau FHO) berhasil diperbarui.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal memperbarui serah terima jasa (PHO/FHO)."));
+      toast.error(
+        formatErrorMessage(
+          err,
+          "Gagal memperbarui serah terima jasa (PHO atau FHO). Periksa isian Anda lalu coba lagi."
+        )
+      );
       return false;
     }
   };
@@ -1904,13 +2011,15 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await addDailyProgressAction(record);
       if (!res.success) {
-        toast.error(res.error || "Gagal mencatat log progres harian.");
+        toast.error(res.error || "Gagal mencatat log progres harian. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal mencatat log progres harian."));
+      toast.error(
+        formatErrorMessage(err, "Gagal mencatat log progres harian. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -1921,13 +2030,20 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await addWeeklyProgressAction(record);
       if (!res.success) {
-        toast.error(res.error || "Gagal mencatat evaluasi kurva-S mingguan.");
+        toast.error(
+          res.error || "Gagal mencatat evaluasi Kurva-S mingguan. Periksa isian Anda lalu coba lagi."
+        );
         return false;
       }
       await refreshProjectsSlice();
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal mencatat evaluasi kurva-S mingguan."));
+      toast.error(
+        formatErrorMessage(
+          err,
+          "Gagal mencatat evaluasi Kurva-S mingguan. Periksa isian Anda lalu coba lagi."
+        )
+      );
       return false;
     }
   };
@@ -1953,14 +2069,16 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await updateProgressLogAction(logId, updates);
       if (!res.success) {
-        toast.error(res.error || "Gagal memperbarui log progres.");
+        toast.error(res.error || "Gagal memperbarui log progres. Periksa isian Anda lalu coba lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Log progres berhasil diperbarui.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal memperbarui log progres."));
+      toast.error(
+        formatErrorMessage(err, "Gagal memperbarui log progres. Periksa isian Anda lalu coba lagi.")
+      );
       return false;
     }
   };
@@ -1969,14 +2087,14 @@ export function ProjectsWorkflowProvider({
     try {
       const res = await deleteProgressLogAction(logId);
       if (!res.success) {
-        toast.error(res.error || "Gagal menghapus log progres.");
+        toast.error(res.error || "Gagal menghapus log progres. Coba beberapa saat lagi.");
         return false;
       }
       await refreshProjectsSlice();
       toast.success("Log progres berhasil dihapus.");
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal menghapus log progres."));
+      toast.error(formatErrorMessage(err, "Gagal menghapus log progres. Coba beberapa saat lagi."));
       return false;
     }
   };

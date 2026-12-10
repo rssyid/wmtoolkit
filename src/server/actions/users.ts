@@ -37,7 +37,7 @@ export async function updateCurrentUserProfileAction(rawInput: unknown) {
       select: USER_PUBLIC_SELECT,
     });
     if (!existing) {
-      return { success: false, error: "Akun pengguna tidak ditemukan." };
+      return { success: false, error: "Akun pengguna tidak ditemukan. Muat ulang halaman atau hubungi Admin." };
     }
 
     const updatedName = parsed.fullName || parsed.name || existing.name;
@@ -60,7 +60,7 @@ export async function updateCurrentUserProfileAction(rawInput: unknown) {
         if (dup) {
           return {
             success: false,
-            error: `Alamat email "${cleanEmail}" sudah digunakan oleh pengguna lain.`,
+            error: `Alamat email "${cleanEmail}" sudah dipakai pengguna lain. Gunakan alamat email lain.`,
           };
         }
         updatedEmail = cleanEmail;
@@ -106,7 +106,13 @@ export async function updateCurrentUserProfileAction(rawInput: unknown) {
     return { success: true, user: updatedUser };
   } catch (err: unknown) {
     console.error("Gagal memperbarui profil pengguna:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui profil pengguna.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal memperbarui profil pengguna. Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }
 
@@ -121,18 +127,21 @@ export async function changeCurrentUserPasswordAction(rawInput: unknown) {
     });
 
     if (!dbUser) {
-      return { success: false, error: "Akun pengguna tidak ditemukan di database." };
+      return { success: false, error: "Akun pengguna tidak ditemukan. Masuk kembali atau hubungi Admin." };
     }
 
     const isMatch = await bcrypt.compare(parsed.currentPassword, dbUser.passwordHash);
     if (!isMatch) {
-      return { success: false, error: "Kata sandi saat ini yang Anda masukkan salah." };
+      return {
+        success: false,
+        error: "Kata sandi saat ini belum cocok. Periksa kembali lalu coba lagi.",
+      };
     }
 
     if (parsed.currentPassword === parsed.newPassword) {
       return {
         success: false,
-        error: "Kata sandi baru tidak boleh sama dengan kata sandi saat ini.",
+        error: "Kata sandi baru harus berbeda dari kata sandi saat ini.",
       };
     }
 
@@ -154,7 +163,10 @@ export async function changeCurrentUserPasswordAction(rawInput: unknown) {
     return { success: true, message: "Kata sandi akun Anda berhasil diperbarui." };
   } catch (err: unknown) {
     console.error("Gagal mengganti kata sandi:", err);
-    return { success: false, error: formatActionError(err, "Gagal mengganti kata sandi.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal mengganti kata sandi. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -169,7 +181,7 @@ export async function updateCurrentUserOnboardingAction(rawInput: unknown) {
     });
 
     if (!existing) {
-      return { success: false, error: "Akun pengguna tidak ditemukan." };
+      return { success: false, error: "Akun pengguna tidak ditemukan. Muat ulang halaman atau hubungi Admin." };
     }
 
     const current = normalizeOnboardingState(existing.onboardingState);
@@ -208,7 +220,10 @@ export async function updateCurrentUserOnboardingAction(rawInput: unknown) {
     console.error("Gagal menyimpan progres panduan onboarding:", err);
     return {
       success: false,
-      error: formatActionError(err, "Gagal menyimpan progres panduan onboarding."),
+      error: formatActionError(
+        err,
+        "Gagal menyimpan progres panduan pengguna. Coba beberapa saat lagi."
+      ),
     };
   }
 }

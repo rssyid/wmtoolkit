@@ -91,7 +91,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
 export async function requireAuth(): Promise<SessionUser> {
   const user = await getCurrentUser();
   if (!user) {
-    throw new Error("UNAUTHORIZED: Sesi Anda telah berakhir. Silakan login kembali.");
+    throw new Error("UNAUTHORIZED: Sesi Anda sudah berakhir. Masuk kembali untuk melanjutkan.");
   }
   return user;
 }
@@ -100,7 +100,7 @@ export async function requireRole(allowedRoles: Role[]): Promise<SessionUser> {
   const user = await requireAuth();
   if (!allowedRoles.includes(user.role)) {
     throw new Error(
-      `FORBIDDEN: Peran ${user.role} tidak memiliki hak akses untuk melakukan aksi ini. Diperlukan: ${allowedRoles.join(", ")}`
+      `FORBIDDEN: Peran ${user.role} belum memiliki izin untuk tindakan ini. Diperlukan peran ${allowedRoles.join(", ")}. Hubungi Admin jika Anda membutuhkan akses.`
     );
   }
   return user;
@@ -109,7 +109,7 @@ export async function requireRole(allowedRoles: Role[]): Promise<SessionUser> {
 export function requireCompanyAccess(user: SessionUser, companyId: string | null | undefined): void {
   if (!canAccessCompany(user, companyId)) {
     throw new Error(
-      "FORBIDDEN: Akun Anda belum memiliki akses ke PT/Perusahaan pada proyek ini. Hubungi Administrator."
+      "FORBIDDEN: Akun Anda belum memiliki akses ke perusahaan (PT) proyek ini. Hubungi Admin untuk meminta penambahan akses."
     );
   }
 }
@@ -176,7 +176,7 @@ export async function requireProjectReadAccess(
 
   if (!canViewProject(user, projectWithCompany, locMap)) {
     throw new Error(
-      "FORBIDDEN: Anda tidak memiliki akses ke PT/Perusahaan proyek ini."
+      "FORBIDDEN: Akun Anda belum memiliki akses ke perusahaan (PT) proyek ini. Hubungi Admin untuk meminta akses."
     );
   }
   return project;
@@ -195,7 +195,7 @@ export async function requireProjectManageAccess(
   };
   if (!canManageProject(user, projectWithCompany)) {
     throw new Error(
-      "FORBIDDEN: Hanya Administrator atau PIC penanggung jawab proyek ini yang dapat mengubah data proyek."
+      "FORBIDDEN: Perubahan data proyek hanya dapat dilakukan oleh Admin atau PIC proyek ini. Hubungi PIC atau Admin jika ada pembaruan data."
     );
   }
   return project;
@@ -214,7 +214,7 @@ export async function requireProjectApproveAccess(
   };
   if (!canApproveProject(user, projectWithCompany)) {
     throw new Error(
-      "FORBIDDEN: Hanya Administrator, Approver PT terkait, atau PIC penanggung jawab proyek ini yang dapat melakukan aksi ini."
+      "FORBIDDEN: Tindakan ini hanya dapat dilakukan oleh Admin, Approver perusahaan (PT) ini, atau PIC proyek. Hubungi PIC atau Admin untuk membantu proses ini."
     );
   }
   return project;

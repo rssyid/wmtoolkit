@@ -15,7 +15,10 @@ export async function addCommentAction(rawInput: unknown) {
 
     const project = await requireProjectReadAccess(user, parsed.projectId);
     if (!project || project.deletedAt) {
-      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Proyek tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu pilih proyek aktif.",
+      };
     }
 
     const result = await db.$transaction(async (tx) => {
@@ -34,7 +37,7 @@ export async function addCommentAction(rawInput: unknown) {
       if (parsed.attachments && parsed.attachments.length > 0) {
         if (user.role === "VIEWER") {
           throw new UserFacingError(
-            "Peran VIEWER tidak memiliki izin mengunggah lampiran pada komentar."
+            "Peran Viewer belum memiliki izin mengunggah lampiran pada komentar. Hubungi Admin jika Anda membutuhkan akses."
           );
         }
         for (const att of parsed.attachments) {
@@ -64,7 +67,7 @@ export async function addCommentAction(rawInput: unknown) {
         await createTargetedNotificationsTx(tx, {
           userIds: recipients,
           type: "NEW_TASK",
-          title: `Mention: Diskusi Proyek ${project.projectCode}`,
+          title: `Mention: diskusi proyek ${project.projectCode}`,
           message: `${user.name} menyebut Anda: "${plainPreview.slice(0, 75)}${
             plainPreview.length > 75 ? "..." : ""
           }"`,
@@ -102,7 +105,10 @@ export async function addCommentAction(rawInput: unknown) {
     };
   } catch (error: unknown) {
     console.error("Gagal menyimpan komentar:", error);
-    return { success: false, error: formatActionError(error, "Gagal menyimpan komentar.") };
+    return {
+      success: false,
+      error: formatActionError(error, "Gagal mengirim komentar. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -116,13 +122,19 @@ export async function deleteCommentAction(commentId: string) {
     });
 
     if (!comment) {
-      return { success: false, error: "Komentar tidak ditemukan." };
+      return {
+        success: false,
+        error: "Komentar tidak ditemukan. Muat ulang halaman untuk melihat diskusi terbaru.",
+      };
     }
 
     await requireProjectReadAccess(user, comment.projectId);
 
     if (comment.userId !== user.id && user.role !== "ADMIN") {
-      return { success: false, error: "Anda tidak memiliki hak untuk menghapus komentar ini." };
+      return {
+        success: false,
+        error: "Komentar ini hanya dapat dihapus oleh penulis komentar atau Admin.",
+      };
     }
 
     await db.projectComment.delete({
@@ -143,6 +155,9 @@ export async function deleteCommentAction(commentId: string) {
     return { success: true };
   } catch (error: unknown) {
     console.error("Gagal menghapus komentar:", error);
-    return { success: false, error: formatActionError(error, "Gagal menghapus komentar.") };
+    return {
+      success: false,
+      error: formatActionError(error, "Gagal menghapus komentar. Coba beberapa saat lagi."),
+    };
   }
 }

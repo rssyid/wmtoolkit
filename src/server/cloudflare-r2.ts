@@ -159,7 +159,7 @@ export function formatR2Error(
   const combined = `${details.name ?? ""} ${details.code ?? ""} ${details.message}`.toLowerCase();
 
   if (combined.includes("nosuchbucket")) {
-    return "Bucket Cloudflare R2 tidak ditemukan. Periksa nilai R2_BUCKET_NAME pada konfigurasi server.";
+    return "Bucket Cloudflare R2 tidak ditemukan. Hubungi Admin untuk memeriksa nilai R2_BUCKET_NAME pada server.";
   }
 
   if (
@@ -169,11 +169,11 @@ export function formatR2Error(
     combined.includes("signaturedoesnotmatch") ||
     combined.includes("accessdenied")
   ) {
-    return "Kredensial API Cloudflare R2 ditolak (AccessDenied/InvalidKey). Periksa R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, serta izin Object Read & Write.";
+    return "Kredensial API Cloudflare R2 ditolak (AccessDenied atau InvalidKey). Hubungi Admin untuk memeriksa R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, serta izin Object Read dan Write.";
   }
 
   if (details.statusCode === 404 || combined.includes("nosuchkey")) {
-    return "Berkas tidak ditemukan pada bucket Cloudflare R2.";
+    return "Berkas tidak ditemukan pada bucket Cloudflare R2. Periksa kembali tautan berkas atau hubungi Admin.";
   }
 
   if (
@@ -182,10 +182,10 @@ export function formatR2Error(
     combined.includes("etimedout") ||
     combined.includes("fetch failed")
   ) {
-    return "Tidak dapat terhubung ke endpoint Cloudflare R2. Periksa R2_ACCOUNT_ID / koneksi jaringan server.";
+    return "Tidak dapat terhubung ke endpoint Cloudflare R2. Hubungi Admin untuk memeriksa R2_ACCOUNT_ID atau koneksi jaringan server.";
   }
 
-  return `Gagal ${actionContext}: ${details.message || "Kesalahan API Cloudflare R2"}`;
+  return `Gagal ${actionContext}: ${details.message || "Kesalahan API Cloudflare R2"}.`;
 }
 
 function classifyR2Status(error: unknown): 503 | 500 {
@@ -221,7 +221,7 @@ function createR2Client(): { client: S3Client; bucketName: string; endpoint: str
 
   if (!configured || !endpoint || !accessKeyId || !secretAccessKey || !bucketName) {
     throw new CloudflareR2Error(
-      "Integrasi Cloudflare R2 belum dikonfigurasi pada server. Hubungi administrator untuk melengkapi kredensial R2.",
+      "Integrasi Cloudflare R2 belum dikonfigurasi pada server. Hubungi Admin untuk melengkapi kredensial R2.",
       503
     );
   }

@@ -15,7 +15,10 @@ export async function addAttachmentAction(rawInput: unknown) {
 
     const project = await requireProjectApproveAccess(user, parsed.projectId);
     if (!project || project.deletedAt) {
-      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Proyek tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu pilih proyek aktif.",
+      };
     }
 
     const attachment = await db.projectAttachment.create({
@@ -53,7 +56,10 @@ export async function addAttachmentAction(rawInput: unknown) {
     return { success: true, attachment };
   } catch (error: unknown) {
     console.error("Gagal menyimpan lampiran:", error);
-    return { success: false, error: formatActionError(error, "Gagal menyimpan lampiran.") };
+    return {
+      success: false,
+      error: formatActionError(error, "Gagal menyimpan lampiran. Coba unggah ulang beberapa saat lagi."),
+    };
   }
 }
 
@@ -67,18 +73,24 @@ export async function deleteAttachmentAction(attachmentId: string) {
     });
 
     if (!existing) {
-      return { success: false, error: "Lampiran tidak ditemukan." };
+      return {
+        success: false,
+        error: "Lampiran tidak ditemukan. Muat ulang halaman untuk melihat daftar terbaru.",
+      };
     }
 
     const projectAccess = await requireProjectApproveAccess(user, existing.projectId);
     if (!projectAccess || projectAccess.deletedAt) {
-      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Proyek tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu pilih proyek aktif.",
+      };
     }
 
     if (existing.uploadedById !== user.id && user.role !== "ADMIN") {
       return {
         success: false,
-        error: "Hanya pengunggah berkas atau Administrator yang dapat menghapus lampiran ini.",
+        error: "Lampiran ini hanya dapat dihapus oleh pengunggah berkas atau Admin.",
       };
     }
 
@@ -110,6 +122,9 @@ export async function deleteAttachmentAction(attachmentId: string) {
     return { success: true };
   } catch (error: unknown) {
     console.error("Gagal menghapus lampiran:", error);
-    return { success: false, error: formatActionError(error, "Gagal menghapus lampiran.") };
+    return {
+      success: false,
+      error: formatActionError(error, "Gagal menghapus lampiran. Coba beberapa saat lagi."),
+    };
   }
 }

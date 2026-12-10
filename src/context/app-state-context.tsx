@@ -536,11 +536,16 @@ function AppStateCoordinator({
             broadcastStateSync("ALL");
           }
         } else if (!res.success) {
-          setLoadError(res.error || "Gagal memuat data aplikasi dari server.");
+          setLoadError(
+            res.error || "Gagal memuat data aplikasi dari server. Muat ulang halaman lalu coba lagi."
+          );
         }
       } catch (err) {
         if (seq !== refreshSeqRef.current) return;
-        const msg = formatErrorMessage(err, "Gagal menyegarkan data dari database.");
+        const msg = formatErrorMessage(
+          err,
+          "Gagal menyegarkan data dari server. Muat ulang halaman lalu coba lagi."
+        );
         setLoadError(msg);
         console.warn("Gagal menyegarkan data dari database:", err);
       }
@@ -685,12 +690,16 @@ function AppStateCoordinator({
           hasBootstrappedRef.current = true;
           hydratedUserIdRef.current = res.activeUserProfile?.username ?? activeUserId;
         } else {
-          setLoadError(res.error || "Gagal memuat data awal dari server.");
+          setLoadError(
+            res.error || "Gagal memuat data awal dari server. Muat ulang halaman lalu coba lagi."
+          );
         }
       })
       .catch((err) => {
         if (cancelled) return;
-        setLoadError(formatErrorMessage(err, "Gagal terhubung ke server database."));
+        setLoadError(
+          formatErrorMessage(err, "Gagal terhubung ke server. Periksa koneksi Anda lalu coba lagi.")
+        );
       })
       .finally(() => {
         inFlightFetchRef.current = false;
@@ -716,7 +725,7 @@ function AppStateCoordinator({
     try {
       const res = await seedDemoProjectsAction();
       if (!res.success) {
-        toast.error(res.message || "Gagal memuat data proyek demo.");
+        toast.error(res.message || "Gagal memuat data proyek demo. Coba beberapa saat lagi.");
         return false;
       }
       try {
@@ -730,7 +739,7 @@ function AppStateCoordinator({
       toast.success(res.message);
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal memuat data proyek demo."));
+      toast.error(formatErrorMessage(err, "Gagal memuat data proyek demo. Coba beberapa saat lagi."));
       return false;
     }
   }, [refreshFromDatabase]);
@@ -739,7 +748,7 @@ function AppStateCoordinator({
     try {
       const res = await clearDemoDataAction();
       if (!res.success) {
-        toast.error(res.message || "Gagal membersihkan data transaksi.");
+        toast.error(res.message || "Gagal membersihkan data transaksi. Coba beberapa saat lagi.");
         return false;
       }
       try {
@@ -753,7 +762,9 @@ function AppStateCoordinator({
       toast.success(res.message);
       return true;
     } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal membersihkan data transaksi."));
+      toast.error(
+        formatErrorMessage(err, "Gagal membersihkan data transaksi. Coba beberapa saat lagi.")
+      );
       return false;
     }
   }, [refreshFromDatabase]);
@@ -763,7 +774,7 @@ function AppStateCoordinator({
       try {
         const res = await resetToEmptyProductionAction(confirmationText);
         if (!res.success) {
-          toast.error(res.message || "Gagal melakukan reset produksi.");
+          toast.error(res.message || "Gagal mereset data produksi. Coba beberapa saat lagi.");
           return false;
         }
         try {
@@ -777,7 +788,7 @@ function AppStateCoordinator({
         toast.success(res.message);
         return true;
       } catch (err) {
-        toast.error(formatErrorMessage(err, "Gagal melakukan reset produksi."));
+        toast.error(formatErrorMessage(err, "Gagal mereset data produksi. Coba beberapa saat lagi."));
         return false;
       }
     },

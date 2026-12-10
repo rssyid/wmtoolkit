@@ -145,8 +145,8 @@ async function runDeadlineCheck() {
         notificationCandidates.push({
           userIds: [targetUserId],
           type: "DEADLINE_REMINDER",
-          title: `Pengingat Tenggat: ${project.name}`,
-          message: `Tenggat waktu proyek tersisa ${daysLeft} hari lagi (${project.targetEndDate.toLocaleDateString("id-ID")}). Pastikan target pengadaan dan progres fisik terpantau.`,
+          title: `Pengingat tenggat: ${project.name}`,
+          message: `Tenggat proyek tersisa ${daysLeft} hari lagi (${project.targetEndDate.toLocaleDateString("id-ID")}). Pantau target pengadaan dan progres fisik proyek.`,
           priority: "normal",
           linkUrl: `/workspace/${project.id}`,
           projectId: project.id,
@@ -172,8 +172,8 @@ async function runDeadlineCheck() {
     notificationCandidates.push({
       userIds: recipients,
       type: "LATE_PROJECT",
-      title: `Peringatan Keterlambatan: ${project.name}`,
-      message: `Proyek ${project.projectCode} ${reason}. Segera lakukan koordinasi teknis dan adendum waktu bila diperlukan.`,
+      title: `Peringatan keterlambatan: ${project.name}`,
+      message: `Proyek ${project.projectCode} ${reason}. Lakukan koordinasi teknis dan adendum waktu bila diperlukan.`,
       priority: "critical",
       linkUrl: `/workspace/${project.id}/execution?tab=schedule`,
       projectId: project.id,
@@ -192,8 +192,8 @@ async function runDeadlineCheck() {
     notificationCandidates.push({
       userIds: [targetUserId],
       type: "PENDING_APPROVAL",
-      title: `Approval AFCE Menunggu: ${afce.afceNumber}`,
-      message: `Dokumen AFCE untuk proyek ${afce.project.name} (${afce.afceNumber}) memerlukan persetujuan pada Level ${afce.currentLevel} (${afce.currentApproverRole || "Approver"}).`,
+      title: `Persetujuan AFCE menunggu: ${afce.afceNumber}`,
+      message: `Dokumen AFCE proyek ${afce.project.name} (${afce.afceNumber}) menunggu persetujuan pada level ${afce.currentLevel} (${afce.currentApproverRole || "Approver"}).`,
       priority: "warning",
       linkUrl: `/workspace/${afce.projectId}/afce`,
       projectId: afce.projectId,
@@ -216,10 +216,10 @@ async function runDeadlineCheck() {
     notificationCandidates.push({
       userIds: recipients,
       type: isPrOverdue ? "LATE_PROJECT" : "DEADLINE_REMINDER",
-      title: `Deadline PO untuk PR ${pr.prNumber}`,
+      title: `Tenggat PO untuk PR ${pr.prNumber}`,
       message: isPrOverdue
-        ? `PR ${pr.prNumber} pada proyek ${pr.project.projectCode} melewati batas waktu terbit PO (${pr.poDeadlineDate.toLocaleDateString("id-ID")}).`
-        : `PR ${pr.prNumber} pada proyek ${pr.project.projectCode} mendekati batas waktu terbit PO (${pr.poDeadlineDate.toLocaleDateString("id-ID")}).`,
+        ? `PR ${pr.prNumber} pada proyek ${pr.project.projectCode} melewati tenggat terbit PO (${pr.poDeadlineDate.toLocaleDateString("id-ID")}).`
+        : `PR ${pr.prNumber} pada proyek ${pr.project.projectCode} mendekati tenggat terbit PO (${pr.poDeadlineDate.toLocaleDateString("id-ID")}).`,
       priority: isPrOverdue ? "critical" : "warning",
       linkUrl: `/workspace/${pr.projectId}/procurement`,
       projectId: pr.projectId,
@@ -241,7 +241,7 @@ async function runDeadlineCheck() {
     notificationCandidates.push({
       userIds: recipients,
       type: isPoOverdue ? "LATE_PROJECT" : "DEADLINE_REMINDER",
-      title: `Deadline Material PO ${po.poNumber}`,
+      title: `Tenggat material PO ${po.poNumber}`,
       message: isPoOverdue
         ? `Pengiriman material PO ${po.poNumber} pada proyek ${po.project.projectCode} melewati target tiba (${po.materialDeadlineDate.toLocaleDateString("id-ID")}).`
         : `Pengiriman material PO ${po.poNumber} pada proyek ${po.project.projectCode} mendekati target tiba (${po.materialDeadlineDate.toLocaleDateString("id-ID")}).`,
@@ -296,7 +296,7 @@ async function authorizeCronRequest(req: NextRequest, allowAdminSession: boolean
   return {
     ok: false as const,
     status: 401,
-    error: "Akses ditolak: token cron tidak valid atau memerlukan peran ADMIN.",
+    error: "Akses ditolak. Token cron tidak valid atau memerlukan peran Admin.",
   };
 }
 
@@ -321,7 +321,7 @@ export async function GET(req: NextRequest) {
   } catch (error: unknown) {
     console.error("Kesalahan Cron check-deadlines:", error);
     return NextResponse.json(
-      { success: false, error: "Gagal memproses pemeriksaan jadwal dan tenggat waktu." },
+      { success: false, error: "Gagal memeriksa jadwal dan tenggat proyek. Coba beberapa saat lagi." },
       { status: 500 }
     );
   }
@@ -347,7 +347,7 @@ export async function POST(req: NextRequest) {
   } catch (error: unknown) {
     console.error("Kesalahan Cron check-deadlines (POST):", error);
     return NextResponse.json(
-      { success: false, error: "Gagal memproses pemeriksaan jadwal dan tenggat waktu." },
+      { success: false, error: "Gagal memeriksa jadwal dan tenggat proyek. Coba beberapa saat lagi." },
       { status: 500 }
     );
   }

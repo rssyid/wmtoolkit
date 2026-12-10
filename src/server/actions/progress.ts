@@ -47,7 +47,10 @@ async function resolveServerPhysicalTargetTx(
   });
 
   if (!workItem) {
-    return { ok: false, error: "Item pekerjaan (WBS) tidak ditemukan pada proyek ini." };
+    return {
+      ok: false,
+      error: "Item pekerjaan (WBS) tidak ditemukan pada proyek ini. Muat ulang halaman lalu pilih item yang sesuai.",
+    };
   }
 
   const isPhysical = workItem.type === "Physical" || workItem.phase === "Physical Execution";
@@ -55,7 +58,7 @@ async function resolveServerPhysicalTargetTx(
     return {
       ok: false,
       error:
-        "Input realisasi progres hanya berlaku untuk item pekerjaan fisik. Progres item material dihitung otomatis dari PO/GR/BAST.",
+        "Input realisasi progres hanya berlaku untuk item pekerjaan fisik. Progres item material dihitung otomatis dari PO, GR, dan BAST.",
     };
   }
 
@@ -69,18 +72,21 @@ async function resolveServerPhysicalTargetTx(
       select: { id: true, workItemId: true, status: true, targetVolume: true, unit: true },
     });
     if (!explicitSpk) {
-      return { ok: false, error: "SPK yang dipilih tidak ditemukan pada proyek ini." };
+      return {
+        ok: false,
+        error: "SPK yang dipilih tidak ditemukan pada proyek ini. Pilih ulang SPK lalu coba lagi.",
+      };
     }
     if (explicitSpk.workItemId && explicitSpk.workItemId !== workItemId) {
       return {
         ok: false,
-        error: "Kontrak SPK yang dipilih tidak terikat pada item pekerjaan fisik ini.",
+        error: "Kontrak SPK yang dipilih belum terhubung ke item pekerjaan fisik ini. Pilih SPK yang sesuai.",
       };
     }
     if (explicitSpk.status !== "ACTIVE") {
       return {
         ok: false,
-        error: "Progres fisik hanya dapat dicatat pada SPK dengan status Aktif (ACTIVE).",
+        error: "Progres fisik hanya dapat dicatat pada SPK berstatus Aktif. Aktifkan SPK terlebih dahulu.",
       };
     }
     if ((explicitSpk.targetVolume ?? 0) > 0) {
@@ -113,7 +119,7 @@ async function resolveServerPhysicalTargetTx(
     return {
       ok: false,
       error:
-        "Item pekerjaan fisik belum memiliki SPK berstatus Aktif (ACTIVE) dengan target volume. Terbitkan atau aktifkan SPK terlebih dahulu.",
+        "Item pekerjaan fisik belum memiliki SPK berstatus Aktif dengan target volume. Terbitkan atau aktifkan SPK terlebih dahulu.",
     };
   }
 
@@ -256,7 +262,10 @@ export async function addDailyProgressAction(rawInput: unknown) {
 
     const projectAccess = await requireProjectManageAccess(user, parsed.projectId);
     if (!projectAccess || projectAccess.deletedAt) {
-      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Proyek tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu pilih proyek aktif.",
+      };
     }
 
     const txResult = await db.$transaction(async (tx) => {
@@ -275,7 +284,7 @@ export async function addDailyProgressAction(rawInput: unknown) {
       if (target.progressMode === "Weekly") {
         return {
           error:
-            "Item pekerjaan ini menggunakan mode Pelaporan Mingguan. Catat realisasi melalui Laporan Mingguan.",
+            "Item pekerjaan ini memakai mode pelaporan mingguan. Catat realisasi melalui Laporan mingguan.",
         } as const;
       }
 
@@ -386,7 +395,10 @@ export async function addDailyProgressAction(rawInput: unknown) {
     };
   } catch (err: unknown) {
     console.error("Gagal mencatat progres harian:", err);
-    return { success: false, error: formatActionError(err, "Gagal mencatat progres harian.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal mencatat progres harian. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -397,7 +409,10 @@ export async function addWeeklyProgressAction(rawInput: unknown) {
 
     const projectAccess = await requireProjectManageAccess(user, parsed.projectId);
     if (!projectAccess || projectAccess.deletedAt) {
-      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Proyek tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu pilih proyek aktif.",
+      };
     }
 
     const txResult = await db.$transaction(async (tx) => {
@@ -553,7 +568,10 @@ export async function addWeeklyProgressAction(rawInput: unknown) {
     };
   } catch (err: unknown) {
     console.error("Gagal mencatat laporan mingguan:", err);
-    return { success: false, error: formatActionError(err, "Gagal mencatat laporan mingguan.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal mencatat laporan mingguan. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -567,7 +585,10 @@ export async function updateProgressLogAction(logId: string, rawInput: unknown) 
       include: { project: { select: { id: true, name: true, deletedAt: true } }, workItem: { select: { id: true, name: true, progressMode: true } } },
     });
     if (!existing || existing.project.deletedAt) {
-      return { success: false, error: "Log progres tidak ditemukan atau proyek berada dalam arsip terhapus." };
+      return {
+        success: false,
+        error: "Log progres tidak ditemukan atau proyek berada di arsip terhapus. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -656,7 +677,10 @@ export async function updateProgressLogAction(logId: string, rawInput: unknown) 
     };
   } catch (err: unknown) {
     console.error("Gagal memperbarui log progres:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui log progres.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memperbarui log progres. Periksa isian Anda lalu coba lagi."),
+    };
   }
 }
 
@@ -669,7 +693,10 @@ export async function deleteProgressLogAction(logId: string) {
       include: { project: { select: { id: true, name: true, deletedAt: true } }, workItem: { select: { id: true, name: true } } },
     });
     if (!existing || existing.project.deletedAt) {
-      return { success: false, error: "Log progres tidak ditemukan atau proyek berada dalam arsip terhapus." };
+      return {
+        success: false,
+        error: "Log progres tidak ditemukan atau proyek berada di arsip terhapus. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -700,6 +727,9 @@ export async function deleteProgressLogAction(logId: string) {
     return { success: true, newOverallProgress };
   } catch (err: unknown) {
     console.error("Gagal menghapus log progres:", err);
-    return { success: false, error: formatActionError(err, "Gagal menghapus log progres.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menghapus log progres. Coba beberapa saat lagi."),
+    };
   }
 }

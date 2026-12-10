@@ -17,7 +17,7 @@ export async function getInitialAppStateAction() {
     return {
       success: false as const,
       hasDbData: false as const,
-      error: "UNAUTHORIZED: Sesi Anda telah berakhir. Silakan login kembali.",
+      error: "UNAUTHORIZED: Sesi Anda sudah berakhir. Masuk kembali untuk melanjutkan.",
     };
   }
 

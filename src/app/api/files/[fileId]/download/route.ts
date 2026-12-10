@@ -25,7 +25,7 @@ export async function GET(
     const user = await getCurrentUser();
     if (!user) {
       return NextResponse.json(
-        { success: false, error: "Sesi Anda telah berakhir. Silakan login kembali." },
+        { success: false, error: "Sesi Anda sudah berakhir. Masuk kembali untuk melanjutkan." },
         { status: 401 }
       );
     }
@@ -34,7 +34,7 @@ export async function GET(
       return NextResponse.json(
         {
           success: false,
-          error: "Penyimpanan berkas cloud belum dikonfigurasi pada server.",
+          error: "Penyimpanan berkas cloud belum dikonfigurasi pada server. Hubungi Admin.",
         },
         { status: 503 }
       );
@@ -48,7 +48,8 @@ export async function GET(
       return NextResponse.json(
         {
           success: false,
-          error: "Berkas tidak terdaftar pada dokumen proyek yang dapat Anda akses.",
+          error:
+            "Berkas tidak terdaftar pada dokumen proyek yang dapat Anda akses. Periksa izin proyek Anda atau hubungi Admin.",
         },
         { status: 403 }
       );
@@ -88,7 +89,8 @@ export async function GET(
       return NextResponse.json(
         {
           success: false,
-          error: "Berkas tidak ditemukan di penyimpanan cloud atau ID berkas tidak valid.",
+          error:
+            "Berkas tidak ditemukan di penyimpanan cloud atau ID berkas tidak valid. Periksa kembali tautan berkas.",
         },
         { status: 404 }
       );
@@ -111,7 +113,7 @@ export async function GET(
   } catch (error: unknown) {
     console.error("Kesalahan API Download File:", error);
     return NextResponse.json(
-      { success: false, error: "Gagal mengunduh berkas." },
+      { success: false, error: "Gagal mengunduh berkas. Coba beberapa saat lagi atau hubungi Admin." },
       { status: 500 }
     );
   }

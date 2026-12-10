@@ -50,7 +50,10 @@ export async function createAfceAction(rawInput: unknown) {
 
     const project = await requireProjectManageAccess(user, parsed.projectId);
     if (!project || project.deletedAt) {
-      return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
+      return {
+        success: false,
+        error: "Proyek tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu pilih proyek aktif.",
+      };
     }
 
     const activeNonRejected = await db.afce.findFirst({
@@ -64,7 +67,7 @@ export async function createAfceAction(rawInput: unknown) {
     if (activeNonRejected) {
       return {
         success: false,
-        error: `Proyek masih memiliki dokumen AFCE aktif (${activeNonRejected.afceNumber} - ${activeNonRejected.status}). Arsipkan atau selesaikan dokumen tersebut terlebih dahulu.`,
+        error: `Proyek masih memiliki dokumen AFCE aktif (${activeNonRejected.afceNumber} - ${activeNonRejected.status}). Arsipkan atau selesaikan dokumen itu terlebih dahulu.`,
       };
     }
 
@@ -126,7 +129,7 @@ export async function createAfceAction(rawInput: unknown) {
                       action: "Submit",
                       timestamp: now,
                       approvalDate: now,
-                      note: "Dokumen AFCE baru dibuat dan diajukan untuk otorisasi berjenjang SAP.",
+                      note: "Dokumen AFCE baru dibuat dan diajukan untuk persetujuan berjenjang SAP.",
                       previousStatus: "DRAFT",
                       newStatus: "PENDING_APPROVAL",
                       sapDocNumber: parsed.sapDocNumber || undefined,
@@ -173,7 +176,13 @@ export async function createAfceAction(rawInput: unknown) {
     return { success: true, afce: toPlainObject(newAfce) };
   } catch (err: unknown) {
     console.error("Gagal membuat dokumen AFCE:", err);
-    return { success: false, error: formatActionError(err, "Gagal membuat dokumen AFCE baru.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal membuat dokumen AFCE baru. Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }
 
@@ -193,11 +202,18 @@ export async function processAfceApprovalAction(rawInput: unknown) {
     });
 
     if (!afceHeader) {
-      return { success: false, error: "Dokumen AFCE tidak ditemukan." };
+      return {
+        success: false,
+        error: "Dokumen AFCE tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+      };
     }
 
     if (afceHeader.deletedAt || afceHeader.project.deletedAt) {
-      return { success: false, error: "Dokumen AFCE atau proyek induk berada dalam arsip terhapus." };
+      return {
+        success: false,
+        error:
+          "Dokumen AFCE atau proyek induk sudah berada di arsip terhapus. Pulihkan terlebih dahulu sebelum mengubah data.",
+      };
     }
 
     await requireProjectApproveAccess(user, afceHeader.projectId);
@@ -217,12 +233,14 @@ export async function processAfceApprovalAction(rawInput: unknown) {
       });
 
       if (!afce || afce.deletedAt || afce.project.deletedAt) {
-        throw new UserFacingError("Dokumen AFCE atau proyek induk berada dalam arsip terhapus.");
+        throw new UserFacingError(
+          "Dokumen AFCE atau proyek induk sudah berada di arsip terhapus. Pulihkan terlebih dahulu sebelum mengubah data."
+        );
       }
 
       if (afce.status !== "PENDING_APPROVAL") {
         throw new UserFacingError(
-          `Otorisasi hanya dapat dicatat saat AFCE berstatus Pending Approval (status saat ini: ${afce.status}).`
+          `Persetujuan hanya dapat dicatat saat AFCE berstatus Pending Approval (status saat ini: ${afce.status}).`
         );
       }
 
@@ -238,7 +256,9 @@ export async function processAfceApprovalAction(rawInput: unknown) {
 
       const targetLevel = levels[targetIdx];
       if (levels.length > 0 && !targetLevel) {
-        throw new UserFacingError("Level otorisasi yang dipilih tidak valid.");
+        throw new UserFacingError(
+          "Level persetujuan yang dipilih tidak valid. Muat ulang halaman lalu coba lagi."
+        );
       }
 
       if (targetLevel) {
@@ -252,7 +272,7 @@ export async function processAfceApprovalAction(rawInput: unknown) {
           .find((lvl) => lvl.isRequired && lvl.status !== "Approved");
         if (unapprovedPrior) {
           throw new UserFacingError(
-            `Urutan otorisasi wajib berjenjang: Level ${unapprovedPrior.level} (${unapprovedPrior.label}) harus disetujui terlebih dahulu.`
+            `Urutan persetujuan harus berjenjang. Level ${unapprovedPrior.level} (${unapprovedPrior.label}) harus disetujui terlebih dahulu.`
           );
         }
       }
@@ -383,7 +403,7 @@ export async function processAfceApprovalAction(rawInput: unknown) {
       await syncDocumentAttachmentTx(tx, {
         projectId: afce.projectId,
         attachmentValue: parsed.sapEvidenceUrl,
-        category: "Evidence Approval AFCE",
+        category: "Evidence Persetujuan AFCE",
         docNumber: parsed.sapDocNumber || afce.afceNumber,
         fileNameFallback: `Evidence AFCE ${afce.afceNumber}`,
         uploadedById: user.id,
@@ -420,7 +440,13 @@ export async function processAfceApprovalAction(rawInput: unknown) {
     };
   } catch (err: unknown) {
     console.error("Gagal memproses approval AFCE:", err);
-    return { success: false, error: formatActionError(err, "Gagal memproses persetujuan AFCE.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal memproses persetujuan AFCE. Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }
 
@@ -444,11 +470,18 @@ export async function submitAfceApprovalAction(
     });
 
     if (!afceHeader) {
-      return { success: false, error: "Dokumen AFCE tidak ditemukan." };
+      return {
+        success: false,
+        error: "Dokumen AFCE tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+      };
     }
 
     if (afceHeader.deletedAt || afceHeader.project.deletedAt) {
-      return { success: false, error: "Dokumen AFCE atau proyek induk berada dalam arsip terhapus." };
+      return {
+        success: false,
+        error:
+          "Dokumen AFCE atau proyek induk sudah berada di arsip terhapus. Pulihkan terlebih dahulu sebelum mengubah data.",
+      };
     }
 
     await requireProjectManageAccess(user, afceHeader.projectId);
@@ -472,7 +505,7 @@ export async function submitAfceApprovalAction(
 
       if (afce.status !== "DRAFT" && afce.status !== "NEED_REVISION") {
         throw new UserFacingError(
-          `Hanya dokumen AFCE berstatus Draft atau Perlu Revisi yang dapat diajukan (status saat ini: ${afce.status}).`
+          `Hanya dokumen AFCE berstatus Draft atau Perlu revisi yang dapat diajukan (status saat ini: ${afce.status}).`
         );
       }
 
@@ -540,7 +573,10 @@ export async function submitAfceApprovalAction(
     return { success: true, afce: toPlainObject(txResult.nextAfce) };
   } catch (err: unknown) {
     console.error("Gagal mengajukan persetujuan AFCE:", err);
-    return { success: false, error: formatActionError(err, "Gagal mengajukan dokumen AFCE.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal mengajukan dokumen AFCE. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -580,7 +616,7 @@ export async function updateAfceAction(afceId: string, rawUpdates: unknown) {
 
       if (existing.status === "APPROVED" && amountChanged) {
         throw new UserFacingError(
-          "Nominal anggaran AFCE yang sudah berstatus Disetujui tidak dapat diubah."
+          "Nominal anggaran AFCE yang sudah berstatus Disetujui belum bisa diubah."
         );
       }
 
@@ -716,7 +752,13 @@ export async function updateAfceAction(afceId: string, rawUpdates: unknown) {
     return { success: true, afce: toPlainObject(txResult.savedAfce) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui AFCE:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui dokumen AFCE.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal memperbarui dokumen AFCE. Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }
 
@@ -855,7 +897,10 @@ export async function syncAfceWithMatrixAction(afceId: string, _matrixLevels?: u
     return { success: true, afce: toPlainObject(txResult.updated) };
   } catch (err: unknown) {
     console.error("Gagal menyinkronkan matriks AFCE:", err);
-    return { success: false, error: formatActionError(err, "Gagal menyinkronkan matriks AFCE.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menyinkronkan matriks AFCE. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -880,7 +925,8 @@ export async function softDeleteAfceAction(afceId: string) {
     if (activeLinkedPr > 0 || activeLinkedUspk > 0) {
       return {
         success: false,
-        error: "AFCE tidak dapat diarsipkan karena masih terhubung dengan PR atau USPK aktif.",
+        error:
+          "AFCE belum bisa diarsipkan karena masih terhubung ke PR atau USPK aktif. Arsipkan PR atau USPK tersebut terlebih dahulu.",
       };
     }
 
@@ -904,7 +950,10 @@ export async function softDeleteAfceAction(afceId: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal mengarsipkan AFCE:", err);
-    return { success: false, error: formatActionError(err, "Gagal mengarsipkan dokumen AFCE.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal mengarsipkan dokumen AFCE. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -948,7 +997,7 @@ export async function restoreAfceAction(afceId: string) {
         });
         if (conflictAfce) {
           throw new UserFacingError(
-            `Proyek sudah memiliki AFCE aktif (${conflictAfce.afceNumber}). Arsipkan AFCE tersebut terlebih dahulu.`
+            `Proyek sudah memiliki AFCE aktif (${conflictAfce.afceNumber}). Arsipkan AFCE itu terlebih dahulu.`
           );
         }
       }
@@ -976,6 +1025,9 @@ export async function restoreAfceAction(afceId: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal memulihkan AFCE:", err);
-    return { success: false, error: formatActionError(err, "Gagal memulihkan dokumen AFCE.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal memulihkan dokumen AFCE. Coba beberapa saat lagi."),
+    };
   }
 }

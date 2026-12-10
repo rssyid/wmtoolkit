@@ -19,12 +19,19 @@ export async function addWorkItemAction(projectId: string, data: unknown) {
 
     const projectAccess = await requireProjectManageAccess(user, projectId);
     if (!projectAccess) {
-      return { success: false, error: "Proyek tidak ditemukan." };
+      return {
+        success: false,
+        error: "Proyek tidak ditemukan. Muat ulang halaman lalu pilih proyek aktif.",
+      };
     }
 
     const project = await db.project.findUnique({ where: { id: projectId } });
     if (!project || project.deletedAt) {
-      return { success: false, error: "Proyek tidak ditemukan atau berada dalam arsip terhapus." };
+      return {
+        success: false,
+        error:
+          "Proyek tidak ditemukan atau sudah berada di Recycle Bin. Pulihkan proyek terlebih dahulu.",
+      };
     }
 
     const item = await db.$transaction(async (tx) => {
@@ -69,7 +76,13 @@ export async function addWorkItemAction(projectId: string, data: unknown) {
     return { success: true, workItem: toPlainObject(item) };
   } catch (err: unknown) {
     console.error("Gagal menambah item pekerjaan:", err);
-    return { success: false, error: formatActionError(err, "Gagal menambah item pekerjaan.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal menambah item pekerjaan. Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }
 
@@ -83,7 +96,11 @@ export async function updateWorkItemAction(workItemId: string, updates: unknown)
       include: { project: { select: { id: true, name: true, deletedAt: true } } },
     });
     if (!existing || existing.project.deletedAt) {
-      return { success: false, error: "Item pekerjaan atau proyek induk tidak ditemukan / sudah diarsipkan." };
+      return {
+        success: false,
+        error:
+          "Item pekerjaan atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -136,7 +153,13 @@ export async function updateWorkItemAction(workItemId: string, updates: unknown)
     return { success: true, workItem: toPlainObject(item) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui item pekerjaan:", err);
-    return { success: false, error: formatActionError(err, "Gagal memperbarui item pekerjaan.") };
+    return {
+      success: false,
+      error: formatActionError(
+        err,
+        "Gagal memperbarui item pekerjaan. Periksa isian Anda lalu coba lagi."
+      ),
+    };
   }
 }
 
@@ -156,7 +179,11 @@ export async function deleteWorkItemAction(workItemId: string) {
     ]);
 
     if (!existing || existing.project.deletedAt) {
-      return { success: false, error: "Item pekerjaan atau proyek induk tidak ditemukan / sudah diarsipkan." };
+      return {
+        success: false,
+        error:
+          "Item pekerjaan atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+      };
     }
     await requireProjectManageAccess(user, existing.projectId);
 
@@ -164,7 +191,7 @@ export async function deleteWorkItemAction(workItemId: string) {
       return {
         success: false,
         error:
-          "Item pekerjaan tidak dapat dihapus karena masih terhubung dengan transaksi PR, PO, USPK, SPK, atau log progres.",
+          "Item pekerjaan belum bisa dihapus karena masih terhubung ke transaksi PR, PO, USPK, SPK, atau log progres. Arsipkan transaksi tersebut terlebih dahulu.",
       };
     }
 
@@ -187,6 +214,9 @@ export async function deleteWorkItemAction(workItemId: string) {
     return { success: true };
   } catch (err: unknown) {
     console.error("Gagal menghapus item pekerjaan:", err);
-    return { success: false, error: formatActionError(err, "Gagal menghapus item pekerjaan.") };
+    return {
+      success: false,
+      error: formatActionError(err, "Gagal menghapus item pekerjaan. Coba beberapa saat lagi."),
+    };
   }
 }

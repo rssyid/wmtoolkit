@@ -141,14 +141,15 @@ export function ProjectCollaborationProvider({
           if (!res.success) {
             setCollaborationErrorByProject((prev) => ({
               ...prev,
-              [projectId]: res.error || "Gagal memuat data diskusi dan berkas proyek.",
+              [projectId]:
+                res.error || "Gagal memuat data diskusi dan berkas proyek. Muat ulang halaman lalu coba lagi.",
             }));
             return false;
           }
           if (!res.data) {
             setCollaborationErrorByProject((prev) => ({
               ...prev,
-              [projectId]: "Data kolaborasi proyek tidak ditemukan.",
+              [projectId]: "Data diskusi dan berkas proyek tidak ditemukan. Muat ulang halaman lalu coba lagi.",
             }));
             return false;
           }
@@ -181,7 +182,7 @@ export function ProjectCollaborationProvider({
         } catch (err) {
           const errMsg = formatErrorMessage(
             err,
-            "Gagal memuat data diskusi dan berkas proyek."
+            "Gagal memuat data diskusi dan berkas proyek. Muat ulang halaman lalu coba lagi."
           );
           setCollaborationErrorByProject((prev) => ({ ...prev, [projectId]: errMsg }));
           return false;
@@ -225,7 +226,7 @@ export function ProjectCollaborationProvider({
         });
 
         if (!res.success || !res.comment) {
-          toast.error(res.error || "Gagal mengirim komentar diskusi.");
+          toast.error(res.error || "Gagal mengirim komentar diskusi. Periksa isian Anda lalu coba lagi.");
           return null;
         }
 
@@ -235,7 +236,7 @@ export function ProjectCollaborationProvider({
             .map((u) => u.name)
             .join(", ");
           if (mentionedNames) {
-            toast.info(`Mention tercatat untuk: ${mentionedNames}`);
+            toast.info(`Mention tercatat untuk ${mentionedNames}.`);
           }
         }
 
@@ -258,7 +259,9 @@ export function ProjectCollaborationProvider({
           createdAt: new Date(res.comment.createdAt).toISOString(),
         };
       } catch (err) {
-        toast.error(formatErrorMessage(err, "Gagal mengirim komentar diskusi."));
+        toast.error(
+          formatErrorMessage(err, "Gagal mengirim komentar diskusi. Periksa isian Anda lalu coba lagi.")
+        );
         return null;
       }
     },
@@ -295,7 +298,7 @@ export function ProjectCollaborationProvider({
         if (!res.success) {
           setCommentsByProject(previousComments);
           setAttachmentsByProject(previousAttachments);
-          toast.error(res.error || "Gagal menghapus komentar.");
+          toast.error(res.error || "Gagal menghapus komentar. Coba beberapa saat lagi.");
           return false;
         }
         if (targetProjectId) {
@@ -308,7 +311,7 @@ export function ProjectCollaborationProvider({
       } catch (err) {
         setCommentsByProject(previousComments);
         setAttachmentsByProject(previousAttachments);
-        toast.error(formatErrorMessage(err, "Gagal menghapus komentar."));
+        toast.error(formatErrorMessage(err, "Gagal menghapus komentar. Coba beberapa saat lagi."));
         return false;
       }
     },
@@ -334,7 +337,7 @@ export function ProjectCollaborationProvider({
         });
 
         if (!res.success || !res.attachment) {
-          toast.error(res.error || "Gagal menyimpan lampiran.");
+          toast.error(res.error || "Gagal menyimpan lampiran. Coba unggah ulang beberapa saat lagi.");
           return null;
         }
 
@@ -349,7 +352,9 @@ export function ProjectCollaborationProvider({
           uploadedAt: new Date(res.attachment.uploadedAt).toISOString(),
         };
       } catch (err) {
-        toast.error(formatErrorMessage(err, "Gagal menyimpan lampiran."));
+        toast.error(
+          formatErrorMessage(err, "Gagal menyimpan lampiran. Coba unggah ulang beberapa saat lagi.")
+        );
         return null;
       }
     },
@@ -379,7 +384,7 @@ export function ProjectCollaborationProvider({
         const res = await deleteAttachmentAction(attachmentId);
         if (!res.success) {
           setAttachmentsByProject(previousAttachments);
-          toast.error(res.error || "Gagal menghapus lampiran.");
+          toast.error(res.error || "Gagal menghapus lampiran. Coba beberapa saat lagi.");
           return false;
         }
         if (targetProjectId) {
@@ -391,7 +396,7 @@ export function ProjectCollaborationProvider({
         return true;
       } catch (err) {
         setAttachmentsByProject(previousAttachments);
-        toast.error(formatErrorMessage(err, "Gagal menghapus lampiran."));
+        toast.error(formatErrorMessage(err, "Gagal menghapus lampiran. Coba beberapa saat lagi."));
         return false;
       }
     },

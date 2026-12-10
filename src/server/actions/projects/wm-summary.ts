@@ -21,7 +21,8 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
     if (!projectAccess || projectAccess.deletedAt) {
       return {
         success: false,
-        error: "Proyek tidak ditemukan atau berada dalam arsip terhapus.",
+        error:
+          "Proyek tidak ditemukan atau sudah berada di Recycle Bin. Pulihkan proyek terlebih dahulu.",
       };
     }
 
@@ -33,7 +34,7 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
 
       if (!existingWi || existingWi.project.deletedAt) {
         throw new UserFacingError(
-          "Item pekerjaan (WBS) atau proyek induk tidak ditemukan / sudah diarsipkan."
+          "Item pekerjaan (WBS) atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
         );
       }
 
@@ -43,7 +44,9 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
           select: { id: true },
         });
         if (!existingPr) {
-          throw new UserFacingError("Dokumen PR tidak ditemukan atau sudah diarsipkan.");
+          throw new UserFacingError(
+            "Dokumen PR tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+          );
         }
 
         const prStatus = parsed.prUpdates.status?.toUpperCase();
@@ -75,7 +78,9 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
           select: { id: true },
         });
         if (!existingPo) {
-          throw new UserFacingError("Dokumen PO tidak ditemukan atau sudah diarsipkan.");
+          throw new UserFacingError(
+            "Dokumen PO tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+          );
         }
 
         const poStatus = parsed.poUpdates.status?.toUpperCase();
@@ -183,7 +188,10 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
     console.error("Gagal menyimpan ringkasan item WM:", err);
     return {
       success: false,
-      error: formatActionError(err, "Gagal menyimpan ringkasan item pembelian."),
+      error: formatActionError(
+        err,
+        "Gagal menyimpan ringkasan item pembelian. Periksa isian Anda lalu coba lagi."
+      ),
     };
   }
 }

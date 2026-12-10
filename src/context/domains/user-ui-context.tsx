@@ -195,7 +195,7 @@ export function UserUiProvider({
         const res = await updateCurrentUserProfileAction(updates);
         if (!res.success) {
           setUserProfile(previous);
-          toast.error(res.error || "Gagal menyimpan profil pengguna.");
+          toast.error(res.error || "Gagal menyimpan profil pengguna. Periksa isian Anda lalu coba lagi.");
           return false;
         }
 
@@ -209,7 +209,9 @@ export function UserUiProvider({
         return true;
       } catch (err) {
         setUserProfile(previous);
-        toast.error(formatErrorMessage(err, "Gagal menyimpan profil pengguna."));
+        toast.error(
+          formatErrorMessage(err, "Gagal menyimpan profil pengguna. Periksa isian Anda lalu coba lagi.")
+        );
         return false;
       }
     },

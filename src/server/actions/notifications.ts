@@ -31,7 +31,10 @@ export async function createNotificationAction(rawInput: unknown) {
     return { success: true, notification: notif };
   } catch (error: unknown) {
     console.error("Gagal menyimpan notifikasi ke database:", error);
-    return { success: false, error: formatActionError(error, "Gagal menyimpan notifikasi.") };
+    return {
+      success: false,
+      error: formatActionError(error, "Gagal menyimpan notifikasi. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -45,13 +48,19 @@ export async function markNotificationAsReadAction(notificationId: string) {
     });
 
     if (updated.count === 0) {
-      return { success: false, error: "Notifikasi tidak ditemukan atau bukan milik Anda." };
+      return {
+        success: false,
+        error: "Notifikasi tidak ditemukan atau sudah dihapus. Muat ulang daftar notifikasi Anda.",
+      };
     }
 
     return { success: true };
   } catch (error: unknown) {
     console.error("Gagal menandai notifikasi sebagai dibaca:", error);
-    return { success: false, error: formatActionError(error, "Gagal menandai notifikasi.") };
+    return {
+      success: false,
+      error: formatActionError(error, "Gagal menandai notifikasi. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -67,7 +76,10 @@ export async function markAllNotificationsAsReadAction() {
     return { success: true };
   } catch (error: unknown) {
     console.error("Gagal menandai semua notifikasi sebagai dibaca:", error);
-    return { success: false, error: formatActionError(error, "Gagal menandai semua notifikasi.") };
+    return {
+      success: false,
+      error: formatActionError(error, "Gagal menandai semua notifikasi. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -80,13 +92,19 @@ export async function deleteNotificationAction(notificationId: string) {
     });
 
     if (deleted.count === 0) {
-      return { success: false, error: "Notifikasi tidak ditemukan atau bukan milik Anda." };
+      return {
+        success: false,
+        error: "Notifikasi tidak ditemukan atau sudah dihapus. Muat ulang daftar notifikasi Anda.",
+      };
     }
 
     return { success: true };
   } catch (error: unknown) {
     console.error("Gagal menghapus notifikasi:", error);
-    return { success: false, error: formatActionError(error, "Gagal menghapus notifikasi.") };
+    return {
+      success: false,
+      error: formatActionError(error, "Gagal menghapus notifikasi. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -101,7 +119,10 @@ export async function clearAllNotificationsAction() {
     return { success: true };
   } catch (error: unknown) {
     console.error("Gagal membersihkan notifikasi:", error);
-    return { success: false, error: formatActionError(error, "Gagal membersihkan notifikasi.") };
+    return {
+      success: false,
+      error: formatActionError(error, "Gagal membersihkan notifikasi. Coba beberapa saat lagi."),
+    };
   }
 }
 
@@ -128,6 +149,12 @@ export async function updateNotificationSettingAction(notificationType: string, 
     return { success: true };
   } catch (error: unknown) {
     console.error("Gagal memperbarui pengaturan notifikasi:", error);
-    return { success: false, error: formatActionError(error, "Gagal memperbarui pengaturan notifikasi.") };
+    return {
+      success: false,
+      error: formatActionError(
+        error,
+        "Gagal memperbarui pengaturan notifikasi. Coba beberapa saat lagi."
+      ),
+    };
   }
 }

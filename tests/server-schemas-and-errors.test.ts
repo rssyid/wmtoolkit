@@ -47,14 +47,17 @@ describe("server error sanitization: UserFacingError & formatActionError", () =>
     );
 
     const p2002 = Object.assign(new Error("Unique constraint failed"), { code: "P2002" });
-    assert.equal(formatActionError(p2002), "Data dengan nilai unik yang sama sudah ada.");
+    assert.equal(
+      formatActionError(p2002),
+      "Data dengan kode atau nilai yang sama sudah ada. Gunakan nilai lain lalu coba lagi."
+    );
 
     const p2003Delete = Object.assign(new Error("tx.project.delete() FK error"), {
       code: "P2003",
     });
     assert.equal(
       formatActionError(p2003Delete, "Gagal menghapus data."),
-      "Data masih dipakai oleh data lain sehingga tidak dapat diubah atau dihapus."
+      "Data masih dipakai oleh data lain sehingga belum bisa diubah atau dihapus. Lepas atau arsipkan data yang terhubung terlebih dahulu."
     );
 
     const p2003Create = Object.assign(new Error("tx.po.create() FK error"), {
@@ -62,11 +65,14 @@ describe("server error sanitization: UserFacingError & formatActionError", () =>
     });
     assert.equal(
       formatActionError(p2003Create, "Gagal menyimpan PO."),
-      "Referensi data terkait tidak ditemukan atau tidak valid."
+      "Data rujukan tidak ditemukan atau tidak valid. Periksa pilihan data Anda lalu coba lagi."
     );
 
     const p2025 = Object.assign(new Error("Record not found"), { code: "P2025" });
-    assert.equal(formatActionError(p2025), "Data tidak ditemukan.");
+    assert.equal(
+      formatActionError(p2025),
+      "Data tidak ditemukan. Muat ulang halaman lalu coba lagi."
+    );
 
     const rawSqlLeak = new Error('SELECT * FROM "users" WHERE password_hash = $1');
     assert.equal(
