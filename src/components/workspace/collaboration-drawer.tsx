@@ -183,9 +183,7 @@ export function CollaborationDrawer({
               value="comments"
               className="flex-1 flex flex-col min-h-0 p-4 space-y-4 m-0"
             >
-              <div className="border border-line rounded-lg p-3 bg-surface">
-                <CommentForm projectId={project.id} />
-              </div>
+              <CommentForm projectId={project.id} />
               <div className="flex-1 space-y-3">
                 <p className="text-xs font-semibold text-ink-secondary uppercase tracking-wider">
                   Riwayat Komentar ({displayCommentsCount})

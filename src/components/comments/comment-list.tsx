@@ -25,12 +25,14 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { AttachmentPreview } from "@/components/shared/attachment-preview";
+import { CommentContent } from "@/components/comments/comment-content";
 import {
   useMasterDataState,
   useProjectCollaborationState,
   useUserUiState,
 } from "@/context/app-state-context";
 import { ProjectAttachment } from "@/types";
+import { commentToPlainText, getUserInitials } from "@/lib/comment-format-utils";
 import { formatIDDate } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -52,9 +54,10 @@ export function CommentList({ projectId }: CommentListProps) {
   const attachments = attachmentsByProject[projectId] ?? [];
 
   const filteredComments = projectComments.filter((c) => {
+    const plainContent = commentToPlainText(c.content);
     const matchesSearch =
       searchTerm.trim() === "" ||
-      c.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      plainContent.toLowerCase().includes(searchTerm.toLowerCase()) ||
       c.userName.toLowerCase().includes(searchTerm.toLowerCase());
 
     const matchesUser =
@@ -64,16 +67,6 @@ export function CommentList({ projectId }: CommentListProps) {
 
     return matchesSearch && matchesUser;
   });
-
-  const getInitials = (name: string) => {
-    return name
-      .replace(/^(Ir\.|Dr\.|Drs\.|Dra\.)\s*/i, "")
-      .split(" ")
-      .slice(0, 2)
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase();
-  };
 
   const formatTimestamp = (isoString: string) => {
     try {
@@ -86,50 +79,6 @@ export function CommentList({ projectId }: CommentListProps) {
     } catch {
       return isoString;
     }
-  };
-
-  const mentionPattern = React.useMemo(() => {
-    const escapedNames = users
-      .map((u) => u.name)
-      .filter(Boolean)
-      .sort((a, b) => b.length - a.length)
-      .map((name) => `@${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`);
-    return escapedNames.length > 0
-      ? new RegExp(`(${escapedNames.join("|")}|@[^\\s]+)`, "g")
-      : /(@[^\s]+)/g;
-  }, [users]);
-
-  const userNameMap = React.useMemo(() => {
-    const map = new Map<string, string>();
-    for (const u of users) {
-      map.set(u.name.toLowerCase(), u.name);
-    }
-    return map;
-  }, [users]);
-
-  const renderFormattedContent = (content: string) => {
-    const tokens = content.split(mentionPattern);
-
-    return (
-      <span className="leading-relaxed">
-        {tokens.map((token, idx) => {
-          if (token.startsWith("@") && token.length > 1) {
-            const cleanMentionName = token.slice(1).trim();
-            const matchedName = userNameMap.get(cleanMentionName.toLowerCase());
-
-            return (
-              <span
-                key={idx}
-                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 mx-0.5 rounded font-medium text-[11px] bg-brand-subtle text-brand-subtle-text border border-brand-border"
-              >
-                @{matchedName || cleanMentionName}
-              </span>
-            );
-          }
-          return <React.Fragment key={idx}>{token}</React.Fragment>;
-        })}
-      </span>
-    );
   };
 
   const confirmDelete = async () => {
@@ -226,7 +175,7 @@ export function CommentList({ projectId }: CommentListProps) {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-2.5">
                         <Avatar className="w-8 h-8 text-xs font-semibold bg-brand-subtle text-brand-subtle-text border border-brand-border">
-                          <AvatarFallback className="bg-brand-subtle text-brand-subtle-text">{getInitials(comment.userName)}</AvatarFallback>
+                          <AvatarFallback className="bg-brand-subtle text-brand-subtle-text">{getUserInitials(comment.userName)}</AvatarFallback>
                         </Avatar>
 
                         <div className="leading-tight">
@@ -267,8 +216,8 @@ export function CommentList({ projectId }: CommentListProps) {
                     </div>
 
                   {/* Comment Body */}
-                  <div className="text-xs text-ink-primary leading-relaxed pl-10">
-                    {renderFormattedContent(comment.content)}
+                  <div className="pl-10">
+                    <CommentContent content={comment.content} users={users} />
                   </div>
 
                   {/* Attached Files List */}

@@ -6,6 +6,7 @@ import { recordServerAuditLog } from "@/server/audit";
 import { UserFacingError, formatActionError } from "@/server/errors";
 import { AddCommentSchema } from "@/server/schemas";
 import { createTargetedNotificationsTx } from "@/server/notifications";
+import { commentToPlainText } from "@/lib/comment-format-utils";
 
 export async function addCommentAction(rawInput: unknown) {
   try {
@@ -59,12 +60,13 @@ export async function addCommentAction(rawInput: unknown) {
 
       if (parsed.mentionedUserIds && parsed.mentionedUserIds.length > 0) {
         const recipients = parsed.mentionedUserIds.filter((id) => id !== user.id);
+        const plainPreview = commentToPlainText(parsed.content);
         await createTargetedNotificationsTx(tx, {
           userIds: recipients,
           type: "NEW_TASK",
           title: `Mention: Diskusi Proyek ${project.projectCode}`,
-          message: `${user.name} menyebut Anda: "${parsed.content.slice(0, 75)}${
-            parsed.content.length > 75 ? "..." : ""
+          message: `${user.name} menyebut Anda: "${plainPreview.slice(0, 75)}${
+            plainPreview.length > 75 ? "..." : ""
           }"`,
           priority: "info",
           linkUrl: `/workspace/${project.id}/comments`,
