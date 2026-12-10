@@ -9,7 +9,7 @@ Dokumen ini berisi panduan dan daftar periksa (*checklist*) untuk men-deploy apl
 1. Kode terbaru sudah berada di branch `main` repositori GitHub `rssyid/wmtoolkit`.
 2. Akun **Vercel** yang terhubung ke akun GitHub `rssyid`.
 3. Instance database **PostgreSQL** (disarankan **Neon Serverless PostgreSQL** di region Asia Tenggara / Singapura agar dekat dengan region `sin1` di `vercel.json`).
-4. (Opsional untuk fitur unggah berkas) Kredensial **Google Drive API** (lihat [docs/GOOGLE-DRIVE-SETUP.md](GOOGLE-DRIVE-SETUP.md)).
+4. (Disarankan untuk fitur unggah berkas hingga 15 MB) Akun dan bucket **Cloudflare R2** (lihat [docs/CLOUDFLARE-R2-SETUP.md](CLOUDFLARE-R2-SETUP.md)), atau secara opsional kredensial **Google Drive API** sebagai alternatif/tautan (lihat [docs/GOOGLE-DRIVE-SETUP.md](GOOGLE-DRIVE-SETUP.md)).
 
 ---
 
@@ -48,6 +48,7 @@ Tambahkan variabel berikut pada **Project Settings > Environment Variables** unt
 | `DIRECT_URL` | Connection string langsung (non-pooler) untuk `prisma db push` atau migrasi | `postgresql://user:pass@ep-xxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require` |
 | `NEXTAUTH_URL` | URL domain produksi aplikasi (Set pada environment **Production** saja) | `https://wmtoolkit.vercel.app` (URL Preview `*.vercel.app` didukung otomatis oleh `trustHost: true` di `src/auth.config.ts`) |
 | `DEFAULT_USER_PASSWORD` | Password awal saat Admin membuat pengguna baru atau reset password | Ganti dengan kata sandi kuat khusus produksi |
+| `PERF_WARN_THRESHOLD_MS` | (Opsional) Ambang batas log peringatan `[PERF-SLOW]` dalam milidetik | Default `500` ms pada `src/server/perf-logger.ts` |
 
 ### C. Penyimpanan Berkas Cloud (Cloudflare R2 - Rekomendasi Utama)
 
@@ -89,6 +90,8 @@ Apabila database produksi masih kosong (belum memiliki akun Administrator dan da
 pnpm run db:seed
 ```
 
+*(Khusus lingkungan staging/preview untuk demonstrasi, Anda dapat mengisi 8 proyek contoh secara opsional dengan `pnpm run db:seed:demo`; jangan jalankan perintah demo pada database produksi aktif.)*
+
 ---
 
 ## 5. Pengaturan Vercel Cron & Batasan Operasional
@@ -106,11 +109,12 @@ pnpm run db:seed
 
 Setelah klik **Deploy** di Vercel dan status deployment berubah menjadi **Ready**:
 
-1. **Cek Koneksi Database:** Buka `https://<domain-anda>.vercel.app/api/health` dan pastikan mengembalikan HTTP `200 OK` dengan JSON `{"status":"sehat"}`.
+1. **Cek Koneksi Database:** Buka `https://<domain-anda>.vercel.app/api/health` dan pastikan mengembalikan HTTP `200 OK` dengan JSON `{"status":"sehat"}` beserta header `Server-Timing`.
 2. **Cek Autentikasi & Tema:** Buka `https://<domain-anda>.vercel.app/login`, masuk menggunakan akun terdaftar, pastikan diarahkan ke `/dashboard`, lalu uji perpindahan **Light Mode** dan **Dark Mode**.
 3. **Cek Cron Endpoint:** Uji endpoint cron secara manual menggunakan curl/PowerShell dengan `CRON_SECRET`:
    ```powershell
    Invoke-RestMethod -Uri "https://<domain-anda>.vercel.app/api/cron/check-deadlines" -Headers @{ Authorization = "Bearer <CRON_SECRET>" }
    ```
    Pastikan respons mengembalikan status `200 OK`.
-4. **Cek Unggah Lampiran (Bila Google Drive Diaktifkan):** Uji unggah berkas kecil (< 4,5 MB) dari panel berkas proyek dan pastikan pratinjau/unduh berfungsi normal.
+4. **Cek Unggah Lampiran (Cloudflare R2 / Google Drive):** Uji unggah berkas dari panel berkas proyek (`<= 15 MB` untuk Cloudflare R2 presigned URL, atau `< 4,5 MB` bila memakai fallback proxy Google Drive) dan pastikan pratinjau (`/api/files/[fileId]/preview`) serta unduhan (`/api/files/[fileId]/download`) berfungsi normal.
+5. **Verifikasi CI GitHub Actions:** Pastikan workflow `.github/workflows/ci.yml` pada branch `main` (Node `24.x` dan `pnpm` 12) lulus untuk seluruh tahap `prisma:generate`, `typecheck`, `lint`, `test`, dan `build`.

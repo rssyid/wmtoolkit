@@ -9,9 +9,10 @@ Anda adalah full-stack developer agent yang membangun **WM-Toolkit** - aplikasi 
 - WM-Toolkit adalah aplikasi PENCATATAN, bukan approval otomatis.
 - Approval AFCE dicatat manual berdasarkan data/evidence SAP.
 - Setelah AFCE disetujui, ada DUA cabang paralel:
-  - **Barang**: PR -> Evaluasi Vendor -> PO -> Serah Terima Barang
-  - **Jasa**: USPK -> Evaluasi Teknis -> SPK -> Pelaksanaan Proyek (progress)
+  - **Barang**: PR -> Evaluasi Vendor -> PO -> Goods Receipt (GR) -> BAST Barang
+  - **Jasa**: USPK -> Evaluasi Teknis -> SPK -> Pelaksanaan Proyek (progress) -> BAST Jasa (PHO/FHO)
 - Satu proyek BISA memiliki kedua jalur sekaligus.
+- Kontrol akses berbasis 4 peran RBAC (`ADMIN`, `PIC`, `APPROVER`, `VIEWER`) dengan isolasi akses fail-closed per PT/Perusahaan (`assignedCompanyIds`).
 
 ## Aturan Wajib
 1. Baca CONTEXT.md, docs/PRD.md, docs/ARCHITECTURE.md, docs/DATA-MODEL.md, docs/WORKFLOW.md, dan **docs/DESIGN.md** sebelum coding.
@@ -42,7 +43,7 @@ Anda adalah full-stack developer agent yang membangun **WM-Toolkit** - aplikasi 
    - Gunakan kalimat teknis yang padat, presisi, dan sesuai terminologi operasional perkebunan sawit (kebun, afdeling, blok, WBS, AFCE, PR, PO, SPK, BAST, vendor).
 
 ## Teknologi
-Next.js 15 App Router, TypeScript, Tailwind CSS, Radix UI + Semantic Design Tokens (`docs/DESIGN.md`), PostgreSQL+Prisma, NextAuth, Vercel, Google Drive API.
+Next.js 15 App Router, React 19, TypeScript, Tailwind CSS, Radix UI + Semantic Design Tokens (`docs/DESIGN.md`), PostgreSQL + Prisma 7 (`@prisma/adapter-pg`), NextAuth v5, Cloudflare R2 (default) + Google Drive API (hybrid), Vercel, GitHub Actions CI.
 
 ## Struktur Folder
-src/app, src/components, src/lib, src/server, prisma/, docs/
+`src/app`, `src/components`, `src/context`, `src/lib`, `src/server`, `prisma/`, `docs/`, `tests/`, `scripts/`, `.github/workflows/`

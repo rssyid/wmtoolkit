@@ -7,7 +7,7 @@ Dokumen ini adalah acuan tunggal resmi untuk seluruh desain antarmuka, token war
 ## 1. Design Direction & Prinsip Anti-Slop
 
 ### Design Read
-> Reading this as: High-density Enterprise Technical Operations Workspace untuk tim teknik sipil, pengadaan, dan manajemen perkebunan kelapa sawit (`Admin`, `PIC`, `Viewer`), dalam gaya visual ClickUp-inspired structured density + Estate Engineering Forest precision, dial `ENERGY 1 / RHYTHM 2 / MOTION 1`.
+> Reading this as: High-density Enterprise Technical Operations Workspace untuk tim teknik sipil, pengadaan, dan manajemen perkebunan kelapa sawit (`Admin`, `PIC`, `Approver`, `Viewer`), dalam gaya visual ClickUp-inspired structured density + Estate Engineering Forest precision, dial `ENERGY 1 / RHYTHM 2 / MOTION 1`.
 
 ### Dial Visual
 - **ENERGY 1 (Tenang & Fungsional):** Fokus pada keterbacaan data operasional, nomor dokumen SAP, anggaran, dan deviasi jadwal tanpa hiasan berlebihan.
@@ -141,7 +141,7 @@ Seluruh pasangan teks dan latar pada tabel di bawah telah diverifikasi memenuhi 
    - Struktur hierarki bergaya ClickUp disesuaikan dengan domain kebun sawit:
      - **Workspace:** Identitas organisasi (`WM-Toolkit` / `Estate Eng. Ops`).
      - **Spaces (Grup Utama):**
-       - *Operasional Utama*: `Dashboard` (`/dashboard`), `Notifikasi & EWS` (`/notifications`), `Laporan Portofolio` (`/reports`).
+       - *Operasional Utama*: `Dashboard` (`/dashboard`), `Notifikasi & EWS` (`/notifications`), `Laporan` dengan 3 submenu (`/reports?tab=portfolio`, `/reports?tab=wm-summary`, `/reports?tab=weekly-outlook`).
        - *Portofolio Proyek (Space -> List)*: `Semua Proyek` (`/workspace`), `Buat Proyek Baru` (`/workspace/new`), serta daftar proyek aktif atau sub-halaman proyek terpilih (`Ringkasan`, `Otorisasi AFCE`, `Pengadaan Barang & Jasa`, `Pelaksanaan & Kurva-S`).
        - *Tata Kelola & Master Data (Admin)*: `Hub Master Data` (`/master-data`) beserta daftar sub-modul (`/master-data/locations`, `/materials`, `/suppliers`, `/approval-matrix`, `/rbac`, `/users`, `/project-categories`, `/project-types`, `/procurement-types`).
        - *Sistem*: `Panduan PIC` (`/guide`), `Pengaturan` (`/settings`).
@@ -154,6 +154,8 @@ Seluruh pasangan teks dan latar pada tabel di bawah telah diverifikasi memenuhi 
      - Pada `/dashboard`: `Ringkasan`, `Linimasa Gantt`, `Jejak Audit`.
      - Pada `/workspace`: `Daftar (List)`, `Papan Status (Board)`, `Linimasa (Timeline)`.
      - Pada `/workspace/[projectId]`: `Ringkasan`, `Otorisasi AFCE`, `Pengadaan (Barang/Jasa)`, `Pelaksanaan & Progres`.
+     - Pada `/reports`: `Portofolio & Anggaran`, `Summary Project WM`, `Weekly Report`.
+     - Pada `/settings`: 5 sub-tab terkelompok (`Profil Pengguna`, `Keamanan & Akses`, `Tampilan & Antarmuka`, `Notifikasi & Peringatan`, `Pemeliharaan Sistem` khusus Admin).
 4. **Compact List Row (`36px-40px`, target `38px`) & Slide-Over Drawer:**
    - Baris tabel/tugas menampilkan informasi penentu keputusan lebih awal: Kode Monospace (`PRJ-2026-001`), Nama Tugas/Proyek, `StatusPill`, `PriorityFlag`, `AvatarGroup` PIC/Approver, nilai anggaran/progres `tabular-nums`, dan menu aksi kontekstual.
    - Klik baris membuka `SlideOverDrawer` di sisi kanan untuk inspeksi detail cepat, pencatatan komentar/berkas, atau riwayat audit tanpa meninggalkan daftar.
@@ -189,6 +191,11 @@ Seluruh komponen di bawah menggunakan 100% Semantic Tokens (zero hardcoded color
    - Berbasis `@radix-ui/react-dialog`: overlay scrim solid-transparan, panel kanan lebar `sm` (`420px`), `md` (`520px`), atau `lg` (`680px`), header sticky dengan kode monospace + status + tombol tutup (`Escape`), body scrollable, dan footer sticky opsional.
 9. **`ThemeToggle` (`src/components/shared/theme-toggle.tsx`)**
    - Pengalih Light / Dark Mode berbasis `next-themes` dengan guard `mounted`, tersedia dalam 3 varian: `icon` (untuk topbar), `segmented` (untuk halaman Settings), dan `labeled`.
+10. **Komponen Input & Visualisasi Standar Tambahan**
+    - `DatePickerInput` (`src/components/ui/date-picker-input.tsx`): Pemilih kalender interaktif berbahasa Indonesia untuk seluruh input tanggal.
+    - `MultiSelectPopover` (`src/components/ui/multi-select-popover.tsx`) & `SearchableSelect` (`src/components/ui/searchable-select.tsx`): Kontrol pilihan multi-PT, multi-lokasi, dan pencarian cepat.
+    - `Timeline` (`src/components/ui/timeline.tsx`): Digunakan pada vertical milestone timeline otorisasi AFCE (`AFCEStepper`).
+    - `AfceBudgetBar`, `AttachmentPreview`, `AvatarPickerDialog`, `EmptyState`, `CurrencyText` (`src/components/shared/`) serta modul shared Master Data (`src/components/master-data/`).
 
 ---
 
@@ -210,4 +217,5 @@ Seluruh komponen di bawah menggunakan 100% Semantic Tokens (zero hardcoded color
 - **Modul 3 (Workspace Portofolio Proyek):** Selesai dan terverifikasi (`/workspace` view-switcher `Daftar`/`Papan`/`Linimasa`, `TaskGroupHeader`, `TaskRow` / `CompactTable`, `SlideOverDrawer`).
 - **Modul 4 (Detail Proyek & Form Baru):** Selesai dan terverifikasi (`/workspace/[projectId]/*` 4 hub + `/workspace/new`, `SlideOverDrawer`, `CompactTable`, kurva-S token CSS vars).
 - **Modul 5 (Master Data, Pengaturan, Panduan, Login & Error):** Selesai dan terverifikasi (`/master-data/*`, `/settings`, `/guide`, `/login`, `/error`, `/global-error`, `/not-found`).
+- **Pembaruan UI Lanjutan (Desember 2026):** Redesign halaman `/login` dengan kartu editorial ilustrasi lahan gambut, perombakan menyeluruh `/settings` menjadi 5 sub-tab terkelompok, peningkatan komponen shared seluruh halaman `/master-data/*` (termasuk 4 tab Lokasi), tampilan `Weekly Report` + filter Multi-PT di `/reports`, serta `ApprovalSheetDownloadButton` dan timeline vertikal AFCE scrollable dengan `Salin Gambar`.
 - **Gate Pengiriman:** Seluruh kode aplikasi `src/` teraudit 0 hardcoded Tailwind palette colors, 0 `#hex`/`rgb()`, 0 `backdrop-blur`, 0 em-dash/en-dash, 0 emoji Unicode UI, lulus `pnpm run build` serta `pnpm exec tsc --noEmit`, dan terverifikasi di browser Light Mode & Dark Mode (Desktop & Mobile).

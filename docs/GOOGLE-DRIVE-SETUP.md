@@ -1,5 +1,8 @@
 # Panduan Pengaturan Kredensial Google Drive API (WM-Toolkit)
 
+> [!NOTE]
+> **Rekomendasi Penyimpanan Utama:** Mulai pembaruan penyimpanan terbaru, WM-Toolkit memprioritaskan **Cloudflare R2** ([docs/CLOUDFLARE-R2-SETUP.md](CLOUDFLARE-R2-SETUP.md)) untuk unggah berkas baru (mendukung hingga 15 MB di Vercel via Presigned URL tanpa token kedaluwarsa). Panduan Google Drive API di bawah ini digunakan apabila instansi memilih Google Drive sebagai penyimpanan alternatif, atau tetap ingin menjaga kompatibilitas berkas/tautan Google Drive yang sudah ada.
+
 Dokumen ini memandu langkah demi langkah pembuatan kredensial **Google Drive API** untuk penyimpanan tangkapan layar bukti otorisasi SAP, berkas kontrak, foto progres fisik kebun, dan lampiran dokumen proyek WM-Toolkit.
 
 ---
@@ -63,7 +66,7 @@ Pada aplikasi operasional holding/perkebunan seperti **WM-Toolkit**, metode **Go
 #### Cara A: Untuk Google Workspace (Shared Drive / Drive Bersama)
 1. Buka **[Google Drive](https://drive.google.com/)**.
 2. Di bilah samping kiri, klik **Drive Bersama (Shared drives)**.
-3. Klik kanan &rarr; **Drive bersama baru (New shared drive)**, beri nama misalnya: `WM-Toolkit-Drive`.
+3. Klik kanan -> **Drive bersama baru (New shared drive)**, beri nama misalnya: `WM-Toolkit-Drive`.
 4. Buka Drive Bersama tersebut, klik **Kelola anggota (Manage members)** di kanan atas.
 5. Tambahkan email Service Account Anda: `wm-toolkit-uploader@...iam.gserviceaccount.com` dengan peran **Pengelola konten (Content manager)**.
 6. Salin ID dari URL browser (setelah `/folders/` atau `/drives/`) untuk variabel `GOOGLE_DRIVE_FOLDER_ID`.

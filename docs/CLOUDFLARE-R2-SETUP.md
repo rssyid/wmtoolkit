@@ -8,8 +8,10 @@ Dokumen ini memandu pengaturan **Cloudflare R2** sebagai penyimpanan berkas proy
 
 1. **Gratis hingga 10 GB/bulan & Bebas Biaya Egress:** Kuota gratis 10 GB penyimpanan standar dan 1 juta operasi tulis per bulan, tanpa biaya bandwidth unduhan.
 2. **Bebas Batas 4,5 MB Vercel (Mendukung hingga 15 MB):** Berkas diunggah langsung dari browser ke R2 menggunakan **Presigned PUT URL** (berdurasi 5 menit), sehingga tidak terpotong batas payload 4,5 MB pada Vercel Serverless Functions.
-3. **Bucket Tetap Private & Aman:** Akses publik R2 tidak perlu dibuka. Seluruh pratinjau dan unduhan tetap melewati API WM-Toolkit (`/api/files/...`) yang memeriksa login NextAuth dan kepemilikan berkas proyek.
-4. **Tanpa Token Kedaluwarsa:** Tidak memerlukan OAuth Consent Screen atau pembaruan token tiap 7 hari.
+3. **Bucket Tetap Private & Aman:** Akses publik R2 tidak perlu dibuka. Seluruh pratinjau (`/api/files/[fileId]/preview`) dan unduhan (`/api/files/[fileId]/download`) memeriksa login NextAuth serta kepemilikan PT/proyek pengguna (`authorizeStorageFileAccess`).
+4. **Pengiriman Efisien & Hemat Bandwidth:** Unduhan objek R2 mengembalikan **HTTP `307` redirect ke Presigned GET URL berdurasi 60 detik** langsung ke R2, sementara endpoint pratinjau mendukung **`ETag` + `304 Not Modified`** (`Cache-Control: private, max-age=300, must-revalidate`) dan metrik `Server-Timing`.
+5. **Proteksi Rate Limit & Validasi Ketat:** Permintaan presigned upload dibatasi maksimal **30 unggahan per 5 menit per pengguna**, disertai validasi tipe MIME kanonik, ekstensi (`pdf`, `png`, `jpg`, `jpeg`, `webp`, `doc`, `docx`, `xls`, `xlsx`, `csv`, `txt`, `dwg`), dan pengecekan magic bytes pada unggahan server.
+6. **Tanpa Token Kedaluwarsa:** Tidak memerlukan OAuth Consent Screen atau pembaruan token tiap 7 hari.
 
 ---
 

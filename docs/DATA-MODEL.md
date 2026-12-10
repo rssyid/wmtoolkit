@@ -1,87 +1,109 @@
 # Data Model - Skema Database WM-Toolkit
 
-## Konsep
-- Approval AFCE dicatat manual berdasarkan SAP.
-- Setelah AFCE approved, dua cabang paralel:
-  - Barang: PR → vendor_evaluation → PO → goods_handover
-  - Jasa: USPK → technical_evaluation → SPK → progress_logs
-- Satu proyek bisa punya kedua jalur.
+Skema basis data dikelola menggunakan **Prisma 7** (`prisma/schema.prisma`) pada PostgreSQL (Neon) melalui `@prisma/adapter-pg`, terdiri atas **34 model** (`24` model transaksional/sistem dan `10` model Master Data) serta **11 enum**.
 
-## Entity Relationship
+---
+
+## Konsep Utama
+- Approval AFCE dicatat manual berdasarkan dokumen SAP (`DRAFT -> PENDING_APPROVAL -> APPROVED / NEED_REVISION / REJECTED`).
+- Setelah AFCE `APPROVED`, dua cabang berjalan paralel dan dapat aktif bersamaan pada satu proyek:
+  - **Jalur Barang:** `purchase_requisitions` -> `vendor_evaluations` -> `purchase_orders` (`po_items`) -> `goods_receipts` -> `goods_handovers`
+  - **Jalur Jasa:** `uspk` -> `technical_evaluations` -> `spk` -> `progress_logs` -> `service_handovers` (`PHO` / `FHO`)
+
+---
+
+## 1. Daftar Enum (`11 Enum`)
+1. `Role`: `ADMIN`, `PIC`, `APPROVER`, `VIEWER`
+2. `ProjectStatus`: `PLANNED`, `IN_PROGRESS`, `ON_HOLD`, `COMPLETED`, `CANCELLED`
+3. `AfceStatus`: `DRAFT`, `PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `NEED_REVISION`
+4. `PrStatus`: `DRAFT`, `RELEASED`, `CLOSED`, `CANCELLED`
+5. `PoStatus`: `DRAFT`, `RELEASED`, `CLOSED`, `CANCELLED`
+6. `UspkStatus`: `DRAFT`, `SUBMITTED`, `APPROVED`, `REJECTED`
+7. `SpkStatus`: `DRAFT`, `ACTIVE`, `CLOSED`
+8. `GoodsHandoverStatus`: `PENDING`, `COMPLETED`
+9. `ServiceHandoverType`: `PHO`, `FHO`
+10. `AuditLogAction`: `CREATE`, `UPDATE`, `DELETE`, `APPROVE`, `REJECT`, `RELEASE`, `SUBMIT`, `CLOSE`
+11. `AuditEntityType`: `PROJECT`, `AFCE`, `PR`, `PO`, `GR`, `GOODS_HANDOVER`, `VENDOR_EVALUATION`, `USPK`, `TECHNICAL_EVALUATION`, `SPK`, `SERVICE_HANDOVER`, `PROGRESS_LOG`, `SCHEDULE_REVISION`, `WORK_ITEM`, `BOQ_ITEM`, `COMMENT`, `ATTACHMENT`, `USER`, `MASTER_DATA`, `SYSTEM`
+
+---
+
+## 2. Entity Relationship
 ```
-users 1---N projects (PIC)
+users 1---N projects (picId / createdById)
+projects 1---N work_items
+projects 1---N boq_items
+projects 1---N schedule_revisions
 projects 1---N afce
-afce 1---N approval_matrix_levels
-afce 1---N approval_records
-afce 1---N purchase_requisitions (PR)   [jalur barang]
-PR 1---N vendor_evaluations
-PR 1---N purchase_orders (PO)
-PO 1---N po_items
-PO 1---1 goods_handovers
-afce 1---N uspk                          [jalur jasa]
-USPK 1---N technical_evaluations
-USPK 1---1 spk
+afce 1---N afce_approval_levels
+afce 1---N afce_approval_records
+afce 1---N purchase_requisitions (PR)           [Jalur Barang]
+purchase_requisitions 1---N vendor_evaluations
+purchase_requisitions 1---N purchase_orders (PO)
+purchase_orders 1---N po_items
+purchase_orders 1---N goods_receipts (GR)
+po_items 1---N goods_receipts
+purchase_orders 1---N goods_handovers (BAST Barang)
+afce 1---N uspk                                  [Jalur Jasa]
+uspk 1---N technical_evaluations
+uspk 1---N spk (invarian aplikasi: 1 USPK : 1 SPK aktif)
+spk 1---N service_handovers (PHO / FHO)
+spk 1---N progress_logs
+work_items 1---N progress_logs
 projects 1---N progress_logs
 projects 1---N comments
+comments 1---N attachments
 projects 1---N attachments
 users 1---N notifications
 users 1---N notification_settings
 users 1---N audit_logs
+suppliers 1---N purchase_orders / vendor_evaluations
 ```
 
-### users
-id UUID PK, name, email unique, password_hash, role Enum(ADMIN,PIC,VIEWER), jabatan String, is_active, created_at, updated_at
+---
 
-### projects
-id UUID PK, project_code unique, name, description, pic_id FK, status Enum(PLANNED,IN_PROGRESS,ON_HOLD,COMPLETED,CANCELLED), start_date, target_end_date, actual_start_date, actual_end_date, progress_percent Int, created_by FK, deleted_at nullable
+## 3. Model Transaksional & Sistem (`24 Model`)
 
-### afce
-id UUID PK, project_id FK, afce_number unique, amount Decimal, status Enum(DRAFT,IN_REVIEW,APPROVED,REJECTED), sap_reference nullable, created_by FK, deleted_at nullable
+- **`users` (`User`):** `id`, `name`, `email` (unique), `passwordHash`, `role` (`Role`, default `PIC`), `jabatan`, `estateName`, `assignedCompanyIds` (`Json`, daftar ID PT untuk isolasi akses fail-closed), `bio`, `timeZone` (default `"WIB"`), `avatarUrl`, `isActive`, `onboardingState` (`Json`), `createdAt`, `updatedAt`.
+- **`projects` (`Project`):** `id`, `projectCode` (unique), `name`, `description`, `picId` (FK `users`), `status` (`ProjectStatus`), `projectType`, `procurementType`, multi-lokasi (`locationId`, `locationName`, `locationIds`, `locationNames`, `regionId`, `regionName`, `companyId`, `companyName`, `blockId`, `blockCode`, `blockIds`, `blockCodes`), `projectCategoryId`, `projectCategoryName`, jadwal (`baselineStartDate`, `baselineEndDate`, `targetEndDate`, `actualStartDate`, `actualEndDate`, `durationDays`, `scheduleVarianceDays`), `progressPercent`, `ewsStatus`, `scheduleMatrix` (`Json`), field laporan Summary WM & Weekly Outlook (`unitCount`, `poDeadlineDate`, `materialDeadlineDate`, `monthlyRiskStatus`, `reportNotes`, `weeklyOutlook`, `reportUom`, `reportVolume`, `needsAttention`, `weeklyIssue`, `correctiveAction`), `createdById`, `createdAt`, `updatedAt`, `deletedAt`.
+- **`work_items` (`WorkItem`):** `id`, `projectId` (FK), `name`, `type` (`Physical` / `Material`), `weight`, `startDate`, `endDate`, `procurementType`, `progressMode`, `progress`, `status` (`ProjectStatus`), `phase` (`Physical Execution` / `Supporting Materials`), `notes`, metadata laporan WM (`unitCount`, `unitLabel`, `poDeadlineDate`, `materialDeadlineDate`, `monthlyRiskStatus`, `reportNotes`).
+- **`boq_items` (`BoqItem`):** `id`, `projectId` (FK), `itemCode`, `name`, `volume`, `unit`, `unitPrice` (`Decimal(15,2)`), `totalPrice` (`Decimal(15,2)`), `weight`, `status`.
+- **`schedule_revisions` (`ScheduleRevision`):** `id`, `projectId` (FK), `revisionNumber`, `previousEndDate`, `newEndDate`, `extendedWeeks`, `reason`, `revisedAt`, `approvalDate`, `approvedBy`, `revisedBy`, `approvalStatus`, `attachmentName`.
+- **`afce` (`Afce`):** `id`, `projectId` (FK), `afceNumber` (unique), `amount` (`Decimal(15,2)`), `status` (`AfceStatus`), `sapDocNumber`, `sapReference`, `sapScreenshotUrl`, `currentLevel`, `requiredLevels`, `currentApproverRole`, `submittedAt`, `approvedAt`, `createdById`, `deletedAt`.
+- **`afce_approval_levels` (`AfceApprovalLevel`):** `id`, `afceId` (FK), `level`, `code`, `label`, `isRequired`, `status`, `approverName`, `approverJabatan`, `decidedAt`, `note`, `sapEvidenceUrl`, `sapDocNumber`.
+- **`afce_approval_records` (`AfceApprovalRecord`):** `id`, `afceId` (FK), `matrixLevelId`, `approverName`, `approverRole`, `approverJabatan`, `action`, `timestamp`, `approvalDate`, `note`, `previousStatus`, `newStatus`, `sapEvidenceUrl`, `sapDocNumber`, `recordedById`.
+- **`purchase_requisitions` (`PurchaseRequisition`):** `id`, `afceId`, `projectId`, `workItemId`, `prNumber` (unique), `sapPrNumber`, `prType`, `description`, `status` (`PrStatus`), `releaseDate`, `poDeadlineDate`, `attachmentName`, `createdById`, `deletedAt`.
+- **`vendor_evaluations` (`VendorEvaluation`):** `id`, `prId` (FK), `projectId`, `supplierId`, `supplierName`, `evaluatorId`, `evaluatorName`, `evaluatorJabatan`, `evaluationDate`, `result`, `score`, `notes`, `attachmentName`.
+- **`purchase_orders` (`PurchaseOrder`):** `id`, `prId`, `projectId`, `workItemId`, `poNumber` (unique), `supplierId`, `supplierName`, `poDate`, `releaseDate`, `materialDeadlineDate`, `poValue` (`Decimal(15,2)`), `status` (`PoStatus`), `receiptProgressPercent`, `attachmentName`, `createdById`, `deletedAt`.
+- **`po_items` (`PoItem`):** `id`, `poId` (FK), `materialName`, `sapMaterialCode`, `volume`, `unit`, `unitPrice` (`Decimal(15,2)`), `totalPrice` (`Decimal(15,2)`), `receivedVolume`, `remainingVolume`, `status`.
+- **`goods_receipts` (`GoodsReceipt`):** `id`, `grNumber` (unique), `poId` (FK), `itemId` (FK `po_items`), `materialName`, `receiptDate`, `receivedVolume`, `unit`, `notes`, `attachmentName`, `recordedById`, `recordedByName`.
+- **`goods_handovers` (`GoodsHandover`):** `id`, `handoverNumber` (unique), `poId` (FK), `projectId`, `supplierId`, `supplierName`, `handoverDate`, `receiverName`, `receiverJabatan`, `giverName`, `giverCompany`, `notes`, `beritaAcaraUrl`, `status` (`GoodsHandoverStatus`), `attachmentName`, `createdById`.
+- **`uspk` (`Uspk`):** `id`, `afceId`, `projectId`, `workItemId`, `uspkNumber` (unique), `vendorName`, `vendorId`, `scope`, `targetVolume`, `unit`, `value` (`Decimal(15,2)`), `startDate`, `endDate`, `status` (`UspkStatus`), `submittedAt`, `decidedAt`, `attachmentName`, `createdById`, `createdBy`, `deletedAt`.
+- **`technical_evaluations` (`TechnicalEvaluation`):** `id`, `uspkId` (FK), `projectId`, `evaluatorId`, `evaluatorName`, `evaluatorJabatan`, `evaluationDate`, `result`, `score`, `rekomendasi`, `notes`, `attachmentName`.
+- **`spk` (`Spk`):** `id`, `uspkId` (FK), `projectId`, `workItemId`, `spkNumber` (unique), `vendorName`, `vendorId`, `targetVolume`, `unit`, `value` (`Decimal(15,2)`), `startDate`, `endDate`, `status` (`SpkStatus`), `releasedAt`, `attachmentName`, `notes`, `createdById`, `createdBy`, `deletedAt`.
+- **`service_handovers` (`ServiceHandover`):** `id`, `handoverNumber` (unique), `spkId` (FK), `projectId` (FK), `handoverType` (`ServiceHandoverType`: `PHO` / `FHO`), `handoverDate`, `retentionEndDate`, `receiverName`, `receiverJabatan`, `giverName`, `giverCompany`, `status` (`GoodsHandoverStatus`), `notes`, `attachmentName`, `createdById`.
+- **`progress_logs` (`ProgressLog`):** `id`, `projectId` (FK), `workItemId` (FK), `spkId`, `periodType` (`DAILY` / `WEEKLY`), `logDate`, `activity`, `period`, `startDate`, `endDate`, `plannedVolume`, `actualVolume`, `targetVolume`, `remainingVolume`, `cumulativeVolume`, `unit`, `progressPercent`, `plannedProgress`, `actualProgress`, `variance`, `achievement`, `manpower`, `weather`, `notes`, `photoName`, `photoUrl`, `reportName`, `createdById`, `recordedAt`.
+- **`comments` (`ProjectComment`):** `id`, `projectId` (FK), `userId` (FK), `userName`, `userRole`, `userAvatar`, `content`, `mentionedUserIds` (`Json`), `createdAt`.
+- **`attachments` (`ProjectAttachment`):** `id`, `projectId` (FK), `commentId` (FK nullable), `source` (`UPLOAD` / `GOOGLE_DRIVE_LINK`), `fileName`, `fileUrl`, `fileSize`, `mimeType`, `category`, `docNumber`, `googleDriveFileId` (menyimpan ID Google Drive atau kunci objek Cloudflare R2 berawalan `r2:`), `uploadedById`, `uploadedBy`, `uploadedAt`.
+- **`notifications` (`Notification`):** `id`, `userId` (FK), `type`, `title`, `message`, `isRead`, `linkUrl`, `projectId`, `projectCode`, `projectName`, `priority`, `createdAt`.
+- **`notification_settings` (`NotificationSetting`):** `id`, `userId` (FK), `notificationType`, `isEnabled` (unique `[userId, notificationType]`).
+- **`audit_logs` (`AuditLog`):** `id`, `userId` (FK nullable), `userName`, `userRole`, `userJabatan`, `action` (`AuditLogAction`), `entityType` (`AuditEntityType`), `entityId`, `entityTitle`, `projectId`, `projectName`, `beforeData` (`Json`), `afterData` (`Json`), `ipAddress`, `userAgent`, `notes`, `createdAt`.
 
-### approval_matrix_levels
-id UUID PK, afce_id FK, level Int, jabatan String, is_required Boolean
+---
 
-### approval_records
-id UUID PK, afce_id FK, matrix_level_id FK, approver_name, approver_jabatan, action Enum(APPROVED,REJECTED), decided_at, notes nullable, sap_evidence_url nullable, recorded_by FK, created_at
+## 4. Model Master Data (`10 Model`)
+1. **`regions` (`Region`):** `id`, `code` (unique), `name`, `description`, `status`.
+2. **`companies` (`Company`):** `id`, `code` (unique), `name`, `npwp`, `status`.
+3. **`locations` (`EstateLocation`):** `id`, `code` (unique), `name`, `regionId`, `companyId`, `district`, `hectares`, `status`.
+4. **`blocks` (`EstateBlock`):** `id`, `estateId`, `code`, `name`, `afdeling`, `cropType`, `plantingYear`, `hectares`, `status`.
+5. **`materials` (`MaterialCatalogItem`):** `id`, `sapCode` (unique), `name`, `category`, `unit`, `standardPrice` (`Decimal(15,2)`), `status`.
+6. **`suppliers` (`Supplier`):** `id`, `code` (unique), `name`, `category`, `contactPerson`, `phone`, `npwp`, `rating`, `status`.
+7. **`approval_matrix_rules` (`ApprovalMatrixRule`):** `id`, `tierName`, `minValue` (`Decimal(15,2)`), `maxValue` (`Decimal(15,2)`), `levels` (`Json`), `active`.
+8. **`project_categories` (`ProjectCategoryItem`):** `id`, `code` (unique), `name`, `description`, `status`.
+9. **`project_types` (`ProjectTypeItem`):** `id`, `code` (unique), `name`, `description`, `status`.
+10. **`procurement_types` (`ProcurementTypeItem`):** `id`, `code` (unique), `name`, `description`, `status`.
 
-### purchase_requisitions (PR) - jalur barang
-id UUID PK, afce_id FK, pr_number, sap_number nullable, status Enum(DRAFT,RELEASED,CLOSED), released_at, created_by FK, deleted_at nullable
+---
 
-### vendor_evaluations
-id UUID PK, pr_id FK, evaluator_id FK users, evaluation_date, result Enum(RECOMMENDED,NOT_RECOMMENDED), notes Text, created_at
-
-### purchase_orders (PO)
-id UUID PK, pr_id FK, po_number, vendor_name, status Enum(DRAFT,RELEASED,CLOSED), released_at, created_by FK, deleted_at nullable
-
-### po_items
-id UUID PK, po_id FK, item_name, quantity Int, unit, price Decimal, total Decimal
-
-### goods_handovers (Serah Terima Barang)
-id UUID PK, po_id FK unique, handover_date, receiver_name, giver_name, berita_acara_url nullable, status Enum(PENDING,COMPLETED), created_by FK, created_at
-
-### uspk (Usulan SPK) - jalur jasa
-id UUID PK, afce_id FK, work_item_id FK nullable, uspk_number, vendor_name, scope Text, target_volume Decimal, uom String, value Decimal, start_date, end_date, status Enum(DRAFT,SUBMITTED,APPROVED,REJECTED), submitted_at, decided_at, created_by FK, deleted_at nullable
-
-### technical_evaluations
-id UUID PK, uspk_id FK, evaluator_id FK users, evaluation_date, result Enum(RECOMMENDED,NOT_RECOMMENDED), notes Text, created_at
-
-### spk
-id UUID PK, uspk_id FK unique, work_item_id FK, spk_number, vendor_name, target_volume Decimal, uom String, value Decimal, start_date, end_date, status Enum(DRAFT,ACTIVE,CLOSED), released_at, created_by FK, deleted_at nullable
-
-### progress_logs
-id UUID PK, project_id FK, work_item_id FK, spk_id FK nullable, log_date, period_type Enum(DAILY,WEEKLY), description, target_volume Decimal nullable, actual_volume Decimal nullable, remaining_volume Decimal nullable, uom String nullable, percent_complete Int (auto-calculated), photo_url nullable, created_by FK
-
-### comments
-id UUID PK, project_id FK, user_id FK, content Text, mentioned_user_ids JSON, created_at
-
-### attachments
-id UUID PK, project_id FK, source Enum(GOOGLE_DRIVE_LINK,UPLOAD), file_url, file_name, uploaded_by FK
-
-### notifications
-id UUID PK, user_id FK, type Enum(LATE_PROJECT,PENDING_APPROVAL,NEW_TASK,DEADLINE_REMINDER), title, message, is_read, created_at
-
-### notification_settings
-id UUID PK, user_id FK, notification_type Enum, is_enabled
-
-### audit_logs
-id UUID PK, user_id FK, action, entity_type, entity_id UUID, before_data JSON, after_data JSON, ip_address, created_at
+## 5. Indeks Performa & Soft Delete
+- **Soft Delete:** Tabel `projects`, `afce`, `purchase_requisitions`, `purchase_orders`, `uspk`, dan `spk` menggunakan kolom `deletedAt` untuk Recycle Bin dan pemulihan aman.
+- **Indeks Non-Destruktif:** Tersedia indeks komposit dan FK untuk query berkinerja tinggi, meliputi `[deletedAt, projectCode]` dan `[companyId, deletedAt]` pada `projects`; `[projectId, deletedAt]` pada dokumen pengadaan; `[googleDriveFileId]` pada `attachments`; `[projectId]` pada `work_items`, `boq_items`, dan `progress_logs`; `[periodType, logDate(sort: Desc)]` serta `[projectId, workItemId, periodType, logDate]` pada `progress_logs`; `[userId, isRead]` dan `[userId, createdAt(sort: Desc)]` pada `notifications`; serta `[createdAt(sort: Desc)]` pada `audit_logs`.
