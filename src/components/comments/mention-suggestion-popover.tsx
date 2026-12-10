@@ -21,6 +21,7 @@ interface MentionSuggestionPopoverProps {
   items: AppUser[];
   selectedIndex: number;
   clientRect: MentionClientRect | null;
+  getLiveClientRect?: () => MentionClientRect | null;
   priorityUserIds?: string[];
   onSelect: (user: AppUser) => void;
   onHoverIndex: (index: number) => void;
@@ -57,16 +58,45 @@ export function MentionSuggestionPopover({
   items,
   selectedIndex,
   clientRect,
+  getLiveClientRect,
   priorityUserIds = [],
   onSelect,
   onHoverIndex,
   onClose,
 }: MentionSuggestionPopoverProps) {
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const liveRectGetterRef = useRef(getLiveClientRect);
+  liveRectGetterRef.current = getLiveClientRect;
+
+  const lastRectRef = useRef<MentionClientRect | null>(clientRect);
+  if (clientRect) {
+    lastRectRef.current = clientRect;
+  }
+
   const prioritySet = React.useMemo(
     () => new Set(priorityUserIds),
     [priorityUserIds]
   );
+
+  // Objek measurable baru setiap kali clientRect berubah agar Radix PopperAnchor
+  // memicu reposisi Floating UI dengan koordinat viewport murni (kebal transform drawer).
+  const virtualAnchorObj = React.useMemo(() => {
+    const getBoundingClientRect = () => {
+      const live = liveRectGetterRef.current?.() ?? lastRectRef.current;
+      if (!live) return new DOMRect(0, 0, 1, 16);
+      return new DOMRect(
+        live.left,
+        live.top,
+        Math.max(live.width, 1),
+        Math.max(live.height, 16)
+      );
+    };
+    return { getBoundingClientRect };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clientRect?.left, clientRect?.top, clientRect?.width, clientRect?.height, open]);
+
+  const virtualRef = useRef(virtualAnchorObj);
+  virtualRef.current = virtualAnchorObj;
 
   useEffect(() => {
     if (!open || items.length === 0) return;
@@ -75,24 +105,6 @@ export function MentionSuggestionPopover({
       activeEl.scrollIntoView({ block: "nearest" });
     }
   }, [open, selectedIndex, items.length]);
-
-  const anchorStyle: React.CSSProperties = clientRect
-    ? {
-        position: "fixed",
-        left: `${clientRect.left}px`,
-        top: `${clientRect.top}px`,
-        width: `${Math.max(clientRect.width, 1)}px`,
-        height: `${Math.max(clientRect.height, 16)}px`,
-        pointerEvents: "none",
-      }
-    : {
-        position: "fixed",
-        left: "0px",
-        top: "0px",
-        width: "1px",
-        height: "1px",
-        pointerEvents: "none",
-      };
 
   const trimmedQuery = query.trim();
 
@@ -103,9 +115,7 @@ export function MentionSuggestionPopover({
         if (!nextOpen) onClose();
       }}
     >
-      <PopoverAnchor asChild>
-        <span aria-hidden="true" style={anchorStyle} />
-      </PopoverAnchor>
+      <PopoverAnchor virtualRef={virtualRef} />
       <PopoverContent
         side="bottom"
         align="start"
@@ -114,6 +124,18 @@ export function MentionSuggestionPopover({
         collisionPadding={8}
         onOpenAutoFocus={(e) => e.preventDefault()}
         onCloseAutoFocus={(e) => e.preventDefault()}
+        onFocusOutside={(e) => e.preventDefault()}
+        onPointerDownOutside={(e) => {
+          const target = e.target as HTMLElement | null;
+          if (target?.closest(".wm-comment-editor")) {
+            e.preventDefault();
+          }
+        }}
+        onEscapeKeyDown={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          onClose();
+        }}
         className="z-[60] w-72 sm:w-80 overflow-hidden rounded-lg border border-line bg-surface-elevated p-0 text-ink-primary shadow-elevated"
       >
         <div className="flex items-center justify-between border-b border-line-subtle bg-sidebar px-2.5 py-1.5">

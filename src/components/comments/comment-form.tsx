@@ -71,6 +71,53 @@ const MAX_COMMENT_LENGTH = 5000;
 const CHAR_COUNTER_THRESHOLD = 4000;
 const CHAR_WARNING_THRESHOLD = 4800;
 
+interface SuggestionClientRectSource {
+  clientRect?: (() => DOMRect | null) | null;
+  editor: {
+    state: { selection: { $anchor: { pos: number } } };
+    view: {
+      coordsAtPos: (pos: number) => {
+        left: number;
+        right: number;
+        top: number;
+        bottom: number;
+      };
+    };
+  };
+}
+
+function resolveSuggestionClientRect(
+  source: SuggestionClientRectSource
+): MentionClientRect | null {
+  const domRect = source.clientRect?.();
+  if (
+    domRect &&
+    Number.isFinite(domRect.left) &&
+    Number.isFinite(domRect.top) &&
+    (domRect.width > 0 || domRect.height > 0 || domRect.left > 0 || domRect.top > 0)
+  ) {
+    return {
+      left: domRect.left,
+      top: domRect.top,
+      width: Math.max(domRect.width, 1),
+      height: Math.max(domRect.height, 16),
+    };
+  }
+
+  try {
+    const pos = source.editor.state.selection.$anchor.pos;
+    const coords = source.editor.view.coordsAtPos(pos);
+    return {
+      left: coords.left,
+      top: coords.top,
+      width: Math.max(coords.right - coords.left, 1),
+      height: Math.max(coords.bottom - coords.top, 16),
+    };
+  } catch {
+    return null;
+  }
+}
+
 interface ToolbarToggleButtonProps {
   label: string;
   shortcut?: string;
@@ -160,10 +207,13 @@ export function CommentForm({ projectId }: CommentFormProps) {
     ((props: { id: string; label: string }) => void) | null
   >(null);
 
+  const liveClientRectRef = useRef<(() => MentionClientRect | null) | null>(null);
+
   const submitRef = useRef<() => void>(() => {});
 
   const closeMentionPopup = useCallback(() => {
     mentionCommandRef.current = null;
+    liveClientRectRef.current = null;
     setMentionState(INITIAL_MENTION_STATE);
   }, []);
 
@@ -210,36 +260,41 @@ export function CommentForm({ projectId }: CommentFormProps) {
             ).slice(0, 12),
           render: () => ({
             onStart: (props) => {
-              const items = props.items as AppUser[];
+              const items = filterMentionCandidates(
+                usersRef.current,
+                props.query,
+                priorityUserIdsRef.current
+              ).slice(0, 12);
               if (props.query.length > 40 && items.length === 0) {
                 closeMentionPopup();
                 return;
               }
               mentionCommandRef.current = (attrs) => props.command(attrs);
-              const domRect = props.clientRect?.();
+              liveClientRectRef.current = () =>
+                resolveSuggestionClientRect(props);
+              const resolvedRect = resolveSuggestionClientRect(props);
               setMentionState({
                 open: true,
                 query: props.query,
                 items,
                 selectedIndex: 0,
-                clientRect: domRect
-                  ? {
-                      left: domRect.left,
-                      top: domRect.top,
-                      width: domRect.width,
-                      height: domRect.height,
-                    }
-                  : null,
+                clientRect: resolvedRect,
               });
             },
             onUpdate: (props) => {
-              const items = props.items as AppUser[];
+              const items = filterMentionCandidates(
+                usersRef.current,
+                props.query,
+                priorityUserIdsRef.current
+              ).slice(0, 12);
               if (props.query.length > 40 && items.length === 0) {
                 closeMentionPopup();
                 return;
               }
               mentionCommandRef.current = (attrs) => props.command(attrs);
-              const domRect = props.clientRect?.();
+              liveClientRectRef.current = () =>
+                resolveSuggestionClientRect(props);
+              const resolvedRect = resolveSuggestionClientRect(props);
               setMentionState((prev) => ({
                 open: true,
                 query: props.query,
@@ -248,14 +303,7 @@ export function CommentForm({ projectId }: CommentFormProps) {
                   items.length > 0
                     ? Math.min(prev.selectedIndex, items.length - 1)
                     : 0,
-                clientRect: domRect
-                  ? {
-                      left: domRect.left,
-                      top: domRect.top,
-                      width: domRect.width,
-                      height: domRect.height,
-                    }
-                  : prev.clientRect,
+                clientRect: resolvedRect ?? prev.clientRect,
               }));
             },
             onKeyDown: ({ event }) => {
@@ -748,6 +796,7 @@ export function CommentForm({ projectId }: CommentFormProps) {
         items={mentionState.items}
         selectedIndex={mentionState.selectedIndex}
         clientRect={mentionState.clientRect}
+        getLiveClientRect={() => liveClientRectRef.current?.() ?? null}
         priorityUserIds={priorityUserIds}
         onSelect={selectMentionCandidate}
         onHoverIndex={(idx) =>
