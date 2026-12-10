@@ -113,14 +113,14 @@ export function WorkflowBranchMap({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h2 className="text-sm font-bold text-ink-primary">
-            Peta Alur Kerja End-to-End WM-Toolkit
+            Peta alur kerja WM-Toolkit
           </h2>
           <p className="text-xs text-ink-secondary">
-            Pilih salah satu tahap di bawah untuk membaca langkah praktik dan aturan sistemnya.
+            Pilih salah satu tahap di bawah untuk membaca langkah praktik dan aturan sistem.
           </p>
         </div>
         <span className="text-[11px] font-medium text-ink-muted">
-          Satu proyek dapat menjalankan Jalur Barang dan Jalur Jasa secara paralel
+          Satu proyek dapat menjalankan jalur barang dan jalur jasa secara paralel
         </span>
       </div>
 
@@ -136,13 +136,13 @@ export function WorkflowBranchMap({
           step={step2}
           isSelected={selectedStepId === "create-project"}
           onSelect={onSelectStep}
-          subtitle="Wizard 4 langkah + WBS 100% + AFCE awal"
+          subtitle="Formulir 4 langkah, WBS 100%, dan AFCE awal"
         />
         <StepNodeButton
           step={step3}
           isSelected={selectedStepId === "afce-approval"}
           onSelect={onSelectStep}
-          subtitle="Catat persetujuan SAP hingga status Approved"
+          subtitle="Catat persetujuan SAP hingga status Disetujui"
         />
       </div>
 
@@ -151,7 +151,7 @@ export function WorkflowBranchMap({
         <div className="h-px flex-1 bg-line" />
         <div className="inline-flex items-center gap-1.5 rounded-md border border-status-warning-border bg-status-warning-bg px-3 py-1 text-[11px] font-semibold text-status-warning-text">
           <ArrowDown className="w-3.5 h-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-          <span>AFCE Approved: Percabangan Paralel Terbuka</span>
+          <span>AFCE disetujui: jalur paralel terbuka</span>
         </div>
         <div className="h-px flex-1 bg-line" />
       </div>
@@ -163,7 +163,7 @@ export function WorkflowBranchMap({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-bold text-status-info-text">
               <Package className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span>Cabang 1: Jalur Pengadaan Barang</span>
+              <span>Cabang 1: Jalur pengadaan barang</span>
             </div>
             <span className="text-[10px] font-mono tabular-nums text-status-info-text">
               1 PR : N PO
@@ -175,17 +175,17 @@ export function WorkflowBranchMap({
             isSelected={selectedStepId === "goods-track"}
             onSelect={onSelectStep}
             tone="barang"
-            subtitle="PR SAP -> Evaluasi Vendor (Recommended) -> PO -> GR & BAST (Progres Material Otomatis)"
+            subtitle="PR SAP -> Evaluasi vendor -> PO -> GR dan BAST (progres material otomatis)"
           />
 
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-status-info-text pt-0.5">
-            <span>PR Rilis</span>
+            <span>PR rilis</span>
             <ArrowRight className="w-3 h-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span>Evaluasi Vendor</span>
+            <span>Evaluasi vendor</span>
             <ArrowRight className="w-3 h-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span>PO Material</span>
+            <span>PO material</span>
             <ArrowRight className="w-3 h-3 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span>GR &amp; BAST</span>
+            <span>GR dan BAST</span>
           </div>
         </div>
 
@@ -194,7 +194,7 @@ export function WorkflowBranchMap({
           <div className="flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-bold text-brand-subtle-text">
               <Briefcase className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-              <span>Cabang 2: Jalur Pekerjaan Jasa</span>
+              <span>Cabang 2: Jalur pekerjaan jasa</span>
             </div>
             <span className="text-[10px] font-mono tabular-nums text-brand-subtle-text">
               1 USPK : 1 SPK
@@ -207,14 +207,14 @@ export function WorkflowBranchMap({
               isSelected={selectedStepId === "service-track"}
               onSelect={onSelectStep}
               tone="jasa"
-              subtitle="USPK (Vendor / Swakelola) -> Evaluasi Teknis -> Kontrak SPK Aktif"
+              subtitle="USPK (kontraktor atau Swakelola) -> Evaluasi teknis -> Kontrak SPK aktif"
             />
             <StepNodeButton
               step={step6}
               isSelected={selectedStepId === "execution-progress"}
               onSelect={onSelectStep}
               tone="jasa"
-              subtitle="Progres Fisik Terpadu (Harian/Mingguan), Kurva-S Otomatis, Gantt & Berkas Drive"
+              subtitle="Progres fisik terpadu, Kurva-S otomatis, jadwal Gantt, dan Google Drive"
             />
           </div>
         </div>
@@ -226,7 +226,7 @@ export function WorkflowBranchMap({
           step={step7}
           isSelected={selectedStepId === "reports-monitoring"}
           onSelect={onSelectStep}
-          subtitle="Pantau EWS di Dashboard, tindak lanjuti Notifikasi, lalu ekspor Laporan Portofolio Excel/CSV"
+          subtitle="Pantau EWS di Dasbor, tindak lanjuti notifikasi, lalu ekspor laporan Excel atau CSV"
         />
       </div>
     </div>

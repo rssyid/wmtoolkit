@@ -21,17 +21,17 @@ export default function ErrorBoundary({
         <AlertTriangle className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />
       </div>
       <h1 className="text-xl font-bold tracking-tight text-ink-primary">
-        Terjadi Kesalahan pada Halaman
+        Halaman gagal dimuat
       </h1>
       <p className="text-xs text-ink-secondary max-w-md">
-        {error.message || "Sistem mengalami kendala saat memuat data. Silakan coba muat ulang halaman."}
+        {error.message || "Sistem mengalami kendala saat memuat data. Muat ulang halaman untuk mencoba lagi."}
       </p>
       <Button
         onClick={() => reset()}
         className="h-8 text-xs gap-2"
       >
         <RefreshCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-        Muat Ulang Komponen
+        Muat ulang komponen
       </Button>
     </div>
   );

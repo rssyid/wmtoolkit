@@ -49,7 +49,7 @@ export function SearchableSelect({
   options,
   placeholder = "Pilih opsi...",
   searchPlaceholder = "Ketik untuk mencari...",
-  emptyText = "Tidak ada hasil ditemukan.",
+  emptyText = "Tidak ada hasil yang cocok.",
   className,
   triggerClassName,
   contentClassName,

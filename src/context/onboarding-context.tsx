@@ -187,7 +187,7 @@ export function OnboardingProvider({
           lastSyncedSignatureRef.current = `${activeUserId}:${JSON.stringify(previous)}`;
           setStorage(previous);
           syncOnboardingStateLocal(previous);
-          toast.error(res.error || "Gagal menyimpan progres panduan.");
+          toast.error(res.error || "Progres panduan belum tersimpan. Silakan coba lagi.");
           return false;
         }
         return true;
@@ -196,7 +196,7 @@ export function OnboardingProvider({
         lastSyncedSignatureRef.current = `${activeUserId}:${JSON.stringify(previous)}`;
         setStorage(previous);
         syncOnboardingStateLocal(previous);
-        toast.error("Gagal menyimpan progres panduan ke server.");
+        toast.error("Progres panduan belum tersimpan ke server. Periksa koneksi Anda lalu coba lagi.");
         return false;
       }
     },
@@ -346,7 +346,7 @@ export function OnboardingProvider({
         if (!res.success || !res.onboardingState) {
           return {
             success: false,
-            error: res.error || "Gagal mereset panduan seluruh user.",
+            error: res.error || "Gagal mengatur ulang panduan semua pengguna.",
           };
         }
 
@@ -371,7 +371,7 @@ export function OnboardingProvider({
       } catch {
         return {
           success: false,
-          error: "Gagal mereset panduan seluruh user.",
+          error: "Gagal mengatur ulang panduan semua pengguna.",
         };
       }
     },

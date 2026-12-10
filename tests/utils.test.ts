@@ -6,16 +6,23 @@ import {
   formatIDDate,
   formatIDR,
   formatWibDateStamp,
+  formatWibTime,
   getStatusSemanticClass,
   isProjectDelayed,
   resolveStatusMeta,
 } from "@/lib/utils";
 
 describe("utils", () => {
-  it("memformat nominal Rupiah dan menangani NaN", () => {
-    const formatted = formatIDR(120_000_000).replace(/\u00a0/g, " ");
-    assert.equal(formatted, "Rp 120.000.000");
-    assert.equal(formatIDR(Number.NaN), "Rp 0");
+  it("memformat nominal Rupiah tanpa spasi dan menangani NaN", () => {
+    assert.equal(formatIDR(120_000_000), "Rp120.000.000");
+    assert.equal(formatIDR(0), "Rp0");
+    assert.equal(formatIDR(Number.NaN), "Rp0");
+  });
+
+  it("memformat waktu WIB memakai pemisah titik", () => {
+    assert.equal(formatWibTime("2026-10-23T03:00:00.000Z"), "10.00");
+    assert.equal(formatWibTime("2026-10-23T03:00:05.000Z", true), "10.00.05");
+    assert.equal(formatWibTime(null), "-");
   });
 
   it("memformat tanggal Indonesia singkat, penuh, zona WIB, dan fallback kosong", () => {
@@ -55,11 +62,19 @@ describe("utils", () => {
     assert.deepEqual(resolveStatusMeta("Approved"), { tone: "success", label: "Disetujui" });
     assert.deepEqual(resolveStatusMeta("Partially Received"), {
       tone: "warning",
-      label: "Diterima Sebagian",
+      label: "Diterima sebagian",
+    });
+    assert.deepEqual(resolveStatusMeta("Received"), {
+      tone: "success",
+      label: "Diterima penuh",
+    });
+    assert.deepEqual(resolveStatusMeta("Pending Approval"), {
+      tone: "warning",
+      label: "Menunggu persetujuan",
     });
     assert.deepEqual(resolveStatusMeta("not_recommended"), {
       tone: "danger",
-      label: "Tidak Direkomendasikan",
+      label: "Tidak direkomendasikan",
     });
     assert.deepEqual(resolveStatusMeta("recommended"), {
       tone: "success",
@@ -68,11 +83,11 @@ describe("utils", () => {
     assert.deepEqual(resolveStatusMeta("Draft"), { tone: "neutral", label: "Draf" });
     assert.deepEqual(resolveStatusMeta("Need Revision"), {
       tone: "warning",
-      label: "Perlu Revisi",
+      label: "Perlu revisi",
     });
     assert.deepEqual(resolveStatusMeta("need_revision"), {
       tone: "warning",
-      label: "Perlu Revisi",
+      label: "Perlu revisi",
     });
 
     const semantic = getStatusSemanticClass("Cancelled");

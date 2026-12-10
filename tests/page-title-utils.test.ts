@@ -12,39 +12,43 @@ describe("page-title-utils", () => {
   ];
 
   it("menghasilkan judul baku WM Toolkit - [Page] untuk rute utama", () => {
-    assert.equal(resolvePageTitle("/"), "WM Toolkit - Dashboard");
-    assert.equal(resolvePageTitle("/dashboard"), "WM Toolkit - Dashboard");
-    assert.equal(resolvePageTitle("/login"), "WM Toolkit - Login");
-    assert.equal(resolvePageTitle("/notifications"), "WM Toolkit - Notifikasi & EWS");
-    assert.equal(resolvePageTitle("/reports"), "WM Toolkit - Laporan Portofolio");
-    assert.equal(resolvePageTitle("/reports/"), "WM Toolkit - Laporan Portofolio");
-    assert.equal(resolvePageTitle("/workspace"), "WM Toolkit - Portofolio Proyek");
-    assert.equal(resolvePageTitle("/workspace/new"), "WM Toolkit - Buat Proyek Baru");
+    assert.equal(resolvePageTitle("/"), "WM Toolkit - Dasbor");
+    assert.equal(resolvePageTitle("/dashboard"), "WM Toolkit - Dasbor");
+    assert.equal(resolvePageTitle("/login"), "WM Toolkit - Masuk");
+    assert.equal(resolvePageTitle("/notifications"), "WM Toolkit - Notifikasi dan EWS");
+    assert.equal(resolvePageTitle("/reports"), "WM Toolkit - Laporan portofolio");
+    assert.equal(resolvePageTitle("/reports/"), "WM Toolkit - Laporan portofolio");
+    assert.equal(resolvePageTitle("/workspace"), "WM Toolkit - Portofolio proyek");
+    assert.equal(resolvePageTitle("/workspace/new"), "WM Toolkit - Buat proyek baru");
     assert.equal(resolvePageTitle("/guide"), "WM Toolkit - Panduan PIC");
     assert.equal(resolvePageTitle("/settings"), "WM Toolkit - Pengaturan");
   });
 
-  it("menangani rute Master Data dan sub-rutenya", () => {
-    assert.equal(resolvePageTitle("/master-data"), "WM Toolkit - Master Data");
+  it("menangani rute Master data dan sub-rutenya", () => {
+    assert.equal(resolvePageTitle("/master-data"), "WM Toolkit - Master data");
     assert.equal(
       resolvePageTitle("/master-data/locations"),
-      "WM Toolkit - Organisasi & Kebun"
+      "WM Toolkit - Organisasi dan kebun"
     );
     assert.equal(
       resolvePageTitle("/master-data/materials"),
-      "WM Toolkit - Katalog Material"
+      "WM Toolkit - Katalog material"
+    );
+    assert.equal(
+      resolvePageTitle("/master-data/users"),
+      "WM Toolkit - Pengguna dan peran"
     );
     assert.equal(
       resolvePageTitle("/master-data/approval-matrix"),
-      "WM Toolkit - Matriks Approval"
+      "WM Toolkit - Matriks persetujuan"
     );
     assert.equal(
       resolvePageTitle("/master-data/unknown"),
-      "WM Toolkit - Master Data"
+      "WM Toolkit - Master data"
     );
   });
 
-  it("menangani detail proyek dan sub-halaman proyek dengan/tanpa match proyek", () => {
+  it("menangani detail proyek dan sub-halaman proyek dengan atau tanpa match proyek", () => {
     assert.equal(
       resolvePageTitle("/workspace/prj-1", sampleProjects),
       "WM Toolkit - PRJ-2026-001"
@@ -55,11 +59,15 @@ describe("page-title-utils", () => {
     );
     assert.equal(
       resolvePageTitle("/workspace/prj-1/procurement", sampleProjects),
-      "WM Toolkit - Pengadaan Barang & Jasa (PRJ-2026-001)"
+      "WM Toolkit - Pengadaan barang dan jasa (PRJ-2026-001)"
+    );
+    assert.equal(
+      resolvePageTitle("/workspace/prj-1/execution", sampleProjects),
+      "WM Toolkit - Pelaksanaan dan Kurva-S (PRJ-2026-001)"
     );
     assert.equal(
       resolvePageTitle("/workspace/prj-unknown", sampleProjects),
-      "WM Toolkit - Detail Proyek"
+      "WM Toolkit - Detail proyek"
     );
     assert.equal(
       resolvePageTitle("/workspace/prj-unknown/afce", sampleProjects),
@@ -68,10 +76,10 @@ describe("page-title-utils", () => {
   });
 
   it("memberikan fallback aman untuk rute tidak dikenal", () => {
-    assert.equal(resolvePageLabel("/tidak-ada"), "Halaman Tidak Ditemukan");
+    assert.equal(resolvePageLabel("/tidak-ada"), "Halaman tidak ditemukan");
     assert.equal(
       resolvePageTitle("/tidak-ada"),
-      "WM Toolkit - Halaman Tidak Ditemukan"
+      "WM Toolkit - Halaman tidak ditemukan"
     );
   });
 });

@@ -94,7 +94,7 @@ export function AppLayoutShell({ children }: { children: React.ReactNode }) {
             hideCloseButton
             className="w-[272px] max-w-[85vw] border-r border-line bg-sidebar p-0 shadow-drawer"
           >
-            <SheetTitle className="sr-only">Menu Navigasi</SheetTitle>
+            <SheetTitle className="sr-only">Menu navigasi</SheetTitle>
             <SheetDescription className="sr-only">
               Navigasi halaman utama WM-Toolkit
             </SheetDescription>

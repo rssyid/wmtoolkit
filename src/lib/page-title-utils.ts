@@ -2,33 +2,33 @@ export const APP_TITLE_PREFIX = "WM Toolkit";
 
 export const PROJECT_SUBROUTE_LABELS: Record<string, string> = {
   afce: "Otorisasi AFCE",
-  procurement: "Pengadaan Barang & Jasa",
-  pr: "Purchase Requisition",
-  po: "Purchase Order",
-  services: "Kontrak Jasa",
+  procurement: "Pengadaan barang dan jasa",
+  pr: "Purchase requisition",
+  po: "Purchase order",
+  services: "Kontrak jasa",
   uspk: "USPK",
-  "technical-evaluation": "Evaluasi Teknis",
+  "technical-evaluation": "Evaluasi teknis",
   spk: "Kontrak SPK",
-  execution: "Pelaksanaan & Kurva-S",
-  "survey-boq": "Survey & BOQ",
-  "work-items": "Item Pekerjaan",
-  schedule: "Jadwal & Revisi",
-  progress: "Progres Fisik",
+  execution: "Pelaksanaan dan Kurva-S",
+  "survey-boq": "Survei dan BOQ",
+  "work-items": "Item pekerjaan",
+  schedule: "Jadwal dan revisi",
+  progress: "Progres fisik",
   comments: "Komentar",
   documents: "Dokumen",
-  history: "Riwayat Audit",
+  history: "Riwayat audit",
 };
 
 export const MASTER_DATA_LABELS: Record<string, string> = {
-  locations: "Organisasi & Kebun",
-  "project-categories": "Kategori Proyek",
-  "project-types": "Tipe Proyek",
-  "procurement-types": "Tipe Pengadaan",
-  materials: "Katalog Material",
-  suppliers: "Supplier Rekanan",
-  users: "User & Role",
-  rbac: "Hak Akses & RBAC",
-  "approval-matrix": "Matriks Approval",
+  locations: "Organisasi dan kebun",
+  "project-categories": "Kategori proyek",
+  "project-types": "Tipe proyek",
+  "procurement-types": "Tipe pengadaan",
+  materials: "Katalog material",
+  suppliers: "Supplier rekanan",
+  users: "Pengguna dan peran",
+  rbac: "Hak akses dan RBAC",
+  "approval-matrix": "Matriks persetujuan",
 };
 
 function normalizePath(pathname: string): string {
@@ -46,11 +46,11 @@ export function resolvePageLabel(
 ): string {
   const cleanPath = normalizePath(pathname);
 
-  if (cleanPath === "/login") return "Login";
-  if (cleanPath === "/" || cleanPath === "/dashboard") return "Dashboard";
-  if (cleanPath === "/notifications") return "Notifikasi & EWS";
+  if (cleanPath === "/login") return "Masuk";
+  if (cleanPath === "/" || cleanPath === "/dashboard") return "Dasbor";
+  if (cleanPath === "/notifications") return "Notifikasi dan EWS";
   if (cleanPath === "/reports" || cleanPath.startsWith("/reports/")) {
-    return "Laporan Portofolio";
+    return "Laporan portofolio";
   }
   if (cleanPath === "/guide" || cleanPath.startsWith("/guide/")) {
     return "Panduan PIC";
@@ -58,8 +58,8 @@ export function resolvePageLabel(
   if (cleanPath === "/settings" || cleanPath.startsWith("/settings/")) {
     return "Pengaturan";
   }
-  if (cleanPath === "/workspace") return "Portofolio Proyek";
-  if (cleanPath === "/workspace/new") return "Buat Proyek Baru";
+  if (cleanPath === "/workspace") return "Portofolio proyek";
+  if (cleanPath === "/workspace/new") return "Buat proyek baru";
 
   if (cleanPath.startsWith("/workspace/")) {
     const segments = cleanPath.split("/").filter(Boolean);
@@ -71,17 +71,17 @@ export function resolvePageLabel(
     if (subLabel) {
       return project?.code ? `${subLabel} (${project.code})` : subLabel;
     }
-    return project?.code || "Detail Proyek";
+    return project?.code || "Detail proyek";
   }
 
-  if (cleanPath === "/master-data") return "Master Data";
+  if (cleanPath === "/master-data") return "Master data";
   if (cleanPath.startsWith("/master-data/")) {
     const segments = cleanPath.split("/").filter(Boolean);
     const sub = segments[1] || "";
-    return MASTER_DATA_LABELS[sub] || "Master Data";
+    return MASTER_DATA_LABELS[sub] || "Master data";
   }
 
-  return "Halaman Tidak Ditemukan";
+  return "Halaman tidak ditemukan";
 }
 
 /**

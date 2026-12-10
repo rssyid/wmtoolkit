@@ -199,10 +199,10 @@ export function AvatarPickerDialog({
             </div>
             <div>
               <DialogTitle className="text-base font-semibold text-ink-primary">
-                Pilih Karakter Avatar DiceBear
+                Pilih karakter avatar
               </DialogTitle>
               <DialogDescription className="text-xs text-ink-secondary mt-0.5">
-                Pilih salah satu dari 4 gaya ilustrasi resmi, tentukan karakter, atau sesuaikan kata kunci sesuai preferensi.
+                Pilih salah satu dari 4 gaya ilustrasi, lalu tentukan karakter atau kata kunci sesuai keinginan Anda.
               </DialogDescription>
             </div>
           </div>
@@ -214,7 +214,7 @@ export function AvatarPickerDialog({
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} aria-hidden="true" />
-                Gaya Ilustrasi (Style)
+                Gaya ilustrasi
               </label>
               <span className="text-[11px] text-ink-muted">
                 Karya: {activeStyleInfo.creator}
@@ -282,7 +282,7 @@ export function AvatarPickerDialog({
                 <div className="flex items-center justify-between mb-1">
                   <label htmlFor="avatar-seed-input" className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
                     <Smile className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} aria-hidden="true" />
-                    Kata Kunci Karakter (Seed)
+                    Kata kunci karakter
                   </label>
                   <Button
                     type="button"
@@ -292,7 +292,7 @@ export function AvatarPickerDialog({
                     onClick={handleRandomize}
                   >
                     <Shuffle className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
-                    Acak Karakter
+                    Acak karakter
                   </Button>
                 </div>
                 <div className="flex items-center gap-2">
@@ -300,7 +300,7 @@ export function AvatarPickerDialog({
                     id="avatar-seed-input"
                     value={seed}
                     onChange={(e) => setSeed(e.target.value)}
-                    placeholder="Masukkan nama atau kata kunci..."
+                    placeholder="Contoh: Budi, Siti, atau nama Anda"
                     className="h-8 text-xs font-mono"
                     maxLength={35}
                   />
@@ -324,7 +324,7 @@ export function AvatarPickerDialog({
               <div>
                 <label className="text-xs font-medium text-ink-primary flex items-center gap-1.5 mb-1.5">
                   <Palette className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
-                  Warna Latar Belakang
+                  Warna latar belakang
                 </label>
                 <div className="flex items-center gap-2 flex-wrap">
                   {BG_COLORS.map((bg) => {
@@ -363,10 +363,10 @@ export function AvatarPickerDialog({
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="text-xs font-semibold text-ink-primary">
-                Koleksi Pilihan Cepat (12 Karakter)
+                Koleksi pilihan cepat (12 karakter)
               </label>
               <span className="text-[11px] text-ink-muted">
-                Klik salah satu avatar untuk memilih instan
+                Klik salah satu avatar untuk memilih
               </span>
             </div>
 
@@ -431,7 +431,7 @@ export function AvatarPickerDialog({
             className="h-11 sm:h-8 text-xs gap-1.5"
           >
             <Check className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-            Gunakan Avatar Ini
+            Gunakan avatar ini
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -14,7 +14,7 @@ interface EmptyStateProps {
 
 export function EmptyState({
   title = "Tidak ada data yang cocok",
-  description = "Coba sesuaikan kata kunci pencarian atau ubah filter untuk menemukan apa yang Anda cari.",
+  description = "Ubah kata kunci pencarian atau filter untuk menemukan data yang Anda cari.",
   actionLabel,
   onAction,
   icon,

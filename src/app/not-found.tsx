@@ -9,14 +9,14 @@ export default function NotFound() {
         <AlertCircle className="w-10 h-10" strokeWidth={1.75} aria-hidden="true" />
       </div>
       <h1 className="text-xl font-bold tracking-tight text-ink-primary">
-        Halaman Tidak Ditemukan (404)
+        Halaman tidak ditemukan (404)
       </h1>
       <p className="text-xs text-ink-secondary max-w-sm leading-relaxed">
-        Halaman yang Anda tuju tidak ditemukan atau telah dipindahkan.
+        Halaman yang Anda cari tidak tersedia atau alamatnya telah berubah. Kembali ke dasbor untuk melanjutkan pekerjaan Anda.
       </p>
       <Button asChild size="sm">
         <Link href="/dashboard">
-          Kembali ke Dashboard
+          Kembali ke dasbor
         </Link>
       </Button>
     </div>

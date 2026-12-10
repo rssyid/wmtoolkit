@@ -208,25 +208,25 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
     order: 1,
     phase: "Persiapan",
     branch: "core",
-    title: "Lengkapi Profil & Preferensi Notifikasi",
+    title: "Lengkapi profil dan preferensi notifikasi",
     shortSummary:
-      "Pastikan nama, jabatan, lokasi kebun utama, dan pengingat deadline aktif.",
+      "Pastikan nama, jabatan, unit kebun utama, dan pengingat tenggat Anda aktif.",
     objective:
-      "Menjamin identitas PIC pada dokumen audit log, penugasan proyek, dan unit kebun di topbar tercatat akurat serta memastikan notifikasi keterlambatan aktif.",
+      "Identitas PIC tercatat akurat pada catatan audit, penugasan proyek, dan bar atas. Pengingat keterlambatan juga langsung aktif.",
     estimatedMinutes: 2,
     prerequisites: [
-      "Sudah masuk ke aplikasi menggunakan akun yang dibuat oleh Admin.",
+      "Anda sudah masuk ke aplikasi memakai akun dari Admin.",
     ],
     guardrails: [
-      "Perubahan unit kebun pada profil membantu identifikasi wilayah kerja Anda pada topbar dan catatan aktivitas.",
+      "Unit kebun pada profil menjadi penanda wilayah kerja Anda di bar atas dan catatan aktivitas.",
     ],
     actions: [
-      "Buka menu Pengaturan di sidebar kiri atau klik avatar profil Anda di pojok kanan atas lalu pilih Pengaturan Akun & Profil.",
-      "Periksa Nama Lengkap, Jabatan operasional, serta pilih Lokasi Kebun Utama Anda.",
-      "Buka bagian Preferensi Notifikasi, lalu pastikan pengingat proyek terlambat, persetujuan AFCE pending, tugas baru, dan pengingat deadline H-3/H-1 aktif.",
-      "Simpan perubahan profil dan perhatikan unit kebun pada topbar ikut diperbarui.",
+      "Buka menu Pengaturan di sidebar kiri, atau klik avatar Anda di kanan atas lalu pilih Pengaturan akun dan profil.",
+      "Periksa nama lengkap, jabatan operasional, lalu pilih lokasi kebun utama Anda.",
+      "Buka bagian Preferensi notifikasi, lalu aktifkan pengingat proyek terlambat, persetujuan AFCE, tugas baru, dan pengingat tenggat.",
+      "Simpan perubahan profil dan pastikan unit kebun di bar atas ikut berubah.",
     ],
-    actionLabel: () => "Buka Pengaturan Profil",
+    actionLabel: () => "Buka pengaturan profil",
     resolveHref: () => "/settings",
     detectCompleted: () => false,
   },
@@ -235,28 +235,28 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
     order: 2,
     phase: "Inisiasi",
     branch: "core",
-    title: "Buat Proyek Baru (Wizard 4 Langkah)",
+    title: "Buat proyek baru (4 langkah)",
     shortSummary:
-      "Catat identitas proyek, lokasi blok kebun, inisiasi AFCE, jadwal baseline, dan WBS 100%.",
+      "Catat identitas proyek, blok kebun, AFCE awal, jadwal baseline, dan WBS 100%.",
     objective:
-      "Mendaftarkan proyek teknis perkebunan beserta struktur pekerjaan (Work Items) dan dokumen AFCE awal agar siap masuk tahap otorisasi anggaran.",
+      "Mendaftarkan proyek teknis kebun beserta struktur pekerjaan (WBS) dan dokumen AFCE awal sebelum masuk tahap otorisasi anggaran.",
     estimatedMinutes: 5,
     prerequisites: [
-      "Admin telah menyiapkan Master Data Wilayah, PT, Kebun, Blok, Kategori Proyek, dan Matriks Approval.",
+      "Admin sudah menyiapkan Master data wilayah, PT, kebun, blok, kategori proyek, dan matriks persetujuan.",
     ],
     guardrails: [
-      "Total bobot seluruh Work Items (WBS) pada Langkah 3 harus tepat 100% agar perhitungan kemajuan fisik proyek akurat.",
-      "Pisahkan fase WBS sesuai jalurnya: fase Physical Execution untuk pekerjaan fisik (dikelola via USPK/SPK & input progres fisik) dan fase Supporting Materials untuk pengadaan barang (progres otomatis dari PO/GR/BAST).",
-      "Proyek yang baru dibuat memiliki status awal Planned sampai otorisasi dan pelaksanaan dimulai.",
+      "Total bobot seluruh item pekerjaan (WBS) pada langkah 3 harus tepat 100% agar progres fisik dihitung akurat.",
+      "Pisahkan item WBS sesuai jalurnya. Pekerjaan fisik dikelola lewat USPK, SPK, dan input progres fisik. Pengadaan barang dihitung otomatis dari PO, GR, dan BAST.",
+      "Proyek baru berstatus awal Direncanakan hingga otorisasi AFCE dan pelaksanaan dimulai.",
     ],
     actions: [
-      "Klik tombol Tambah Proyek Baru di Dashboard atau buka menu Workspace lalu pilih Tambah Proyek.",
-      "Langkah 1 (Informasi Dasar & AFCE): isi kode proyek, nama proyek, kategori, tipe proyek, PIC, lokasi wilayah/kebun/blok tanam, serta nomor, nilai, dan referensi SAP AFCE.",
-      "Langkah 2 (Jadwal & Baseline): pilih tanggal mulai baseline, tanggal selesai baseline, dan target selesai melalui pemilih kalender interaktif.",
-      "Langkah 3 (Rincian Item Pekerjaan / WBS): tambahkan item pekerjaan fisik (Physical Execution) maupun material pendukung (Supporting Materials) beserta bobot persentasenya hingga total 100%.",
-      "Langkah 4 (Konfirmasi & Simpan): periksa seluruh ringkasan data dan klik Simpan Proyek.",
+      "Klik tombol Buat proyek baru di Dasbor, atau buka menu Portofolio proyek lalu pilih Buat proyek baru.",
+      "Langkah 1 (Informasi dasar dan AFCE): isi kode, nama, kategori, tipe proyek, PIC, dan lokasi kebun atau blok. Lengkapi juga nomor, nilai, dan referensi AFCE SAP.",
+      "Langkah 2 (Jadwal dan baseline): pilih tanggal mulai baseline, tanggal selesai baseline, dan target selesai pada kalender.",
+      "Langkah 3 (Rincian item pekerjaan / WBS): tambahkan item pekerjaan fisik dan material pendukung hingga total bobot 100%.",
+      "Langkah 4 (Konfirmasi dan simpan): periksa kembali seluruh ringkasan data lalu klik Simpan proyek.",
     ],
-    actionLabel: () => "Buka Wizard Proyek Baru",
+    actionLabel: () => "Buka formulir proyek baru",
     resolveHref: () => "/workspace/new",
     detectCompleted: () => false,
   },
@@ -265,30 +265,30 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
     order: 3,
     phase: "Otorisasi",
     branch: "core",
-    title: "Catat Persetujuan AFCE Berbasis SAP",
+    title: "Catat persetujuan AFCE berbasis SAP",
     shortSummary:
-      "Ajukan AFCE dan catat realisasi persetujuan berjenjang sesuai bukti SAP.",
+      "Ajukan AFCE dan catat persetujuan berjenjang sesuai bukti resmi dari SAP.",
     objective:
-      "Memastikan seluruh level jabatan pada Matriks Approval mencatat persetujuan SAP secara manual hingga status AFCE menjadi Approved.",
+      "Setiap level jabatan pada matriks persetujuan mencatat bukti SAP secara manual hingga status AFCE menjadi Disetujui.",
     estimatedMinutes: 4,
     prerequisites: [
-      "Proyek dan dokumen AFCE awal sudah tersimpan di Workspace.",
-      "Data persetujuan atau nomor dokumen SAP sudah diterbitkan di sistem SAP perusahaan.",
+      "Proyek dan dokumen AFCE awal sudah tersimpan di portofolio proyek.",
+      "Nomor dokumen dan bukti persetujuan sudah terbit di sistem SAP perusahaan.",
     ],
     guardrails: [
-      "WM-Toolkit adalah aplikasi PENCATATAN manual berbasis bukti SAP. Aksi di sini tidak memicu approval otomatis di sistem SAP.",
-      "Selama AFCE belum berstatus Approved, tombol Tambah PR, pembuatan USPK, dan Input Progres akan dikunci oleh sistem.",
+      "WM-Toolkit adalah aplikasi pencatatan manual berbasis bukti SAP. Tindakan di sini tidak memicu persetujuan otomatis di SAP.",
+      "Selama AFCE belum berstatus Disetujui, tombol tambah PR, pembuatan USPK, dan input progres terkunci oleh sistem.",
     ],
     actions: [
-      "Buka proyek dari halaman Workspace, lalu pilih tab Otorisasi AFCE.",
-      "Jika status AFCE masih Draft, klik Ajukan AFCE agar status berubah menjadi Pending Approval.",
-      "Pada tabel Matriks Persetujuan Berjenjang, catat persetujuan tiap level jabatan wajib dengan mengisi nama approver, tanggal verifikasi, nomor dokumen SAP, tautan/bukti SAP, dan catatan.",
-      "Setelah seluruh level wajib tercatat disetujui, status AFCE otomatis berubah menjadi Approved dan jalur Barang serta Jasa terbuka.",
+      "Buka proyek dari halaman Portofolio proyek, lalu pilih tab Otorisasi AFCE.",
+      "Jika status AFCE masih Draf, klik Ajukan AFCE agar status berubah menjadi Menunggu persetujuan.",
+      "Pada tabel matriks persetujuan, catat verifikasi tiap level jabatan wajib. Isi nama approver, tanggal, nomor SAP, bukti SAP, dan catatan.",
+      "Setelah semua level wajib disetujui, status AFCE berubah menjadi Disetujui. Jalur barang dan jalur jasa otomatis terbuka.",
     ],
     actionLabel: (ctx) =>
       pickReferenceProject(ctx.projects, ctx.activeUserId)
-        ? "Buka Tab Otorisasi AFCE"
-        : "Buat Proyek Terlebih Dahulu",
+        ? "Buka tab otorisasi AFCE"
+        : "Buat proyek dulu",
     resolveHref: (ctx) => {
       const refProject = pickReferenceProject(ctx.projects, ctx.activeUserId);
       return refProject
@@ -302,32 +302,32 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
     order: 4,
     phase: "Jalur Barang",
     branch: "barang",
-    title: "Jalankan Jalur Pengadaan Barang (PR, Evaluasi Vendor, PO, GR & BAST)",
+    title: "Jalankan jalur pengadaan barang (PR, evaluasi vendor, PO, GR, dan BAST)",
     shortSummary:
-      "Catat PR SAP, evaluasi vendor hingga Recommended, terbitkan PO, lalu catat GR dan BAST.",
+      "Catat PR SAP, evaluasi vendor, terbitkan PO, lalu catat GR dan BAST.",
     objective:
-      "Mendokumentasikan seluruh siklus pengadaan material pendukung proyek dari permintaan pembelian hingga serah terima fisik di kebun.",
+      "Mencatat seluruh alur pengadaan material pendukung, mulai dari permintaan pembelian hingga serah terima fisik di kebun.",
     estimatedMinutes: 6,
     prerequisites: [
-      "Dokumen AFCE proyek sudah berstatus Approved.",
-      "Katalog Material dan Supplier Rekanan tersedia di Master Data.",
+      "Dokumen AFCE proyek sudah berstatus Disetujui.",
+      "Katalog material dan supplier rekanan sudah tersedia di Master data.",
     ],
     guardrails: [
-      "Dropdown Item Pekerjaan pada dialog Tambah PR secara otomatis mengecualikan fase Physical Execution karena item fisik dikelola melalui USPK/SPK pada Jalur Jasa.",
-      "Tombol Buat PO terkunci secara otomatis sebelum PR memiliki minimal satu Evaluasi Vendor dengan hasil RECOMMENDED.",
-      "Satu PR dapat diturunkan menjadi beberapa PO (1 PR : N PO), dan progres item Material akan dihitung otomatis oleh sistem dari realisasi PO/GR/BAST tanpa perlu input manual di form progres.",
+      "Pilihan item pekerjaan pada dialog Tambah PR tidak menampilkan pekerjaan fisik. Pekerjaan fisik dikelola lewat USPK dan SPK di jalur jasa.",
+      "Tombol Buat PO tetap terkunci sebelum PR memiliki minimal satu evaluasi vendor dengan hasil Direkomendasikan.",
+      "Satu PR bisa diturunkan menjadi beberapa PO. Progres item material dihitung otomatis dari realisasi PO, GR, dan BAST.",
     ],
     actions: [
-      "Buka tab Pengadaan & Kontrak pada detail proyek, lalu pastikan sub-tab Jalur Barang terpilih.",
-      "Klik Tambah PR untuk mencatat nomor PR internal, nomor PR SAP, tanggal rilis, dan keterkaitannya dengan Work Item.",
-      "Pada baris PR tersebut, buka dialog Evaluasi Vendor dan catat hasil penilaian evaluator (pilih RECOMMENDED bagi rekanan yang lolos).",
-      "Klik Buat PO dari PR yang sudah direkomendasikan, pilih supplier, lalu masukkan daftar item material beserta volume dan harga satuannya.",
-      "Saat barang tiba di lokasi kebun, catat penerimaan parsial atau penuh melalui Goods Receipt (GR), lalu selesaikan Berita Acara Serah Terima (BAST).",
+      "Buka tab Pengadaan barang dan jasa pada detail proyek, lalu pilih sub-tab Jalur barang.",
+      "Klik Tambah PR untuk mencatat nomor PR internal, nomor PR SAP, tanggal rilis, dan item WBS.",
+      "Buka dialog Evaluasi vendor pada baris PR tersebut. Catat hasil penilaian dan pilih Direkomendasikan bagi rekanan yang lolos.",
+      "Klik Buat PO dari PR yang sudah direkomendasikan. Pilih supplier, lalu masukkan daftar material beserta volume dan harga satuannya.",
+      "Saat barang tiba di kebun, catat penerimaan lewat GR, lalu lengkapi dokumen BAST.",
     ],
     actionLabel: (ctx) =>
       pickReferenceProject(ctx.projects, ctx.activeUserId)
-        ? "Buka Jalur Barang"
-        : "Buat Proyek Terlebih Dahulu",
+        ? "Buka jalur barang"
+        : "Buat proyek dulu",
     resolveHref: (ctx) => {
       const refProject = pickReferenceProject(ctx.projects, ctx.activeUserId);
       return refProject
@@ -341,31 +341,32 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
     order: 5,
     phase: "Jalur Jasa",
     branch: "jasa",
-    title: "Jalankan Jalur Pekerjaan Jasa (USPK, Swakelola, Evaluasi Teknis & SPK)",
+    title: "Jalankan jalur pekerjaan jasa (USPK, Swakelola, evaluasi teknis, dan SPK)",
     shortSummary:
-      "Buat USPK (rekanan kontraktor atau Swakelola), catat Evaluasi Teknis, lalu aktifkan SPK (1:1).",
+      "Buat USPK untuk kontraktor atau Swakelola, catat evaluasi teknis, lalu aktifkan SPK.",
     objective:
-      "Menetapkan target volume, satuan, serta pelaksana pekerjaan fisik secara tertib (baik kontraktor maupun tim Swakelola kebun) sebelum pencatatan progres dimulai.",
+      "Menetapkan target volume, satuan, dan pelaksana pekerjaan fisik sebelum pencatatan progres lapangan dimulai.",
     estimatedMinutes: 5,
     prerequisites: [
-      "Dokumen AFCE proyek sudah berstatus Approved.",
-      "Work Item pekerjaan fisik (Physical / Physical Execution) sudah tersedia pada WBS proyek.",
+      "Dokumen AFCE proyek sudah berstatus Disetujui.",
+      "Item pekerjaan fisik sudah tersedia pada daftar WBS proyek.",
     ],
     guardrails: [
-      "Dropdown Item Pekerjaan pada USPK hanya menampilkan pekerjaan fisik (item Supporting Materials dikelola lewat PR/PO).",
-      "Tersedia pilihan Swakelola (Tim Internal Kebun) di urutan teratas dropdown rekanan USPK apabila pekerjaan dikerjakan secara internal.",
-      "Target volume dan satuan yang diisi pada USPK/SPK merupakan sumber tunggal wajib bagi kalkulasi sisa volume dan persentase pada seluruh input progres fisik. Hubungan kontrak tetap 1 USPK : 1 SPK dan SPK terikat per Work Item fisik.",
+      "Pilihan item pekerjaan pada USPK hanya menampilkan pekerjaan fisik. Material pendukung dikelola lewat PR dan PO.",
+      "Pilih Swakelola (Tim internal kebun) di urutan paling atas daftar rekanan USPK jika pekerjaan dikerjakan tim kebun.",
+      "Target volume dan satuan pada USPK atau SPK menjadi acuan tunggal perhitungan sisa volume progres fisik. Satu USPK berpasangan dengan satu SPK.",
     ],
     actions: [
-      "Buka tab Pengadaan & Kontrak pada detail proyek, lalu pilih sub-tab Jalur Jasa.",
-      "Klik Tambah USPK untuk mencatat nomor usulan, pilih rekanan kontraktor atau opsi Swakelola (Tim Internal Kebun), pilih Work Item fisik terkait, serta isi ruang lingkup, target volume, satuan, nilai, dan periode pelaksanaan.",
-      "Catat Evaluasi Teknis terhadap USPK tersebut (nama evaluator, tanggal evaluasi, skor/rekomendasi teknis, dan catatan).",
-      "Terbitkan SPK resmi dari USPK yang telah disetujui/direkomendasikan, lalu ubah status SPK menjadi ACTIVE saat pekerjaan lapangan dimulai.",
+      "Buka tab Pengadaan barang dan jasa pada detail proyek, lalu pilih sub-tab Jalur jasa.",
+      "Klik Tambah USPK lalu isi nomor usulan, pelaksana (kontraktor atau Swakelola), dan item pekerjaan fisik.",
+      "Lengkapi ruang lingkup, target volume, satuan, nilai kontrak, dan periode pelaksanaan.",
+      "Catat evaluasi teknis untuk USPK tersebut. Isi nama evaluator, tanggal evaluasi, skor atau rekomendasi teknis, dan catatan.",
+      "Terbitkan SPK resmi dari USPK yang disetujui. Ubah status SPK menjadi Aktif saat pekerjaan lapangan dimulai.",
     ],
     actionLabel: (ctx) =>
       pickReferenceProject(ctx.projects, ctx.activeUserId)
-        ? "Buka Jalur Jasa"
-        : "Buat Proyek Terlebih Dahulu",
+        ? "Buka jalur jasa"
+        : "Buat proyek dulu",
     resolveHref: (ctx) => {
       const refProject = pickReferenceProject(ctx.projects, ctx.activeUserId);
       return refProject
@@ -379,32 +380,33 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
     order: 6,
     phase: "Pelaksanaan",
     branch: "jasa",
-    title: "Catat Progres Fisik Terpadu, Kurva-S Otomatis & Kolaborasi Tim",
+    title: "Catat progres fisik terpadu dan pantau Kurva-S",
     shortSummary:
-      "Input volume realisasi fisik (Harian/Mingguan terpadu), pantau Kurva-S otomatis dan Gantt, serta berkas Drive.",
+      "Isi realisasi volume harian atau mingguan, pantau Kurva-S dan Gantt, lalu simpan berkas Google Drive.",
     objective:
-      "Memantau realisasi fisik di kebun terhadap target volume USPK/SPK dan baseline jadwal WBS melalui satu kolam volume terpadu, grafik Kurva-S otomatis, matriks Gantt, BOQ, serta dokumentasi lapangan.",
+      "Memantau realisasi fisik di kebun terhadap target USPK atau SPK dan jadwal baseline lewat Kurva-S, Gantt, BOQ, dan dokumentasi.",
     estimatedMinutes: 5,
     prerequisites: [
-      "Dokumen AFCE berstatus Approved dan Work Items pekerjaan fisik sudah terdaftar.",
-      "Item pekerjaan fisik terkait sudah memiliki target volume dan satuan pada USPK atau SPK (termasuk untuk Swakelola).",
+      "Dokumen AFCE berstatus Disetujui dan item pekerjaan fisik sudah terdaftar.",
+      "Item pekerjaan fisik sudah memiliki target volume dan satuan pada USPK atau SPK, termasuk untuk Swakelola.",
     ],
     guardrails: [
-      "Form Input Progres Harian Cepat, Dialog Harian, dan Dialog Mingguan hanya menampilkan item pekerjaan fisik. Progres item Material diperbarui otomatis oleh sistem dari PO/GR/BAST.",
-      "Jika item fisik belum memiliki target volume USPK/SPK, tombol simpan progres dikunci dan sistem menyediakan tautan langsung menuju Pengadaan Jasa.",
-      "Input Harian dan Mingguan berbagi satu kolam volume terpadu: volume tambahan yang Anda masukkan langsung memotong sisa target (Sisa Baru) dan menghitung persentase item secara otomatis (Auto/read-only), serta langsung membentuk grafik Kurva-S mingguan tanpa perlu input ulang.",
-      "Saat progres fisik mencapai 100% dan seluruh BAST/SPK selesai, perbarui status proyek menjadi Completed lewat tombol Edit Proyek di header proyek.",
+      "Formulir progres harian dan mingguan hanya menampilkan item pekerjaan fisik. Progres item material diperbarui otomatis dari PO, GR, dan BAST.",
+      "Jika item fisik belum memiliki target volume USPK atau SPK, tombol simpan progres terkunci. Sistem menyediakan tautan menuju Pengadaan jasa.",
+      "Input harian dan mingguan memakai satu sumber volume terpadu. Volume tambahan langsung mengurangi sisa target dan membentuk Kurva-S mingguan secara otomatis.",
+      "Saat progres fisik mencapai 100% dan semua BAST atau SPK selesai, ubah status proyek menjadi Selesai lewat tombol Edit proyek.",
     ],
     actions: [
-      "Buka tab Pelaksanaan & Progres pada detail proyek (atau klik Input Progres di header proyek).",
-      "Pada sub-tab Kurva S & Log Fisik, gunakan kartu Input Progres Harian Cepat, Dialog Harian, atau Dialog Mingguan: pilih Work Item fisik, periksa strip Target, Terealisasi, dan Sisa, lalu masukkan volume hasil kerja sesuai satuan yang ditarik otomatis dari USPK/SPK.",
-      "Pada Dialog Mingguan, nilai Rencana Baseline (%) terisi otomatis dari jadwal WBS (dapat disesuaikan bila perlu), sedangkan Realisasi Aktual (%) dihitung otomatis dari akumulasi volume Harian dan Mingguan.",
-      "Pantau grafik Kurva-S otomatis (Rencana Baseline tertimbang bobot WBS vs Realisasi Aktual), kelola tab WBS, Jadwal Gantt (termasuk adendum), BOQ, serta buka Berkas & Diskusi di header proyek untuk Google Drive dan @mention tim.",
+      "Buka tab Pelaksanaan dan progres pada detail proyek, atau klik Input progres di bar atas proyek.",
+      "Di sub-tab Kurva-S dan log fisik, pilih item pekerjaan fisik lalu periksa target, realisasi, dan sisa volume.",
+      "Masukkan volume hasil kerja sesuai satuan yang ditarik otomatis dari USPK atau SPK.",
+      "Pada dialog mingguan, nilai rencana baseline terisi otomatis dari jadwal WBS dan bisa Anda sesuaikan. Realisasi aktual dihitung otomatis dari gabungan volume harian dan mingguan.",
+      "Pantau grafik Kurva-S, kelola jadwal Gantt dan BOQ, lalu buka Berkas dan diskusi untuk menyimpan dokumen Google Drive serta menyebut rekan tim.",
     ],
     actionLabel: (ctx) =>
       pickReferenceProject(ctx.projects, ctx.activeUserId)
-        ? "Buka Pelaksanaan & Progres"
-        : "Buat Proyek Terlebih Dahulu",
+        ? "Buka pelaksanaan dan progres"
+        : "Buat proyek dulu",
     resolveHref: (ctx) => {
       const refProject = pickReferenceProject(ctx.projects, ctx.activeUserId);
       return refProject
@@ -418,24 +420,24 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
     order: 7,
     phase: "Pelaporan",
     branch: "closing",
-    title: "Pantau Dashboard, Notifikasi & Laporan Portofolio",
+    title: "Pantau dasbor, notifikasi, dan laporan portofolio",
     shortSummary:
-      "Gunakan filter Dashboard, pantau status EWS dan Notifikasi, serta ekspor laporan Excel/CSV.",
+      "Gunakan filter Dasbor, pantau status EWS dan notifikasi, lalu ekspor laporan ke Excel atau CSV.",
     objective:
-      "Menjaga kendali keterlambatan proyek secara proaktif dan menyiapkan laporan ringkasan manajemen maupun jejak audit.",
+      "Menjaga jadwal proyek tetap terkendali dan menyiapkan laporan manajemen serta jejak audit dengan cepat.",
     estimatedMinutes: 3,
     prerequisites: [
-      "Minimal terdapat proyek atau aktivitas tercatat di workspace.",
+      "Minimal sudah ada satu proyek atau aktivitas yang tercatat di portofolio proyek.",
     ],
     guardrails: [
-      "Seluruh perubahan data di WM-Toolkit tercatat pada Pusat Jejak Audit secara permanen (immutable) untuk keperluan pemeriksaan internal.",
+      "Semua perubahan data di WM-Toolkit tersimpan permanen di Riwayat audit sebagai bukti pemeriksaan internal.",
     ],
     actions: [
-      "Buka menu Dashboard untuk memantau KPI ringkas, status pipeline Jalur Barang vs Jasa, Gantt multi-proyek, dan indikator EWS (Normal, Warning, Critical).",
-      "Periksa menu Notifikasi secara berkala untuk menindaklanjuti proyek terlambat, persetujuan AFCE pending, dan pengingat deadline.",
-      "Buka menu Laporan, terapkan filter kebun/status/periode sesuai kebutuhan, lalu unduh laporan ke format Excel (.xlsx), CSV, atau cetak dalam tata letak A4 lanskap.",
+      "Buka menu Dasbor untuk memantau KPI ringkas, jalur barang dan jasa, jadwal Gantt, serta status EWS.",
+      "Periksa menu Notifikasi dan EWS secara rutin untuk menindaklanjuti proyek terlambat, persetujuan AFCE tertunda, dan pengingat tenggat.",
+      "Buka menu Laporan, atur filter kebun, status, atau periode, lalu unduh laporan dalam format Excel (.xlsx), CSV, atau PDF A4 lanskap.",
     ],
-    actionLabel: () => "Buka Halaman Laporan",
+    actionLabel: () => "Buka halaman laporan",
     resolveHref: () => "/reports",
     detectCompleted: () => false,
   },
@@ -447,112 +449,112 @@ export const ONBOARDING_GLOSSARY: GlossaryItem[] = [
     fullName: "Authorization for Capital Expenditure",
     category: "Otorisasi",
     description:
-      "Dokumen persetujuan anggaran belanja modal proyek di SAP. Di WM-Toolkit, status approval AFCE dicatat manual berdasarkan bukti SAP hingga berstatus Approved.",
+      "Dokumen persetujuan anggaran belanja modal di SAP. Di WM-Toolkit, persetujuan AFCE dicatat manual sesuai bukti SAP hingga berstatus Disetujui.",
   },
   {
-    term: "Matriks Approval",
-    fullName: "Matriks Persetujuan Berjenjang AFCE",
+    term: "Matriks persetujuan",
+    fullName: "Matriks persetujuan berjenjang AFCE",
     category: "Otorisasi",
     description:
-      "Aturan berjenjang (hingga 9 level jabatan dari WM sampai Chairman) yang ditentukan oleh Admin berdasarkan rentang nilai investasi AFCE.",
+      "Aturan persetujuan berjenjang hingga 9 level jabatan yang diatur Admin berdasarkan nilai investasi AFCE.",
   },
   {
     term: "WBS",
-    fullName: "Work Breakdown Structure (Work Items)",
+    fullName: "Work Breakdown Structure (Item pekerjaan)",
     category: "Pelaksanaan",
     description:
-      "Daftar rincian paket pekerjaan fisik (fase Physical Execution) maupun material pendukung (fase Supporting Materials) pada suatu proyek dengan total bobot 100%. Progres item material otomatis dari PO/GR/BAST, sedangkan item fisik dicatat lewat log progres berdasar target USPK/SPK.",
+      "Rincian item pekerjaan fisik dan material pendukung dengan total bobot 100%. Progres material dihitung otomatis, sedangkan progres fisik dicatat manual.",
   },
   {
     term: "BOQ",
     fullName: "Bill of Quantity",
     category: "Pelaksanaan",
     description:
-      "Daftar rincian volume, satuan, dan harga satuan teknis dari survei lapangan yang menjadi acuan perhitungan pekerjaan proyek.",
+      "Daftar rincian volume, satuan, dan harga satuan teknis dari survei lapangan sebagai acuan pekerjaan proyek.",
   },
   {
     term: "PR",
     fullName: "Purchase Requisition",
     category: "Jalur Barang",
     description:
-      "Dokumen permintaan pengadaan barang pada item WBS non-Physical Execution yang terhubung ke AFCE dan nomor PR SAP. Satu PR dapat diturunkan menjadi satu atau lebih PO.",
+      "Dokumen permintaan pengadaan barang pada item WBS non-fisik yang terhubung ke nomor PR SAP. Satu PR bisa diturunkan menjadi beberapa PO.",
   },
   {
-    term: "Evaluasi Vendor",
-    fullName: "Penilaian Rekanan Jalur Barang",
+    term: "Evaluasi vendor",
+    fullName: "Penilaian rekanan jalur barang",
     category: "Jalur Barang",
     description:
-      "Pencatatan hasil evaluasi supplier untuk suatu PR. Status RECOMMENDED menjadi syarat wajib sistem sebelum PO dapat dibuat.",
+      "Catatan hasil penilaian supplier pada suatu PR. Status Direkomendasikan wajib ada sebelum Anda dapat membuat PO.",
   },
   {
     term: "PO",
     fullName: "Purchase Order",
     category: "Jalur Barang",
     description:
-      "Dokumen pemesanan pembelian barang kepada supplier rekanan yang memuat daftar item material, volume, harga, dan progres penerimaan.",
+      "Dokumen pemesanan barang kepada supplier rekanan yang memuat daftar material, volume, harga, dan progres penerimaan.",
   },
   {
     term: "GR",
     fullName: "Goods Receipt",
     category: "Jalur Barang",
     description:
-      "Catatan penerimaan fisik barang per item material di gudang atau kebun. Mendukung penerimaan bertahap (parsial) terhadap kuantitas PO.",
+      "Catatan penerimaan fisik barang per item material di gudang atau kebun. Penerimaan bisa dicatat bertahap sesuai pengiriman.",
   },
   {
     term: "BAST",
-    fullName: "Berita Acara Serah Terima Barang (Goods Handover)",
+    fullName: "Berita Acara Serah Terima Barang",
     category: "Jalur Barang",
     description:
-      "Dokumen formal serah terima barang antara pihak pengirim/supplier dan pihak penerima di kebun untuk menutup pengiriman PO.",
+      "Dokumen resmi serah terima barang antara pengirim dan pihak kebun untuk menyelesaikan pengiriman PO.",
   },
   {
     term: "USPK",
     fullName: "Usulan Surat Perintah Kerja",
     category: "Jalur Jasa",
     description:
-      "Dokumen usulan pelaksanaan pekerjaan fisik (kontraktor atau Swakelola) yang terhubung ke AFCE dan item WBS fisik, berisi ruang lingkup, target volume, satuan, nilai, dan jadwal.",
+      "Dokumen usulan pekerjaan fisik untuk kontraktor atau Swakelola yang memuat ruang lingkup, target volume, satuan, nilai, dan jadwal.",
   },
   {
     term: "Swakelola",
-    fullName: "Pelaksanaan Internal Kebun (Tanpa Kontraktor)",
+    fullName: "Pelaksanaan internal kebun (tanpa kontraktor)",
     category: "Jalur Jasa",
     description:
-      "Mode pelaksanaan pekerjaan fisik oleh tim internal kebun yang dipilih pada dropdown rekanan USPK agar tetap memiliki target volume dan satuan resmi untuk pelaporan progres.",
+      "Pilihan pelaksana internal kebun pada formulir USPK agar pekerjaan swadaya tetap memiliki target volume dan satuan resmi.",
   },
   {
-    term: "Evaluasi Teknis",
-    fullName: "Penilaian Kelaikan Teknis Rekanan Jasa",
+    term: "Evaluasi teknis",
+    fullName: "Penilaian kelayakan teknis rekanan jasa",
     category: "Jalur Jasa",
     description:
-      "Catatan verifikasi kelaikan teknis kontraktor pelaksana pada USPK oleh evaluator sebelum SPK resmi diterbitkan.",
+      "Catatan verifikasi kelayakan teknis kontraktor pada USPK oleh evaluator sebelum SPK resmi diterbitkan.",
   },
   {
     term: "SPK",
     fullName: "Surat Perintah Kerja",
     category: "Jalur Jasa",
     description:
-      "Kontrak kerja resmi pelaksanaan jasa di lapangan dengan rasio 1 USPK : 1 SPK yang terikat pada masing-masing Work Item fisik serta menjadi rujukan utama target volume dan satuan progres.",
+      "Kontrak resmi pelaksanaan jasa lapangan dengan rasio satu USPK untuk satu SPK. SPK menjadi acuan utama target volume progres.",
   },
   {
     term: "Kurva-S",
-    fullName: "Grafik Perbandingan Rencana vs Realisasi Kumulatif",
+    fullName: "Grafik perbandingan rencana dan realisasi kumulatif",
     category: "Pelaksanaan",
     description:
-      "Visualisasi mingguan yang teragregasi otomatis dari baseline linear jadwal WBS fisik (tertimbang bobot) dibandingkan dengan akumulasi volume realisasi gabungan dari log Harian dan Mingguan.",
+      "Grafik mingguan yang membandingkan rencana baseline WBS fisik dengan akumulasi realisasi volume harian dan mingguan.",
   },
   {
     term: "EWS",
     fullName: "Early Warning System",
     category: "Sistem",
     description:
-      "Indikator status keterlambatan jadwal proyek (Normal, Warning, Critical) yang dihitung dari selisih hari target selesai terhadap kondisi terkini.",
+      "Indikator keterlambatan jadwal proyek yang dihitung dari selisih hari terhadap tanggal target selesai.",
   },
   {
     term: "Recycle Bin",
-    fullName: "Arsip Pemulihan Penghapusan (Soft Delete)",
+    fullName: "Arsip pemulihan data terhapus",
     category: "Sistem",
     description:
-      "Tempat penampungan sementara untuk proyek, AFCE, PR, PO, USPK, atau SPK yang dihapus sehingga data masih dapat dipulihkan kembali.",
+      "Tempat penampungan sementara bagi proyek, AFCE, PR, PO, USPK, atau SPK yang dihapus agar bisa dipulihkan kembali.",
   },
 ];
 
@@ -562,15 +564,15 @@ export const ONBOARDING_FAQ: GuideFaqItem[] = [
     question:
       "Apakah persetujuan AFCE di WM-Toolkit otomatis mengubah status di SAP?",
     answer:
-      "Tidak. WM-Toolkit adalah aplikasi pencatatan dan pemantauan operasional. Persetujuan resmi tetap diproses di SAP perusahaan, lalu PIC atau Approver mencatat realisasi approval beserta nomor dokumen dan bukti SAP di tab Otorisasi AFCE.",
+      "Tidak. WM-Toolkit hanya mencatat dan memantau operasional proyek. Persetujuan resmi tetap diproses di SAP, lalu PIC atau Approver mencatat nomor dan bukti SAP di tab Otorisasi AFCE.",
     relatedStepId: "afce-approval",
   },
   {
     id: "faq-locked-buttons",
     question:
-      "Mengapa tombol Tambah PR, pembuatan USPK, dan Input Progres tidak bisa diklik?",
+      "Mengapa tombol tambah PR, buat USPK, dan input progres tidak bisa diklik?",
     answer:
-      "Sistem mengunci pengadaan dan pencatatan progres sampai dokumen AFCE proyek mencapai status Approved. Periksa tab Otorisasi AFCE untuk memastikan semua level matriks persetujuan wajib sudah tercatat disetujui.",
+      "Sistem mengunci pengadaan dan input progres hingga AFCE proyek berstatus Disetujui. Periksa tab Otorisasi AFCE untuk memastikan semua level wajib sudah tercatat disetujui.",
     relatedStepId: "afce-approval",
   },
   {
@@ -578,15 +580,15 @@ export const ONBOARDING_FAQ: GuideFaqItem[] = [
     question:
       "Mengapa tombol Buat PO masih nonaktif padahal PR sudah dicatat?",
     answer:
-      "Pada Jalur Barang terdapat guardrail Evaluasi Vendor. Sistem mewajibkan minimal satu catatan Evaluasi Vendor pada PR terkait dengan hasil RECOMMENDED sebelum Anda dapat menerbitkan PO.",
+      "Sistem mewajibkan minimal satu catatan evaluasi vendor pada PR dengan hasil Direkomendasikan sebelum Anda dapat menerbitkan PO.",
     relatedStepId: "goods-track",
   },
   {
     id: "faq-parallel-tracks",
     question:
-      "Apakah satu proyek dapat menjalankan Jalur Barang dan Jalur Jasa secara bersamaan?",
+      "Apakah satu proyek bisa menjalankan jalur barang dan jalur jasa bersamaan?",
     answer:
-      "Ya. Setelah AFCE berstatus Approved, proyek dapat mencatat pengadaan material di sub-tab Jalur Barang sekaligus mengelola kontrak kontraktor di sub-tab Jalur Jasa pada hub Pengadaan & Kontrak.",
+      "Ya. Setelah AFCE disetujui, Anda dapat mencatat pengadaan material di sub-tab Jalur barang sekaligus mengelola kontrak di sub-tab Jalur jasa.",
     relatedStepId: "goods-track",
   },
   {
@@ -594,7 +596,7 @@ export const ONBOARDING_FAQ: GuideFaqItem[] = [
     question:
       "Apa perbedaan pencatatan Goods Receipt (GR) dan Berita Acara Serah Terima (BAST)?",
     answer:
-      "Goods Receipt (GR) mencatat penerimaan kuantitas per item material di gudang/kebun (bisa dilakukan bertahap sesuai pengiriman parsial). BAST mencatat dokumen formal serah terima barang keseluruhan PO antara pihak penyerah dan penerima kebun.",
+      "GR mencatat jumlah barang yang diterima per item di gudang atau kebun secara bertahap. BAST mencatat dokumen resmi serah terima seluruh barang PO antara pengirim dan pihak kebun.",
     relatedStepId: "goods-track",
   },
   {
@@ -602,7 +604,7 @@ export const ONBOARDING_FAQ: GuideFaqItem[] = [
     question:
       "Bagaimana jika proyek, AFCE, PR, PO, USPK, atau SPK tidak sengaja terhapus?",
     answer:
-      "Seluruh entitas utama menggunakan mekanisme soft delete. Proyek terhapus dapat dipulihkan melalui tab Recycle Bin di halaman Workspace, sedangkan arsip AFCE, PR, PO, USPK, dan SPK dapat ditampilkan melalui toggle arsip di masing-masing halaman proyek.",
+      "Semua data utama masuk ke arsip pemulihan terlebih dahulu saat dihapus. Anda dapat memulihkan proyek dari tab Recycle Bin, atau menampilkan arsip dokumen lewat tombol tampilkan arsip di halaman proyek.",
     relatedStepId: "execution-progress",
   },
   {
@@ -610,31 +612,31 @@ export const ONBOARDING_FAQ: GuideFaqItem[] = [
     question:
       "Bagaimana cara melampirkan berkas Google Drive dan menyebut rekan tim di proyek?",
     answer:
-      "Buka detail proyek lalu klik tombol Berkas & Diskusi di bagian header proyek. Di dalam panel tersebut tersedia tab Berkas Digital (untuk tautan link atau unggah file ke Google Drive) dan tab Komentar & Diskusi yang mendukung @mention rekan tim.",
+      "Buka detail proyek lalu klik tombol Berkas dan diskusi di bagian atas. Gunakan tab Berkas digital untuk mengunggah berkas ke Google Drive, atau tab Komentar untuk menyebut rekan tim dengan @mention.",
     relatedStepId: "execution-progress",
   },
   {
     id: "faq-physical-only-progress",
     question:
-      "Mengapa item pengadaan material tidak muncul pada form input progres harian maupun mingguan?",
+      "Mengapa item pengadaan material tidak muncul di formulir input progres fisik?",
     answer:
-      "Form input realisasi progres dikhususkan untuk pekerjaan fisik (Physical / Physical Execution). Progres item Material (Supporting Materials) dihitung dan diperbarui otomatis oleh sistem berdasarkan penerimaan PO, Goods Receipt (GR), dan BAST pada Jalur Barang.",
+      "Formulir input progres hanya memuat item pekerjaan fisik. Progres item material diperbarui otomatis oleh sistem berdasarkan catatan PO, GR, dan BAST di jalur barang.",
     relatedStepId: "execution-progress",
   },
   {
     id: "faq-need-uspk-before-progress",
     question:
-      "Mengapa input realisasi progres fisik terkunci dengan peringatan wajib USPK atau SPK?",
+      "Mengapa input progres fisik terkunci dengan pesan wajib USPK atau SPK?",
     answer:
-      "Untuk menjaga konsistensi satuan dan sisa volume terhadap target, seluruh item fisik (termasuk Swakelola) wajib memiliki dokumen USPK atau SPK yang mencantumkan target volume dan satuan terlebih dahulu pada tab Pengadaan Jasa.",
+      "Semua item pekerjaan fisik, termasuk Swakelola, wajib memiliki USPK atau SPK terlebih dahulu di sub-tab Jalur jasa. Target volume dan satuan dari dokumen tersebut menjadi acuan perhitungan progres.",
     relatedStepId: "service-track",
   },
   {
     id: "faq-unified-daily-weekly-scurve",
     question:
-      "Apakah volume yang sudah dicatat di Input Harian perlu diinput ulang pada Laporan Mingguan agar masuk ke Kurva-S?",
+      "Apakah volume dari input harian perlu dimasukkan ulang pada laporan mingguan?",
     answer:
-      "Tidak perlu. Input Harian dan Mingguan berbagi satu kolam volume yang sama dan Kurva-S teragregasi otomatis dari gabungan keduanya. Input Mingguan hanya digunakan bila Anda ingin menambahkan volume realisasi baru sekaligus melampirkan laporan evaluasi mingguan.",
+      "Tidak perlu. Input harian dan mingguan memakai satu sumber volume yang sama dan langsung membentuk grafik Kurva-S. Gunakan dialog mingguan hanya saat menambah volume baru atau melampirkan laporan mingguan.",
     relatedStepId: "execution-progress",
   },
 ];

@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     default: "WM Toolkit",
     template: "WM Toolkit - %s",
   },
-  description: "Internal operations tool for estate technical project monitoring, AFCE, PR, PO, goods receipt, and Gantt tracking.",
+  description: "Aplikasi pencatatan dan pemantauan proyek teknis perkebunan sawit untuk AFCE, PR, PO, penerimaan barang, kontrak jasa, dan jadwal Gantt.",
 };
 
 export default async function RootLayout({

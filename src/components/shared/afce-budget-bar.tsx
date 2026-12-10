@@ -83,12 +83,12 @@ export function AfceBudgetBar({
         <div className="flex items-center gap-2 text-ink-secondary">
           <Wallet className="h-4 w-4 text-ink-muted shrink-0" strokeWidth={1.75} aria-hidden="true" />
           <span>
-            Plafon Anggaran AFCE: <strong className="text-ink-primary">Belum ada AFCE Disetujui</strong>
+            Plafon anggaran AFCE: <strong className="text-ink-primary">Belum ada AFCE disetujui</strong>
           </span>
         </div>
         {summary.totalCommitted > 0 && (
           <span className="font-mono tabular-nums text-status-warning-text font-semibold">
-            Komitmen Tercatat: {formatIDR(summary.totalCommitted)}
+            Komitmen tercatat: {formatIDR(summary.totalCommitted)}
           </span>
         )}
       </div>
@@ -132,7 +132,7 @@ export function AfceBudgetBar({
             />
           )}
           <span className="font-semibold text-ink-primary">
-            Kontrol Anggaran AFCE (PO + SPK)
+            Kontrol anggaran AFCE (PO + SPK)
           </span>
         </div>
 
@@ -152,7 +152,7 @@ export function AfceBudgetBar({
             <span className="text-[11px] text-ink-muted">({summary.utilizationPercent}%)</span>
           </span>
           <span className="text-ink-secondary">
-            {summary.isOverBudget ? "Selisih Over-Budget:" : "Sisa Anggaran:"}{" "}
+            {summary.isOverBudget ? "Selisih melebihi anggaran:" : "Sisa anggaran:"}{" "}
             <strong
               className={
                 summary.isOverBudget
@@ -184,10 +184,10 @@ export function AfceBudgetBar({
       {!compact && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-secondary font-mono tabular-nums">
           <span>
-            PO Barang: <strong className="text-ink-primary">{formatIDR(summary.committedPoValue)}</strong>
+            PO barang: <strong className="text-ink-primary">{formatIDR(summary.committedPoValue)}</strong>
           </span>
           <span>
-            SPK Jasa: <strong className="text-ink-primary">{formatIDR(summary.committedSpkValue)}</strong>
+            SPK jasa: <strong className="text-ink-primary">{formatIDR(summary.committedSpkValue)}</strong>
           </span>
         </div>
       )}

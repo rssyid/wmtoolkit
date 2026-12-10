@@ -110,13 +110,13 @@ export function AppTopbar({
 
   const breadcrumbs = useMemo<BreadcrumbSegment[]>(() => {
     if (pathname === "/dashboard" || pathname === "/") {
-      return [{ label: "Dashboard" }];
+      return [{ label: "Dasbor" }];
     }
     if (pathname === "/notifications") {
-      return [{ label: "Notifikasi & EWS" }];
+      return [{ label: "Notifikasi dan EWS" }];
     }
     if (pathname.startsWith("/reports")) {
-      return [{ label: "Laporan Portofolio" }];
+      return [{ label: "Laporan portofolio" }];
     }
     if (pathname.startsWith("/guide")) {
       return [{ label: "Panduan PIC" }];
@@ -125,12 +125,12 @@ export function AppTopbar({
       return [{ label: "Pengaturan" }];
     }
     if (pathname === "/workspace") {
-      return [{ label: "Portofolio Proyek" }];
+      return [{ label: "Portofolio proyek" }];
     }
     if (pathname === "/workspace/new") {
       return [
-        { label: "Portofolio Proyek", href: "/workspace" },
-        { label: "Buat Proyek Baru" },
+        { label: "Portofolio proyek", href: "/workspace" },
+        { label: "Buat proyek baru" },
       ];
     }
     if (pathname.startsWith("/workspace/")) {
@@ -142,7 +142,7 @@ export function AppTopbar({
 
       if (subRoute && PROJECT_SUBROUTE_LABELS[subRoute]) {
         return [
-          { label: "Portofolio Proyek", href: "/workspace" },
+          { label: "Portofolio proyek", href: "/workspace" },
           {
             label: projectLabel,
             href: `/workspace/${projectId}`,
@@ -153,17 +153,17 @@ export function AppTopbar({
       }
 
       return [
-        { label: "Portofolio Proyek", href: "/workspace" },
+        { label: "Portofolio proyek", href: "/workspace" },
         { label: projectLabel, isMono: Boolean(project) },
       ];
     }
     if (pathname === "/master-data") {
-      return [{ label: "Master Data" }];
+      return [{ label: "Master data" }];
     }
     if (pathname.startsWith("/master-data/")) {
       const slug = pathname.replace("/master-data/", "").split("/")[0];
       return [
-        { label: "Master Data", href: "/master-data" },
+        { label: "Master data", href: "/master-data" },
         { label: MASTER_DATA_LABELS[slug] || slug },
       ];
     }
@@ -172,7 +172,7 @@ export function AppTopbar({
 
   const handleLogout = async () => {
     try {
-      toast.info("Sedang keluar dari sesi akun...");
+      toast.info("Keluar dari sesi akun...");
       if (typeof window !== "undefined") {
         Object.keys(window.localStorage)
           .filter((k) => k.startsWith("wm-toolkit") || k.startsWith("wm_"))
@@ -290,7 +290,7 @@ export function AppTopbar({
           <span className="hidden max-w-[180px] items-center gap-1 text-xs font-medium text-ink-muted md:inline-flex">
             <MapPin className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} aria-hidden="true" />
             <span className="truncate">
-              {userProfile?.selectedLocation || "Operasional Perkebunan"}
+              {userProfile?.selectedLocation || "Operasional perkebunan"}
             </span>
           </span>
 
@@ -369,11 +369,11 @@ export function AppTopbar({
           >
             <DropdownMenuLabel className="flex items-center justify-between gap-2 px-3 py-2.5 text-xs font-semibold text-ink-primary">
               <div className="flex items-center gap-1.5">
-                <span>Pemberitahuan &amp; EWS</span>
+                <span>Notifikasi dan EWS</span>
                 {unreadNotificationCount > 0 && (
                   <StatusPill
                     tone="danger"
-                    label={`${unreadNotificationCount} Baru`}
+                    label={`${unreadNotificationCount} baru`}
                     size="sm"
                     showDot={false}
                     className="tabular-nums"
@@ -408,7 +408,7 @@ export function AppTopbar({
                 </div>
               ) : loadError ? (
                 <div className="rounded-md border border-status-danger-border bg-status-danger-bg p-3 text-xs text-status-danger-text">
-                  Gagal memuat notifikasi: {loadError}
+                  Notifikasi gagal dimuat: {loadError}
                 </div>
               ) : notifications.length === 0 ? (
                 <div className="py-6 text-center text-xs text-ink-secondary space-y-1.5">
@@ -481,7 +481,7 @@ export function AppTopbar({
               >
                 <Link href="/notifications" className="inline-flex items-center gap-1.5">
                   <span className="tabular-nums">
-                    Lihat Semua Notifikasi ({notifications.length})
+                    Lihat semua notifikasi ({notifications.length})
                   </span>
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                 </Link>
@@ -512,7 +512,7 @@ export function AppTopbar({
               <button
                 type="button"
                 aria-label="Menu profil pengguna"
-                title="Profil Pengguna & Sesi Aktif"
+                title="Profil pengguna dan sesi aktif"
                 className="flex min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 items-center justify-center sm:justify-start gap-2 rounded-md border-l border-line-subtle py-1 pl-2 pr-1 text-left transition-colors hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] select-none"
               >
                 <Avatar className="h-7 w-7 shrink-0 border border-line">
@@ -536,7 +536,7 @@ export function AppTopbar({
                 <div className="hidden flex-col lg:flex">
                   <div className="flex items-center gap-1.5">
                     <span className="max-w-[130px] truncate text-xs font-semibold leading-tight text-ink-primary">
-                      {userProfile?.fullName || "Pengguna Sesi"}
+                      {userProfile?.fullName || "Pengguna sesi"}
                     </span>
                     <StatusPill
                       tone={roleTone}
@@ -547,7 +547,7 @@ export function AppTopbar({
                     />
                   </div>
                   <span className="max-w-[150px] truncate text-[11px] leading-tight text-ink-muted">
-                    {userProfile?.role || "Operasional Lapangan"}
+                    {userProfile?.role || "Operasional lapangan"}
                   </span>
                 </div>
               </button>
@@ -557,7 +557,7 @@ export function AppTopbar({
               <DropdownMenuLabel className="px-2.5 py-2 font-normal text-ink-primary">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-semibold text-ink-primary">
-                    Sesi Terautentikasi
+                    Sesi aktif
                   </span>
                   <StatusPill
                     tone={roleTone}
@@ -567,7 +567,7 @@ export function AppTopbar({
                   />
                 </div>
                 <p className="mt-1.5 truncate text-xs font-medium text-ink-primary">
-                  {userProfile?.fullName || "Pengguna Sesi"}
+                  {userProfile?.fullName || "Pengguna sesi"}
                 </p>
                 {userProfile?.email && (
                   <p className="truncate text-[11px] text-ink-secondary">
@@ -601,7 +601,7 @@ export function AppTopbar({
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  <span>Pengaturan Akun &amp; Profil</span>
+                  <span>Pengaturan akun dan profil</span>
                 </Link>
               </DropdownMenuItem>
 
@@ -612,7 +612,7 @@ export function AppTopbar({
                 className="flex items-center gap-2 text-xs font-medium text-status-danger-text focus:bg-status-danger-bg focus:text-status-danger-text"
               >
                 <LogOut className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Keluar dari Sistem</span>
+                <span>Keluar dari sistem</span>
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>

@@ -40,10 +40,10 @@ export function MultiSelectPopover({
   values,
   onValuesChange,
   options,
-  allLabel = "Semua Pilihan",
+  allLabel = "Semua pilihan",
   searchPlaceholder = "Cari opsi...",
-  emptyText = "Tidak ada opsi ditemukan.",
-  countUnitLabel = "Dipilih",
+  emptyText = "Tidak ada opsi yang cocok.",
+  countUnitLabel = "dipilih",
   className,
   triggerClassName,
   contentClassName,
@@ -146,7 +146,7 @@ export function MultiSelectPopover({
               disabled={options.length === 0 || values.length === options.length}
               className="text-[11px] font-medium text-brand hover:underline disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-xs"
             >
-              Pilih Semua ({options.length})
+              Pilih semua ({options.length})
             </button>
             {values.length > 0 && (
               <button

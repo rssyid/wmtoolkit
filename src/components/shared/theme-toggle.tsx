@@ -85,12 +85,12 @@ export function ThemeToggle({
         {isDark ? (
           <>
             <Sun className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Mode Terang</span>
+            <span>Mode terang</span>
           </>
         ) : (
           <>
             <Moon className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Mode Gelap</span>
+            <span>Mode gelap</span>
           </>
         )}
       </button>

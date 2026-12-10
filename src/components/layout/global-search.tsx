@@ -122,28 +122,28 @@ export function GlobalSearch() {
   const mainNavigationItems: NavigationMenuItem[] = useMemo(() => [
     {
       id: "menu-dashboard",
-      title: "Dashboard",
-      subtitle: "Ringkasan statistik eksekutif, status kebun, dan proyek berjalan",
+      title: "Dasbor",
+      subtitle: "Ringkasan statistik, status kebun, dan proyek berjalan",
       path: "/dashboard",
       icon: LayoutDashboard,
       category: "main",
-      keywords: ["dashboard", "beranda", "statistik", "ringkasan", "kpi", "home", "utama", "monitoring"],
+      keywords: ["dashboard", "dasbor", "beranda", "statistik", "ringkasan", "kpi", "home", "utama", "monitoring"],
     },
     {
       id: "menu-workspace",
-      title: "Workspace / Daftar Proyek",
-      subtitle: "Daftar seluruh proyek teknis perkebunan sawit dan portfolio",
+      title: "Portofolio proyek",
+      subtitle: "Daftar seluruh proyek teknis perkebunan sawit",
       path: "/workspace",
       icon: Briefcase,
       category: "main",
-      keywords: ["workspace", "proyek", "daftar proyek", "portfolio", "estate", "pekerjaan", "projek", "semua proyek"],
+      keywords: ["workspace", "proyek", "daftar proyek", "portfolio", "portofolio", "estate", "pekerjaan", "projek", "semua proyek"],
     },
     ...(canEditProjects
       ? [
           {
             id: "menu-new-project",
-            title: "Buat Proyek Baru",
-            subtitle: "Registrasi proyek baru, inisialisasi WBS dan otorisasi belanja",
+            title: "Buat proyek baru",
+            subtitle: "Catat proyek baru, WBS, jadwal baseline, dan AFCE awal",
             path: "/workspace/new",
             icon: FolderPlus,
             category: "main" as const,
@@ -153,8 +153,8 @@ export function GlobalSearch() {
       : []),
     {
       id: "menu-reports",
-      title: "Laporan Portofolio",
-      subtitle: "Rekap eksekutif portofolio proyek, summary WM, dan ekspor PNG/Excel",
+      title: "Laporan portofolio",
+      subtitle: "Rekap portofolio proyek, ringkasan WM, dan ekspor PNG atau Excel",
       path: "/reports",
       icon: BarChart3,
       category: "main",
@@ -163,7 +163,7 @@ export function GlobalSearch() {
     {
       id: "menu-guide",
       title: "Panduan PIC",
-      subtitle: "Dokumentasi operasional proyek, alur AFCE SAP, pengadaan, dan onboarding PIC",
+      subtitle: "Panduan operasional proyek, alur AFCE SAP, pengadaan, dan pelatihan PIC",
       path: "/guide",
       icon: BookOpen,
       category: "main",
@@ -171,17 +171,17 @@ export function GlobalSearch() {
     },
     {
       id: "menu-notifications",
-      title: "Notifikasi & Pengingat",
-      subtitle: "Pemberitahuan persetujuan AFCE, progress, dan status EWS",
+      title: "Notifikasi dan EWS",
+      subtitle: "Pemberitahuan persetujuan AFCE, progres, dan status EWS",
       path: "/notifications",
       icon: Bell,
       category: "main",
-      keywords: ["notifikasi", "pemberitahuan", "alert", "peringatan", "pesan", "inbox"],
+      keywords: ["notifikasi", "pemberitahuan", "alert", "peringatan", "pesan", "inbox", "ews"],
     },
     {
       id: "menu-settings",
-      title: "Pengaturan Sistem",
-      subtitle: "Profil pengguna, preferensi aplikasi, backup dan pemulihan data",
+      title: "Pengaturan sistem",
+      subtitle: "Profil akun, preferensi aplikasi, cadangan, dan pemulihan data",
       path: "/settings",
       icon: Settings,
       category: "main",
@@ -189,12 +189,12 @@ export function GlobalSearch() {
     },
   ], [canEditProjects]);
 
-  // Daftar seluruh sub-menu Master Data
+  // Daftar seluruh sub-menu Master data
   const masterDataItems: NavigationMenuItem[] = useMemo(() => [
     {
       id: "menu-master-hub",
-      title: "Master Data Hub",
-      subtitle: "Pusat navigasi master data referensi organisasi dan operasional",
+      title: "Hub master data",
+      subtitle: "Pusat navigasi master data organisasi dan operasional",
       path: "/master-data",
       icon: Database,
       category: "master",
@@ -202,8 +202,8 @@ export function GlobalSearch() {
     },
     {
       id: "menu-master-locations",
-      title: "Master Data: Lokasi Kebun & Organisasi",
-      subtitle: "Regional, Perusahaan (PT), Estate Kebun, dan Afdeling / Blok",
+      title: "Master data: Organisasi dan kebun",
+      subtitle: "Regional, PT, kebun, dan afdeling atau blok",
       path: "/master-data/locations",
       icon: MapPin,
       category: "master",
@@ -211,8 +211,8 @@ export function GlobalSearch() {
     },
     {
       id: "menu-master-categories",
-      title: "Master Data: Kategori Proyek",
-      subtitle: "Klasifikasi kategori pekerjaan (Civil, Infrastruktur, Pabrik)",
+      title: "Master data: Kategori proyek",
+      subtitle: "Klasifikasi kategori pekerjaan (sipil, infrastruktur, pabrik)",
       path: "/master-data/project-categories",
       icon: Tags,
       category: "master",
@@ -220,8 +220,8 @@ export function GlobalSearch() {
     },
     {
       id: "menu-master-types",
-      title: "Master Data: Tipe Proyek",
-      subtitle: "Tipe proyek estate (Investasi Baru, Replanting, Perawatan)",
+      title: "Master data: Tipe proyek",
+      subtitle: "Tipe proyek kebun (investasi baru, replanting, perawatan)",
       path: "/master-data/project-types",
       icon: Layers,
       category: "master",
@@ -229,8 +229,8 @@ export function GlobalSearch() {
     },
     {
       id: "menu-master-procurement-types",
-      title: "Master Data: Tipe Pengadaan",
-      subtitle: "Metode pengadaan (Barang SAP, Jasa Kontrak, Swakelola)",
+      title: "Master data: Tipe pengadaan",
+      subtitle: "Metode pengadaan (barang SAP, jasa kontrak, Swakelola)",
       path: "/master-data/procurement-types",
       icon: FolderGit2,
       category: "master",
@@ -238,8 +238,8 @@ export function GlobalSearch() {
     },
     {
       id: "menu-master-materials",
-      title: "Master Data: Katalog Material SAP",
-      subtitle: "Katalog kode material SAP, kelompok barang, dan satuan unit (UoM)",
+      title: "Master data: Katalog material SAP",
+      subtitle: "Katalog kode material SAP, kelompok barang, dan satuan",
       path: "/master-data/materials",
       icon: Package,
       category: "master",
@@ -247,7 +247,7 @@ export function GlobalSearch() {
     },
     {
       id: "menu-master-suppliers",
-      title: "Master Data: Supplier & Rekanan Vendor",
+      title: "Master data: Supplier rekanan",
       subtitle: "Daftar kontraktor jasa, vendor pengadaan barang, dan mitra rekanan",
       path: "/master-data/suppliers",
       icon: Truck,
@@ -256,17 +256,17 @@ export function GlobalSearch() {
     },
     {
       id: "menu-master-users",
-      title: "Master Data: Pengguna & Akun User",
-      subtitle: "Manajemen user internal, penetapan role, dan akses penugasan kebun",
+      title: "Master data: Pengguna dan peran",
+      subtitle: "Kelola akun internal, penetapan peran, dan penugasan kebun",
       path: "/master-data/users",
       icon: Users2,
       category: "master",
-      keywords: ["pengguna", "user", "akun", "operator", "manajer", "pegawai", "karyawan"],
+      keywords: ["pengguna", "user", "akun", "operator", "manajer", "pegawai", "karyawan", "peran", "role"],
     },
     {
       id: "menu-master-rbac",
-      title: "Master Data: Hak Akses & RBAC",
-      subtitle: "Matriks wewenang dan izin modul per role pengguna",
+      title: "Master data: Hak akses dan RBAC",
+      subtitle: "Matriks wewenang dan izin modul per peran pengguna",
       path: "/master-data/rbac",
       icon: Shield,
       category: "master",
@@ -274,12 +274,12 @@ export function GlobalSearch() {
     },
     {
       id: "menu-master-approval-matrix",
-      title: "Master Data: Matriks Persetujuan AFCE",
-      subtitle: "Hierarki jenjang approval otorisasi belanja berdasarkan nilai anggaran",
+      title: "Master data: Matriks persetujuan AFCE",
+      subtitle: "Jenjang persetujuan otorisasi belanja sesuai nilai anggaran",
       path: "/master-data/approval-matrix",
       icon: ShieldCheck,
       category: "master",
-      keywords: ["matriks approval", "approval afce", "persetujuan", "tier", "limit", "wewenang", "hierarki approval"],
+      keywords: ["matriks approval", "matriks persetujuan", "approval afce", "persetujuan", "tier", "limit", "wewenang"],
     },
   ], []);
 
@@ -291,7 +291,7 @@ export function GlobalSearch() {
       {
         id: `context-overview-${pid}`,
         title: `Ringkasan: ${currentProject.code}`,
-        subtitle: `Halaman ikhtisar informasi umum proyek ${currentProject.name}`,
+        subtitle: `Informasi umum proyek ${currentProject.name}`,
         path: `/workspace/${pid}`,
         icon: FolderOpen,
         category: "context",
@@ -300,7 +300,7 @@ export function GlobalSearch() {
       {
         id: `context-afce-${pid}`,
         title: `Otorisasi AFCE: ${currentProject.code}`,
-        subtitle: "Dokumen AFCE, verifikasi SAP, dan hierarki persetujuan berjenjang",
+        subtitle: "Dokumen AFCE, verifikasi SAP, dan persetujuan berjenjang",
         path: `/workspace/${pid}/afce`,
         icon: FileText,
         category: "context",
@@ -308,8 +308,8 @@ export function GlobalSearch() {
       },
       {
         id: `context-procurement-${pid}`,
-        title: `Pengadaan Barang & Jasa: ${currentProject.code}`,
-        subtitle: "Pelacakan gabungan alur pengadaan barang (PR/PO) dan kontrak jasa",
+        title: `Pengadaan barang dan jasa: ${currentProject.code}`,
+        subtitle: "Alur pengadaan barang (PR dan PO) serta kontrak jasa",
         path: `/workspace/${pid}/procurement`,
         icon: ShoppingCart,
         category: "context",
@@ -317,8 +317,8 @@ export function GlobalSearch() {
       },
       {
         id: `context-pr-${pid}`,
-        title: `Pengadaan Barang (PR): ${currentProject.code}`,
-        subtitle: "Daftar nomor PR material dan sinkronisasi status SAP",
+        title: `Pengadaan barang (PR): ${currentProject.code}`,
+        subtitle: "Daftar nomor PR material dan status SAP",
         path: `/workspace/${pid}/procurement?track=barang`,
         icon: FileSpreadsheet,
         category: "context",
@@ -326,8 +326,8 @@ export function GlobalSearch() {
       },
       {
         id: `context-po-${pid}`,
-        title: `Purchase Order (PO): ${currentProject.code}`,
-        subtitle: "Daftar PO pemesanan barang dan progres penerimaan logistik",
+        title: `Purchase order (PO): ${currentProject.code}`,
+        subtitle: "Daftar PO pemesanan barang dan progres penerimaan",
         path: `/workspace/${pid}/procurement?track=barang`,
         icon: ShoppingCart,
         category: "context",
@@ -335,8 +335,8 @@ export function GlobalSearch() {
       },
       {
         id: `context-services-${pid}`,
-        title: `Kontrak Jasa & SPK: ${currentProject.code}`,
-        subtitle: "Alur USPK, evaluasi teknis, dan kontrak kerja pemborong",
+        title: `Kontrak jasa dan SPK: ${currentProject.code}`,
+        subtitle: "Alur USPK, evaluasi teknis, dan kontrak kerja",
         path: `/workspace/${pid}/procurement?track=jasa`,
         icon: FileCheck2,
         category: "context",
@@ -344,8 +344,8 @@ export function GlobalSearch() {
       },
       {
         id: `context-spk-${pid}`,
-        title: `Surat Perintah Kerja (SPK): ${currentProject.code}`,
-        subtitle: "Penerbitan kontrak SPK rekanan pelaksana jasa proyek",
+        title: `Surat perintah kerja (SPK): ${currentProject.code}`,
+        subtitle: "Penerbitan kontrak SPK rekanan pelaksana jasa",
         path: `/workspace/${pid}/procurement?track=jasa`,
         icon: FileCheck2,
         category: "context",
@@ -353,8 +353,8 @@ export function GlobalSearch() {
       },
       {
         id: `context-execution-${pid}`,
-        title: `Pelaksanaan & Kurva S: ${currentProject.code}`,
-        subtitle: "Monitoring progres fisik terintegrasi, jadwal, dan kurva S",
+        title: `Pelaksanaan dan Kurva-S: ${currentProject.code}`,
+        subtitle: "Pantau progres fisik terpadu, jadwal, dan Kurva-S",
         path: `/workspace/${pid}/execution?tab=progress`,
         icon: Calendar,
         category: "context",
@@ -362,12 +362,12 @@ export function GlobalSearch() {
       },
       {
         id: `context-survey-boq-${pid}`,
-        title: `Survey Lapangan & BOQ: ${currentProject.code}`,
-        subtitle: "Bill of Quantities rincian volume dan estimasi biaya teknis",
+        title: `Survei lapangan dan BOQ: ${currentProject.code}`,
+        subtitle: "Rincian volume dan estimasi biaya teknis",
         path: `/workspace/${pid}/execution?tab=boq`,
         icon: ClipboardList,
         category: "context",
-        keywords: ["survey", "boq", "bill of quantities", "rincian biaya", "volume", currentProject.code],
+        keywords: ["survey", "survei", "boq", "bill of quantities", "rincian biaya", "volume", currentProject.code],
       },
     ];
   }, [currentProject]);
@@ -562,8 +562,8 @@ export function GlobalSearch() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        aria-label="Cari menu, proyek, transaksi"
-        title="Cari menu, proyek, transaksi (Ctrl+K)"
+        aria-label="Cari menu, proyek, atau transaksi"
+        title="Cari menu, proyek, atau transaksi (Ctrl+K)"
         className="flex h-11 w-11 shrink-0 items-center justify-center gap-2 rounded-md border border-line-strong bg-surface px-0 text-xs text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:h-8 sm:w-52 sm:justify-between sm:px-2.5 md:w-64"
       >
         <span className="flex min-w-0 items-center gap-1.5">
@@ -573,7 +573,7 @@ export function GlobalSearch() {
             aria-hidden="true"
           />
           <span className="hidden truncate sm:inline">
-            Cari menu, proyek, transaksi...
+            Cari menu, proyek, atau transaksi...
           </span>
         </span>
         <kbd className="pointer-events-none hidden h-5 shrink-0 select-none items-center gap-0.5 rounded-xs border border-line bg-sidebar px-1.5 font-mono text-[10px] font-medium text-ink-muted sm:inline-flex">
@@ -583,7 +583,7 @@ export function GlobalSearch() {
 
       <CommandDialog open={open} onOpenChange={handleOpenChange} shouldFilter={false}>
         <CommandInput
-          placeholder="Ketik nama menu, kode proyek, kebun, AFCE, PR, PO, SPK..."
+          placeholder="Ketik nama menu, kode proyek, kebun, AFCE, PR, PO, atau SPK..."
           value={search}
           onValueChange={setSearch}
         />
@@ -592,17 +592,17 @@ export function GlobalSearch() {
           <CommandEmpty>
             <div className="space-y-1 py-6 text-center">
               <p className="text-xs font-semibold text-ink-primary">
-                Tidak ditemukan hasil pencarian
+                Hasil pencarian tidak ditemukan
               </p>
               <p className="text-[11px] text-ink-secondary">
-                Coba gunakan kata kunci nama kebun, kode proyek, nomor dokumen, atau nama menu.
+                Coba kata kunci nama kebun, kode proyek, nomor dokumen, atau nama menu lain.
               </p>
             </div>
           </CommandEmpty>
 
           {isLoading && projects.length === 0 && (
             <div className="px-3 py-2 text-xs text-ink-muted">
-              Memuat data proyek dan dokumen operasional...
+              Memuat data proyek dan dokumen...
             </div>
           )}
 
@@ -615,7 +615,7 @@ export function GlobalSearch() {
           {/* 1. Navigasi Kontekstual Jika Berada di Dalam Halaman Proyek */}
           {currentProject && searchResults.contextual.length > 0 && (
             <>
-              <CommandGroup heading={`Navigasi Proyek: ${currentProject.code}`}>
+              <CommandGroup heading={`Navigasi proyek: ${currentProject.code}`}>
                 {searchResults.contextual.map((item) => {
                   const Icon = item.icon;
                   return (
@@ -653,7 +653,7 @@ export function GlobalSearch() {
 
           {/* 2. Menu Navigasi Utama Aplikasi */}
           {searchResults.mainNav.length > 0 && (
-            <CommandGroup heading="Menu & Halaman Utama">
+            <CommandGroup heading="Menu dan halaman utama">
               {searchResults.mainNav.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -693,9 +693,9 @@ export function GlobalSearch() {
                 heading={
                   isSearching
                     ? searchResults.projectsTotalMatched > searchResults.projects.length
-                      ? `Proyek & Workspace (${searchResults.projects.length} dari ${searchResults.projectsTotalMatched} cocok)`
-                      : `Proyek & Workspace (${searchResults.projectsTotalMatched} cocok)`
-                    : "Proyek Aktif Terbaru"
+                      ? `Proyek dan workspace (${searchResults.projects.length} dari ${searchResults.projectsTotalMatched} cocok)`
+                      : `Proyek dan workspace (${searchResults.projectsTotalMatched} cocok)`
+                    : "Proyek aktif terbaru"
                 }
               >
                 {searchResults.projects.map((p) => {
@@ -727,7 +727,7 @@ export function GlobalSearch() {
                             )}
                           </div>
                           <span className="truncate text-[11px] text-ink-secondary tabular-nums">
-                            {p.locationName || "Tanpa Lokasi"} /{" "}
+                            {p.locationName || "Tanpa lokasi"} /{" "}
                             {p.companyName ? `${p.companyName} / ` : ""}Progres: {p.progress}%
                           </span>
                         </div>
@@ -749,8 +749,8 @@ export function GlobalSearch() {
               <CommandGroup
                 heading={
                   isSearching && searchResults.afcesTotalMatched > searchResults.afces.length
-                    ? `Dokumen Otorisasi AFCE (${searchResults.afces.length} dari ${searchResults.afcesTotalMatched} cocok)`
-                    : "Dokumen Otorisasi AFCE"
+                    ? `Dokumen otorisasi AFCE (${searchResults.afces.length} dari ${searchResults.afcesTotalMatched} cocok)`
+                    : "Dokumen otorisasi AFCE"
                 }
               >
                 {searchResults.afces.map((a) => (
@@ -788,8 +788,8 @@ export function GlobalSearch() {
               <CommandGroup
                 heading={
                   isSearching && searchResults.prsTotalMatched > searchResults.prs.length
-                    ? `Purchase Requisition (PR) (${searchResults.prs.length} dari ${searchResults.prsTotalMatched} cocok)`
-                    : "Purchase Requisition (PR)"
+                    ? `Purchase requisition (PR) (${searchResults.prs.length} dari ${searchResults.prsTotalMatched} cocok)`
+                    : "Purchase requisition (PR)"
                 }
               >
                 {searchResults.prs.map((pr) => (
@@ -831,8 +831,8 @@ export function GlobalSearch() {
               <CommandGroup
                 heading={
                   isSearching && searchResults.posTotalMatched > searchResults.pos.length
-                    ? `Purchase Order (PO) (${searchResults.pos.length} dari ${searchResults.posTotalMatched} cocok)`
-                    : "Purchase Order (PO)"
+                    ? `Purchase order (PO) (${searchResults.pos.length} dari ${searchResults.posTotalMatched} cocok)`
+                    : "Purchase order (PO)"
                 }
               >
                 {searchResults.pos.map((po) => (
@@ -873,8 +873,8 @@ export function GlobalSearch() {
                   isSearching &&
                   (searchResults.spksTotalMatched > searchResults.spks.length ||
                     searchResults.uspksTotalMatched > searchResults.uspks.length)
-                    ? `Kontrak Jasa & Pemborong (${searchResults.spks.length + searchResults.uspks.length} dari ${searchResults.spksTotalMatched + searchResults.uspksTotalMatched} cocok)`
-                    : "Kontrak Jasa & Pemborong (SPK / USPK)"
+                    ? `Kontrak jasa dan pemborong (${searchResults.spks.length + searchResults.uspks.length} dari ${searchResults.spksTotalMatched + searchResults.uspksTotalMatched} cocok)`
+                    : "Kontrak jasa dan pemborong (SPK atau USPK)"
                 }
               >
                 {searchResults.spks.map((spk) => (
@@ -941,7 +941,7 @@ export function GlobalSearch() {
               <CommandSeparator />
 
               {/* 8. Seluruh Modul Master Data */}
-              <CommandGroup heading="Master Data & Konfigurasi">
+              <CommandGroup heading="Master data dan konfigurasi">
                 {searchResults.masterNav.map((item) => {
                   const Icon = item.icon;
                   return (
@@ -982,8 +982,8 @@ export function GlobalSearch() {
               <CommandGroup
                 heading={
                   searchResults.materialsTotalMatched > searchResults.materials.length
-                    ? `Katalog Material SAP (${searchResults.materials.length} dari ${searchResults.materialsTotalMatched} cocok)`
-                    : "Katalog Material SAP"
+                    ? `Katalog material SAP (${searchResults.materials.length} dari ${searchResults.materialsTotalMatched} cocok)`
+                    : "Katalog material SAP"
                 }
               >
                 {searchResults.materials.map((m) => (
@@ -1022,8 +1022,8 @@ export function GlobalSearch() {
               <CommandGroup
                 heading={
                   searchResults.suppliersTotalMatched > searchResults.suppliers.length
-                    ? `Supplier & Rekanan Vendor (${searchResults.suppliers.length} dari ${searchResults.suppliersTotalMatched} cocok)`
-                    : "Supplier & Rekanan Vendor"
+                    ? `Supplier rekanan (${searchResults.suppliers.length} dari ${searchResults.suppliersTotalMatched} cocok)`
+                    : "Supplier rekanan"
                 }
               >
                 {searchResults.suppliers.map((s) => (
@@ -1085,7 +1085,7 @@ export function GlobalSearch() {
             </span>
           </div>
           <div className="text-[10px] font-medium text-ink-muted">
-            WM-Toolkit Search
+            Pencarian WM-Toolkit
           </div>
         </div>
       </CommandDialog>

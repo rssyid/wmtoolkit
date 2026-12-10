@@ -25,28 +25,28 @@ import { useOnboarding } from "@/context/onboarding-context";
 const RINGKASAN_FASE = [
   {
     nomor: "1",
-    judul: "Inisiasi Proyek (Wizard 4 Langkah)",
-    detail: "Daftarkan proyek, blok kebun, inisiasi AFCE, jadwal baseline, dan WBS berbobot 100%.",
+    judul: "Inisiasi proyek (4 langkah)",
+    detail: "Catat proyek, lokasi blok kebun, AFCE awal, jadwal baseline, dan WBS berbobot 100%.",
   },
   {
     nomor: "2",
-    judul: "Otorisasi AFCE Berbasis SAP",
-    detail: "Catat realisasi persetujuan berjenjang per level jabatan hingga status AFCE menjadi Approved.",
+    judul: "Otorisasi AFCE berbasis SAP",
+    detail: "Catat persetujuan berjenjang per level jabatan sampai status AFCE menjadi Disetujui.",
   },
   {
     nomor: "3",
-    judul: "Cabang Paralel: Jalur Barang & Jalur Jasa",
-    detail: "Jalur Barang (PR, Evaluasi Vendor, PO, GR, BAST) dan Jalur Jasa (USPK, Evaluasi Teknis, SPK) dapat berjalan bersamaan.",
+    judul: "Cabang paralel: jalur barang dan jalur jasa",
+    detail: "Jalur barang (PR, evaluasi vendor, PO, GR, BAST) dan jalur jasa (USPK, evaluasi teknis, SPK) berjalan bersamaan.",
   },
   {
     nomor: "4",
-    judul: "Pelaksanaan Fisik & Kurva-S",
-    detail: "Catat log progres harian atau mingguan, pantau Kurva-S dan Gantt, serta simpan dokumen Google Drive.",
+    judul: "Pelaksanaan fisik dan Kurva-S",
+    detail: "Catat progres harian atau mingguan, pantau Kurva-S dan Gantt, lalu simpan berkas Google Drive.",
   },
   {
     nomor: "5",
-    judul: "Pemantauan EWS & Laporan Portofolio",
-    detail: "Pantau keterlambatan jadwal di Dashboard dan ekspor laporan portofolio ke Excel atau CSV.",
+    judul: "Pemantauan EWS dan laporan portofolio",
+    detail: "Pantau jadwal terlambat di Dasbor, lalu ekspor laporan portofolio ke Excel atau CSV.",
   },
 ];
 
@@ -71,7 +71,7 @@ export function OnboardingWelcomeDialog() {
     router.push("/workspace/new");
   };
 
-  const displayName = userProfile?.fullName || "Rekan Operasional";
+  const displayName = userProfile?.fullName || "Rekan operasional";
 
   return (
     <Dialog open={welcomeModalOpen} onOpenChange={handleOpenChange}>
@@ -79,7 +79,7 @@ export function OnboardingWelcomeDialog() {
         <DialogHeader>
           <div className="flex flex-wrap items-center gap-2">
             <DialogTitle className="text-base sm:text-lg font-bold text-ink-primary">
-              Selamat Datang di WM-Toolkit, {displayName}
+              Selamat datang di WM-Toolkit, {displayName}
             </DialogTitle>
             <Badge
               variant="outline"
@@ -89,7 +89,7 @@ export function OnboardingWelcomeDialog() {
             </Badge>
           </div>
           <DialogDescription className="text-xs leading-relaxed text-ink-secondary pt-1">
-            Aplikasi pencatatan dan pemantauan proyek teknis perkebunan sawit. Pahami prinsip inti dan urutan kerja PIC sebelum mulai mencatat proyek.
+            WM-Toolkit membantu Anda mencatat dan memantau proyek teknis perkebunan sawit. Pahami prinsip inti dan urutan kerja PIC sebelum mulai mencatat proyek.
           </DialogDescription>
         </DialogHeader>
 
@@ -98,27 +98,27 @@ export function OnboardingWelcomeDialog() {
             <div className="rounded-lg border border-status-warning-border bg-status-warning-bg p-3 space-y-1">
               <div className="flex items-center gap-1.5 font-semibold text-status-warning-text">
                 <FileCheck2 className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <span>Pencatatan Manual Berbasis SAP</span>
+                <span>Pencatatan manual berbasis SAP</span>
               </div>
               <p className="text-[11px] leading-relaxed text-ink-primary">
-                Approval AFCE tidak mengubah sistem SAP secara otomatis. Anda mencatat realisasi persetujuan beserta nomor dan bukti SAP ke dalam sistem.
+                Persetujuan AFCE di sini tidak mengubah SAP otomatis. Anda mencatat hasil persetujuan beserta nomor dan bukti SAP.
               </p>
             </div>
 
             <div className="rounded-lg border border-brand-border bg-brand-subtle p-3 space-y-1">
               <div className="flex items-center gap-1.5 font-semibold text-brand-subtle-text">
                 <GitBranch className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                <span>Dua Jalur Paralel Pasca-AFCE</span>
+                <span>Dua jalur paralel setelah AFCE disetujui</span>
               </div>
               <p className="text-[11px] leading-relaxed text-ink-primary">
-                Setelah AFCE berstatus Approved, satu proyek dapat menjalankan Jalur Barang dan Jalur Jasa secara paralel hingga selesai.
+                Setelah AFCE disetujui, satu proyek bisa menjalankan jalur barang dan jalur jasa secara bersamaan hingga selesai.
               </p>
             </div>
           </div>
 
           <div className="space-y-2">
             <h3 className="text-xs font-semibold text-ink-primary">
-              Alur Kerja Utama Operasional PIC
+              Alur kerja utama operasional PIC
             </h3>
             <ol className="space-y-2">
               {RINGKASAN_FASE.map((item) => (
@@ -143,8 +143,7 @@ export function OnboardingWelcomeDialog() {
           </div>
 
           <p className="text-[11px] text-ink-secondary rounded-md bg-sidebar px-3 py-2 border border-line">
-            Anda dapat membuka kembali panduan dan checklist ini kapan saja melalui menu{" "}
-            <strong className="text-ink-primary">Panduan</strong> di sidebar kiri.
+            Anda bisa membuka kembali panduan dan daftar langkah ini kapan saja lewat menu Panduan PIC di sidebar kiri.
           </p>
         </DialogBody>
 
@@ -155,7 +154,7 @@ export function OnboardingWelcomeDialog() {
             onClick={dismissWelcomeModal}
             className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 text-xs"
           >
-            Lewati untuk Sekarang
+            Lewati sekarang
           </Button>
           {canEditProjects && (
             <Button
@@ -165,7 +164,7 @@ export function OnboardingWelcomeDialog() {
               className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 text-xs gap-1.5"
             >
               <PlusCircle className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Buat Proyek Pertama</span>
+              <span>Buat proyek pertama</span>
             </Button>
           )}
           <Button
@@ -174,7 +173,7 @@ export function OnboardingWelcomeDialog() {
             className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 text-xs gap-1.5 font-semibold"
           >
             <BookOpen className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Buka Panduan &amp; Checklist</span>
+            <span>Buka panduan dan daftar cek</span>
           </Button>
         </DialogFooter>
       </DialogContent>

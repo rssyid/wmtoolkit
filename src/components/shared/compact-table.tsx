@@ -299,7 +299,7 @@ export function CompactTable<T>({
         <p className="mt-1 max-w-md text-xs text-status-danger-text">{error}</p>
         {onRetry && (
           <Button size="sm" variant="outline" onClick={onRetry} className="mt-3">
-            Coba Lagi
+            Coba lagi
           </Button>
         )}
       </div>

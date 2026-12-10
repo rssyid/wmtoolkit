@@ -92,19 +92,21 @@ export default function LoginPage() {
 
       if (res?.error) {
         setErrorMessage(
-          "Email atau kata sandi tidak cocok, atau akun Anda sedang nonaktif."
+          "Email atau kata sandi belum cocok, atau akun Anda sedang nonaktif."
         );
         toast.error("Gagal masuk. Periksa kembali email dan kata sandi Anda.");
         setIsLoading(false);
         return;
       }
 
-      toast.success("Autentikasi berhasil! Mengalihkan ke dashboard...");
+      toast.success("Berhasil masuk. Mengalihkan ke dasbor...");
       router.push(callbackUrl);
       router.refresh();
     } catch {
-      setErrorMessage("Terjadi gangguan koneksi ke server autentikasi.");
-      toast.error("Gagal terhubung ke server autentikasi.");
+      setErrorMessage(
+        "Koneksi ke server verifikasi akun terganggu. Periksa jaringan Anda lalu coba lagi."
+      );
+      toast.error("Gagal terhubung ke server verifikasi akun.");
       setIsLoading(false);
     }
   };
@@ -276,7 +278,7 @@ export default function LoginPage() {
                 className="!mt-5 h-11 w-full text-sm font-semibold sm:h-[42px]"
               >
                 {isLoading ? (
-                  <span>Memverifikasi...</span>
+                  <span>Memverifikasi akun...</span>
                 ) : (
                   <>
                     <span>Masuk</span>

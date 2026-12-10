@@ -7,16 +7,18 @@ export function cn(...inputs: ClassValue[]) {
 
 /**
  * Format numbers into Indonesian Rupiah currency string.
- * Example: 120000000 -> "Rp 120.000.000"
+ * Example: 120000000 -> "Rp120.000.000"
  */
 export function formatIDR(amount: number): string {
-  if (isNaN(amount)) return "Rp 0";
+  if (isNaN(amount)) return "Rp0";
   return new Intl.NumberFormat("id-ID", {
     style: "currency",
     currency: "IDR",
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(amount);
+  })
+    .format(amount)
+    .replace(/Rp[\s\u00a0]+/g, "Rp");
 }
 
 const ID_MONTHS = [
@@ -141,7 +143,7 @@ export function isProjectDelayed(
 }
 
 /**
- * Format ISO timestamp into WIB time string ("HH:mm" or "HH:mm:ss").
+ * Format ISO timestamp into WIB time string ("HH.mm" or "HH.mm.ss").
  */
 export function formatWibTime(
   dateInput: string | Date | undefined | null,
@@ -159,7 +161,7 @@ export function formatWibTime(
       hour12: false,
     })
       .format(d)
-      .replace(/\./g, ":");
+      .replace(/:/g, ".");
   } catch {
     return "-";
   }
@@ -211,24 +213,24 @@ const STATUS_LABELS_ID: Record<string, string> = {
   completed: "Selesai",
   cancelled: "Dibatalkan",
   rejected: "Ditolak",
-  "pending approval": "Menunggu Persetujuan",
-  "need revision": "Perlu Revisi",
-  "need_revision": "Perlu Revisi",
-  "needs revision": "Perlu Revisi",
-  "needs_revision": "Perlu Revisi",
+  "pending approval": "Menunggu persetujuan",
+  "need revision": "Perlu revisi",
+  "need_revision": "Perlu revisi",
+  "needs revision": "Perlu revisi",
+  "needs_revision": "Perlu revisi",
   draft: "Draf",
   approved: "Disetujui",
   released: "Dirilis",
   closed: "Ditutup",
   ordered: "Dipesan",
-  "partially received": "Diterima Sebagian",
-  received: "Diterima Penuh",
+  "partially received": "Diterima sebagian",
+  received: "Diterima penuh",
   active: "Aktif",
   inactive: "Nonaktif",
   submitted: "Diajukan",
   pending: "Menunggu",
   recommended: "Direkomendasikan",
-  not_recommended: "Tidak Direkomendasikan",
+  not_recommended: "Tidak direkomendasikan",
 };
 
 export type StatusTone = "neutral" | "info" | "success" | "warning" | "danger";

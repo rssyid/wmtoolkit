@@ -166,19 +166,19 @@ function SidebarGroupHeading({
 
 const REPORT_SUB_ITEMS = [
   {
-    label: "Portofolio & Anggaran",
+    label: "Portofolio dan anggaran",
     tabKey: "portfolio",
     href: "/reports?tab=portfolio",
     icon: BarChart3,
   },
   {
-    label: "Summary Project WM",
+    label: "Ringkasan proyek WM",
     tabKey: "wm-summary",
     href: "/reports?tab=wm-summary",
     icon: TableProperties,
   },
   {
-    label: "Weekly Report",
+    label: "Laporan mingguan",
     tabKey: "weekly-outlook",
     href: "/reports?tab=weekly-outlook",
     icon: CalendarRange,
@@ -315,13 +315,13 @@ export function AppSidebar({
 
   const operationalItems: SidebarNavItem[] = [
     {
-      label: "Dashboard",
+      label: "Dasbor",
       icon: LayoutDashboard,
       href: "/dashboard",
       active: pathname === "/dashboard",
     },
     {
-      label: "Notifikasi & EWS",
+      label: "Notifikasi dan EWS",
       icon: Bell,
       href: "/notifications",
       active: pathname === "/notifications",
@@ -338,7 +338,7 @@ export function AppSidebar({
 
   const portfolioItems: SidebarNavItem[] = [
     {
-      label: "Semua Proyek",
+      label: "Semua proyek",
       icon: Briefcase,
       href: "/workspace",
       active:
@@ -350,7 +350,7 @@ export function AppSidebar({
     ...(canEditProjects
       ? [
           {
-            label: "Buat Proyek Baru",
+            label: "Buat proyek baru",
             icon: FolderPlus,
             href: "/workspace/new",
             active: pathname === "/workspace/new",
@@ -376,7 +376,7 @@ export function AppSidebar({
         active: pathname.startsWith(`${base}/afce`),
       },
       {
-        label: "Pengadaan Barang & Jasa",
+        label: "Pengadaan barang dan jasa",
         href: `${base}/procurement`,
         icon: ShoppingCart,
         active:
@@ -389,7 +389,7 @@ export function AppSidebar({
           pathname.startsWith(`${base}/technical-evaluation`),
       },
       {
-        label: "Pelaksanaan & Kurva-S",
+        label: "Pelaksanaan dan Kurva-S",
         href: `${base}/execution`,
         icon: Calendar,
         active:
@@ -403,16 +403,16 @@ export function AppSidebar({
   }, [activeProject, pathname]);
 
   const masterDataSubItems = [
-    { label: "Hub Master Data", href: "/master-data", icon: Database },
-    { label: "Organisasi & Kebun", href: "/master-data/locations", icon: MapPin },
-    { label: "Kategori Proyek", href: "/master-data/project-categories", icon: Tags },
-    { label: "Tipe Proyek", href: "/master-data/project-types", icon: Layers },
-    { label: "Tipe Pengadaan", href: "/master-data/procurement-types", icon: FolderGit2 },
-    { label: "Katalog Material", href: "/master-data/materials", icon: Package },
-    { label: "Supplier Rekanan", href: "/master-data/suppliers", icon: Truck },
-    { label: "User & Role", href: "/master-data/users", icon: Users2 },
-    { label: "Hak Akses & RBAC", href: "/master-data/rbac", icon: Shield },
-    { label: "Matriks Approval", href: "/master-data/approval-matrix", icon: ShieldCheck },
+    { label: "Hub master data", href: "/master-data", icon: Database },
+    { label: "Organisasi dan kebun", href: "/master-data/locations", icon: MapPin },
+    { label: "Kategori proyek", href: "/master-data/project-categories", icon: Tags },
+    { label: "Tipe proyek", href: "/master-data/project-types", icon: Layers },
+    { label: "Tipe pengadaan", href: "/master-data/procurement-types", icon: FolderGit2 },
+    { label: "Katalog material", href: "/master-data/materials", icon: Package },
+    { label: "Supplier rekanan", href: "/master-data/suppliers", icon: Truck },
+    { label: "Pengguna dan peran", href: "/master-data/users", icon: Users2 },
+    { label: "Hak akses dan RBAC", href: "/master-data/rbac", icon: Shield },
+    { label: "Matriks persetujuan", href: "/master-data/approval-matrix", icon: ShieldCheck },
   ];
 
   const systemItems: SidebarNavItem[] = [
@@ -456,7 +456,7 @@ export function AppSidebar({
           <Link
             href="/dashboard"
             onClick={() => onNavigate?.()}
-            aria-label={collapsed ? "WM-Toolkit Dashboard" : undefined}
+            aria-label={collapsed ? "Dasbor WM-Toolkit" : undefined}
             className="flex min-w-0 items-center gap-2.5 rounded-md py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
           >
             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-brand text-xs font-bold tracking-tight text-ink-on-accent">
@@ -492,7 +492,7 @@ export function AppSidebar({
           )}
         >
           {/* 1. Operasional Utama */}
-          <SidebarGroupHeading label="Operasional Utama" collapsed={collapsed} />
+          <SidebarGroupHeading label="Operasional utama" collapsed={collapsed} />
           <div className="space-y-0.5">
             {operationalItems.map((item) => (
               <SidebarNavRow
@@ -531,7 +531,7 @@ export function AppSidebar({
           </div>
 
           {/* 2. Portofolio Proyek */}
-          <SidebarGroupHeading label="Portofolio Proyek" collapsed={collapsed} />
+          <SidebarGroupHeading label="Portofolio proyek" collapsed={collapsed} />
           <div className="space-y-0.5">
             {portfolioItems.map((item) => (
               <SidebarNavRow
@@ -590,13 +590,13 @@ export function AppSidebar({
           {canManageSystem && (
             <>
               <SidebarGroupHeading
-                label="Tata Kelola & Master Data"
+                label="Tata kelola dan master data"
                 collapsed={collapsed}
               />
               {collapsed ? (
                 <SidebarNavRow
                   item={{
-                    label: "Hub Master Data",
+                    label: "Hub master data",
                     href: "/master-data",
                     icon: Database,
                     active: isMasterDataActive,
@@ -628,7 +628,7 @@ export function AppSidebar({
                         strokeWidth={1.75}
                         aria-hidden="true"
                       />
-                      <span className="truncate">Master Data</span>
+                      <span className="truncate">Master data</span>
                     </span>
                     <ChevronDown
                       className={cn(
@@ -721,14 +721,14 @@ export function AppSidebar({
                         strokeWidth={1.75}
                         aria-hidden="true"
                       />
-                      <span className="truncate">Perkecil Menu</span>
+                      <span className="truncate">Perkecil menu</span>
                     </>
                   )}
                 </button>
               </TooltipTrigger>
               {collapsed && (
                 <TooltipContent side="right" sideOffset={8}>
-                  Perluas Menu
+                  Perluas menu
                 </TooltipContent>
               )}
             </Tooltip>

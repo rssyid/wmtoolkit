@@ -110,7 +110,7 @@ export function AttachmentPreview({
 
   const handleDownload = () => {
     if (!downloadApiUrl) {
-      toast.error("Berkas atau tautan unduhan tidak tersedia pada server.");
+      toast.error("Berkas atau tautan unduhan tidak tersedia di server.");
       return;
     }
     const link = document.createElement("a");
@@ -212,13 +212,13 @@ export function AttachmentPreview({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 py-2 px-3 bg-sidebar rounded-md text-[11px] shrink-0 border border-line-subtle">
             <div>
               <span className="text-ink-muted block text-[10px] uppercase font-semibold">
-                Nomor Dokumen
+                Nomor dokumen
               </span>
               <span className="font-mono tabular-nums font-medium text-ink-primary">{docNumber || "-"}</span>
             </div>
             <div>
               <span className="text-ink-muted block text-[10px] uppercase font-semibold">
-                Tipe Berkas
+                Tipe berkas
               </span>
               <span className="font-medium text-ink-primary">{mimeType || type || "Dokumen"}</span>
             </div>
@@ -270,7 +270,7 @@ export function AttachmentPreview({
                   Gambar gagal dimuat
                 </h3>
                 <p className="text-xs text-ink-secondary">
-                  Berkas gambar tidak dapat ditampilkan langsung di pratinjau. Gunakan tombol Unduh atau buka tautan sumber.
+                  Berkas gambar tidak dapat ditampilkan langsung di pratinjau. Gunakan tombol Unduh dokumen atau buka tautan sumber.
                 </p>
               </div>
             ) : r2InlinePreviewUrl ? (
@@ -313,8 +313,8 @@ export function AttachmentPreview({
                   <p className="text-sm font-semibold text-ink-primary">{filename}</p>
                   <p className="text-xs text-ink-secondary max-w-md mx-auto leading-relaxed">
                     {downloadApiUrl
-                      ? "Pratinjau langsung tidak tersedia untuk berkas ini. Gunakan tombol Unduh atau buka tautan sumber."
-                      : "Hanya nama berkas yang tercatat (belum ada tautan file Google Drive yang tersimpan)."}
+                      ? "Pratinjau langsung tidak tersedia untuk berkas ini. Gunakan tombol Unduh dokumen atau buka tautan sumber."
+                      : "Hanya nama berkas yang tercatat. Tautan berkas Google Drive belum tersimpan."}
                   </p>
                 </div>
               </div>
@@ -342,7 +342,7 @@ export function AttachmentPreview({
                   className="inline-flex items-center justify-center h-9 px-3 rounded-md text-xs font-medium border border-status-info-border bg-status-info-bg text-status-info-text hover:opacity-90 gap-1.5 transition-colors duration-150"
                 >
                   <Cloud className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                  <span>Buka Sumber</span>
+                  <span>Buka sumber</span>
                   <ExternalLink className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
                 </a>
               )}
@@ -355,7 +355,7 @@ export function AttachmentPreview({
                   onClick={handleDownload}
                   className="h-9 text-xs gap-1.5"
                 >
-                  <Download className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Unduh Dokumen
+                  <Download className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Unduh dokumen
                 </Button>
               )}
 

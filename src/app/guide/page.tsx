@@ -157,7 +157,7 @@ export default function GuidePage() {
       if (ok) {
         setSelectedStepId("profile-setup");
         setResetDialogOpen(false);
-        toast.success("Checklist onboarding berhasil diatur ulang ke 0/7.");
+        toast.success("Daftar panduan berhasil diatur ulang ke 0/7.");
       }
     } finally {
       setIsResettingSelf(false);
@@ -175,10 +175,10 @@ export default function GuidePage() {
         setResetAllDialogOpen(false);
         setShowWelcomeOnResetAll(false);
         toast.success(
-          `Progres Panduan PIC ${res.affectedUsers ?? 0} akun pengguna berhasil diatur ulang ke 0/7.`
+          `Progres Panduan PIC untuk ${res.affectedUsers ?? 0} akun pengguna berhasil diatur ulang ke 0/7.`
         );
       } else {
-        toast.error(res.error || "Gagal mereset panduan seluruh pengguna.");
+        toast.error(res.error || "Gagal mengatur ulang panduan semua pengguna.");
       }
     } finally {
       setIsResettingAll(false);
@@ -192,13 +192,13 @@ export default function GuidePage() {
         <div className="space-y-1">
           <div className="flex items-center gap-2 text-xs font-semibold text-brand-subtle-text">
             <BookOpen className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-            <span>Dokumentasi Operasional &amp; Onboarding Pengguna Baru</span>
+            <span>Panduan operasional pengguna baru</span>
           </div>
           <h1 className="text-[18px] font-semibold leading-6 tracking-tight text-ink-primary">
-            Panduan Operasional &amp; Onboarding PIC
+            Panduan operasional PIC
           </h1>
           <p className="text-xs sm:text-sm text-ink-secondary max-w-3xl leading-relaxed">
-            Alur pencatatan proyek teknis perkebunan sawit dari inisiasi proyek dan WBS, otorisasi AFCE berbasis SAP, jalur barang (progres material otomatis) serta jalur jasa/swakelola, hingga realisasi fisik terpadu, Kurva-S otomatis, dan pelaporan portofolio.
+            Alur pencatatan proyek kebun sawit dari pembuatan proyek dan WBS, otorisasi AFCE berbasis SAP, pengadaan barang dan jasa, hingga progres fisik dan laporan portofolio.
           </p>
         </div>
 
@@ -211,7 +211,7 @@ export default function GuidePage() {
             className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 text-xs gap-1.5"
           >
             <LayoutGrid className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Ringkasan Awal</span>
+            <span>Ringkasan awal</span>
           </Button>
 
           {dashboardWidgetHidden && (
@@ -221,12 +221,12 @@ export default function GuidePage() {
               size="sm"
               onClick={() => {
                 setDashboardWidgetHidden(false);
-                toast.success("Checklist onboarding kembali ditampilkan di Dashboard.");
+                toast.success("Daftar panduan kembali ditampilkan di Dasbor.");
               }}
               className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 text-xs gap-1.5"
             >
               <Eye className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Tampilkan Checklist di Dashboard</span>
+              <span>Tampilkan daftar di Dasbor</span>
             </Button>
           )}
 
@@ -238,7 +238,7 @@ export default function GuidePage() {
             className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 text-xs gap-1.5"
           >
             <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Atur Ulang Checklist</span>
+            <span>Atur ulang progres</span>
           </Button>
 
           {canManageSystem && (
@@ -253,7 +253,7 @@ export default function GuidePage() {
               className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 text-xs gap-1.5 border-status-warning-border text-status-warning-text bg-status-warning-bg/50 hover:bg-status-warning-bg"
             >
               <Users className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Reset Semua User (0/7)</span>
+              <span>Atur ulang semua pengguna (0/7)</span>
             </Button>
           )}
         </div>
@@ -286,7 +286,7 @@ export default function GuidePage() {
             />
             <div className="space-y-1 text-xs">
               <h2 className="font-bold text-ink-primary">
-                Gagal Memuat Status Onboarding dari Database
+                Gagal memuat status panduan dari server
               </h2>
               <p className="text-ink-secondary leading-relaxed">{loadError}</p>
             </div>
@@ -299,7 +299,7 @@ export default function GuidePage() {
             className="min-h-[44px] sm:min-h-0 h-9 text-xs gap-1.5 shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Muat Ulang Data</span>
+            <span>Muat ulang data</span>
           </Button>
         </div>
       ) : (
@@ -315,24 +315,24 @@ export default function GuidePage() {
                 />
                 <div className="space-y-0.5">
                   <p className="font-bold text-ink-primary">
-                    Anda masuk sebagai role {activeRole}
+                    Anda masuk sebagai peran {activeRole}
                   </p>
                   <p className="text-ink-secondary leading-relaxed">
                     {activeRole === "ADMIN"
-                      ? "Panduan ini berfokus pada alur kerja harian PIC. Sebagai Admin, pastikan Master Data Kebun, Kategori Proyek, User, dan Matriks Approval telah dikonfigurasi sebelum tim mencatat proyek."
+                      ? "Panduan ini menjelaskan alur kerja harian PIC. Sebagai Admin, pastikan Master data kebun, kategori proyek, pengguna, dan matriks persetujuan sudah siap sebelum tim mencatat proyek."
                       : activeRole === "APPROVER"
-                      ? "Panduan ini menjelaskan alur lengkap PIC. Fokus tugas Anda berada pada Tahap 3 (Otorisasi AFCE) untuk mencatat verifikasi persetujuan SAP."
-                      : "Panduan ini menjelaskan alur lengkap PIC. Akun Viewer Anda berjalan pada mode pantau (read-only) untuk meninjau progres proyek, Dashboard, dan Laporan."}
+                      ? "Panduan ini menjelaskan alur lengkap PIC. Fokus tugas Anda ada di tahap 3 (Otorisasi AFCE) untuk mencatat persetujuan SAP."
+                      : "Panduan ini menjelaskan alur lengkap PIC. Akun Viewer Anda memakai mode lihat saja untuk meninjau progres proyek, Dasbor, dan Laporan."}
                   </p>
                 </div>
               </div>
               {activeRole === "ADMIN" && (
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <Button asChild size="sm" variant="outline" className="h-9 text-xs">
-                    <Link href="/master-data/locations">Master Data Kebun</Link>
+                    <Link href="/master-data/locations">Master data kebun</Link>
                   </Button>
                   <Button asChild size="sm" variant="outline" className="h-9 text-xs">
-                    <Link href="/master-data/approval-matrix">Matriks Approval</Link>
+                    <Link href="/master-data/approval-matrix">Matriks persetujuan</Link>
                   </Button>
                 </div>
               )}
@@ -345,7 +345,7 @@ export default function GuidePage() {
               <div className="space-y-2 flex-1 min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="text-sm font-bold text-ink-primary">
-                    Progres Onboarding Anda
+                    Progres panduan Anda
                   </h2>
                   <Badge
                     variant="outline"
@@ -357,7 +357,7 @@ export default function GuidePage() {
 
                 <Progress
                   value={progressPercent}
-                  aria-label={`Progres onboarding ${progressPercent} persen`}
+                  aria-label={`Progres panduan ${progressPercent}%`}
                   className="h-2.5 max-w-2xl"
                 />
 
@@ -374,7 +374,7 @@ export default function GuidePage() {
                       ({referenceProject.name})
                     </>
                   ) : (
-                    "Belum ada proyek aktif di workspace. Mulai dari Tahap 2 untuk membuat proyek pertama Anda."
+                    "Belum ada proyek aktif di portofolio proyek. Mulai dari tahap 2 untuk membuat proyek pertama Anda."
                   )}
                 </p>
               </div>
@@ -383,7 +383,7 @@ export default function GuidePage() {
                 {isAllCompleted ? (
                   <div className="inline-flex items-center gap-2 rounded-lg border border-status-success-border bg-status-success-bg px-3.5 py-2 text-xs font-semibold text-status-success-text">
                     <CheckCircle2 className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                    <span>Seluruh tahap onboarding telah selesai</span>
+                    <span>Semua tahap panduan telah selesai</span>
                   </div>
                 ) : (
                   nextRecommendedStep && (
@@ -417,7 +417,7 @@ export default function GuidePage() {
               className="lg:col-span-4 lg:sticky lg:top-20 rounded-lg border border-line bg-surface p-3 space-y-1.5"
             >
               <p className="px-2 py-1 text-[11px] font-semibold text-ink-muted uppercase tracking-wider">
-                Daftar 7 Tahap Operasional
+                Daftar 7 tahap operasional
               </p>
               {steps.map((step) => {
                 const isActive = step.id === selectedStepId;
@@ -521,7 +521,7 @@ export default function GuidePage() {
                   >
                     <CheckCircle2 className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                     <span>
-                      {selectedStep.isCompleted ? "Selesai" : "Tandai Selesai"}
+                      {selectedStep.isCompleted ? "Selesai" : "Tandai selesai"}
                     </span>
                   </Button>
                 </div>
@@ -530,7 +530,7 @@ export default function GuidePage() {
                 {selectedStep.prerequisites.length > 0 && (
                   <div className="space-y-1.5">
                     <h3 className="text-xs font-bold text-ink-primary uppercase tracking-wider">
-                      Prasyarat Sebelum Memulai
+                      Prasyarat sebelum memulai
                     </h3>
                     <ul className="list-disc pl-5 space-y-1 text-xs text-ink-secondary leading-relaxed">
                       {selectedStep.prerequisites.map((req, idx) => (
@@ -545,7 +545,7 @@ export default function GuidePage() {
                   <div className="rounded-lg border border-status-warning-border bg-status-warning-bg p-3.5 space-y-1.5">
                     <div className="flex items-center gap-2 text-xs font-bold text-status-warning-text">
                       <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Aturan &amp; Guardrail Sistem</span>
+                      <span>Aturan penting sistem</span>
                     </div>
                     <ul className="list-disc pl-5 space-y-1 text-xs text-ink-primary leading-relaxed">
                       {selectedStep.guardrails.map((rule, idx) => (
@@ -558,7 +558,7 @@ export default function GuidePage() {
                 {/* Langkah Praktik */}
                 <div className="space-y-2.5">
                   <h3 className="text-xs font-bold text-ink-primary uppercase tracking-wider">
-                    Langkah Praktik di WM-Toolkit
+                    Langkah praktik di WM-Toolkit
                   </h3>
                   <ol className="space-y-2.5">
                     {selectedStep.actions.map((act, idx) => (
@@ -598,7 +598,7 @@ export default function GuidePage() {
                       className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 text-xs gap-1"
                     >
                       <ArrowLeft className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Tahap Sebelumnya</span>
+                      <span>Tahap sebelumnya</span>
                     </Button>
                     <Button
                       type="button"
@@ -608,7 +608,7 @@ export default function GuidePage() {
                       onClick={() => nextStep && setSelectedStepId(nextStep.id)}
                       className="min-h-[44px] sm:min-h-0 h-10 sm:h-9 text-xs gap-1"
                     >
-                      <span>Tahap Berikutnya</span>
+                      <span>Tahap berikutnya</span>
                       <ArrowRight className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
                     </Button>
                   </div>
@@ -617,7 +617,7 @@ export default function GuidePage() {
             )}
           </div>
 
-          {/* Blok 3: Glosarium Istilah & FAQ Operasional */}
+          {/* Blok 3: Glosarium Istilah & Pertanyaan Umum */}
           <section
             aria-label="Referensi istilah dan pertanyaan umum"
             className="rounded-lg border border-line bg-surface p-4 sm:p-5 space-y-4"
@@ -626,18 +626,18 @@ export default function GuidePage() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-line-subtle pb-3">
                 <div>
                   <h2 className="text-base font-bold text-ink-primary">
-                    Referensi Operasional
+                    Referensi operasional
                   </h2>
                   <p className="text-xs text-ink-secondary">
-                    Padanan singkatan SAP/perkebunan sawit dan jawaban atas kendala umum di lapangan.
+                    Arti singkatan SAP dan perkebunan sawit serta jawaban atas kendala umum di lapangan.
                   </p>
                 </div>
                 <TabsList variant="view-switcher" className="w-full sm:w-auto h-11">
                   <TabsTrigger value="glosarium" className="text-xs tabular-nums">
-                    Glosarium Istilah ({ONBOARDING_GLOSSARY.length})
+                    Glosarium istilah ({ONBOARDING_GLOSSARY.length})
                   </TabsTrigger>
                   <TabsTrigger value="faq" className="text-xs tabular-nums">
-                    FAQ Operasional ({ONBOARDING_FAQ.length})
+                    Pertanyaan umum ({ONBOARDING_FAQ.length})
                   </TabsTrigger>
                 </TabsList>
               </div>
@@ -650,7 +650,7 @@ export default function GuidePage() {
                       htmlFor="glossary-search"
                       className="text-xs font-semibold text-ink-primary block"
                     >
-                      Cari Istilah Operasional
+                      Cari istilah operasional
                     </label>
                     <div className="relative">
                       <Search
@@ -662,7 +662,7 @@ export default function GuidePage() {
                         id="glossary-search"
                         value={glossarySearch}
                         onChange={(e) => setGlossarySearch(e.target.value)}
-                        placeholder="Contoh: AFCE, BAST, USPK, Kurva-S..."
+                        placeholder="Contoh: AFCE, BAST, USPK, Kurva-S"
                         className="pl-8 h-9 text-xs"
                       />
                     </div>
@@ -695,8 +695,8 @@ export default function GuidePage() {
                   <EmptyState
                     icon={<Search className="w-7 h-7 opacity-60" strokeWidth={1.75} aria-hidden="true" />}
                     title="Istilah tidak ditemukan"
-                    description={`Tidak ada istilah yang cocok dengan kata kunci "${glossarySearch}".`}
-                    actionLabel="Reset Pencarian"
+                    description={`Tidak ada istilah yang cocok dengan kata kunci "${glossarySearch}". Ubah atau hapus kata kunci pencarian.`}
+                    actionLabel="Reset pencarian"
                     onAction={() => {
                       setGlossarySearch("");
                       setGlossaryCategory("Semua");
@@ -770,7 +770,7 @@ export default function GuidePage() {
                               className="h-8 text-[11px] gap-1"
                             >
                               <Compass className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
-                              <span>Lihat Tahap Terkait</span>
+                              <span>Lihat tahap terkait</span>
                             </Button>
                           )}
                         </div>
@@ -789,10 +789,10 @@ export default function GuidePage() {
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-bold">
-              Atur Ulang Checklist Onboarding
+              Atur ulang progres panduan?
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed pt-1">
-              Tindakan ini akan mengatur ulang seluruh 7 tahap checklist akun Anda kembali ke 0/7 dan menampilkan kembali panel checklist di halaman Dashboard. Data proyek dan transaksi di database tidak akan berubah.
+              Progres 7 tahap panduan akun Anda akan kembali ke 0/7 dan panel panduan di Dasbor ditampilkan lagi. Data proyek dan transaksi tidak berubah.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-2">
@@ -816,21 +816,21 @@ export default function GuidePage() {
               {isResettingSelf && (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
               )}
-              <span>Ya, Atur Ulang ke 0/7</span>
+              <span>Atur ulang ke 0/7</span>
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Dialog Konfirmasi Admin Reset Panduan Semua User */}
+      {/* Dialog Konfirmasi Admin Reset Panduan Semua Pengguna */}
       <Dialog open={resetAllDialogOpen} onOpenChange={setResetAllDialogOpen}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-bold">
-              Reset Panduan PIC Semua User (0/7)
+              Atur ulang panduan semua pengguna (0/7)?
             </DialogTitle>
             <DialogDescription className="text-xs leading-relaxed pt-1">
-              Seluruh akun pengguna di database akan diatur ulang progres Panduan PIC-nya menjadi 0/7 lintas perangkat dan panel checklist Dashboard kembali ditampilkan. Data proyek dan transaksi tidak akan berubah.
+              Progres panduan seluruh akun pengguna akan kembali ke 0/7 di semua perangkat dan panel panduan di Dasbor ditampilkan lagi. Data proyek dan transaksi tidak berubah.
             </DialogDescription>
           </DialogHeader>
 
@@ -840,10 +840,10 @@ export default function GuidePage() {
                 htmlFor="guide-reset-all-welcome"
                 className="text-xs font-medium text-ink-primary cursor-pointer"
               >
-                Tampilkan ulang dialog sambutan awal untuk semua user
+                Tampilkan dialog sambutan awal untuk semua pengguna
               </label>
               <p className="text-[11px] text-ink-secondary">
-                Jika aktif, modal Selamat Datang di WM-Toolkit akan muncul kembali saat setiap user membuka aplikasi.
+                Jika aktif, dialog sambutan WM-Toolkit muncul kembali saat setiap pengguna membuka aplikasi.
               </p>
             </div>
             <Switch
@@ -874,7 +874,7 @@ export default function GuidePage() {
               {isResettingAll && (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
               )}
-              <span>Ya, Reset Semua User (0/7)</span>
+              <span>Atur ulang semua pengguna</span>
             </Button>
           </DialogFooter>
         </DialogContent>

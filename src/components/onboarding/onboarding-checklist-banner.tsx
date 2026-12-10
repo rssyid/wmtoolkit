@@ -54,7 +54,7 @@ export function OnboardingChecklistBanner({
     return (
       <div
         role="status"
-        aria-label="Memuat checklist onboarding"
+        aria-label="Memuat daftar panduan"
         className="space-y-2.5 rounded-lg border border-line bg-surface p-4"
       >
         <div className="h-4 w-56 animate-pulse rounded-xs bg-surface-active" />
@@ -69,7 +69,7 @@ export function OnboardingChecklistBanner({
 
   return (
     <section
-      aria-label="Checklist onboarding pengguna baru"
+      aria-label="Daftar panduan pengguna baru"
       className="overflow-hidden rounded-lg border border-brand-border bg-surface"
     >
       <div className="flex flex-col justify-between gap-3 bg-brand-subtle/40 p-4 lg:flex-row lg:items-center">
@@ -81,7 +81,7 @@ export function OnboardingChecklistBanner({
               aria-hidden="true"
             />
             <h2 className="text-sm font-semibold text-ink-primary">
-              Panduan Awal Operasional PIC
+              Panduan awal operasional PIC
             </h2>
             <StatusPill
               tone="success"
@@ -95,7 +95,7 @@ export function OnboardingChecklistBanner({
           <div className="flex max-w-xl items-center gap-3">
             <Progress
               value={progressPercent}
-              aria-label={`Progres onboarding ${progressPercent} persen`}
+              aria-label={`Progres panduan ${progressPercent}%`}
               className="h-2 flex-1 bg-surface-active"
               indicatorClassName="bg-brand"
             />
@@ -144,7 +144,7 @@ export function OnboardingChecklistBanner({
             ) : (
               <>
                 <ChevronDown className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>Tampilkan Daftar</span>
+                <span>Tampilkan daftar</span>
               </>
             )}
           </Button>
@@ -157,7 +157,7 @@ export function OnboardingChecklistBanner({
           >
             <Link href="/guide">
               <BookOpen className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Buka Panduan Lengkap</span>
+              <span>Buka panduan lengkap</span>
             </Link>
           </Button>
 
@@ -196,7 +196,7 @@ export function OnboardingChecklistBanner({
                 href={`/workspace/${referenceProject.id}`}
                 className="font-medium text-brand hover:underline rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
               >
-                Lihat Ringkasan Proyek
+                Lihat ringkasan proyek
               </Link>
             </div>
           )}
