@@ -1,6 +1,10 @@
 import { formatIDDate, formatWibDateStamp, formatWibTime } from "@/lib/utils";
 import { triggerBlobDownload } from "@/lib/xlsx-writer";
 import {
+  exportCanvasToPdfFile,
+  type RenderedReportCanvas,
+} from "@/lib/report-pdf-utils";
+import {
   formatProgressPercent,
   formatWorkVolumeNumber,
   type WeeklyDocFlag,
@@ -178,10 +182,10 @@ function drawDocFlag(
   ctx.fillText("-", cx, cy);
 }
 
-export async function renderWeeklyOutlookToPngBlob(
+export async function renderWeeklyOutlookToCanvas(
   report: WeeklyOutlookReport,
   meta: WeeklyCapturePngMeta
-): Promise<Blob> {
+): Promise<RenderedReportCanvas> {
   if (typeof document === "undefined") {
     throw new Error("Fitur capture gambar hanya tersedia di browser.");
   }
@@ -306,6 +310,7 @@ export async function renderWeeklyOutlookToPngBlob(
   ctx.fillRect(0, 0, CANVAS_WIDTH, totalLogicalHeight);
 
   let cy = PADDING_TOP;
+  const safeBreakYs: number[] = [];
 
   // 1. Banner Utama
   ctx.fillStyle = "#0f7653";
@@ -484,6 +489,7 @@ export async function renderWeeklyOutlookToPngBlob(
   });
 
   cy += KPI_SECTION_HEIGHT + 14;
+  safeBreakYs.push(cy - 6);
 
   // 3. Judul Tabel Detail
   const yearSuffix =
@@ -560,6 +566,7 @@ export async function renderWeeklyOutlookToPngBlob(
   for (const group of preparedGroups) {
     const groupStartY = cy;
     const catColX = PADDING_X + COLUMNS[0].width;
+    const allowIntraGroupBreak = group.totalHeight > 520;
 
     for (const pRow of group.rows) {
       const row = pRow.raw;
@@ -712,6 +719,9 @@ export async function renderWeeklyOutlookToPngBlob(
       }
 
       cy += rh;
+      if (allowIntraGroupBreak) {
+        safeBreakYs.push(cy);
+      }
     }
 
     // Gambar sel Kategori ter-merge vertikal
@@ -746,10 +756,12 @@ export async function renderWeeklyOutlookToPngBlob(
       catColX + COLUMNS[1].width / 2,
       catStartY + catLines.length * 14 + 2
     );
+    safeBreakYs.push(cy);
   }
 
   // 4. Blok Project yang Perlu Perhatian Khusus
   if (preparedAttention.length > 0) {
+    safeBreakYs.push(cy + 8);
     cy += 16;
     ctx.fillStyle = "#b91c1c";
     ctx.fillRect(PADDING_X, cy, tableWidth, 30);
@@ -886,6 +898,7 @@ export async function renderWeeklyOutlookToPngBlob(
       }
 
       cy += rh;
+      safeBreakYs.push(cy);
     }
   }
 
@@ -913,7 +926,22 @@ export async function renderWeeklyOutlookToPngBlob(
   ctx.fillText(leftText, PADDING_X, cy + FOOTER_HEIGHT / 2);
   ctx.textAlign = "right";
   ctx.fillText(rightText, PADDING_X + tableWidth, cy + FOOTER_HEIGHT / 2);
+  safeBreakYs.push(totalLogicalHeight);
 
+  return {
+    canvas,
+    logicalWidth: CANVAS_WIDTH,
+    logicalHeight: totalLogicalHeight,
+    scale,
+    safeBreakYs,
+  };
+}
+
+export async function renderWeeklyOutlookToPngBlob(
+  report: WeeklyOutlookReport,
+  meta: WeeklyCapturePngMeta
+): Promise<Blob> {
+  const { canvas } = await renderWeeklyOutlookToCanvas(report, meta);
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
@@ -927,6 +955,15 @@ export async function renderWeeklyOutlookToPngBlob(
       1
     );
   });
+}
+
+export async function downloadWeeklyOutlookPdf(
+  report: WeeklyOutlookReport,
+  meta: WeeklyCapturePngMeta
+): Promise<string> {
+  const rendered = await renderWeeklyOutlookToCanvas(report, meta);
+  const fileName = `Weekly-Outlook-WM-${formatWibDateStamp(meta.generatedAt)}.pdf`;
+  return exportCanvasToPdfFile({ rendered, fileName });
 }
 
 export async function downloadWeeklyOutlookPng(

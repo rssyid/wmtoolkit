@@ -1,6 +1,10 @@
 import { formatIDDate, formatWibDateStamp, formatWibTime } from "@/lib/utils";
 import { triggerBlobDownload } from "@/lib/xlsx-writer";
 import {
+  exportCanvasToPdfFile,
+  type RenderedReportCanvas,
+} from "@/lib/report-pdf-utils";
+import {
   formatShortDayMonth,
   type WmSummaryReport,
 } from "@/lib/report-wm-summary-utils";
@@ -110,10 +114,10 @@ function wrapTextLines(
   return result.length > 0 ? result : ["-"];
 }
 
-export async function renderWmSummaryToPngBlob(
+export async function renderWmSummaryToCanvas(
   report: WmSummaryReport,
   meta: CapturePngMeta
-): Promise<Blob> {
+): Promise<RenderedReportCanvas> {
   if (typeof document === "undefined") {
     throw new Error("Fitur capture gambar hanya tersedia di browser.");
   }
@@ -250,6 +254,7 @@ export async function renderWmSummaryToPngBlob(
 
   // Judul Laporan
   let cursorY = PADDING_TOP;
+  const safeBreakYs: number[] = [];
   ctx.textBaseline = "middle";
   ctx.textAlign = "left";
   ctx.fillStyle = "#111827";
@@ -303,6 +308,7 @@ export async function renderWmSummaryToPngBlob(
   ctx.strokeRect(PADDING_X + 0.5, cursorY + 0.5, tableWidth - 1, HEADER_HEIGHT - 1);
 
   cursorY += HEADER_HEIGHT;
+  safeBreakYs.push(cursorY);
 
   // Grup Kategori & Baris Data
   for (const group of preparedGroups) {
@@ -464,6 +470,7 @@ export async function renderWmSummaryToPngBlob(
       drawWrappedLeft(row.remarkLines, COLUMNS[11].width, "#111827", "400");
 
       cursorY += rh;
+      safeBreakYs.push(cursorY);
     }
   }
 
@@ -489,7 +496,22 @@ export async function renderWmSummaryToPngBlob(
   ctx.fillText(leftText, PADDING_X, cursorY + FOOTER_HEIGHT / 2 + 2);
   ctx.textAlign = "right";
   ctx.fillText(rightText, PADDING_X + tableWidth, cursorY + FOOTER_HEIGHT / 2 + 2);
+  safeBreakYs.push(totalLogicalHeight);
 
+  return {
+    canvas,
+    logicalWidth: CANVAS_WIDTH,
+    logicalHeight: totalLogicalHeight,
+    scale,
+    safeBreakYs,
+  };
+}
+
+export async function renderWmSummaryToPngBlob(
+  report: WmSummaryReport,
+  meta: CapturePngMeta
+): Promise<Blob> {
+  const { canvas } = await renderWmSummaryToCanvas(report, meta);
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (blob) => {
@@ -503,6 +525,15 @@ export async function renderWmSummaryToPngBlob(
       1
     );
   });
+}
+
+export async function downloadWmSummaryPdf(
+  report: WmSummaryReport,
+  meta: CapturePngMeta
+): Promise<string> {
+  const rendered = await renderWmSummaryToCanvas(report, meta);
+  const fileName = `Summary-Project-WM-${formatWibDateStamp(meta.generatedAt)}.pdf`;
+  return exportCanvasToPdfFile({ rendered, fileName });
 }
 
 export async function downloadWmSummaryPng(

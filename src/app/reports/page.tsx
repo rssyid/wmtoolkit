@@ -11,6 +11,7 @@ import {
   Camera,
   Copy,
   Download,
+  FileDown,
   FileSpreadsheet,
   FolderGit2,
   PackageCheck,
@@ -52,10 +53,12 @@ import {
 } from "@/lib/report-export-utils";
 import {
   copyWmSummaryPngToClipboard,
+  downloadWmSummaryPdf,
   downloadWmSummaryPng,
 } from "@/lib/report-image-capture";
 import {
   copyWeeklyOutlookPngToClipboard,
+  downloadWeeklyOutlookPdf,
   downloadWeeklyOutlookPng,
 } from "@/lib/report-weekly-image-capture";
 import { PortfolioFilterBar } from "@/components/reports/portfolio-filter-bar";
@@ -163,6 +166,7 @@ function ReportsPageContent() {
   const [isExportingExcel, setIsExportingExcel] = useState(false);
   const [isDownloadingPng, setIsDownloadingPng] = useState(false);
   const [isCopyingPng, setIsCopyingPng] = useState(false);
+  const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [editingRowKey, setEditingRowKey] = useState<string | null>(null);
   const [weeklyTargetYear, setWeeklyTargetYear] = useState<string>("all");
   const [weeklyCutOffDate, setWeeklyCutOffDate] = useState<string>(
@@ -494,14 +498,50 @@ function ReportsPageContent() {
     }
   };
 
-  const handlePrintPdf = () => {
-    const count =
-      activeTab === "weekly-outlook"
-        ? weeklyOutlookReport.summary.totalProjects
-        : activeTab === "wm-summary"
-        ? wmSummaryReport.totalItems
-        : reportRows.length;
-    if (count === 0) {
+  const handlePrintPdf = async () => {
+    if (activeTab === "weekly-outlook") {
+      if (weeklyOutlookReport.summary.totalProjects === 0) {
+        toast.error("Tidak ada data proyek untuk diekspor ke PDF.");
+        return;
+      }
+      try {
+        setIsExportingPdf(true);
+        const fileName = await downloadWeeklyOutlookPdf(weeklyOutlookReport, {
+          generatedAt: new Date(),
+          filterLabels: activeFilterLabels,
+        });
+        toast.success(`Berhasil mengunduh ${fileName}`);
+      } catch (err) {
+        console.error("Gagal ekspor PDF Weekly Outlook:", err);
+        toast.error("Gagal membuat file PDF Weekly Outlook. Silakan coba lagi.");
+      } finally {
+        setIsExportingPdf(false);
+      }
+      return;
+    }
+
+    if (activeTab === "wm-summary") {
+      if (wmSummaryReport.totalItems === 0) {
+        toast.error("Tidak ada item pembelian untuk diekspor ke PDF.");
+        return;
+      }
+      try {
+        setIsExportingPdf(true);
+        const fileName = await downloadWmSummaryPdf(wmSummaryReport, {
+          generatedAt: new Date(),
+          filterLabels: activeFilterLabels,
+        });
+        toast.success(`Berhasil mengunduh ${fileName}`);
+      } catch (err) {
+        console.error("Gagal ekspor PDF Summary WM:", err);
+        toast.error("Gagal membuat file PDF Summary Project WM. Silakan coba lagi.");
+      } finally {
+        setIsExportingPdf(false);
+      }
+      return;
+    }
+
+    if (reportRows.length === 0) {
       toast.error("Tidak ada data untuk dicetak.");
       return;
     }
@@ -579,39 +619,39 @@ function ReportsPageContent() {
   return (
     <div className="space-y-4">
       {/* Header Formal Khusus Cetak / PDF */}
-      <div className="mb-4 hidden border-b-2 border-line-strong pb-3 print:block">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-brand">
-              WM-Toolkit: Estate Technical &amp; Civil Monitoring
-            </p>
-            <h2 className="mt-0.5 text-xl font-bold text-ink-primary">
-              {activeTab === "weekly-outlook"
-                ? weeklyOutlookReport.reportTitle
-                : activeTab === "wm-summary"
-                ? wmSummaryReport.reportTitle
-                : "Laporan Rekap Portofolio & Status Proyek"}
-            </h2>
+      {activeTab !== "weekly-outlook" && (
+        <div className="mb-4 hidden border-b-2 border-line-strong pb-3 print:block">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-brand">
+                WM-Toolkit: Estate Technical &amp; Civil Monitoring
+              </p>
+              <h2 className="mt-0.5 text-xl font-bold text-ink-primary">
+                {activeTab === "wm-summary"
+                  ? wmSummaryReport.reportTitle
+                  : "Laporan Rekap Portofolio & Status Proyek"}
+              </h2>
+            </div>
+            <div className="text-right text-[11px] text-ink-secondary tabular-nums">
+              <p>
+                Tanggal Cetak:{" "}
+                {printTimestamp
+                  ? `${formatIDDate(printTimestamp, true)} ${formatWibTime(printTimestamp)} WIB`
+                  : "-"}
+              </p>
+              <p>
+                Dicetak oleh: {generatedByName} ({activeRole})
+              </p>
+            </div>
           </div>
-          <div className="text-right text-[11px] text-ink-secondary tabular-nums">
-            <p>
-              Tanggal Cetak:{" "}
-              {printTimestamp
-                ? `${formatIDDate(printTimestamp, true)} ${formatWibTime(printTimestamp)} WIB`
-                : "-"}
-            </p>
-            <p>
-              Dicetak oleh: {generatedByName} ({activeRole})
-            </p>
-          </div>
+          <p className="mt-2 text-[11px] text-ink-secondary">
+            <strong>Cakupan Filter:</strong>{" "}
+            {activeFilterLabels.length > 0
+              ? activeFilterLabels.join(" | ")
+              : "Seluruh Proyek Aktif"}
+          </p>
         </div>
-        <p className="mt-2 text-[11px] text-ink-secondary">
-          <strong>Cakupan Filter:</strong>{" "}
-          {activeFilterLabels.length > 0
-            ? activeFilterLabels.join(" | ")
-            : "Seluruh Proyek Aktif"}
-        </p>
-      </div>
+      )}
 
       {/* Header Layar + Aksi Ekspor */}
       <header className="flex flex-col justify-between gap-3 md:flex-row md:items-center print:hidden">
@@ -685,10 +725,20 @@ function ReportsPageContent() {
             size="sm"
             onClick={handlePrintPdf}
             disabled={!hasVisibleRows}
+            isLoading={isExportingPdf}
             className="h-9 gap-1.5 sm:h-8"
           >
-            <Printer className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Cetak / PDF</span>
+            {activeTab === "portfolio" ? (
+              <>
+                <Printer className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>Cetak / PDF</span>
+              </>
+            ) : (
+              <>
+                <FileDown className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>{isExportingPdf ? "Menyiapkan PDF..." : "Unduh PDF"}</span>
+              </>
+            )}
           </Button>
         </div>
       </header>
