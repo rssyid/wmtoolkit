@@ -126,7 +126,7 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
       </div>
 
       {/* Tabel Interaktif Layar (100% Semantic Tokens) */}
-      <div className="overflow-x-auto print:hidden">
+      <div className="relative overflow-x-auto print:hidden">
         <table className="w-full border-collapse text-left text-xs">
           <caption className="sr-only">
             {report.reportTitle} (Last update {report.lastUpdateLabel})

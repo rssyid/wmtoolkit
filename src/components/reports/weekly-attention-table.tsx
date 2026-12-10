@@ -57,7 +57,7 @@ export const WeeklyAttentionTable = React.memo(function WeeklyAttentionTable({
       ) : (
         <>
           {/* Desktop & Tablet */}
-          <div className="hidden overflow-x-auto md:block print:hidden">
+          <div className="relative hidden overflow-x-auto md:block print:hidden">
             <table className="w-full border-collapse text-left text-xs">
               <caption className="sr-only">
                 Daftar Project yang Perlu Perhatian Khusus beserta Issue dan Corrective Action

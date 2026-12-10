@@ -557,6 +557,8 @@
 
   html,
   body {
+    height: auto !important;
+    overflow: visible !important;
     background: #ffffff !important;
     color: #111827 !important;
     -webkit-print-color-adjust: exact !important;

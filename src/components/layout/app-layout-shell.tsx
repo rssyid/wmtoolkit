@@ -48,7 +48,7 @@ export function AppLayoutShell({ children }: { children: React.ReactNode }) {
       <main
         id="main-content"
         tabIndex={-1}
-        className="min-h-screen w-full overflow-y-auto bg-canvas text-ink-primary focus:outline-none"
+        className="relative h-dvh w-full overflow-y-auto overscroll-contain bg-canvas text-ink-primary focus:outline-none print:h-auto print:overflow-visible"
       >
         {children}
       </main>
@@ -73,7 +73,7 @@ export function AppLayoutShell({ children }: { children: React.ReactNode }) {
 
   return (
     <OnboardingProvider>
-      <div className="flex h-dvh w-full overflow-hidden bg-canvas text-ink-primary print:block print:h-auto print:overflow-visible print:bg-white">
+      <div className="relative flex h-dvh w-full overflow-hidden bg-canvas text-ink-primary print:block print:h-auto print:overflow-visible print:bg-white">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-brand focus:px-3 focus:py-2 focus:text-xs focus:font-semibold focus:text-ink-on-accent focus:outline-none focus:ring-2 focus:ring-[var(--focus-ring)] print:hidden"
@@ -107,7 +107,7 @@ export function AppLayoutShell({ children }: { children: React.ReactNode }) {
           </SheetContent>
         </Sheet>
 
-        <div className="flex min-w-0 flex-1 flex-col overflow-hidden print:block print:overflow-visible">
+        <div className="relative flex min-w-0 flex-1 flex-col overflow-hidden print:block print:overflow-visible">
           <AppTopbar
             onToggleSidebar={handleToggleSidebar}
             onToggleDesktopSidebar={handleToggleDesktopSidebar}
@@ -118,7 +118,7 @@ export function AppLayoutShell({ children }: { children: React.ReactNode }) {
           <main
             id="main-content"
             tabIndex={-1}
-            className="flex-1 overflow-y-auto bg-canvas p-3 sm:p-4 lg:p-5 focus:outline-none print:overflow-visible print:p-0 print:bg-white"
+            className="relative flex-1 overflow-y-auto overflow-x-hidden overscroll-contain bg-canvas p-3 sm:p-4 lg:p-5 focus:outline-none print:overflow-visible print:p-0 print:bg-white"
           >
             {children}
           </main>

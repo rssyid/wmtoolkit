@@ -110,7 +110,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen w-full flex-col items-center justify-start bg-canvas px-3.5 py-4 text-ink-primary transition-colors duration-150 sm:justify-center sm:px-6 sm:py-8">
+    <div className="flex min-h-full w-full flex-col items-center justify-start bg-canvas px-3.5 py-4 text-ink-primary transition-colors duration-150 sm:justify-center sm:px-6 sm:py-8">
       <Suspense fallback={null}>
         <CallbackUrlReader onResolve={setCallbackUrl} />
       </Suspense>

@@ -41,7 +41,7 @@ const OUTLOOK_TONE: Record<WeeklyOutlookStatus, StatusTone> = {
 function DocFlagCell({ flag, label }: { flag: WeeklyDocFlag; label: string }) {
   if (flag === "done") {
     return (
-      <span className="inline-flex items-center justify-center text-status-success-text" title={`${label}: Selesai / Rilis`}>
+      <span className="relative inline-flex items-center justify-center text-status-success-text" title={`${label}: Selesai / Rilis`}>
         <Check className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
         <span className="sr-only">Selesai</span>
       </span>
@@ -173,7 +173,7 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
       ) : (
         <>
           {/* Tabel Desktop & Tablet */}
-          <div className="hidden overflow-x-auto md:block print:hidden">
+          <div className="relative hidden overflow-x-auto md:block print:hidden">
             <table className="w-full border-collapse text-left text-xs">
               <caption className="sr-only">
                 Detail Outlook Project Water Management{yearBadge} per {report.lastUpdateLabel}

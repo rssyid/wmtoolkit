@@ -52,7 +52,7 @@ export default async function RootLayout({
       className={`${plusJakartaSans.variable} ${ibmPlexMono.variable}`}
       suppressHydrationWarning
     >
-      <body className="min-h-screen bg-canvas text-ink-primary font-sans antialiased">
+      <body className="h-dvh overflow-hidden bg-canvas text-ink-primary font-sans antialiased print:h-auto print:overflow-visible">
         <SessionProvider session={session}>
           <ThemeProvider
             attribute="class"

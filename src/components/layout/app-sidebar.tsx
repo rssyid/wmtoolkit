@@ -438,7 +438,7 @@ export function AppSidebar({
       <aside
         aria-label="Sidebar navigasi"
         className={cn(
-          "relative flex-col border-r border-line bg-sidebar text-ink-primary transition-[width] duration-150 ease-out shrink-0 select-none h-full print:hidden",
+          "relative flex-col border-r border-line bg-sidebar text-ink-primary transition-[width] duration-150 ease-out shrink-0 select-none h-full overscroll-none print:hidden",
           isMobileDrawer ? "flex w-full border-r-0" : "hidden lg:flex",
           !isMobileDrawer &&
             (collapsed
@@ -487,7 +487,7 @@ export function AppSidebar({
         <nav
           aria-label="Navigasi utama"
           className={cn(
-            "flex-1 overflow-y-auto overflow-x-hidden py-2",
+            "flex-1 overflow-y-auto overflow-x-hidden overscroll-contain py-2",
             collapsed ? "px-1.5" : "px-2"
           )}
         >
