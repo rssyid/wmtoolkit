@@ -51,7 +51,7 @@ Tambahkan variabel berikut di `Project Settings > Environment Variables` untuk l
 | `DEFAULT_USER_PASSWORD` | Kata sandi awal saat Admin membuat akun baru atau mereset kata sandi | Isi kata sandi kuat khusus produksi; jika kosong, sistem membuat kata sandi acak |
 | `PG_POOL_MAX` | Batas koneksi maksimal PostgreSQL Pool per instance (`1` sampai `20`) | Default `5` di produksi dan `10` di lokal |
 | `PERF_WARN_THRESHOLD_MS` | Ambang batas log peringatan `[PERF-SLOW]` dalam milidetik | Default `500` ms pada `src/server/perf-logger.ts` |
-| `ALLOW_PROD_DEMO_RESET` | Pengaman aksi hapus data demo di produksi | Biarkan kosong atau `"false"` di produksi; ubah ke `"true"` hanya sementara jika Admin infrastruktur memang mengizinkan pembersihan data demo |
+| `ALLOW_PROD_DEMO_RESET` | Pengaman aksi hapus data demo, muat data demo, dan reset transaksi produksi | Biarkan kosong atau `"false"` di produksi; ubah ke `"true"` hanya sementara jika Admin infrastruktur memang mengizinkan tindakan tersebut |
 
 ### C. Penyimpanan berkas cloud (Cloudflare R2 - pilihan utama)
 
@@ -103,7 +103,7 @@ Khusus lingkungan staging atau preview demonstrasi, Anda dapat mengisi 8 proyek 
 ## 5. Pengaturan Vercel Cron dan batasan operasional
 
 1. Vercel Cron Job (`/api/cron/check-deadlines`):
-   - Berkas `vercel.json` menjadwalkan pemeriksaan proyek terlambat dan pengingat tenggat H-3 serta H-1 setiap hari pukul `01.00 UTC` (`08.00 WIB`) dengan ekspresi `0 1 * * *`.
+   - Berkas `vercel.json` menjadwalkan pemeriksaan proyek terlambat, pengingat tenggat H-3 serta H-1, dan pembersihan berkas `StorageObject` R2 berstatus `PENDING` lebih tua dari 24 jam setiap hari pukul `01.00 UTC` (`08.00 WIB`) dengan ekspresi `0 1 * * *`.
    - Vercel otomatis mengirim header `Authorization: Bearer <CRON_SECRET>` setelah variabel `CRON_SECRET` terpasang.
 2. Batas ukuran unggah serverless (`4,5 MB`) terhadap Cloudflare R2 presigned upload (`15 MB`):
    - Dengan Cloudflare R2 dan kebijakan CORS aktif (lihat [docs/CLOUDFLARE-R2-SETUP.md](CLOUDFLARE-R2-SETUP.md)), browser mengunggah berkas langsung lewat `/api/upload/presign` hingga `15 MB` tanpa terkena batas payload Vercel, disertai validasi magic bytes objek R2 dan registri `StorageObject`.
