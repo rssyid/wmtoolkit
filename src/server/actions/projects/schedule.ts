@@ -3,10 +3,11 @@
 import { db } from "@/server/db";
 import { requireProjectManageAccess, requireRole } from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
-import { formatActionError } from "@/server/errors";
+import { UserFacingError, formatActionError } from "@/server/errors";
 import { toPlainObject } from "@/server/serialize";
 import { ScheduleRevisionSchema } from "@/server/schemas";
 import { syncDocumentAttachmentTx } from "@/server/document-attachments";
+import { isProjectClosedOrCancelled } from "@/server/actions/projects/shared";
 
 export async function reviseScheduleAction(projectId: string, rawInput: unknown) {
   try {
@@ -21,27 +22,39 @@ export async function reviseScheduleAction(projectId: string, rawInput: unknown)
       };
     }
 
-    const existing = await db.project.findUnique({ where: { id: projectId } });
-    if (!existing || existing.deletedAt) {
+    const newEndDate = new Date(parsed.newEndDate);
+    const newEndMs = newEndDate.getTime();
+    if (!Number.isFinite(newEndMs)) {
       return {
         success: false,
         error:
-          "Proyek tidak ditemukan atau sudah berada di Recycle Bin. Pulihkan proyek terlebih dahulu.",
+          "Format tanggal selesai baru tidak valid. Pilih tanggal yang benar lalu coba lagi.",
       };
     }
 
-    const prevEndMs = new Date(parsed.previousEndDate).getTime();
-    const newEndMs = new Date(parsed.newEndDate).getTime();
-    if (!Number.isFinite(prevEndMs) || !Number.isFinite(newEndMs) || newEndMs <= prevEndMs) {
-      return {
-        success: false,
-        error:
-          "Tanggal selesai baru harus lebih lambat dari tanggal selesai sebelumnya. Periksa tanggal pilihan Anda lalu coba lagi.",
-      };
-    }
-
-    const revision = await db.$transaction(async (tx) => {
+    const txResult = await db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM projects WHERE id = ${projectId} FOR UPDATE`;
+
+      const existing = await tx.project.findUnique({ where: { id: projectId } });
+      if (!existing || existing.deletedAt) {
+        throw new UserFacingError(
+          "Proyek tidak ditemukan atau sudah berada di Recycle Bin. Pulihkan proyek terlebih dahulu."
+        );
+      }
+
+      if (isProjectClosedOrCancelled(existing.status)) {
+        throw new UserFacingError(
+          "Revisi jadwal tidak dapat dicatat karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
+      }
+
+      const currentTargetEnd = new Date(existing.targetEndDate);
+      const currentTargetEndMs = currentTargetEnd.getTime();
+      if (!Number.isFinite(currentTargetEndMs) || newEndMs <= currentTargetEndMs) {
+        throw new UserFacingError(
+          "Tanggal selesai baru harus lebih lambat dari target selesai proyek saat ini. Periksa tanggal pilihan Anda lalu coba lagi."
+        );
+      }
 
       const existingRevisions = await tx.scheduleRevision.findMany({
         where: { projectId },
@@ -54,12 +67,23 @@ export async function reviseScheduleAction(projectId: string, rawInput: unknown)
       const nextRevisionNumber =
         parsed.revisionNumber > maxExistingRev ? parsed.revisionNumber : maxExistingRev + 1;
 
+      await syncDocumentAttachmentTx(tx, {
+        projectId,
+        attachmentValue: parsed.attachmentName,
+        category: "Revisi Jadwal",
+        docNumber: `REV-${nextRevisionNumber}`,
+        fileNameFallback: `Lampiran Revisi Jadwal #${nextRevisionNumber}`,
+        uploadedById: user.id,
+        uploadedByRole: user.role,
+        uploadedBy: user.name,
+      });
+
       const createdRev = await tx.scheduleRevision.create({
         data: {
           projectId,
           revisionNumber: nextRevisionNumber,
-          previousEndDate: new Date(parsed.previousEndDate),
-          newEndDate: new Date(parsed.newEndDate),
+          previousEndDate: currentTargetEnd,
+          newEndDate,
           extendedWeeks: parsed.extendedWeeks,
           reason: parsed.reason,
           revisedAt: new Date(parsed.revisedAt),
@@ -80,41 +104,31 @@ export async function reviseScheduleAction(projectId: string, rawInput: unknown)
         await tx.project.update({
           where: { id: projectId },
           data: {
-            targetEndDate: new Date(parsed.newEndDate),
+            targetEndDate: newEndDate,
             scheduleVarianceDays: Math.max(0, diffDays),
           },
         });
       }
 
-      await syncDocumentAttachmentTx(tx, {
-        projectId,
-        attachmentValue: parsed.attachmentName,
-        category: "Revisi Jadwal",
-        docNumber: `REV-${nextRevisionNumber}`,
-        fileNameFallback: `Lampiran Revisi Jadwal #${nextRevisionNumber}`,
-        uploadedById: user.id,
-        uploadedBy: user.name,
-      });
-
-      return createdRev;
+      return { existing, revision: createdRev };
     });
 
     await recordServerAuditLog({
       action: "UPDATE",
       entityType: "SCHEDULE_REVISION",
-      entityId: revision.id,
-      entityTitle: `Revisi Jadwal #${revision.revisionNumber}`,
-      projectId: existing.id,
-      projectName: existing.name,
+      entityId: txResult.revision.id,
+      entityTitle: `Revisi Jadwal #${txResult.revision.revisionNumber}`,
+      projectId: txResult.existing.id,
+      projectName: txResult.existing.name,
       afterData: {
-        revisionNumber: revision.revisionNumber,
-        newEndDate: revision.newEndDate,
-        extendedWeeks: revision.extendedWeeks,
+        revisionNumber: txResult.revision.revisionNumber,
+        newEndDate: txResult.revision.newEndDate,
+        extendedWeeks: txResult.revision.extendedWeeks,
       },
-      notes: `Revisi jadwal dicatat oleh ${user.name}: diperpanjang ${revision.extendedWeeks} minggu karena ${revision.reason}`,
+      notes: `Revisi jadwal dicatat oleh ${user.name}: diperpanjang ${txResult.revision.extendedWeeks} minggu karena ${txResult.revision.reason}`,
     });
 
-    return { success: true, revision: toPlainObject(revision) };
+    return { success: true, revision: toPlainObject(txResult.revision) };
   } catch (err: unknown) {
     console.error("Gagal mencatat revisi jadwal:", err);
     return {

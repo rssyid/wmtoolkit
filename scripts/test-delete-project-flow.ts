@@ -1,12 +1,5 @@
 import "dotenv/config";
 import { db } from "../src/server/db";
-import {
-  createProjectAction,
-  deleteProjectAction,
-  restoreProjectAction,
-  hardDeleteProjectAction,
-  emptyRecycleBinAction,
-} from "../src/server/actions/projects";
 
 async function runTest() {
   console.log("=== MEMULAI TEST PENGUJIAN SIKLUS HAPUS PROYEK & WORKSPACE ===");

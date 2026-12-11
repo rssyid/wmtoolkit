@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -22,6 +22,7 @@ import {
 } from "@/components/ui/select";
 import { useAppState } from "@/context/app-state-context";
 import { generateNextDocNumber } from "@/lib/doc-number-utils";
+import { getTodayWibDateKey } from "@/lib/wib-date";
 import { Project, ServiceHandover, ServiceHandoverType, SPKContract } from "@/types";
 import { uploadFileToApi } from "@/lib/upload-client";
 import { toast } from "sonner";
@@ -60,6 +61,10 @@ export function ServiceHandoverDialog({
     [spkContracts, project.id]
   );
 
+  const formId = useId();
+  const prevOpenRef = useRef(false);
+  const prevTargetKeyRef = useRef("");
+
   const [selectedSpkId, setSelectedSpkId] = useState("");
   const [handoverType, setHandoverType] = useState<ServiceHandoverType>(defaultType);
   const [handoverNumber, setHandoverNumber] = useState("");
@@ -78,7 +83,19 @@ export function ServiceHandoverDialog({
   const isEditMode = Boolean(existingHandover);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      prevOpenRef.current = false;
+      prevTargetKeyRef.current = "";
+      return;
+    }
+
+    const targetKey = `${project.id}:${existingHandover?.id || "new"}:${spk?.id || ""}:${defaultType}`;
+    if (prevOpenRef.current && prevTargetKeyRef.current === targetKey) {
+      return;
+    }
+
+    prevOpenRef.current = true;
+    prevTargetKeyRef.current = targetKey;
 
     if (existingHandover) {
       setSelectedSpkId(existingHandover.spkId);
@@ -103,7 +120,7 @@ export function ServiceHandoverDialog({
       .filter((h) => h.handoverType === defaultType)
       .map((h) => h.handoverNumber);
     setHandoverNumber(generateNextDocNumber(defaultType, matchingNumbers));
-    setHandoverDate(new Date().toISOString().split("T")[0]);
+    setHandoverDate(getTodayWibDateKey());
     setRetentionEndDate("");
     setReceiverName(userProfile?.fullName || "");
     setReceiverJabatan(userProfile?.role || "PIC Proyek");
@@ -114,6 +131,7 @@ export function ServiceHandoverDialog({
     setAttachmentName("");
   }, [
     open,
+    project.id,
     existingHandover,
     spk,
     defaultType,
@@ -122,6 +140,11 @@ export function ServiceHandoverDialog({
     userProfile?.fullName,
     userProfile?.role,
   ]);
+
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && (isSubmitting || uploadingAttachment)) return;
+    onOpenChange(nextOpen);
+  };
 
   const handleTypeChange = (nextType: ServiceHandoverType) => {
     setHandoverType(nextType);
@@ -149,7 +172,7 @@ export function ServiceHandoverDialog({
         result.data.webViewLink ||
           (result.data.fileId ? `/api/files/${result.data.fileId}/download` : result.data.fileName)
       );
-      toast.success(`Lampiran "${result.data.fileName}" berhasil diunggah.`);
+      toast.success(`Lampiran "${result.data.fileName}" sudah diunggah ke penyimpanan proyek.`);
     } finally {
       setUploadingAttachment(false);
       e.target.value = "";
@@ -157,6 +180,7 @@ export function ServiceHandoverDialog({
   };
 
   const handleSubmit = async () => {
+    if (isSubmitting || uploadingAttachment) return;
     if (!selectedSpkId) {
       toast.error("Pilih kontrak SPK terlebih dahulu.");
       return;
@@ -220,7 +244,7 @@ export function ServiceHandoverDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent scrollable className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
@@ -228,14 +252,15 @@ export function ServiceHandoverDialog({
             {isEditMode ? "Ubah dokumen serah terima jasa" : "Catat serah terima jasa (PHO / FHO)"}
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Catat Provisional Handover (PHO) atau Final Handover (FHO) untuk kontrak SPK jasa proyek {project.code}.
+            Catat Provisional Handover (PHO) atau Final Handover (FHO) untuk kontrak SPK jasa proyek{" "}
+            <span className="font-mono tabular-nums">{project.code}</span>.
           </DialogDescription>
         </DialogHeader>
 
         <DialogBody className="space-y-3 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-spk`} className="font-semibold text-ink-primary block">
                 Kontrak SPK jasa <span className="text-status-danger-text">*</span>
               </label>
               <Select
@@ -250,7 +275,7 @@ export function ServiceHandoverDialog({
                 }}
                 disabled={isEditMode || Boolean(spk)}
               >
-                <SelectTrigger className="h-9 text-xs font-mono">
+                <SelectTrigger id={`${formId}-spk`} className="h-9 text-xs font-mono tabular-nums">
                   <SelectValue placeholder="Pilih SPK aktif" />
                 </SelectTrigger>
                 <SelectContent>
@@ -264,7 +289,7 @@ export function ServiceHandoverDialog({
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-handover-type`} className="font-semibold text-ink-primary block">
                 Tahapan serah terima <span className="text-status-danger-text">*</span>
               </label>
               <Select
@@ -272,7 +297,7 @@ export function ServiceHandoverDialog({
                 onValueChange={(val: ServiceHandoverType) => handleTypeChange(val)}
                 disabled={isEditMode}
               >
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger id={`${formId}-handover-type`} className="h-9 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -285,21 +310,23 @@ export function ServiceHandoverDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-handover-number`} className="font-semibold text-ink-primary block">
                 Nomor dokumen <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-handover-number`}
                 value={handoverNumber}
                 onChange={(e) => setHandoverNumber(e.target.value)}
-                className="h-9 text-xs font-mono"
+                className="h-9 text-xs font-mono tabular-nums"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-handover-date`} className="font-semibold text-ink-primary block">
                 Tanggal BAST <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-handover-date`}
                 type="date"
                 value={handoverDate}
                 onChange={(e) => setHandoverDate(e.target.value)}
@@ -308,14 +335,14 @@ export function ServiceHandoverDialog({
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-status`} className="font-semibold text-ink-primary block">
                 Status BAST
               </label>
               <Select
                 value={status}
                 onValueChange={(val: "PENDING" | "COMPLETED") => setStatus(val)}
               >
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger id={`${formId}-status`} className="h-9 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -328,10 +355,11 @@ export function ServiceHandoverDialog({
 
           {handoverType === "PHO" && (
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-retention-end-date`} className="font-semibold text-ink-primary block">
                 Akhir masa pemeliharaan atau retensi (opsional)
               </label>
               <Input
+                id={`${formId}-retention-end-date`}
                 type="date"
                 value={retentionEndDate}
                 onChange={(e) => setRetentionEndDate(e.target.value)}
@@ -351,16 +379,18 @@ export function ServiceHandoverDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-receiver-name`} className="font-semibold text-ink-primary block">
                 Pihak penerima (perusahaan) <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-receiver-name`}
                 value={receiverName}
                 onChange={(e) => setReceiverName(e.target.value)}
                 placeholder="Contoh: Budi Santoso"
                 className="h-9 text-xs"
               />
               <Input
+                aria-label="Jabatan pihak penerima"
                 value={receiverJabatan}
                 onChange={(e) => setReceiverJabatan(e.target.value)}
                 placeholder="Contoh: Manajer Kebun"
@@ -369,16 +399,18 @@ export function ServiceHandoverDialog({
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-giver-name`} className="font-semibold text-ink-primary block">
                 Pihak penyerah (kontraktor) <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-giver-name`}
                 value={giverName}
                 onChange={(e) => setGiverName(e.target.value)}
                 placeholder="Contoh: Hendra Wijaya"
                 className="h-9 text-xs"
               />
               <Input
+                aria-label="Perusahaan pihak penyerah"
                 value={giverCompany}
                 onChange={(e) => setGiverCompany(e.target.value)}
                 placeholder="Contoh: CV Karya Sawit"
@@ -388,8 +420,9 @@ export function ServiceHandoverDialog({
           </div>
 
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">Catatan pemeriksaan lapangan</label>
+            <label htmlFor={`${formId}-notes`} className="font-semibold text-ink-primary block">Catatan pemeriksaan lapangan</label>
             <Textarea
+              id={`${formId}-notes`}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               rows={2}
@@ -399,15 +432,16 @@ export function ServiceHandoverDialog({
           </div>
 
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">Lampiran berita acara (opsional)</label>
+            <label htmlFor={`${formId}-attachment`} className="font-semibold text-ink-primary block">Lampiran berita acara (opsional)</label>
             <div className="flex items-center gap-2">
               <Input
+                id={`${formId}-attachment`}
                 value={attachmentName}
                 onChange={(e) => setAttachmentName(e.target.value)}
-                placeholder="Contoh: https://drive.google.com/... atau nama berkas PDF"
+                placeholder="Tautan berita acara atau unggah ke penyimpanan proyek"
                 className="h-9 text-xs"
               />
-              <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1.5 text-ink-primary">
+              <label htmlFor={`${formId}-attachment-file`} className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1.5 text-ink-primary">
                 {uploadingAttachment ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
                 ) : (
@@ -415,11 +449,12 @@ export function ServiceHandoverDialog({
                 )}
                 <span>Unggah</span>
                 <input
+                  id={`${formId}-attachment-file`}
                   type="file"
                   className="sr-only"
                   accept="image/*,application/pdf"
                   onChange={handleFileUpload}
-                  disabled={uploadingAttachment}
+                  disabled={uploadingAttachment || isSubmitting}
                 />
               </label>
             </div>
@@ -427,12 +462,13 @@ export function ServiceHandoverDialog({
         </DialogBody>
 
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+          <Button variant="outline" size="sm" onClick={() => handleDialogOpenChange(false)} disabled={isSubmitting || uploadingAttachment}>
             Batal
           </Button>
           <Button
             size="sm"
             onClick={handleSubmit}
+            isLoading={isSubmitting}
             disabled={isSubmitting || uploadingAttachment || eligibleSpks.length === 0}
           >
             {isSubmitting ? "Menyimpan BAST..." : isEditMode ? "Simpan perubahan" : `Simpan BAST ${handoverType}`}

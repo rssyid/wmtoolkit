@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { UploadCloud, CheckCircle2, File, Loader2 } from "lucide-react";
 import {
   Dialog,
@@ -34,8 +34,6 @@ interface GDriveUploadDialogProps {
   onSaveAttachment?: (attachment: Omit<ProjectAttachment, "id" | "uploadedAt">) => void;
 }
 
-const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
-
 const CATEGORY_OPTIONS = [
   "Survey Lapangan dan Kontur",
   "Spesifikasi Teknis Material",
@@ -66,7 +64,27 @@ export function GDriveUploadDialog({
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
 
+  const resetForm = useCallback(() => {
+    setFileName("");
+    setSelectedFile(null);
+    setCategory("Berita Acara (BAST)");
+    setDocNumber("");
+    setFileSize("");
+    setUploadProgress(0);
+  }, []);
+
+  useEffect(() => {
+    if (!open) {
+      resetForm();
+    }
+  }, [open, resetForm]);
+
+  useEffect(() => {
+    resetForm();
+  }, [projectId, resetForm]);
+
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (uploading) return;
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -92,6 +110,7 @@ export function GDriveUploadDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (uploading) return;
 
     if (!selectedFile) {
       toast.error("Pilih berkas dari perangkat Anda terlebih dahulu.");
@@ -99,7 +118,7 @@ export function GDriveUploadDialog({
     }
 
     if (!fileName.trim()) {
-      toast.error("Isi nama dokumen terlebih dahulu.");
+      toast.error("Isi nama tampilan berkas terlebih dahulu.");
       return;
     }
 
@@ -149,11 +168,7 @@ export function GDriveUploadDialog({
       }
 
       setUploading(false);
-      setUploadProgress(0);
-      setFileName("");
-      setDocNumber("");
-      setFileSize("");
-      setSelectedFile(null);
+      resetForm();
       onOpenChange(false);
     } catch (err: unknown) {
       console.error("Upload error:", err);
@@ -192,8 +207,9 @@ export function GDriveUploadDialog({
                 type="file"
                 aria-label="Pilih berkas untuk diunggah"
                 accept=".pdf,.png,.jpg,.jpeg,.webp,.xlsx,.xls,.csv,.docx,.doc,.txt,.dwg"
+                disabled={uploading}
                 onChange={handleFileSelect}
-                className="absolute inset-0 opacity-0 cursor-pointer"
+                className="absolute inset-0 opacity-0 cursor-pointer disabled:cursor-not-allowed"
               />
               <UploadCloud className="w-6 h-6 text-brand-subtle-text mx-auto mb-1" strokeWidth={1.75} aria-hidden="true" />
               {selectedFile ? (
@@ -259,7 +275,7 @@ export function GDriveUploadDialog({
                   value={docNumber}
                   onChange={(e) => setDocNumber(e.target.value)}
                   placeholder="Contoh: BAST-01/2026"
-                  className="text-xs font-mono h-9"
+                  className="text-xs font-mono tabular-nums h-9"
                 />
               </div>
             </div>
@@ -280,7 +296,7 @@ export function GDriveUploadDialog({
             <div className="rounded-md border border-line-subtle px-3 py-2 bg-sidebar flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-brand-subtle-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
               <div className="text-[11px] text-ink-secondary">
-                Berkas disimpan di penyimpanan proyek (Cloudflare R2 atau Google Drive, maksimal 15 MB).
+                Berkas disimpan di penyimpanan proyek dan bisa dibuka oleh anggota tim (maksimal 15 MB).
               </div>
             </div>
           </DialogBody>
@@ -304,7 +320,7 @@ export function GDriveUploadDialog({
             >
               {uploading ? (
                 <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" /> Mengunggah berkas...
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> Mengunggah berkas...
                 </>
               ) : (
                 "Unggah berkas"

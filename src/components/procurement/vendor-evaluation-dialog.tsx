@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useId } from "react";
 import {
   Dialog,
   DialogContent,
@@ -23,6 +23,7 @@ import {
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { useAppState } from "@/context/app-state-context";
 import { Project, PurchaseRequisition, VendorEvaluationResult } from "@/types";
+import { getTodayWibDateKey } from "@/lib/wib-date";
 import { uploadFileToApi } from "@/lib/upload-client";
 import { toast } from "sonner";
 import { CheckCircle2, ClipboardCheck, UploadCloud, Check, X, Loader2 } from "lucide-react";
@@ -42,6 +43,10 @@ export function VendorEvaluationDialog({
 }: VendorEvaluationDialogProps) {
   const { recordVendorEvaluation, suppliers, userProfile } = useAppState();
 
+  const formId = useId();
+  const prevOpenRef = useRef(false);
+  const prevTargetKeyRef = useRef("");
+
   const [supplierId, setSupplierId] = useState("");
   const [evaluationDate, setEvaluationDate] = useState("");
   const [result, setResult] = useState<VendorEvaluationResult>("RECOMMENDED");
@@ -54,17 +59,34 @@ export function VendorEvaluationDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (open) {
-      setSupplierId(suppliers[0]?.id || "");
-      setEvaluationDate(new Date().toISOString().split("T")[0]);
-      setResult("RECOMMENDED");
-      setScore(90);
-      setEvaluatorName(userProfile?.fullName || "");
-      setEvaluatorJabatan(userProfile?.role || "");
-      setNotes("");
-      setAttachmentName("");
+    if (!open) {
+      prevOpenRef.current = false;
+      prevTargetKeyRef.current = "";
+      return;
     }
-  }, [open, suppliers, userProfile?.fullName, userProfile?.role]);
+
+    const targetKey = `${project.id}:${pr.id}`;
+    if (prevOpenRef.current && prevTargetKeyRef.current === targetKey) {
+      return;
+    }
+
+    prevOpenRef.current = true;
+    prevTargetKeyRef.current = targetKey;
+
+    setSupplierId(suppliers[0]?.id || "");
+    setEvaluationDate(getTodayWibDateKey());
+    setResult("RECOMMENDED");
+    setScore(90);
+    setEvaluatorName(userProfile?.fullName || "");
+    setEvaluatorJabatan(userProfile?.role || "");
+    setNotes("");
+    setAttachmentName("");
+  }, [open, project.id, pr.id, suppliers, userProfile?.fullName, userProfile?.role]);
+
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && (isSubmitting || uploadingAttachment)) return;
+    onOpenChange(nextOpen);
+  };
 
   const selectedSupplier = suppliers.find((s) => s.id === supplierId);
 
@@ -84,7 +106,7 @@ export function VendorEvaluationDialog({
         result.data.webViewLink ||
           (result.data.fileId ? `/api/files/${result.data.fileId}/download` : result.data.fileName)
       );
-      toast.success(`Berkas "${result.data.fileName}" berhasil diunggah ke Google Drive.`);
+      toast.success(`Berkas "${result.data.fileName}" sudah diunggah ke penyimpanan proyek.`);
     } finally {
       setUploadingAttachment(false);
       e.target.value = "";
@@ -92,6 +114,7 @@ export function VendorEvaluationDialog({
   };
 
   const handleSubmit = async () => {
+    if (isSubmitting || uploadingAttachment) return;
     if (!supplierId || !selectedSupplier) {
       toast.error("Pilih rekanan vendor yang akan dievaluasi.");
       return;
@@ -145,7 +168,7 @@ export function VendorEvaluationDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent scrollable className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
@@ -174,10 +197,11 @@ export function VendorEvaluationDialog({
           {/* Supplier & Tanggal & Hasil */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-supplier`} className="font-semibold text-ink-primary block">
                 Rekanan vendor <span className="text-status-danger-text">*</span>
               </label>
               <SearchableSelect
+                id={`${formId}-supplier`}
                 options={suppliers.map((s) => ({
                   value: s.id,
                   label: `${s.name} (${s.category})`,
@@ -190,14 +214,14 @@ export function VendorEvaluationDialog({
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-result`} className="font-semibold text-ink-primary block">
                 Hasil rekomendasi <span className="text-status-danger-text">*</span>
               </label>
               <Select
                 value={result}
                 onValueChange={(val: VendorEvaluationResult) => setResult(val)}
               >
-                <SelectTrigger className="h-9 text-xs font-semibold">
+                <SelectTrigger id={`${formId}-result`} className="h-9 text-xs font-semibold">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -221,36 +245,39 @@ export function VendorEvaluationDialog({
           {/* Grid: Tanggal, Skor, Evaluator & Jabatan */}
           <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-eval-date`} className="font-semibold text-ink-primary block">
                 Tanggal evaluasi <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-eval-date`}
                 type="date"
                 value={evaluationDate}
                 onChange={(e) => setEvaluationDate(e.target.value)}
-                className="h-9 text-xs font-mono"
+                className="h-9 text-xs font-mono tabular-nums"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-score`} className="font-semibold text-ink-primary block">
                 Skor (0 sampai 100)
               </label>
               <Input
+                id={`${formId}-score`}
                 type="number"
                 min={0}
                 max={100}
                 value={score}
                 onChange={(e) => setScore(Number(e.target.value))}
-                className="h-9 text-xs font-mono font-bold"
+                className="h-9 text-xs font-mono tabular-nums font-bold"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-evaluator-name`} className="font-semibold text-ink-primary block">
                 Nama evaluator <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-evaluator-name`}
                 value={evaluatorName}
                 onChange={(e) => setEvaluatorName(e.target.value)}
                 className="h-9 text-xs"
@@ -258,10 +285,11 @@ export function VendorEvaluationDialog({
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-evaluator-jabatan`} className="font-semibold text-ink-primary block">
                 Jabatan evaluator
               </label>
               <Input
+                id={`${formId}-evaluator-jabatan`}
                 value={evaluatorJabatan}
                 onChange={(e) => setEvaluatorJabatan(e.target.value)}
                 className="h-9 text-xs"
@@ -271,10 +299,11 @@ export function VendorEvaluationDialog({
 
           {/* Catatan Evaluasi Teknis & Komersial */}
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">
+            <label htmlFor={`${formId}-notes`} className="font-semibold text-ink-primary block">
               Catatan evaluasi teknis dan komersial <span className="text-status-danger-text">*</span>
             </label>
             <Textarea
+              id={`${formId}-notes`}
               rows={2}
               placeholder="Contoh: Harga kompetitif, stok tersedia, dan spesifikasi sesuai syarat teknis"
               value={notes}
@@ -285,17 +314,18 @@ export function VendorEvaluationDialog({
 
           {/* Dokumen Bukti Komparasi / Berita Acara */}
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">
+            <label htmlFor={`${formId}-attachment`} className="font-semibold text-ink-primary block">
               Lampiran berita acara perbandingan atau evaluasi (opsional)
             </label>
             <div className="flex gap-2">
               <Input
-                placeholder="Contoh: https://drive.google.com/... atau nama berkas"
+                id={`${formId}-attachment`}
+                placeholder="Tautan berkas evaluasi atau unggah ke penyimpanan proyek"
                 value={attachmentName}
                 onChange={(e) => setAttachmentName(e.target.value)}
                 className="h-8 text-xs font-mono"
               />
-              <label className="h-8 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
+              <label htmlFor={`${formId}-attachment-file`} className="h-8 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
                 {uploadingAttachment ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
                 ) : (
@@ -303,11 +333,12 @@ export function VendorEvaluationDialog({
                 )}
                 <span>Unggah</span>
                 <input
+                  id={`${formId}-attachment-file`}
                   type="file"
                   className="sr-only"
                   accept="image/*,application/pdf"
                   onChange={handleFileUpload}
-                  disabled={uploadingAttachment}
+                  disabled={uploadingAttachment || isSubmitting}
                 />
               </label>
             </div>
@@ -318,8 +349,8 @@ export function VendorEvaluationDialog({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => onOpenChange(false)}
-            disabled={isSubmitting}
+            onClick={() => handleDialogOpenChange(false)}
+            disabled={isSubmitting || uploadingAttachment}
             className="text-xs"
           >
             Batal
@@ -327,6 +358,7 @@ export function VendorEvaluationDialog({
           <Button
             size="sm"
             onClick={handleSubmit}
+            isLoading={isSubmitting}
             disabled={isSubmitting || uploadingAttachment}
             className="text-xs gap-1"
           >

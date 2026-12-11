@@ -15,6 +15,7 @@ import { canAccessCompany } from "@/lib/access-control";
 import {
   assertStorageAttachmentOwnershipForProject,
   bindUnassignedStorageObjectToProject,
+  cleanupStorageObjectsByUrlsTx,
 } from "@/server/document-attachments";
 
 export async function addCommentAction(rawInput: unknown) {
@@ -176,13 +177,23 @@ export async function deleteCommentAction(commentId: string) {
 
     const comment = await db.projectComment.findUnique({
       where: { id: commentId },
-      include: { project: { select: { id: true, name: true } } },
+      include: {
+        project: { select: { id: true, name: true, deletedAt: true } },
+        attachments: { select: { fileUrl: true, googleDriveFileId: true } },
+      },
     });
 
     if (!comment) {
       return {
         success: false,
         error: "Komentar tidak ditemukan. Muat ulang halaman untuk melihat diskusi terbaru.",
+      };
+    }
+
+    if (comment.project.deletedAt) {
+      return {
+        success: false,
+        error: "Proyek ini sudah diarsipkan di Tempat Sampah. Pulihkan proyek terlebih dahulu sebelum menghapus komentar.",
       };
     }
 
@@ -195,9 +206,23 @@ export async function deleteCommentAction(commentId: string) {
       };
     }
 
-    await db.projectComment.delete({
-      where: { id: commentId },
+    const attachmentUrlsOrIds = comment.attachments.flatMap((att) => [
+      att.googleDriveFileId,
+      att.fileUrl,
+    ]);
+
+    const storageCleanup = await db.$transaction(async (tx) => {
+      await tx.projectComment.delete({
+        where: { id: commentId },
+      });
+
+      return cleanupStorageObjectsByUrlsTx(tx, {
+        projectId: comment.projectId,
+        urlsOrFileIds: attachmentUrlsOrIds,
+      });
     });
+
+    await storageCleanup.deletePhysicalFiles();
 
     await recordServerAuditLog({
       action: "DELETE",

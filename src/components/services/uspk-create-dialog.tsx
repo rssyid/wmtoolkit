@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef, useId } from "react";
 import {
   Dialog,
   DialogContent,
@@ -30,9 +30,10 @@ import { selectPrimaryAfceForProject } from "@/lib/afce-selection";
 import { filterWorkItemsForUspk } from "@/lib/work-item-progress-utils";
 import { Project, USPKStatus } from "@/types";
 import { toast } from "sonner";
-import { FileSpreadsheet, Plus, UploadCloud, Briefcase, Calendar, Loader2, AlertTriangle } from "lucide-react";
+import { Plus, UploadCloud, Briefcase, Calendar, Loader2, AlertTriangle } from "lucide-react";
 import { formatIDR } from "@/lib/utils";
 import { generateNextDocNumber } from "@/lib/doc-number-utils";
+import { getTodayWibDateKey } from "@/lib/wib-date";
 import { computeProjectBudgetSummary } from "@/components/shared/afce-budget-bar";
 import { uploadFileToApi } from "@/lib/upload-client";
 
@@ -58,6 +59,10 @@ export function USPKCreateDialog({
     [project.workItems]
   );
 
+  const formId = useId();
+  const prevOpenRef = useRef(false);
+  const prevProjectIdRef = useRef("");
+
   const [uspkNumber, setUspkNumber] = useState("");
   const [uspkDate, setUspkDate] = useState("");
   const [vendorId, setVendorId] = useState(
@@ -81,31 +86,47 @@ export function USPKCreateDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (open) {
-      const today = new Date().toISOString().split("T")[0];
-      const plus30 = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0];
-      const defaultWi = eligibleWorkItems[0];
-      const preferSwakelola =
-        (defaultWi?.procurementType || project.procurementType) === "Swakelola";
-
-      setUspkNumber(generateNextDocNumber("USPK", uspks.map((u) => u.uspkNumber)));
-      setUspkDate(today);
-      setVendorId(
-        preferSwakelola
-          ? SWAKELOLA_VENDOR_VALUE
-          : suppliers[0]?.id || SWAKELOLA_VENDOR_VALUE
-      );
-      setWorkItemId(defaultWi?.id || "");
-      setCustomVendorName("");
-      setScope("");
-      setAttachmentName("");
-      setOverBudgetConfirmed(false);
-      setOverBudgetReason("");
-      setStartDate(today);
-      setEndDate(plus30);
-      setStatus("SUBMITTED");
+    if (!open) {
+      prevOpenRef.current = false;
+      prevProjectIdRef.current = "";
+      return;
     }
-  }, [open, uspks, suppliers, eligibleWorkItems, project.procurementType]);
+
+    if (prevOpenRef.current && prevProjectIdRef.current === project.id) {
+      return;
+    }
+
+    prevOpenRef.current = true;
+    prevProjectIdRef.current = project.id;
+
+    const today = getTodayWibDateKey();
+    const plus30 = getTodayWibDateKey(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
+    const defaultWi = eligibleWorkItems[0];
+    const preferSwakelola =
+      (defaultWi?.procurementType || project.procurementType) === "Swakelola";
+
+    setUspkNumber(generateNextDocNumber("USPK", uspks.map((u) => u.uspkNumber)));
+    setUspkDate(today);
+    setVendorId(
+      preferSwakelola
+        ? SWAKELOLA_VENDOR_VALUE
+        : suppliers[0]?.id || SWAKELOLA_VENDOR_VALUE
+    );
+    setWorkItemId(defaultWi?.id || "");
+    setCustomVendorName("");
+    setScope("");
+    setAttachmentName("");
+    setOverBudgetConfirmed(false);
+    setOverBudgetReason("");
+    setStartDate(today);
+    setEndDate(plus30);
+    setStatus("SUBMITTED");
+  }, [open, project.id, uspks, suppliers, eligibleWorkItems, project.procurementType]);
+
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && (isSubmitting || uploadingAttachment)) return;
+    onOpenChange(nextOpen);
+  };
 
   const budgetSummary = useMemo(
     () =>
@@ -144,7 +165,7 @@ export function USPKCreateDialog({
         result.data.webViewLink ||
           (result.data.fileId ? `/api/files/${result.data.fileId}/download` : result.data.fileName)
       );
-      toast.success(`Berkas "${result.data.fileName}" berhasil diunggah ke Google Drive.`);
+      toast.success(`Berkas "${result.data.fileName}" sudah diunggah ke penyimpanan proyek.`);
     } finally {
       setUploadingAttachment(false);
       e.target.value = "";
@@ -152,6 +173,7 @@ export function USPKCreateDialog({
   };
 
   const handleSubmit = async () => {
+    if (isSubmitting || uploadingAttachment) return;
     if (!uspkNumber.trim()) {
       toast.error("Isi nomor USPK terlebih dahulu.");
       return;
@@ -237,7 +259,7 @@ export function USPKCreateDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent scrollable className="sm:max-w-2xl">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
@@ -249,7 +271,8 @@ export function USPKCreateDialog({
                 Buat Usulan SPK (USPK) baru
               </DialogTitle>
               <DialogDescription className="text-xs">
-                Catat usulan penyedia jasa, lingkup kerja, dan nilai penawaran untuk proyek {project.code}.
+                Catat usulan penyedia jasa, lingkup kerja, dan nilai penawaran untuk proyek{" "}
+                <span className="font-mono tabular-nums">{project.code}</span>.
               </DialogDescription>
             </div>
           </div>
@@ -259,36 +282,38 @@ export function USPKCreateDialog({
           {/* Row 1: Nomor USPK, Tanggal & Status Awal */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-uspk-number`} className="font-semibold text-ink-primary block">
                 Nomor USPK <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-uspk-number`}
                 value={uspkNumber}
                 onChange={(e) => setUspkNumber(e.target.value)}
                 placeholder="Contoh: USPK-2026-001"
-                className="h-9 font-mono text-xs"
+                className="h-9 font-mono tabular-nums text-xs"
               />
             </div>
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary flex items-center gap-1">
+              <label htmlFor={`${formId}-uspk-date`} className="font-semibold text-ink-primary flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" /> Tanggal USPK <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-uspk-date`}
                 type="date"
                 value={uspkDate}
                 onChange={(e) => setUspkDate(e.target.value)}
-                className="h-9 text-xs font-mono"
+                className="h-9 text-xs font-mono tabular-nums"
               />
             </div>
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-status`} className="font-semibold text-ink-primary block">
                 Status pengajuan
               </label>
               <Select
                 value={status}
                 onValueChange={(val: USPKStatus) => setStatus(val)}
               >
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger id={`${formId}-status`} className="h-9 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -302,10 +327,11 @@ export function USPKCreateDialog({
           {/* Row 2: Rekanan Vendor & Work Item Terkait (2 Kolom) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-vendor`} className="font-semibold text-ink-primary block">
                 Kontraktor atau pelaksana jasa <span className="text-status-danger-text">*</span>
               </label>
               <SearchableSelect
+                id={`${formId}-vendor`}
                 value={vendorId}
                 onValueChange={(val) => {
                   setVendorId(val);
@@ -326,6 +352,7 @@ export function USPKCreateDialog({
                 placeholder="Cari atau pilih rekanan atau Swakelola"
               />
               <Input
+                aria-label="Nama rekanan atau tim swakelola khusus"
                 value={customVendorName}
                 onChange={(e) => setCustomVendorName(e.target.value)}
                 placeholder={
@@ -339,36 +366,43 @@ export function USPKCreateDialog({
 
             {project.workItems.length > 0 && (
               <div className="space-y-1">
-                <label className="font-semibold text-ink-primary block">
-                  Item pekerjaan WBS
-                </label>
                 {eligibleWorkItems.length > 0 ? (
-                  <Select
-                    value={workItemId}
-                    onValueChange={(nextId) => {
-                      setWorkItemId(nextId);
-                      const nextWi = eligibleWorkItems.find((w) => w.id === nextId);
-                      if (nextWi?.procurementType === "Swakelola") {
-                        setVendorId(SWAKELOLA_VENDOR_VALUE);
-                        setCustomVendorName("");
-                      }
-                    }}
-                  >
-                    <SelectTrigger className="h-9 text-xs">
-                      <SelectValue placeholder="Pilih item WBS" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {eligibleWorkItems.map((wi) => (
-                        <SelectItem key={wi.id} value={wi.id} className="text-xs">
-                          {wi.name} (bobot: {wi.weight}% | {wi.phase})
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <>
+                    <label htmlFor={`${formId}-work-item`} className="font-semibold text-ink-primary block">
+                      Item pekerjaan WBS
+                    </label>
+                    <Select
+                      value={workItemId}
+                      onValueChange={(nextId) => {
+                        setWorkItemId(nextId);
+                        const nextWi = eligibleWorkItems.find((w) => w.id === nextId);
+                        if (nextWi?.procurementType === "Swakelola") {
+                          setVendorId(SWAKELOLA_VENDOR_VALUE);
+                          setCustomVendorName("");
+                        }
+                      }}
+                    >
+                      <SelectTrigger id={`${formId}-work-item`} className="h-9 text-xs">
+                        <SelectValue placeholder="Pilih item WBS" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {eligibleWorkItems.map((wi) => (
+                          <SelectItem key={wi.id} value={wi.id} className="text-xs">
+                            {wi.name} (bobot: {wi.weight}% | {wi.phase})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </>
                 ) : (
-                  <div className="px-3 py-2 rounded-md border bg-status-warning-bg border-status-warning-border text-status-warning-text text-[11px]">
-                    Belum ada item pekerjaan fisik. Item material pendukung dikelola melalui jalur PR.
-                  </div>
+                  <>
+                    <span className="font-semibold text-ink-primary block">
+                      Item pekerjaan WBS
+                    </span>
+                    <div className="px-3 py-2 rounded-md border bg-status-warning-bg border-status-warning-border text-status-warning-text text-[11px]">
+                      Belum ada item pekerjaan fisik. Item material pendukung dikelola melalui jalur PR.
+                    </div>
+                  </>
                 )}
               </div>
             )}
@@ -376,10 +410,11 @@ export function USPKCreateDialog({
 
           {/* Row 3: Lingkup Pekerjaan Teknis */}
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">
+            <label htmlFor={`${formId}-scope`} className="font-semibold text-ink-primary block">
               Lingkup pekerjaan teknis <span className="text-status-danger-text">*</span>
             </label>
             <Textarea
+              id={`${formId}-scope`}
               value={scope}
               onChange={(e) => setScope(e.target.value)}
               placeholder="Contoh: Galian parit blok A12 sepanjang 500 m dengan alat berat"
@@ -392,10 +427,11 @@ export function USPKCreateDialog({
           <div className="p-2.5 rounded-lg border bg-status-info-bg border-status-info-border space-y-2">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-ink-primary block">
+                <label htmlFor={`${formId}-target-volume`} className="text-[11px] font-semibold text-ink-primary block">
                   Volume target <span className="text-status-danger-text">*</span>
                 </label>
                 <Input
+                  id={`${formId}-target-volume`}
                   type="number"
                   min="0.1"
                   step="any"
@@ -407,10 +443,11 @@ export function USPKCreateDialog({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-ink-primary block">
+                <label htmlFor={`${formId}-unit`} className="text-[11px] font-semibold text-ink-primary block">
                   Satuan <span className="text-status-danger-text">*</span>
                 </label>
                 <Input
+                  id={`${formId}-unit`}
                   value={unit}
                   onChange={(e) => setUnit(e.target.value)}
                   placeholder="Contoh: M3, M, Ha"
@@ -420,11 +457,12 @@ export function USPKCreateDialog({
 
               <div className="space-y-1">
                 <div className="flex items-center justify-between gap-1">
-                  <label className="text-[11px] font-semibold text-ink-primary">
+                  <label htmlFor={`${formId}-value`} className="text-[11px] font-semibold text-ink-primary">
                     Nilai penawaran (Rp) <span className="text-status-danger-text">*</span>
                   </label>
                 </div>
                 <Input
+                  id={`${formId}-value`}
                   type="number"
                   value={value || ""}
                   onChange={(e) => setValue(Number(e.target.value))}
@@ -461,43 +499,46 @@ export function USPKCreateDialog({
 
           {/* Row 5: Tanggal Pelaksanaan & Lampiran */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div className="space-y-1">
-                <label className="font-semibold text-ink-primary flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-ink-muted" /> Tanggal mulai
+                <label htmlFor={`${formId}-start-date`} className="font-semibold text-ink-primary flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" /> Tanggal mulai
                 </label>
                 <Input
+                  id={`${formId}-start-date`}
                   type="date"
                   value={startDate}
                   onChange={(e) => setStartDate(e.target.value)}
-                  className="h-9 text-xs font-mono"
+                  className="h-9 text-xs font-mono tabular-nums"
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-semibold text-ink-primary flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-ink-muted" /> Target selesai
+                <label htmlFor={`${formId}-end-date`} className="font-semibold text-ink-primary flex items-center gap-1">
+                  <Calendar className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" /> Target selesai
                 </label>
                 <Input
+                  id={`${formId}-end-date`}
                   type="date"
                   value={endDate}
                   onChange={(e) => setEndDate(e.target.value)}
-                  className="h-9 text-xs font-mono"
+                  className="h-9 text-xs font-mono tabular-nums"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary flex items-center gap-1">
-                <UploadCloud className="w-3.5 h-3.5 text-ink-muted" /> Proposal teknis (opsional)
+              <label htmlFor={`${formId}-attachment`} className="font-semibold text-ink-primary flex items-center gap-1">
+                <UploadCloud className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" /> Proposal teknis (opsional)
               </label>
               <div className="flex items-center gap-1.5">
                 <Input
+                  id={`${formId}-attachment`}
                   value={attachmentName}
                   onChange={(e) => setAttachmentName(e.target.value)}
-                  placeholder="Contoh: https://drive.google.com/... atau nama berkas"
+                  placeholder="Tautan proposal atau unggah ke penyimpanan proyek"
                   className="h-9 text-xs"
                 />
-                <label className="h-9 px-2.5 rounded-md border border-line-strong bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
+                <label htmlFor={`${formId}-attachment-file`} className="h-9 px-2.5 rounded-md border border-line-strong bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
                   {uploadingAttachment ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
                   ) : (
@@ -505,11 +546,12 @@ export function USPKCreateDialog({
                   )}
                   <span>Unggah</span>
                   <input
+                    id={`${formId}-attachment-file`}
                     type="file"
                     className="sr-only"
                     accept="image/*,application/pdf"
                     onChange={handleFileUpload}
-                    disabled={uploadingAttachment}
+                    disabled={uploadingAttachment || isSubmitting}
                   />
                 </label>
               </div>
@@ -531,8 +573,9 @@ export function USPKCreateDialog({
                   </p>
                 </div>
               </div>
-              <label className="flex items-center gap-2 text-[11px] font-medium text-ink-primary cursor-pointer">
+              <label htmlFor={`${formId}-over-budget`} className="flex items-center gap-2 text-[11px] font-medium text-ink-primary cursor-pointer">
                 <input
+                  id={`${formId}-over-budget`}
                   type="checkbox"
                   checked={overBudgetConfirmed}
                   onChange={(e) => setOverBudgetConfirmed(e.target.checked)}
@@ -541,6 +584,7 @@ export function USPKCreateDialog({
                 <span>Saya tetap membuat USPK meski melebihi sisa anggaran AFCE</span>
               </label>
               <Input
+                aria-label="Alasan melebihi sisa plafon AFCE"
                 value={overBudgetReason}
                 onChange={(e) => setOverBudgetReason(e.target.value)}
                 placeholder="Contoh: Penyesuaian volume galian di lapangan (wajib diisi)"
@@ -555,8 +599,8 @@ export function USPKCreateDialog({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => onOpenChange(false)}
-            disabled={isSubmitting}
+            onClick={() => handleDialogOpenChange(false)}
+            disabled={isSubmitting || uploadingAttachment}
           >
             Batal
           </Button>
@@ -564,6 +608,7 @@ export function USPKCreateDialog({
             type="button"
             size="sm"
             onClick={handleSubmit}
+            isLoading={isSubmitting}
             disabled={isSubmitting || uploadingAttachment}
             className="gap-1"
           >

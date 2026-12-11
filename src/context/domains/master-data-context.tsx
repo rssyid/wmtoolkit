@@ -69,6 +69,7 @@ import {
   type InitialAppStatePayload,
 } from "@/context/domains/shared-helpers";
 import { broadcastStateSync } from "@/context/domains/sync-channel";
+import { toWibDateKey } from "@/lib/wib-date";
 
 export interface MasterDataContextValue {
   regions: Region[];
@@ -234,7 +235,7 @@ export function MasterDataProvider({
                   ...item,
                   id: saved.id,
                   updatedAt: saved.updatedAt
-                    ? new Date(saved.updatedAt).toISOString().split("T")[0]
+                    ? toWibDateKey(saved.updatedAt) ?? item.updatedAt
                     : item.updatedAt,
                 }
               : item

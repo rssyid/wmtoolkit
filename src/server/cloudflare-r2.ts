@@ -257,8 +257,13 @@ function createR2Client(): { client: S3Client; bucketName: string; endpoint: str
 }
 
 export function buildAttachmentContentDisposition(fileName: string): string {
-  const safeAscii = fileName.replace(/[\r\n"\\]/g, "_").trim() || "dokumen";
-  return `attachment; filename="${safeAscii}"; filename*=UTF-8''${encodeURIComponent(fileName)}`;
+  const normalized = fileName.replace(/[\x00-\x1F\x7F]/g, "").trim() || "dokumen";
+  const safeAscii =
+    normalized
+      .replace(/[^\x20-\x7E]/g, "_")
+      .replace(/["\\;]/g, "_")
+      .trim() || "dokumen";
+  return `attachment; filename="${safeAscii}"; filename*=UTF-8''${encodeURIComponent(normalized)}`;
 }
 
 export function isMatchingEtag(

@@ -6,17 +6,21 @@ import {
   isStorageConfigured,
 } from "@/server/storage";
 import {
+  buildAttachmentContentDisposition,
   createR2PresignedDownloadUrl,
+  decodeR2FileId,
   isR2Configured,
 } from "@/server/cloudflare-r2";
 import type { SessionUser } from "@/server/auth-guard";
 import { authorizeStorageFileAccess } from "@/server/document-attachments";
+import { checkRateLimit } from "@/server/rate-limit";
 import { measureServerTiming } from "@/server/perf-logger";
 import { Readable } from "stream";
 
 export interface FileDownloadHandlerDeps {
   getCurrentUser?: () => Promise<SessionUser | null>;
   isStorageConfigured?: typeof isStorageConfigured;
+  checkRateLimit?: typeof checkRateLimit;
   authorizeStorageFileAccess?: typeof authorizeStorageFileAccess;
   isR2Configured?: typeof isR2Configured;
   createR2PresignedDownloadUrl?: typeof createR2PresignedDownloadUrl;
@@ -28,6 +32,15 @@ async function defaultGetCurrentUser(): Promise<SessionUser | null> {
   return getCurrentUser();
 }
 
+function resolveR2KeyBasename(fileId: string): string | undefined {
+  const decodedKey = decodeR2FileId(fileId);
+  if (!decodedKey) return undefined;
+  const tail = decodedKey.split("/").pop()?.trim();
+  if (!tail) return undefined;
+  const stripped = tail.replace(/^\d{10,}-[a-f0-9]{6,}-/i, "").trim();
+  return stripped || tail;
+}
+
 export async function handleFileDownloadGet(
   req: NextRequest,
   context: { params: Promise<{ fileId: string }> },
@@ -35,6 +48,7 @@ export async function handleFileDownloadGet(
 ): Promise<Response> {
   const getCurrentUserFn = deps.getCurrentUser ?? defaultGetCurrentUser;
   const isStorageConfiguredFn = deps.isStorageConfigured ?? isStorageConfigured;
+  const checkRateLimitFn = deps.checkRateLimit ?? checkRateLimit;
   const authorizeStorageFileAccessFn =
     deps.authorizeStorageFileAccess ?? authorizeStorageFileAccess;
   const isR2ConfiguredFn = deps.isR2Configured ?? isR2Configured;
@@ -51,6 +65,25 @@ export async function handleFileDownloadGet(
       );
     }
 
+    const accessLimit = await checkRateLimitFn(`file-access:user:${user.id}`, {
+      limit: 120,
+      windowMs: 60 * 1000,
+    });
+    if (!accessLimit.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Terlalu banyak permintaan akses berkas. Tunggu sebentar lalu coba lagi.",
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(accessLimit.retryAfterSeconds),
+          },
+        }
+      );
+    }
+
     if (!isStorageConfiguredFn()) {
       return NextResponse.json(
         {
@@ -63,7 +96,7 @@ export async function handleFileDownloadGet(
 
     const { fileId: rawFileId } = await context.params;
     const cleanFileId = extractStorageFileId(rawFileId);
-    if (!cleanFileId) {
+    if (!cleanFileId || (isR2FileId(cleanFileId) && !decodeR2FileId(cleanFileId))) {
       return NextResponse.json(
         {
           success: false,
@@ -75,6 +108,25 @@ export async function handleFileDownloadGet(
 
     const access = await authorizeStorageFileAccessFn(user, cleanFileId);
     if (!access.allowed) {
+      if (access.reason === "RATE_LIMITED") {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Terlalu banyak pencarian berkas tidak dikenal. Tunggu sebentar lalu coba lagi.",
+          },
+          { status: 429 }
+        );
+      }
+      if (access.reason === "PENDING_VERIFICATION") {
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              "Berkas ini belum selesai diverifikasi. Simpan berkas pada dokumen proyek terlebih dahulu sebelum mengunduhnya.",
+          },
+          { status: 403 }
+        );
+      }
       return NextResponse.json(
         {
           success: false,
@@ -86,9 +138,8 @@ export async function handleFileDownloadGet(
     }
 
     if (isR2FileId(cleanFileId) && isR2ConfiguredFn()) {
-      const requestedName = req.nextUrl.searchParams.get("name")?.trim();
       const targetFileName =
-        access.fileName || requestedName || `dokumen-${cleanFileId}`;
+        access.fileName || resolveR2KeyBasename(cleanFileId) || `dokumen-${cleanFileId}`;
       const { result: presignedUrl, headerValue } = await measureServerTiming(
         "r2_presign_download",
         () =>
@@ -133,7 +184,7 @@ export async function handleFileDownloadGet(
       status: 200,
       headers: {
         "Content-Type": driveFile.mimeType || "application/octet-stream",
-        "Content-Disposition": `attachment; filename="${encodeURIComponent(fileName)}"; filename*=UTF-8''${encodeURIComponent(fileName)}`,
+        "Content-Disposition": buildAttachmentContentDisposition(fileName),
         ...(driveFile.size ? { "Content-Length": String(driveFile.size) } : {}),
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store",

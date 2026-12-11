@@ -119,6 +119,7 @@ export function OnboardingProvider({
   const [welcomeModalOpen, setWelcomeModalOpen] = useState(false);
   const autoOpenedUserRef = useRef<string | null>(null);
   const lastSyncedSignatureRef = useRef<string | null>(null);
+  const persistSeqRef = useRef<number>(0);
 
   const hydrated = Boolean(
     activeUserId && !isLoading && hydratedForUserId === activeUserId
@@ -127,6 +128,7 @@ export function OnboardingProvider({
   // Hidrasi state onboarding per pengguna dari database setelah pemuatan awal selesai
   useEffect(() => {
     if (!activeUserId) {
+      persistSeqRef.current += 1;
       const emptyState: OnboardingStoragePayload = {
         ...DEFAULT_ONBOARDING_STORAGE,
         manualCompletedStepIds: [],
@@ -163,6 +165,7 @@ export function OnboardingProvider({
       updater: (prev: OnboardingStoragePayload) => OnboardingStoragePayload
     ): Promise<boolean> => {
       if (!activeUserId) return false;
+      const requestSeq = ++persistSeqRef.current;
       const previous = storageRef.current;
       const next = normalizeOnboardingState({
         ...updater(previous),
@@ -183,19 +186,23 @@ export function OnboardingProvider({
           visitedReports: next.visitedReports,
         });
         if (!res.success) {
-          storageRef.current = previous;
-          lastSyncedSignatureRef.current = `${activeUserId}:${JSON.stringify(previous)}`;
-          setStorage(previous);
-          syncOnboardingStateLocal(previous);
+          if (persistSeqRef.current === requestSeq) {
+            storageRef.current = previous;
+            lastSyncedSignatureRef.current = `${activeUserId}:${JSON.stringify(previous)}`;
+            setStorage(previous);
+            syncOnboardingStateLocal(previous);
+          }
           toast.error(res.error || "Progres panduan belum tersimpan. Silakan coba lagi.");
           return false;
         }
         return true;
       } catch {
-        storageRef.current = previous;
-        lastSyncedSignatureRef.current = `${activeUserId}:${JSON.stringify(previous)}`;
-        setStorage(previous);
-        syncOnboardingStateLocal(previous);
+        if (persistSeqRef.current === requestSeq) {
+          storageRef.current = previous;
+          lastSyncedSignatureRef.current = `${activeUserId}:${JSON.stringify(previous)}`;
+          setStorage(previous);
+          syncOnboardingStateLocal(previous);
+        }
         toast.error("Progres panduan belum tersimpan ke server. Periksa koneksi Anda lalu coba lagi.");
         return false;
       }

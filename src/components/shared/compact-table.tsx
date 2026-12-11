@@ -422,7 +422,13 @@ export function CompactTable<T>({
                       ? (e) => {
                           if (e.key === "Enter" || e.key === " ") {
                             const target = e.target as HTMLElement;
-                            if (target.closest("button, a, input, select")) return;
+                            if (
+                              target.closest(
+                                "button, a, input, select, textarea, [role='button']"
+                              )
+                            ) {
+                              return;
+                            }
                             e.preventDefault();
                             onRowClick(row);
                           }

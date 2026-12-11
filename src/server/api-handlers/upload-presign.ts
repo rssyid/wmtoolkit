@@ -193,6 +193,8 @@ export async function handleUploadPresignPost(
       fileName,
       mimeType: canonicalMime,
       sizeBytes: size,
+      status: "PENDING",
+      verifiedAt: null,
     });
 
     return NextResponse.json({

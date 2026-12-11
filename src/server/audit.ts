@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { db } from "@/server/db";
 import { getCurrentUser } from "@/server/auth-guard";
+import { extractClientIp } from "@/server/rate-limit";
 import { AuditLogAction, AuditEntityType } from "@/generated/prisma/enums";
 
 export interface CreateAuditLogParams {
@@ -20,12 +21,8 @@ export interface CreateAuditLogParams {
 async function resolveRequestMeta(): Promise<{ ipAddress: string; userAgent?: string }> {
   try {
     const h = await headers();
-    const forwardedFor = h.get("x-forwarded-for");
-    const realIp = h.get("x-real-ip");
-    const ip =
-      (forwardedFor ? forwardedFor.split(",")[0]?.trim() : null) ||
-      realIp?.trim() ||
-      "tidak diketahui";
+    const extractedIp = extractClientIp(h);
+    const ip = extractedIp === "unknown" ? "tidak diketahui" : extractedIp;
     const ua = h.get("user-agent") || undefined;
     return { ipAddress: ip, userAgent: ua };
   } catch {

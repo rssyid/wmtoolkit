@@ -198,6 +198,8 @@ export async function handleUploadPost(
           fileName: file.name,
           mimeType: canonicalMime,
           sizeBytes: buffer.length,
+          status: "VERIFIED",
+          verifiedAt: new Date(),
         });
       } catch (regErr) {
         await deleteFileFromStorageFn(uploadResult.fileId).catch(() => {});
@@ -250,6 +252,8 @@ export async function handleUploadPost(
         fileName: file.name,
         mimeType: canonicalMime,
         sizeBytes: buffer.length,
+        status: "VERIFIED",
+        verifiedAt: new Date(),
       });
     } catch (regErr) {
       await deleteFileFromStorageFn(uploadResult.fileId).catch(() => {});

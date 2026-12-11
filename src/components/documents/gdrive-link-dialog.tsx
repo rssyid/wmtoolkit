@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link2, ExternalLink } from "lucide-react";
 import {
   Dialog,
@@ -76,18 +76,39 @@ export function GDriveLinkDialog({
   const [fileSize, setFileSize] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
+  const resetForm = useCallback(() => {
+    setFileUrl("");
+    setFileName("");
+    setCategory("Survey Lapangan dan Kontur");
+    setDocNumber("");
+    setFileSize("");
+  }, []);
+
+  useEffect(() => {
+    if (!open) {
+      resetForm();
+    }
+  }, [open, resetForm]);
+
+  useEffect(() => {
+    resetForm();
+  }, [projectId, resetForm]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
     const trimmedUrl = fileUrl.trim();
     const trimmedName = fileName.trim();
 
     if (!trimmedUrl || !isValidHttpsUrl(trimmedUrl)) {
-      toast.error("Tautan Google Drive harus diawali https:// yang valid.");
+      toast.error(
+        "Tautan Google Drive harus diawali https:// yang valid. Salin ulang tautan berbagi dari Google Drive."
+      );
       return;
     }
 
     if (!trimmedName) {
-      toast.error("Isi nama dokumen terlebih dahulu.");
+      toast.error("Isi nama tampilan dokumen terlebih dahulu.");
       return;
     }
 
@@ -115,10 +136,7 @@ export function GDriveLinkDialog({
 
     if (onSaveAttachment) {
       onSaveAttachment(newAttachmentData);
-      setFileUrl("");
-      setFileName("");
-      setDocNumber("");
-      setFileSize("");
+      resetForm();
       onOpenChange(false);
       return;
     }
@@ -127,11 +145,8 @@ export function GDriveLinkDialog({
     try {
       const saved = await addAttachment(newAttachmentData);
       if (saved) {
-        toast.success("Tautan Google Drive sudah disimpan.");
-        setFileUrl("");
-        setFileName("");
-        setDocNumber("");
-        setFileSize("");
+        toast.success("Tautan Google Drive sudah disimpan ke proyek.");
+        resetForm();
         onOpenChange(false);
       }
     } finally {
@@ -140,7 +155,13 @@ export function GDriveLinkDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && isSaving) return;
+        onOpenChange(nextOpen);
+      }}
+    >
       <DialogContent scrollable className="sm:max-w-lg">
         <DialogHeader>
           <div className="flex items-center gap-2">
@@ -148,9 +169,9 @@ export function GDriveLinkDialog({
               <Link2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
             </div>
             <div>
-              <DialogTitle className="text-base">Tautkan URL Google Drive</DialogTitle>
+              <DialogTitle className="text-base">Tautkan dokumen Google Drive</DialogTitle>
               <DialogDescription className="text-xs">
-                Masukkan tautan berbagi HTTPS untuk dokumen atau gambar di Google Drive.
+                Masukkan tautan berbagi HTTPS dari Google Drive agar dokumen bisa dibuka oleh anggota tim.
               </DialogDescription>
             </div>
           </div>
@@ -217,7 +238,7 @@ export function GDriveLinkDialog({
                   value={docNumber}
                   onChange={(e) => setDocNumber(e.target.value)}
                   placeholder="Contoh: SAP-45001928"
-                  className="h-9 text-xs font-mono"
+                  className="h-9 text-xs font-mono tabular-nums"
                 />
               </div>
 
@@ -238,7 +259,7 @@ export function GDriveLinkDialog({
             <div className="rounded-md bg-status-info-bg border border-status-info-border px-3 py-2 flex items-start gap-2 text-[11px] text-status-info-text">
               <ExternalLink className="w-3.5 h-3.5 shrink-0 mt-0.5" strokeWidth={1.75} aria-hidden="true" />
               <span>
-                Atur akses tautan minimal ke Anyone with the link (Viewer) agar bisa dibuka oleh anggota tim.
+                Pastikan izin tautan Google Drive minimal diatur ke &quot;Siapa saja yang memiliki tautan (Pelihat)&quot; agar anggota tim bisa membukanya.
               </span>
             </div>
           </DialogBody>
@@ -248,6 +269,7 @@ export function GDriveLinkDialog({
               type="button"
               variant="outline"
               size="sm"
+              disabled={isSaving}
               onClick={() => onOpenChange(false)}
               className="h-9 text-xs"
             >
@@ -256,6 +278,7 @@ export function GDriveLinkDialog({
             <Button
               type="submit"
               size="sm"
+              isLoading={isSaving}
               disabled={isSaving}
               className="h-9 text-xs"
             >

@@ -36,7 +36,6 @@ import {
 } from "@/context/app-state-context";
 import { NotificationItem, NotificationType } from "@/types";
 import { formatIDDate, cn, type StatusTone } from "@/lib/utils";
-import { toast } from "sonner";
 
 function getTypeMeta(type: NotificationType): {
   label: string;
@@ -68,6 +67,7 @@ export function NotificationCenter() {
     deleteNotification,
     clearAllNotifications,
     runCronDeadlineCheck,
+    refreshNotificationsSlice,
   } = useNotificationsState();
 
   const [activeTab, setActiveTab] = useState<string>("all");
@@ -76,16 +76,10 @@ export function NotificationCenter() {
   const [clearConfirmOpen, setClearConfirmOpen] = useState(false);
 
   const handleRunCron = async () => {
+    if (runningCron) return;
     setRunningCron(true);
     try {
-      const res = await runCronDeadlineCheck();
-      if (res.success) {
-        toast.success(
-          res.message || `Pemeriksaan EWS selesai (${res.generatedCount} notifikasi baru).`
-        );
-      } else {
-        toast.error(res.message || "Gagal menjalankan pemeriksaan tenggat EWS.");
-      }
+      await runCronDeadlineCheck();
     } finally {
       setRunningCron(false);
     }
@@ -492,6 +486,7 @@ export function NotificationCenter() {
           isLoading={isLoading}
           loadingMessage="Memuat daftar notifikasi dan peringatan EWS..."
           error={loadError}
+          onRetry={() => void refreshNotificationsSlice()}
           className="rounded-none border-0"
           caption="Daftar notifikasi dan peringatan EWS"
           emptyState={{

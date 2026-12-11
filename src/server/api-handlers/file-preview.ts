@@ -6,12 +6,14 @@ import {
   isStorageConfigured,
 } from "@/server/storage";
 import {
+  decodeR2FileId,
   getR2ObjectHead,
   isMatchingEtag,
   isR2Configured,
 } from "@/server/cloudflare-r2";
 import type { SessionUser } from "@/server/auth-guard";
 import { authorizeStorageFileAccess } from "@/server/document-attachments";
+import { checkRateLimit } from "@/server/rate-limit";
 import { normalizeMimeType } from "@/lib/upload-validation";
 import { measureServerTiming } from "@/server/perf-logger";
 import { Readable } from "stream";
@@ -27,6 +29,7 @@ const INLINE_PREVIEW_MIMES = new Set([
 export interface FilePreviewHandlerDeps {
   getCurrentUser?: () => Promise<SessionUser | null>;
   isStorageConfigured?: typeof isStorageConfigured;
+  checkRateLimit?: typeof checkRateLimit;
   authorizeStorageFileAccess?: typeof authorizeStorageFileAccess;
   isR2Configured?: typeof isR2Configured;
   getR2ObjectHead?: typeof getR2ObjectHead;
@@ -45,6 +48,7 @@ export async function handleFilePreviewGet(
 ): Promise<Response> {
   const getCurrentUserFn = deps.getCurrentUser ?? defaultGetCurrentUser;
   const isStorageConfiguredFn = deps.isStorageConfigured ?? isStorageConfigured;
+  const checkRateLimitFn = deps.checkRateLimit ?? checkRateLimit;
   const authorizeStorageFileAccessFn =
     deps.authorizeStorageFileAccess ?? authorizeStorageFileAccess;
   const isR2ConfiguredFn = deps.isR2Configured ?? isR2Configured;
@@ -60,6 +64,25 @@ export async function handleFilePreviewGet(
       );
     }
 
+    const accessLimit = await checkRateLimitFn(`file-access:user:${user.id}`, {
+      limit: 120,
+      windowMs: 60 * 1000,
+    });
+    if (!accessLimit.allowed) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Terlalu banyak permintaan akses berkas. Tunggu sebentar lalu coba lagi.",
+        },
+        {
+          status: 429,
+          headers: {
+            "Retry-After": String(accessLimit.retryAfterSeconds),
+          },
+        }
+      );
+    }
+
     if (!isStorageConfiguredFn()) {
       return NextResponse.json(
         {
@@ -72,7 +95,7 @@ export async function handleFilePreviewGet(
 
     const { fileId: rawFileId } = await context.params;
     const cleanFileId = extractStorageFileId(rawFileId);
-    if (!cleanFileId) {
+    if (!cleanFileId || (isR2FileId(cleanFileId) && !decodeR2FileId(cleanFileId))) {
       return NextResponse.json(
         {
           success: false,
@@ -84,6 +107,25 @@ export async function handleFilePreviewGet(
 
     const access = await authorizeStorageFileAccessFn(user, cleanFileId);
     if (!access.allowed) {
+      if (access.reason === "RATE_LIMITED") {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Terlalu banyak pencarian berkas tidak dikenal. Tunggu sebentar lalu coba lagi.",
+          },
+          { status: 429 }
+        );
+      }
+      if (access.reason === "PENDING_VERIFICATION") {
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              "Berkas ini belum selesai diverifikasi. Simpan berkas pada dokumen proyek terlebih dahulu sebelum membukanya.",
+          },
+          { status: 403 }
+        );
+      }
       return NextResponse.json(
         {
           success: false,

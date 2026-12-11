@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Dialog,
   DialogBody,
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useAppState } from "@/context/app-state-context";
+import { getTodayWibDateKey } from "@/lib/wib-date";
 import { GoodsHandover, Project, PurchaseOrder, ServiceHandover, SPKContract } from "@/types";
 import { toast } from "sonner";
 import { AlertTriangle, CheckCircle2, ClipboardCheck } from "lucide-react";
@@ -31,18 +32,38 @@ export function ProjectClosingDialog({
 }: ProjectClosingDialogProps) {
   const { pos, goodsHandovers, spkContracts, serviceHandovers, closeProject } = useAppState();
 
+  const formId = useId();
+  const prevOpenRef = useRef(false);
+  const prevProjectIdRef = useRef("");
+
   const [actualEndDate, setActualEndDate] = useState("");
   const [closingNotes, setClosingNotes] = useState("");
   const [forceCloseConfirmed, setForceCloseConfirmed] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (open) {
-      setActualEndDate(project.actualEndDate || new Date().toISOString().split("T")[0]);
-      setClosingNotes("");
-      setForceCloseConfirmed(false);
+    if (!open) {
+      prevOpenRef.current = false;
+      prevProjectIdRef.current = "";
+      return;
     }
-  }, [open, project.actualEndDate]);
+
+    if (prevOpenRef.current && prevProjectIdRef.current === project.id) {
+      return;
+    }
+
+    prevOpenRef.current = true;
+    prevProjectIdRef.current = project.id;
+
+    setActualEndDate(project.actualEndDate || getTodayWibDateKey());
+    setClosingNotes("");
+    setForceCloseConfirmed(false);
+  }, [open, project.id, project.actualEndDate]);
+
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && isSubmitting) return;
+    onOpenChange(nextOpen);
+  };
 
   const checklist = useMemo(() => {
     const projectPos: PurchaseOrder[] = pos.filter(
@@ -83,6 +104,7 @@ export function ProjectClosingDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!actualEndDate) {
       toast.error("Isi tanggal selesai aktual proyek terlebih dahulu.");
       return;
@@ -110,7 +132,7 @@ export function ProjectClosingDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent scrollable className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
@@ -118,7 +140,8 @@ export function ProjectClosingDialog({
             Daftar periksa penutupan proyek
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Periksa kelengkapan BAST barang, penutupan SPK atau PHO/FHO, dan tanggal selesai aktual untuk proyek {project.code}.
+            Periksa kelengkapan BAST barang, penutupan SPK atau PHO/FHO, dan tanggal selesai aktual untuk proyek{" "}
+            <span className="font-mono tabular-nums">{project.code}</span>.
           </DialogDescription>
         </DialogHeader>
 
@@ -194,11 +217,11 @@ export function ProjectClosingDialog({
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="closing-actual-end" className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-actual-end`} className="font-semibold text-ink-primary block">
                 Tanggal selesai aktual <span className="text-status-danger-text">*</span>
               </label>
               <Input
-                id="closing-actual-end"
+                id={`${formId}-actual-end`}
                 type="date"
                 value={actualEndDate}
                 onChange={(e) => setActualEndDate(e.target.value)}
@@ -211,8 +234,9 @@ export function ProjectClosingDialog({
                 <p className="text-[11px] font-semibold text-status-warning-text">
                   Beberapa syarat penutupan belum lengkap. Centang konfirmasi dan tulis alasannya untuk catatan audit.
                 </p>
-                <label className="flex items-center gap-2 text-[11px] font-medium text-ink-primary cursor-pointer">
+                <label htmlFor={`${formId}-force-close`} className="flex items-center gap-2 text-[11px] font-medium text-ink-primary cursor-pointer">
                   <input
+                    id={`${formId}-force-close`}
                     type="checkbox"
                     checked={forceCloseConfirmed}
                     onChange={(e) => setForceCloseConfirmed(e.target.checked)}
@@ -224,11 +248,11 @@ export function ProjectClosingDialog({
             )}
 
             <div className="space-y-1">
-              <label htmlFor="closing-notes" className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-notes`} className="font-semibold text-ink-primary block">
                 Catatan penutupan proyek {checklist.hasOpenItems && <span className="text-status-danger-text">*</span>}
               </label>
               <Textarea
-                id="closing-notes"
+                id={`${formId}-notes`}
                 value={closingNotes}
                 onChange={(e) => setClosingNotes(e.target.value)}
                 rows={2}
@@ -244,11 +268,11 @@ export function ProjectClosingDialog({
               variant="outline"
               size="sm"
               disabled={isSubmitting}
-              onClick={() => onOpenChange(false)}
+              onClick={() => handleDialogOpenChange(false)}
             >
               Batal
             </Button>
-            <Button type="submit" size="sm" disabled={isSubmitting}>
+            <Button type="submit" size="sm" isLoading={isSubmitting} disabled={isSubmitting}>
               {isSubmitting ? "Menutup proyek..." : "Tutup proyek"}
             </Button>
           </DialogFooter>

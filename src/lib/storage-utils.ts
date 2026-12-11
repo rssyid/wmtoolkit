@@ -7,10 +7,20 @@ export function isR2FileId(value?: string | null): boolean {
   return /^r2_[A-Za-z0-9_-]{8,}$/.test(value.trim());
 }
 
-/** Memeriksa apakah string merupakan URL Google Drive eksternal. */
+const ALLOWED_GOOGLE_DRIVE_HOSTS = new Set(["drive.google.com", "docs.google.com"]);
+
+/** Memeriksa apakah string merupakan URL HTTPS valid milik Google Drive atau Google Docs. */
 export function isGoogleDriveUrl(input?: string | null): boolean {
   if (!input) return false;
-  return input.includes("drive.google.com");
+  const trimmed = input.trim();
+  if (!trimmed) return false;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") return false;
+    return ALLOWED_GOOGLE_DRIVE_HOSTS.has(parsed.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
 }
 
 /**

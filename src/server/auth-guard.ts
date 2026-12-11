@@ -6,6 +6,7 @@ import {
   canApproveProject,
   canManageProject,
   canViewProject,
+  isProjectOwner,
   normalizeAssignedCompanyIds,
   resolveProjectCompanyId,
 } from "@/lib/access-control";
@@ -42,7 +43,30 @@ const USER_AUTH_SELECT = {
   estateName: true,
   assignedCompanyIds: true,
   isActive: true,
+  sessionVersion: true,
 } as const;
+
+/**
+ * Memeriksa kecocokan `sessionVersion` pada klaim JWT terhadap versi aktif di database.
+ * Token lama sebelum pembaruan (tanpa klaim `sessionVersion`) tetap diterima selama versi DB masih 1,
+ * namun langsung dicabut begitu pengguna mengganti atau mereset kata sandi (`sessionVersion > 1`).
+ */
+export function isSessionVersionValid(
+  tokenSessionVersion: unknown,
+  dbSessionVersion: number | null | undefined
+): boolean {
+  const normalizedDbVersion =
+    typeof dbSessionVersion === "number" && Number.isFinite(dbSessionVersion)
+      ? dbSessionVersion
+      : 1;
+  if (tokenSessionVersion === undefined || tokenSessionVersion === null) {
+    return normalizedDbVersion <= 1;
+  }
+  if (typeof tokenSessionVersion !== "number" || !Number.isFinite(tokenSessionVersion)) {
+    return false;
+  }
+  return tokenSessionVersion === normalizedDbVersion;
+}
 
 export async function getCurrentUser(): Promise<SessionUser | null> {
   // Hanya untuk skrip uji lokal; dinonaktifkan di produksi.
@@ -76,6 +100,10 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
     select: USER_AUTH_SELECT,
   });
   if (!dbUser || !dbUser.isActive) {
+    return null;
+  }
+  const tokenSessionVersion = (session.user as { sessionVersion?: unknown }).sessionVersion;
+  if (!isSessionVersionValid(tokenSessionVersion, dbUser.sessionVersion)) {
     return null;
   }
   return {
@@ -179,6 +207,13 @@ export async function requireProjectReadAccess(
     throw new Error(
       "FORBIDDEN: Akun Anda belum memiliki akses ke perusahaan (PT) proyek ini. Hubungi Admin untuk meminta akses."
     );
+  }
+  if (project.deletedAt && user.role !== "ADMIN") {
+    if (user.role !== "PIC" || !isProjectOwner(user.id, project)) {
+      throw new Error(
+        "FORBIDDEN: Proyek yang berada di tempat sampah hanya dapat diakses oleh Admin atau PIC pemilik proyek."
+      );
+    }
   }
   return project;
 }

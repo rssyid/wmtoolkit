@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef, useId } from "react";
 import {
   Dialog,
   DialogContent,
@@ -19,6 +19,7 @@ import { toast } from "sonner";
 import { ShoppingCart, Plus, Trash2, Check, AlertCircle, AlertTriangle, Loader2, UploadCloud } from "lucide-react";
 import { formatIDR } from "@/lib/utils";
 import { generateNextDocNumber } from "@/lib/doc-number-utils";
+import { getTodayWibDateKey } from "@/lib/wib-date";
 import { computeProjectBudgetSummary } from "@/components/shared/afce-budget-bar";
 import { uploadFileToApi } from "@/lib/upload-client";
 
@@ -48,6 +49,10 @@ export function POCreateDialog({
     [prs, project.id, vendorEvaluations]
   );
 
+  const formId = useId();
+  const prevOpenRef = useRef(false);
+  const prevTargetKeyRef = useRef("");
+
   const [poNumber, setPoNumber] = useState("");
   const [relatedPrId, setRelatedPrId] = useState(
     preselectedPrId || recommendedPrs[0]?.id || ""
@@ -68,48 +73,66 @@ export function POCreateDialog({
   const recommendedSupplierIds = new Set(recommendedEvalsForPr.map((e) => e.supplierId));
 
   useEffect(() => {
-    if (open) {
-      const preferredPr = recommendedPrs.find((p) => p.id === preselectedPrId);
-      const activePrId = preferredPr?.id || recommendedPrs[0]?.id || "";
-      setRelatedPrId(activePrId);
-      setPoNumber(generateNextDocNumber("PO", pos.map((p) => p.poNumber)));
-      setPoDate(new Date().toISOString().split("T")[0]);
-      setReleaseDate(new Date().toISOString().split("T")[0]);
-      setMaterialDeadlineDate("");
-      setAttachmentName("");
-      setOverBudgetConfirmed(false);
-      setOverBudgetReason("");
-
-      const defaultMat = materials[0];
-      const defaultPrice = defaultMat?.standardPrice || 78500;
-      setItems([
-        {
-          id: `poi-new-${Date.now()}`,
-          poId: "",
-          materialName: defaultMat?.name || "Material Konstruksi",
-          sapMaterialCode: defaultMat?.sapCode || "10023401",
-          volume: 100,
-          unit: defaultMat?.unit || "Sak",
-          unitPrice: defaultPrice,
-          totalPrice: 100 * defaultPrice,
-          receivedVolume: 0,
-          remainingVolume: 100,
-          status: "Ordered",
-        },
-      ]);
-
-      const recEvals = vendorEvaluations.filter(
-        (e) => e.prId === activePrId && e.result === "RECOMMENDED"
-      );
-      if (recEvals.length > 0) {
-        setSupplierId(recEvals[0].supplierId);
-      } else if (suppliers.length > 0) {
-        setSupplierId(suppliers[0].id);
-      } else {
-        setSupplierId("");
-      }
+    if (!open) {
+      prevOpenRef.current = false;
+      prevTargetKeyRef.current = "";
+      return;
     }
-  }, [open, preselectedPrId, recommendedPrs, pos, vendorEvaluations, suppliers, materials]);
+
+    const targetKey = `${project.id}:${preselectedPrId || ""}`;
+    if (prevOpenRef.current && prevTargetKeyRef.current === targetKey) {
+      return;
+    }
+
+    prevOpenRef.current = true;
+    prevTargetKeyRef.current = targetKey;
+
+    const preferredPr = recommendedPrs.find((p) => p.id === preselectedPrId);
+    const activePrId = preferredPr?.id || recommendedPrs[0]?.id || "";
+    const todayWib = getTodayWibDateKey();
+    setRelatedPrId(activePrId);
+    setPoNumber(generateNextDocNumber("PO", pos.map((p) => p.poNumber)));
+    setPoDate(todayWib);
+    setReleaseDate(todayWib);
+    setMaterialDeadlineDate("");
+    setAttachmentName("");
+    setOverBudgetConfirmed(false);
+    setOverBudgetReason("");
+
+    const defaultMat = materials[0];
+    const defaultPrice = defaultMat?.standardPrice || 78500;
+    setItems([
+      {
+        id: `poi-new-${Date.now()}`,
+        poId: "",
+        materialName: defaultMat?.name || "Material Konstruksi",
+        sapMaterialCode: defaultMat?.sapCode || "10023401",
+        volume: 100,
+        unit: defaultMat?.unit || "Sak",
+        unitPrice: defaultPrice,
+        totalPrice: 100 * defaultPrice,
+        receivedVolume: 0,
+        remainingVolume: 100,
+        status: "Ordered",
+      },
+    ]);
+
+    const recEvals = vendorEvaluations.filter(
+      (e) => e.prId === activePrId && e.result === "RECOMMENDED"
+    );
+    if (recEvals.length > 0) {
+      setSupplierId(recEvals[0].supplierId);
+    } else if (suppliers.length > 0) {
+      setSupplierId(suppliers[0].id);
+    } else {
+      setSupplierId("");
+    }
+  }, [open, project.id, preselectedPrId, recommendedPrs, pos, vendorEvaluations, suppliers, materials]);
+
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && (isSubmitting || uploadingAttachment)) return;
+    onOpenChange(nextOpen);
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -125,7 +148,7 @@ export function POCreateDialog({
         result.data.webViewLink ||
           (result.data.fileId ? `/api/files/${result.data.fileId}/download` : result.data.fileName)
       );
-      toast.success(`Lampiran "${result.data.fileName}" berhasil diunggah.`);
+      toast.success(`Lampiran "${result.data.fileName}" sudah diunggah ke penyimpanan proyek.`);
     } finally {
       setUploadingAttachment(false);
       e.target.value = "";
@@ -244,6 +267,7 @@ export function POCreateDialog({
   };
 
   const handleSubmit = async () => {
+    if (isSubmitting || uploadingAttachment) return;
     if (!poNumber.trim()) {
       toast.error("Isi nomor PO terlebih dahulu.");
       return;
@@ -307,7 +331,7 @@ export function POCreateDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent scrollable className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
@@ -322,22 +346,24 @@ export function POCreateDialog({
         <DialogBody className="space-y-3 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label className="font-semibold text-ink-primary block mb-1">
+              <label htmlFor={`${formId}-po-number`} className="font-semibold text-ink-primary block mb-1">
                 Nomor PO SAP <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-po-number`}
                 value={poNumber}
                 onChange={(e) => setPoNumber(e.target.value)}
                 placeholder="Contoh: PO-2026-001"
-                className="font-mono"
+                className="font-mono tabular-nums"
               />
             </div>
 
             <div>
-              <label className="font-semibold text-ink-primary block mb-1">
+              <label htmlFor={`${formId}-related-pr`} className="font-semibold text-ink-primary block mb-1">
                 Dokumen PR referensi (terverifikasi vendor) <span className="text-status-danger-text">*</span>
               </label>
               <SearchableSelect
+                id={`${formId}-related-pr`}
                 value={relatedPrId}
                 onValueChange={handlePrChange}
                 placeholder={
@@ -365,10 +391,11 @@ export function POCreateDialog({
             </div>
 
             <div>
-              <label className="font-semibold text-ink-primary block mb-1">
+              <label htmlFor={`${formId}-supplier`} className="font-semibold text-ink-primary block mb-1">
                 Rekanan penyedia <span className="text-status-danger-text">*</span>
               </label>
               <SearchableSelect
+                id={`${formId}-supplier`}
                 value={supplierId}
                 onValueChange={setSupplierId}
                 placeholder="Pilih rekanan"
@@ -394,11 +421,11 @@ export function POCreateDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label htmlFor="po-date-input" className="font-semibold text-ink-primary block mb-1">
+              <label htmlFor={`${formId}-po-date`} className="font-semibold text-ink-primary block mb-1">
                 Tanggal terbit PO <span className="text-status-danger-text">*</span>
               </label>
               <Input
-                id="po-date-input"
+                id={`${formId}-po-date`}
                 type="date"
                 value={poDate}
                 onChange={(e) => setPoDate(e.target.value)}
@@ -407,11 +434,11 @@ export function POCreateDialog({
             </div>
 
             <div>
-              <label htmlFor="po-release-date" className="font-semibold text-ink-primary block mb-1">
+              <label htmlFor={`${formId}-release-date`} className="font-semibold text-ink-primary block mb-1">
                 Tanggal persetujuan dan rilis PO <span className="text-status-danger-text">*</span>
               </label>
               <Input
-                id="po-release-date"
+                id={`${formId}-release-date`}
                 type="date"
                 value={releaseDate}
                 onChange={(e) => setReleaseDate(e.target.value)}
@@ -420,11 +447,11 @@ export function POCreateDialog({
             </div>
 
             <div>
-              <label htmlFor="po-material-deadline" className="font-semibold text-ink-primary block mb-1">
+              <label htmlFor={`${formId}-material-deadline`} className="font-semibold text-ink-primary block mb-1">
                 Tenggat material di lokasi (opsional)
               </label>
               <Input
-                id="po-material-deadline"
+                id={`${formId}-material-deadline`}
                 type="date"
                 value={materialDeadlineDate}
                 onChange={(e) => setMaterialDeadlineDate(e.target.value)}
@@ -436,11 +463,11 @@ export function POCreateDialog({
           {/* Material Items Sub-table */}
           <div className="border border-line rounded-lg p-3 bg-sidebar space-y-3">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-xs text-ink-primary">
+              <span className="font-semibold text-xs text-ink-primary tabular-nums">
                 Daftar item material PO ({items.length} item)
               </span>
               <Button size="sm" variant="outline" onClick={handleAddItem} className="gap-1 h-7 text-xs">
-                <Plus className="w-3.5 h-3.5" /> Tambah item material
+                <Plus className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" /> Tambah item material
               </Button>
             </div>
 
@@ -453,6 +480,7 @@ export function POCreateDialog({
                         Katalog:
                       </span>
                       <SearchableSelect
+                        aria-label={`Pilih katalog material baris ${idx + 1}`}
                         value=""
                         onValueChange={(matId) => handleSelectCatalogMaterial(it.id, matId)}
                         placeholder="Pilih dari master material (opsional)"
@@ -483,7 +511,7 @@ export function POCreateDialog({
                         value={it.volume}
                         onChange={(e) => handleUpdateItem(it.id, "volume", e.target.value)}
                         placeholder="Volume"
-                        className="h-8 text-xs font-mono font-medium"
+                        className="h-8 text-xs font-mono tabular-nums font-medium"
                       />
                     </div>
                     <div className="sm:col-span-2">
@@ -502,7 +530,7 @@ export function POCreateDialog({
                         value={it.unitPrice}
                         onChange={(e) => handleUpdateItem(it.id, "unitPrice", e.target.value)}
                         placeholder="Harga satuan"
-                        className="h-8 text-xs font-mono"
+                        className="h-8 text-xs font-mono tabular-nums"
                       />
                     </div>
                     <div className="sm:col-span-1 text-right">
@@ -545,8 +573,9 @@ export function POCreateDialog({
                   </p>
                 </div>
               </div>
-              <label className="flex items-center gap-2 text-[11px] font-medium text-ink-primary cursor-pointer">
+              <label htmlFor={`${formId}-over-budget`} className="flex items-center gap-2 text-[11px] font-medium text-ink-primary cursor-pointer">
                 <input
+                  id={`${formId}-over-budget`}
                   type="checkbox"
                   checked={overBudgetConfirmed}
                   onChange={(e) => setOverBudgetConfirmed(e.target.checked)}
@@ -555,6 +584,7 @@ export function POCreateDialog({
                 <span>Saya tetap menerbitkan PO meski melebihi anggaran AFCE</span>
               </label>
               <Input
+                aria-label="Alasan melebihi plafon AFCE"
                 value={overBudgetReason}
                 onChange={(e) => setOverBudgetReason(e.target.value)}
                 placeholder="Contoh: Kenaikan harga material atau adendum (wajib diisi)"
@@ -565,18 +595,18 @@ export function POCreateDialog({
 
           {/* Lampiran PO */}
           <div className="space-y-1">
-            <label htmlFor="po-attachment-input" className="font-semibold text-ink-primary block">
+            <label htmlFor={`${formId}-attachment`} className="font-semibold text-ink-primary block">
               Lampiran dokumen PO SAP (opsional)
             </label>
             <div className="flex items-center gap-2">
               <Input
-                id="po-attachment-input"
+                id={`${formId}-attachment`}
                 value={attachmentName}
                 onChange={(e) => setAttachmentName(e.target.value)}
-                placeholder="Contoh: https://drive.google.com/... atau nama berkas PDF"
+                placeholder="Tautan berkas PO atau unggah ke penyimpanan proyek"
                 className="h-9 text-xs"
               />
-              <label className="h-9 px-3 rounded-md border border-line-strong bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1.5 text-ink-primary">
+              <label htmlFor={`${formId}-attachment-file`} className="h-9 px-3 rounded-md border border-line-strong bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1.5 text-ink-primary">
                 {uploadingAttachment ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
                 ) : (
@@ -584,11 +614,12 @@ export function POCreateDialog({
                 )}
                 <span>Unggah</span>
                 <input
+                  id={`${formId}-attachment-file`}
                   type="file"
                   className="sr-only"
                   accept="image/*,application/pdf"
                   onChange={handleFileUpload}
-                  disabled={uploadingAttachment}
+                  disabled={uploadingAttachment || isSubmitting}
                 />
               </label>
             </div>
@@ -596,12 +627,13 @@ export function POCreateDialog({
         </DialogBody>
 
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+          <Button variant="outline" size="sm" onClick={() => handleDialogOpenChange(false)} disabled={isSubmitting || uploadingAttachment}>
             Batal
           </Button>
           <Button
             size="sm"
             onClick={handleSubmit}
+            isLoading={isSubmitting}
             disabled={isSubmitting || uploadingAttachment || recommendedPrs.length === 0}
           >
             {isSubmitting ? "Menyimpan PO..." : "Terbitkan PO"}

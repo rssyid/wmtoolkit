@@ -6,6 +6,7 @@ import { recordServerAuditLog } from "@/server/audit";
 import { formatActionError } from "@/server/errors";
 import { toPlainObject } from "@/server/serialize";
 import { BoqItemInputSchema, UpdateBoqItemSchema } from "@/server/schemas";
+import { roundCurrency } from "@/server/actions/projects/shared";
 
 export async function addBoqItemAction(projectId: string, data: unknown) {
   try {
@@ -20,16 +21,20 @@ export async function addBoqItemAction(projectId: string, data: unknown) {
       };
     }
 
+    const volume = Number(parsed.volume);
+    const unitPrice = Number(parsed.unitPrice);
+    const totalPrice = roundCurrency(volume * unitPrice);
+
     const boq = await db.boqItem.create({
       data: {
         id: parsed.id || undefined,
         projectId,
         itemCode: parsed.itemCode,
         name: parsed.name,
-        volume: Number(parsed.volume),
+        volume,
         unit: parsed.unit,
-        unitPrice: Number(parsed.unitPrice),
-        totalPrice: Number(parsed.totalPrice),
+        unitPrice,
+        totalPrice,
         weight: Number(parsed.weight),
         status: parsed.status,
       },
@@ -77,10 +82,7 @@ export async function updateBoqItemAction(boqItemId: string, rawData: unknown) {
     const nextVolume = parsed.volume !== undefined ? Number(parsed.volume) : Number(existing.volume);
     const nextUnitPrice =
       parsed.unitPrice !== undefined ? Number(parsed.unitPrice) : Number(existing.unitPrice);
-    const nextTotalPrice =
-      parsed.totalPrice !== undefined
-        ? Number(parsed.totalPrice)
-        : Math.round(nextVolume * nextUnitPrice);
+    const nextTotalPrice = roundCurrency(nextVolume * nextUnitPrice);
 
     const updated = await db.boqItem.update({
       where: { id: boqItemId },

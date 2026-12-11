@@ -3,11 +3,13 @@
 import { db } from "@/server/db";
 import { requireProjectManageAccess, requireRole } from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
-import { formatActionError } from "@/server/errors";
+import { UserFacingError, formatActionError } from "@/server/errors";
 import { toPlainObject } from "@/server/serialize";
 import { UpdateWorkItemSchema, WorkItemInputSchema } from "@/server/schemas";
 import { recalculateProjectProgressTx } from "@/server/work-item-progress";
 import {
+  isProjectClosedOrCancelled,
+  isWorkItemBoundToExecutionTx,
   toNullableDate,
   toProjectStatusEnum,
 } from "@/server/actions/projects/shared";
@@ -25,16 +27,22 @@ export async function addWorkItemAction(projectId: string, data: unknown) {
       };
     }
 
-    const project = await db.project.findUnique({ where: { id: projectId } });
-    if (!project || project.deletedAt) {
-      return {
-        success: false,
-        error:
-          "Proyek tidak ditemukan atau sudah berada di Recycle Bin. Pulihkan proyek terlebih dahulu.",
-      };
-    }
+    const txResult = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${projectId} FOR UPDATE`;
 
-    const item = await db.$transaction(async (tx) => {
+      const project = await tx.project.findUnique({ where: { id: projectId } });
+      if (!project || project.deletedAt) {
+        throw new UserFacingError(
+          "Proyek tidak ditemukan atau sudah berada di Recycle Bin. Pulihkan proyek terlebih dahulu."
+        );
+      }
+
+      if (isProjectClosedOrCancelled(project.status)) {
+        throw new UserFacingError(
+          "Item pekerjaan belum bisa ditambahkan karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
+      }
+
       const created = await tx.workItem.create({
         data: {
           id: parsed.id || undefined,
@@ -46,8 +54,8 @@ export async function addWorkItemAction(projectId: string, data: unknown) {
           endDate: new Date(parsed.endDate || project.targetEndDate),
           procurementType: parsed.procurementType || project.procurementType,
           progressMode: parsed.progressMode,
-          progress: Number(parsed.progress) || 0,
-          status: toProjectStatusEnum(parsed.status),
+          progress: 0,
+          status: "PLANNED",
           phase: parsed.phase,
           notes: parsed.notes ?? undefined,
           unitCount: parsed.unitCount ?? null,
@@ -59,21 +67,21 @@ export async function addWorkItemAction(projectId: string, data: unknown) {
         },
       });
       await recalculateProjectProgressTx(tx, projectId);
-      return created;
+      return { project, item: created };
     });
 
     await recordServerAuditLog({
       action: "CREATE",
       entityType: "WORK_ITEM",
-      entityId: item.id,
-      entityTitle: item.name,
-      projectId: project.id,
-      projectName: project.name,
-      afterData: { name: item.name, weight: item.weight, phase: item.phase },
-      notes: `Item WBS "${item.name}" ditambahkan oleh ${user.name}`,
+      entityId: txResult.item.id,
+      entityTitle: txResult.item.name,
+      projectId: txResult.project.id,
+      projectName: txResult.project.name,
+      afterData: { name: txResult.item.name, weight: txResult.item.weight, phase: txResult.item.phase },
+      notes: `Item WBS "${txResult.item.name}" ditambahkan oleh ${user.name}`,
     });
 
-    return { success: true, workItem: toPlainObject(item) };
+    return { success: true, workItem: toPlainObject(txResult.item) };
   } catch (err: unknown) {
     console.error("Gagal menambah item pekerjaan:", err);
     return {
@@ -91,20 +99,40 @@ export async function updateWorkItemAction(workItemId: string, updates: unknown)
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = UpdateWorkItemSchema.parse(updates);
 
-    const existing = await db.workItem.findUnique({
+    const existingLookup = await db.workItem.findUnique({
       where: { id: workItemId },
-      include: { project: { select: { id: true, name: true, deletedAt: true } } },
+      select: { id: true, projectId: true },
     });
-    if (!existing || existing.project.deletedAt) {
+    if (!existingLookup) {
       return {
         success: false,
         error:
           "Item pekerjaan atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
       };
     }
-    await requireProjectManageAccess(user, existing.projectId);
+    await requireProjectManageAccess(user, existingLookup.projectId);
 
-    const item = await db.$transaction(async (tx) => {
+    const txResult = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${existingLookup.projectId} FOR UPDATE`;
+
+      const existing = await tx.workItem.findUnique({
+        where: { id: workItemId },
+        include: { project: { select: { id: true, name: true, status: true, deletedAt: true } } },
+      });
+      if (!existing || existing.project.deletedAt) {
+        throw new UserFacingError(
+          "Item pekerjaan atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+
+      if (isProjectClosedOrCancelled(existing.project.status)) {
+        throw new UserFacingError(
+          "Item pekerjaan tidak dapat diubah karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
+      }
+
+      const isBound = await isWorkItemBoundToExecutionTx(tx, workItemId);
+
       const updated = await tx.workItem.update({
         where: { id: workItemId },
         data: {
@@ -115,8 +143,8 @@ export async function updateWorkItemAction(workItemId: string, updates: unknown)
           endDate: parsed.endDate ? new Date(parsed.endDate) : undefined,
           procurementType: parsed.procurementType,
           progressMode: parsed.progressMode,
-          progress: parsed.progress !== undefined ? Number(parsed.progress) : undefined,
-          status: parsed.status ? toProjectStatusEnum(parsed.status) : undefined,
+          progress: !isBound && parsed.progress !== undefined ? Number(parsed.progress) : undefined,
+          status: !isBound && parsed.status ? toProjectStatusEnum(parsed.status) : undefined,
           phase: parsed.phase,
           notes: parsed.notes !== undefined ? parsed.notes : undefined,
           unitCount: parsed.unitCount !== undefined ? parsed.unitCount : undefined,
@@ -135,22 +163,30 @@ export async function updateWorkItemAction(workItemId: string, updates: unknown)
         },
       });
       await recalculateProjectProgressTx(tx, updated.projectId);
-      return updated;
+      return { existing, item: updated };
     });
 
     await recordServerAuditLog({
       action: "UPDATE",
       entityType: "WORK_ITEM",
-      entityId: item.id,
-      entityTitle: item.name,
-      projectId: item.projectId,
-      projectName: existing.project.name,
-      beforeData: { name: existing.name, weight: existing.weight, progress: existing.progress },
-      afterData: { name: item.name, weight: item.weight, progress: item.progress },
-      notes: `Item WBS "${item.name}" diperbarui oleh ${user.name}`,
+      entityId: txResult.item.id,
+      entityTitle: txResult.item.name,
+      projectId: txResult.item.projectId,
+      projectName: txResult.existing.project.name,
+      beforeData: {
+        name: txResult.existing.name,
+        weight: txResult.existing.weight,
+        progress: txResult.existing.progress,
+      },
+      afterData: {
+        name: txResult.item.name,
+        weight: txResult.item.weight,
+        progress: txResult.item.progress,
+      },
+      notes: `Item WBS "${txResult.item.name}" diperbarui oleh ${user.name}`,
     });
 
-    return { success: true, workItem: toPlainObject(item) };
+    return { success: true, workItem: toPlainObject(txResult.item) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui item pekerjaan:", err);
     return {
@@ -166,38 +202,56 @@ export async function updateWorkItemAction(workItemId: string, updates: unknown)
 export async function deleteWorkItemAction(workItemId: string) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
-    const [existing, hasPr, hasPo, hasUspk, hasSpk, hasLogs] = await Promise.all([
-      db.workItem.findUnique({
-        where: { id: workItemId },
-        include: { project: { select: { id: true, name: true, deletedAt: true } } },
-      }),
-      db.purchaseRequisition.count({ where: { workItemId } }),
-      db.purchaseOrder.count({ where: { workItemId } }),
-      db.uspk.count({ where: { workItemId } }),
-      db.spk.count({ where: { workItemId } }),
-      db.progressLog.count({ where: { workItemId } }),
-    ]);
+    const existingLookup = await db.workItem.findUnique({
+      where: { id: workItemId },
+      select: { id: true, projectId: true },
+    });
 
-    if (!existing || existing.project.deletedAt) {
+    if (!existingLookup) {
       return {
         success: false,
         error:
           "Item pekerjaan atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
       };
     }
-    await requireProjectManageAccess(user, existing.projectId);
+    await requireProjectManageAccess(user, existingLookup.projectId);
 
-    if (hasPr > 0 || hasPo > 0 || hasUspk > 0 || hasSpk > 0 || hasLogs > 0) {
-      return {
-        success: false,
-        error:
-          "Item pekerjaan belum bisa dihapus karena masih terhubung ke transaksi PR, PO, USPK, SPK, atau log progres. Arsipkan transaksi tersebut terlebih dahulu.",
-      };
-    }
+    const existing = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${existingLookup.projectId} FOR UPDATE`;
 
-    await db.$transaction(async (tx) => {
+      const current = await tx.workItem.findUnique({
+        where: { id: workItemId },
+        include: { project: { select: { id: true, name: true, status: true, deletedAt: true } } },
+      });
+      if (!current || current.project.deletedAt) {
+        throw new UserFacingError(
+          "Item pekerjaan atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+
+      if (isProjectClosedOrCancelled(current.project.status)) {
+        throw new UserFacingError(
+          "Item pekerjaan tidak dapat dihapus karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
+      }
+
+      const [hasPr, hasPo, hasUspk, hasSpk, hasLogs] = await Promise.all([
+        tx.purchaseRequisition.count({ where: { workItemId } }),
+        tx.purchaseOrder.count({ where: { workItemId } }),
+        tx.uspk.count({ where: { workItemId } }),
+        tx.spk.count({ where: { workItemId } }),
+        tx.progressLog.count({ where: { workItemId } }),
+      ]);
+
+      if (hasPr > 0 || hasPo > 0 || hasUspk > 0 || hasSpk > 0 || hasLogs > 0) {
+        throw new UserFacingError(
+          "Item pekerjaan belum bisa dihapus karena masih terhubung ke transaksi PR, PO, USPK, SPK, atau log progres. Arsipkan transaksi tersebut terlebih dahulu."
+        );
+      }
+
       await tx.workItem.delete({ where: { id: workItemId } });
-      await recalculateProjectProgressTx(tx, existing.projectId);
+      await recalculateProjectProgressTx(tx, current.projectId);
+      return current;
     });
 
     await recordServerAuditLog({

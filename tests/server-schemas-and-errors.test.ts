@@ -3,8 +3,11 @@ import assert from "node:assert/strict";
 import { z } from "zod";
 import { UserFacingError, formatActionError } from "@/server/errors";
 import {
+  AddAttachmentSchema,
   AddCommentSchema,
+  ChangePasswordSchema,
   CreateAfceSchema,
+  CreateUserSchema,
   SaveWeeklyOutlookRowSchema,
   SaveWmSummaryRowSchema,
   isSafeAvatarUrl,
@@ -166,6 +169,59 @@ describe("server validation schemas & safe URL guards", () => {
       reportNotes: "Sisa 2 unit belum terpasang",
     });
     assert.equal(validWeekly.success, true);
+
+    // Validasi domain eksak Google Drive untuk GOOGLE_DRIVE_LINK
+    const spoofedDriveAttachment = AddAttachmentSchema.safeParse({
+      projectId: "prj-1",
+      source: "GOOGLE_DRIVE_LINK",
+      fileName: "dokumen.pdf",
+      fileUrl: "https://evil.example/drive.google.com/file/d/123",
+    });
+    assert.equal(spoofedDriveAttachment.success, false);
+
+    const validDriveAttachment = AddAttachmentSchema.safeParse({
+      projectId: "prj-1",
+      source: "GOOGLE_DRIVE_LINK",
+      fileName: "dokumen.pdf",
+      fileUrl: "https://drive.google.com/file/d/1A2b3C4d5E6f7G8h9I0jKLMNOPQRSTUVW/view",
+    });
+    assert.equal(validDriveAttachment.success, true);
+
+    const spoofedCommentDriveAtt = AddCommentSchema.safeParse({
+      projectId: "prj-1",
+      content: "Lampiran tautan",
+      attachments: [
+        {
+          source: "GOOGLE_DRIVE_LINK",
+          fileName: "dok.pdf",
+          fileUrl: "https://phishing.example.com/file",
+        },
+      ],
+    });
+    assert.equal(spoofedCommentDriveAtt.success, false);
+
+    // Validasi panjang kata sandi min(8).max(72)
+    const shortPassUser = CreateUserSchema.safeParse({
+      name: "Budi Santoso",
+      email: "budi@sawit.co.id",
+      password: "1234567",
+    });
+    assert.equal(shortPassUser.success, false);
+
+    const tooLongPass = "a".repeat(73);
+    const longPassChange = ChangePasswordSchema.safeParse({
+      currentPassword: "password-lama",
+      newPassword: tooLongPass,
+      confirmPassword: tooLongPass,
+    });
+    assert.equal(longPassChange.success, false);
+
+    const validPassChange = ChangePasswordSchema.safeParse({
+      currentPassword: "password-lama",
+      newPassword: "PasswordBaru123!",
+      confirmPassword: "PasswordBaru123!",
+    });
+    assert.equal(validPassChange.success, true);
   });
 });
 

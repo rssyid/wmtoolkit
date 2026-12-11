@@ -7,30 +7,53 @@ import {
   AFCEStatus,
 } from "@/types";
 
-export function findMatchingApprovalTier(
+export interface ApprovalMatrixTierLike {
+  minValue: number | string | { toNumber(): number };
+  maxValue: number | string | { toNumber(): number };
+  active: boolean;
+}
+
+function toNumericBound(val: number | string | { toNumber(): number }): number {
+  if (typeof val === "number") return val;
+  if (typeof val === "object" && val !== null && typeof val.toNumber === "function") {
+    return val.toNumber();
+  }
+  return Number(val);
+}
+
+/**
+ * Memilih tier Matriks Approval yang cocok untuk nominal AFCE tertentu.
+ * Mendukung objek aturan klien (`ApprovalMatrixRule`) maupun baris Prisma (`Decimal`) di server
+ * agar penentuan tier klien dan server selalu identik.
+ */
+export function findMatchingApprovalTier<T extends ApprovalMatrixTierLike>(
   value: number,
-  matrix: ApprovalMatrixRule[]
-): ApprovalMatrixRule | undefined {
+  matrix: T[]
+): T | undefined {
   if (!matrix || matrix.length === 0) return undefined;
 
-  const sortByMinValueAsc = (tiers: ApprovalMatrixRule[]) =>
-    [...tiers].sort((a, b) => a.minValue - b.minValue || a.maxValue - b.maxValue);
+  const sortByMinValueAsc = (tiers: T[]) =>
+    [...tiers].sort(
+      (a, b) =>
+        toNumericBound(a.minValue) - toNumericBound(b.minValue) ||
+        toNumericBound(a.maxValue) - toNumericBound(b.maxValue)
+    );
 
   const activeTiers = sortByMinValueAsc(matrix.filter((t) => t.active));
   const candidates = activeTiers.length > 0 ? activeTiers : sortByMinValueAsc(matrix);
 
   const matched = candidates.find(
-    (t) => value >= t.minValue && value <= t.maxValue
+    (t) => value >= toNumericBound(t.minValue) && value <= toNumericBound(t.maxValue)
   );
   if (matched) return matched;
 
   const lowestTier = candidates[0];
-  if (value < lowestTier.minValue) {
+  if (value < toNumericBound(lowestTier.minValue)) {
     return lowestTier;
   }
 
   // Jika nominal melampaui maxValue tier tertinggi (atau berada di celah atas),
-  // kembalikan tier tertinggi agar selaras dengan validasi server.
+  // kembalikan tier tertinggi secara konsisten antara server dan klien.
   return candidates[candidates.length - 1];
 }
 

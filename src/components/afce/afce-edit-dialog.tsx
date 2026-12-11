@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useId } from "react";
 import {
   Dialog,
   DialogContent,
@@ -33,6 +33,10 @@ export function AFCEEditDialog({
 }: AFCEEditDialogProps) {
   const { updateAfceDocument, submitAfceApproval, approvalMatrix } = useAppState();
 
+  const formId = useId();
+  const prevOpenRef = useRef(false);
+  const prevAfceIdRef = useRef("");
+
   const [afceNumber, setAfceNumber] = useState(afce.afceNumber);
   const [value, setValue] = useState(afce.value.toString());
   const [sapDocNumber, setSapDocNumber] = useState(afce.sapDocNumber || "");
@@ -46,19 +50,34 @@ export function AFCEEditDialog({
   const matchedTier = findMatchingApprovalTier(Number(value) || 0, approvalMatrix);
 
   useEffect(() => {
-    if (open) {
-      setAfceNumber(afce.afceNumber);
-      setValue(afce.value.toString());
-      setSapDocNumber(afce.sapDocNumber || "");
-      setSapScreenshotPlaceholder(
-        afce.sapScreenshotPlaceholder || ""
-      );
-      setNote("");
-      setError(null);
+    if (!open) {
+      prevOpenRef.current = false;
+      prevAfceIdRef.current = "";
+      return;
     }
+
+    if (prevOpenRef.current && prevAfceIdRef.current === afce.id) {
+      return;
+    }
+
+    prevOpenRef.current = true;
+    prevAfceIdRef.current = afce.id;
+
+    setAfceNumber(afce.afceNumber);
+    setValue(afce.value.toString());
+    setSapDocNumber(afce.sapDocNumber || "");
+    setSapScreenshotPlaceholder(afce.sapScreenshotPlaceholder || "");
+    setNote("");
+    setError(null);
   }, [open, afce]);
 
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && isSubmitting) return;
+    onOpenChange(nextOpen);
+  };
+
   const handleSave = async (submitForApproval: boolean = false) => {
+    if (isSubmitting) return;
     if (!afceNumber.trim()) {
       setError("Isi nomor dokumen AFCE terlebih dahulu.");
       return;
@@ -107,7 +126,7 @@ export function AFCEEditDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent scrollable className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
@@ -129,38 +148,41 @@ export function AFCEEditDialog({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-number`} className="font-semibold text-ink-primary block">
                 Nomor dokumen AFCE <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-number`}
                 value={afceNumber}
                 onChange={(e) => {
                   setAfceNumber(e.target.value);
                   if (error) setError(null);
                 }}
                 placeholder="Contoh: AFCE-2026-0125"
-                className="h-9 text-xs font-mono"
+                className="h-9 text-xs font-mono tabular-nums"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-sap`} className="font-semibold text-ink-primary block">
                 Nomor referensi SAP ERP
               </label>
               <Input
+                id={`${formId}-sap`}
                 value={sapDocNumber}
                 onChange={(e) => setSapDocNumber(e.target.value)}
                 placeholder="Contoh: AFCE-SAP-9901428"
-                className="h-9 text-xs font-mono"
+                className="h-9 text-xs font-mono tabular-nums"
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">
+            <label htmlFor={`${formId}-value`} className="font-semibold text-ink-primary block">
               Nilai anggaran investasi (Rp) <span className="text-status-danger-text">*</span>
             </label>
             <Input
+              id={`${formId}-value`}
               type="number"
               value={value}
               onChange={(e) => {
@@ -185,23 +207,25 @@ export function AFCEEditDialog({
           </div>
 
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">
+            <label htmlFor={`${formId}-evidence`} className="font-semibold text-ink-primary block">
               Tautan atau nama berkas bukti SAP
             </label>
             <Input
+              id={`${formId}-evidence`}
               value={sapScreenshotPlaceholder}
               onChange={(e) => setSapScreenshotPlaceholder(e.target.value)}
-              placeholder="Contoh: https://drive.google.com/..."
+              placeholder="Contoh: tautan berkas bukti SAP"
               className="h-9 text-xs font-mono"
             />
           </div>
 
           {afce.status === "Draft" && (
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-note`} className="font-semibold text-ink-primary block">
                 Catatan pengajuan (opsional)
               </label>
               <Textarea
+                id={`${formId}-note`}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Contoh: Pengajuan ulang setelah penyesuaian volume pekerjaan"
@@ -213,12 +237,13 @@ export function AFCEEditDialog({
         </DialogBody>
 
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" size="sm" disabled={isSubmitting} onClick={() => handleDialogOpenChange(false)}>
             Batal
           </Button>
 
           <Button
             size="sm"
+            isLoading={isSubmitting}
             disabled={isSubmitting}
             onClick={() => handleSave(false)}
             className="gap-1.5"

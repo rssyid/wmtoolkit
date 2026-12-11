@@ -118,6 +118,7 @@ model User {
   timeZone             String?                @default("WIB")
   avatarUrl            String?                @db.Text
   isActive             Boolean                @default(true)
+  sessionVersion       Int                    @default(1)
   onboardingState      Json?
   createdAt            DateTime               @default(now())
   updatedAt            DateTime               @updatedAt
@@ -213,6 +214,7 @@ model Project {
   storageObjects       StorageObject[]
 
   @@index([deletedAt, projectCode])
+  @@index([deletedAt, status])
   @@index([companyId, deletedAt])
   @@index([locationId])
   @@index([picId])
@@ -405,6 +407,7 @@ model PurchaseRequisition {
 
   @@index([projectId, deletedAt])
   @@index([deletedAt, status])
+  @@index([deletedAt, status, poDeadlineDate])
   @@index([afceId])
   @@index([workItemId])
   @@map("purchase_requisitions")
@@ -467,6 +470,7 @@ model PurchaseOrder {
 
   @@index([projectId, deletedAt])
   @@index([deletedAt, status])
+  @@index([deletedAt, status, materialDeadlineDate])
   @@index([prId])
   @@index([workItemId])
   @@map("purchase_orders")
@@ -708,7 +712,7 @@ model ProgressLog {
 
   @@index([periodType, logDate(sort: Desc)])
   @@index([projectId, workItemId, periodType, logDate])
-  @@index([projectId])
+  @@index([projectId, logDate(sort: Desc)])
   @@index([workItemId])
   @@index([spkId])
   @@map("progress_logs")
@@ -755,6 +759,7 @@ model ProjectAttachment {
   uploadedAt           DateTime               @default(now())
 
   @@index([projectId])
+  @@index([projectId, uploadedAt(sort: Desc)])
   @@index([commentId])
   @@index([googleDriveFileId])
   @@map("attachments")
@@ -814,9 +819,10 @@ model AuditLog {
   createdAt            DateTime               @default(now())
 
   @@index([createdAt(sort: Desc)])
-  @@index([projectId])
   @@index([projectId, createdAt])
   @@index([entityType, entityId])
+  @@index([entityId])
+  @@index([action])
   @@map("audit_logs")
 }
 
@@ -966,10 +972,13 @@ model StorageObject {
   fileName     String
   mimeType     String?
   sizeBytes    Int?
-  createdAt    DateTime @default(now())
+  status       String    @default("VERIFIED")
+  verifiedAt   DateTime?
+  createdAt    DateTime  @default(now())
 
   @@index([projectId])
   @@index([uploadedById])
+  @@index([status, createdAt])
   @@map("storage_objects")
 }
 

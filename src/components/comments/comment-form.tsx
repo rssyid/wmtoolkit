@@ -618,6 +618,19 @@ export function CommentForm({ projectId }: CommentFormProps) {
     editor.setEditable(!isSubmitting);
   }, [editor, isSubmitting]);
 
+  const prevProjectIdRef = useRef(projectId);
+  useEffect(() => {
+    if (prevProjectIdRef.current === projectId) return;
+    prevProjectIdRef.current = projectId;
+    editor?.commands.clearContent(true);
+    setStagedAttachments([]);
+    setGdriveLinkOpen(false);
+    setGdriveUploadOpen(false);
+    closeMentionPopup();
+    closeDocPopup();
+    setEditorVersion((v) => v + 1);
+  }, [projectId, editor, closeMentionPopup, closeDocPopup]);
+
   const serializedPreview = useMemo(() => {
     if (!editor) return { content: "", mentionedUserIds: [] as string[] };
     return serializeTiptapDocToCommentContent(

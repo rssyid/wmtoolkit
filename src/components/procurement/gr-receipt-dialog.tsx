@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useId } from "react";
 import {
   Dialog,
   DialogContent,
@@ -19,6 +19,7 @@ import { PurchaseOrder } from "@/types";
 import { toast } from "sonner";
 import { PackageCheck, UploadCloud, AlertCircle, Loader2 } from "lucide-react";
 import { generateNextDocNumber } from "@/lib/doc-number-utils";
+import { getTodayWibDateKey } from "@/lib/wib-date";
 import { uploadFileToApi } from "@/lib/upload-client";
 
 interface GRReceiptDialogProps {
@@ -36,6 +37,10 @@ export function GRReceiptDialog({
 }: GRReceiptDialogProps) {
   const { recordGoodsReceipt, grs, userProfile } = useAppState();
 
+  const formId = useId();
+  const prevOpenRef = useRef(false);
+  const prevTargetKeyRef = useRef("");
+
   const [grNumber, setGrNumber] = useState("");
   const [receiptDate, setReceiptDate] = useState("");
   const [selectedItemId, setSelectedItemId] = useState(
@@ -48,15 +53,32 @@ export function GRReceiptDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (open) {
-      setGrNumber(generateNextDocNumber("GR", grs.map((g) => g.grNumber)));
-      setReceiptDate(new Date().toISOString().split("T")[0]);
-      setSelectedItemId(preselectedItemId || po.items[0]?.id || "");
-      setReceivedVolume(0);
-      setNotes("");
-      setAttachmentName("");
+    if (!open) {
+      prevOpenRef.current = false;
+      prevTargetKeyRef.current = "";
+      return;
     }
-  }, [open, grs, po.items, preselectedItemId]);
+
+    const targetKey = `${po.id}:${preselectedItemId || ""}`;
+    if (prevOpenRef.current && prevTargetKeyRef.current === targetKey) {
+      return;
+    }
+
+    prevOpenRef.current = true;
+    prevTargetKeyRef.current = targetKey;
+
+    setGrNumber(generateNextDocNumber("GR", grs.map((g) => g.grNumber)));
+    setReceiptDate(getTodayWibDateKey());
+    setSelectedItemId(preselectedItemId || po.items[0]?.id || "");
+    setReceivedVolume(0);
+    setNotes("");
+    setAttachmentName("");
+  }, [open, grs, po.id, po.items, preselectedItemId]);
+
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && (isSubmitting || uploadingAttachment)) return;
+    onOpenChange(nextOpen);
+  };
 
   const selectedItem = po.items.find((it) => it.id === selectedItemId);
 
@@ -76,7 +98,7 @@ export function GRReceiptDialog({
         result.data.webViewLink ||
           (result.data.fileId ? `/api/files/${result.data.fileId}/download` : result.data.fileName)
       );
-      toast.success(`Berkas "${result.data.fileName}" berhasil diunggah ke Google Drive.`);
+      toast.success(`Berkas "${result.data.fileName}" sudah diunggah ke penyimpanan proyek.`);
     } finally {
       setUploadingAttachment(false);
       e.target.value = "";
@@ -84,6 +106,7 @@ export function GRReceiptDialog({
   };
 
   const handleSubmit = async () => {
+    if (isSubmitting || uploadingAttachment) return;
     if (!grNumber.trim()) {
       toast.error("Isi nomor dokumen GR terlebih dahulu.");
       return;
@@ -135,7 +158,7 @@ export function GRReceiptDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent scrollable className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
@@ -151,34 +174,37 @@ export function GRReceiptDialog({
         <DialogBody className="space-y-3 text-xs">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-gr-number`} className="font-semibold text-ink-primary block">
                 Nomor dokumen GR <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-gr-number`}
                 value={grNumber}
                 onChange={(e) => setGrNumber(e.target.value)}
                 placeholder="Contoh: GR-2026-001"
-                className="h-9 font-mono text-xs"
+                className="h-9 font-mono tabular-nums text-xs"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">Tanggal terima fisik</label>
+              <label htmlFor={`${formId}-receipt-date`} className="font-semibold text-ink-primary block">Tanggal terima fisik</label>
               <Input
+                id={`${formId}-receipt-date`}
                 type="date"
                 value={receiptDate}
                 onChange={(e) => setReceiptDate(e.target.value)}
-                className="h-9 text-xs font-mono"
+                className="h-9 text-xs font-mono tabular-nums"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-item`} className="font-semibold text-ink-primary block">
                 Item material PO <span className="text-status-danger-text">*</span>
               </label>
               <SearchableSelect
+                id={`${formId}-item`}
                 value={selectedItemId}
                 onValueChange={setSelectedItemId}
                 placeholder="Pilih item material"
@@ -192,17 +218,18 @@ export function GRReceiptDialog({
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-received-volume`} className="font-semibold text-ink-primary block">
                 Jumlah diterima ({selectedItem?.unit || "Unit"}) <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-received-volume`}
                 type="number"
                 min="1"
                 max={selectedItem?.remainingVolume || 9999}
                 value={receivedVolume || ""}
                 onChange={(e) => setReceivedVolume(Number(e.target.value))}
                 placeholder="Contoh: 50"
-                className="h-9 font-mono font-bold text-sm"
+                className="h-9 font-mono tabular-nums font-bold text-sm"
               />
             </div>
           </div>
@@ -222,16 +249,17 @@ export function GRReceiptDialog({
           )}
 
           {selectedItem && receivedVolume > selectedItem.remainingVolume && (
-            <p className="text-[11px] text-status-danger-text flex items-center gap-1">
+            <p className="text-[11px] text-status-danger-text flex items-center gap-1 tabular-nums">
               <AlertCircle className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" /> Jumlah melebihi sisa pesanan ({selectedItem.remainingVolume}).
             </p>
           )}
 
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">
+            <label htmlFor={`${formId}-notes`} className="font-semibold text-ink-primary block">
               Catatan kondisi fisik dan pemeriksaan gudang
             </label>
             <Textarea
+              id={`${formId}-notes`}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Contoh: Kemasan utuh dan sertifikat material terlampir"
@@ -241,17 +269,18 @@ export function GRReceiptDialog({
           </div>
 
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">
+            <label htmlFor={`${formId}-attachment`} className="font-semibold text-ink-primary block">
               Lampiran surat jalan atau tangkapan layar GR SAP (opsional)
             </label>
             <div className="flex items-center gap-2">
               <Input
+                id={`${formId}-attachment`}
                 value={attachmentName}
                 onChange={(e) => setAttachmentName(e.target.value)}
-                placeholder="Contoh: https://drive.google.com/... atau nama berkas"
+                placeholder="Tautan berkas atau unggah ke penyimpanan proyek"
                 className="h-9 text-xs"
               />
-              <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1.5 text-ink-primary">
+              <label htmlFor={`${formId}-attachment-file`} className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1.5 text-ink-primary">
                 {uploadingAttachment ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
                 ) : (
@@ -259,11 +288,12 @@ export function GRReceiptDialog({
                 )}
                 <span>Unggah</span>
                 <input
+                  id={`${formId}-attachment-file`}
                   type="file"
                   className="sr-only"
                   accept="image/*,application/pdf"
                   onChange={handleFileUpload}
-                  disabled={uploadingAttachment}
+                  disabled={uploadingAttachment || isSubmitting}
                 />
               </label>
             </div>
@@ -271,12 +301,13 @@ export function GRReceiptDialog({
         </DialogBody>
 
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+          <Button variant="outline" size="sm" onClick={() => handleDialogOpenChange(false)} disabled={isSubmitting || uploadingAttachment}>
             Batal
           </Button>
           <Button
             size="sm"
             onClick={handleSubmit}
+            isLoading={isSubmitting}
             disabled={isSubmitting || uploadingAttachment}
           >
             {isSubmitting ? "Menyimpan GR..." : "Simpan GR"}

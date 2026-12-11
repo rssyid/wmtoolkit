@@ -3796,9 +3796,9 @@ export async function seedDemoProjectsWithClient(
 
   const payload = buildDemoSeedPayload(options?.baseDate ?? new Date());
 
-  await client.$transaction(
+  const storageCleanup = await client.$transaction(
     async (tx) => {
-      await deleteAllTransactionTablesTx(tx);
+      const cleanupHandle = await deleteAllTransactionTablesTx(tx);
 
       await tx.project.createMany({
         data: payload.projects.map((p) => {
@@ -4267,9 +4267,12 @@ export async function seedDemoProjectsWithClient(
             .filter((item): item is NonNullable<typeof item> => Boolean(item)),
         });
       }
+      return cleanupHandle;
     },
     { maxWait: 10000, timeout: 45000 }
   );
+
+  await storageCleanup.deletePhysicalFiles();
 
   return {
     projects: payload.projects.length,

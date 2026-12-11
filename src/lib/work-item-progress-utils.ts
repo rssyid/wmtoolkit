@@ -202,6 +202,112 @@ export function resolveWorkItemVolumeTarget(params: {
   };
 }
 
+export interface WorkItemSpkProgressInput {
+  id: string;
+  status: string;
+  targetVolume?: number | null;
+  deletedAt?: string | Date | null;
+}
+
+export interface WorkItemProgressLogInput {
+  spkId?: string | null;
+  actualVolume?: number | null;
+  targetVolume?: number | null;
+  progressPercent?: number | null;
+  actualProgress?: number | null;
+}
+
+/**
+ * Mengagregasikan persentase progres fisik WBS (0-100) dari seluruh SPK aktif/selesai
+ * (serta kolam Swakelola non-SPK bila ada) terhadap total target volumenya secara konsisten
+ * antara server dan Kurva-S agar tidak terjadi penghitungan ganda pada WBS multi-SPK.
+ */
+export function computeAggregatedWorkItemProgress(params: {
+  spks: ReadonlyArray<WorkItemSpkProgressInput>;
+  logs: ReadonlyArray<WorkItemProgressLogInput>;
+  fallbackTargetVolume?: number;
+  treatClosedSpkAsFull?: boolean;
+}): number {
+  const { spks, logs, fallbackTargetVolume = 0, treatClosedSpkAsFull = false } = params;
+
+  const eligibleSpks = (spks || []).filter(
+    (s) =>
+      !s.deletedAt &&
+      (s.status === "ACTIVE" || s.status === "CLOSED") &&
+      Number(s.targetVolume || 0) > 0
+  );
+
+  if (eligibleSpks.length > 0) {
+    const eligibleSpkIds = new Set(eligibleSpks.map((s) => s.id));
+    const realizedBySpkId = new Map<string, number>();
+    const swakelolaLogs: WorkItemProgressLogInput[] = [];
+
+    for (const log of logs || []) {
+      const vol = Math.max(0, Number(log.actualVolume || 0));
+      if (log.spkId && eligibleSpkIds.has(log.spkId)) {
+        realizedBySpkId.set(log.spkId, (realizedBySpkId.get(log.spkId) ?? 0) + vol);
+      } else if (!log.spkId) {
+        swakelolaLogs.push(log);
+      }
+    }
+
+    let totalTarget = 0;
+    let totalRealized = 0;
+
+    for (const spk of eligibleSpks) {
+      const spkTarget = Number(spk.targetVolume || 0);
+      if (spkTarget <= 0) continue;
+      totalTarget += spkTarget;
+      const loggedVol = realizedBySpkId.get(spk.id) ?? 0;
+      const effectiveRealized =
+        treatClosedSpkAsFull && spk.status === "CLOSED"
+          ? spkTarget
+          : Math.min(spkTarget, loggedVol);
+      totalRealized += effectiveRealized;
+    }
+
+    if (swakelolaLogs.length > 0) {
+      const swakelolaRealized = swakelolaLogs.reduce(
+        (sum, l) => sum + Math.max(0, Number(l.actualVolume || 0)),
+        0
+      );
+      const swakelolaTarget =
+        Math.max(0, ...swakelolaLogs.map((l) => Number(l.targetVolume || 0))) ||
+        (fallbackTargetVolume > 0 ? fallbackTargetVolume : 0);
+
+      if (swakelolaTarget > 0) {
+        totalTarget += swakelolaTarget;
+        totalRealized += Math.min(swakelolaTarget, swakelolaRealized);
+      }
+    }
+
+    if (totalTarget > 0) {
+      return calculateVolumeProgressPercent(totalRealized, totalTarget, 0);
+    }
+  }
+
+  const volSum = (logs || []).reduce(
+    (sum, l) => sum + Math.max(0, Number(l.actualVolume || 0)),
+    0
+  );
+  const logTarget = Math.max(0, ...(logs || []).map((l) => Number(l.targetVolume || 0)));
+  const effectiveTarget = fallbackTargetVolume > 0 ? fallbackTargetVolume : logTarget;
+
+  if (effectiveTarget > 0 && volSum > 0) {
+    return calculateVolumeProgressPercent(volSum, effectiveTarget, 0);
+  }
+
+  if ((logs || []).length > 0) {
+    const fallbackMax = Math.max(
+      0,
+      ...(logs || []).map((l) => Number(l.actualProgress ?? l.progressPercent ?? 0))
+    );
+    return Math.min(100, Math.max(0, Math.round(fallbackMax)));
+  }
+
+  return 0;
+}
+
 /**
  * Menghitung total volume terealisasi dalam satu kolam terpadu dari gabungan log Harian dan Mingguan.
  */
@@ -221,9 +327,13 @@ export function computeUnifiedRealizedVolume(params: {
     spkId,
     progressMode = "Daily",
   } = params;
+  const isSwakelolaScope = spkId === "none";
   const activeSpkId = spkId && spkId !== "none" ? spkId : undefined;
-  const matchesSpkScope = (logSpkId?: string) =>
-    !activeSpkId ? true : !logSpkId || logSpkId === activeSpkId;
+  const matchesSpkScope = (logSpkId?: string) => {
+    if (isSwakelolaScope) return !logSpkId;
+    if (activeSpkId) return logSpkId === activeSpkId;
+    return true;
+  };
 
   if (progressMode === "Weekly") {
     const weeklySum = weeklyProgress
@@ -267,6 +377,7 @@ export function computeDailyVolumeInRange(params: {
     dailyProgress = [],
     spkId,
   } = params;
+  const isSwakelolaScope = spkId === "none";
   const activeSpkId = spkId && spkId !== "none" ? spkId : undefined;
   const startMs = parseLocalDate(startDate).getTime();
   const endMs = parseLocalDate(endDate).getTime();
@@ -275,7 +386,8 @@ export function computeDailyVolumeInRange(params: {
     .filter((d) => {
       if (d.projectId !== projectId || d.workItemId !== workItemId) return false;
       if (d.periodType === "WEEKLY") return false;
-      if (activeSpkId && d.spkId && d.spkId !== activeSpkId) return false;
+      if (isSwakelolaScope && d.spkId) return false;
+      if (activeSpkId && d.spkId !== activeSpkId) return false;
       const logMs = parseLocalDate(d.date).getTime();
       return logMs >= startMs && logMs <= endMs;
     })
@@ -410,44 +522,56 @@ export function buildAutoSCurveData(params: {
     if (weekStart.getTime() <= actualCutoffMs && hasAnyLogs) {
       const weightedActual = scopedItems.reduce((acc, wi) => {
         const wWeight = explicitWeightSum > 0 ? wi.weight || 0 : 1;
-        const targetMeta = resolveWorkItemVolumeTarget({
-          workItemId: wi.id,
-          projectId: project.id,
-          spkContracts,
-          uspks,
-          strictSource: true,
-        });
+        const wiSpks = spkContracts.filter(
+          (s) => s.projectId === project.id && !s.deletedAt && s.workItemId === wi.id
+        );
+        const hasEligibleSpks = wiSpks.some(
+          (s) => (s.status === "ACTIVE" || s.status === "CLOSED") && (s.targetVolume ?? 0) > 0
+        );
+        const fallbackTargetMeta = !hasEligibleSpks
+          ? resolveWorkItemVolumeTarget({
+              workItemId: wi.id,
+              projectId: project.id,
+              spkContracts,
+              uspks,
+              strictSource: true,
+            })
+          : null;
 
         const isWeeklyMode = wi.progressMode === "Weekly";
-        const wiDailyUpTo = isWeeklyMode
-          ? []
-          : projectDaily.filter(
-              (d) =>
-                d.workItemId === wi.id &&
-                d.periodType !== "WEEKLY" &&
-                parseLocalDate(d.date).getTime() <= weekEnd.getTime()
-            );
-        const wiWeeklyUpTo = isWeeklyMode
-          ? projectWeekly.filter(
-              (w) =>
-                w.workItemId === wi.id &&
-                parseLocalDate(w.endDate || w.startDate).getTime() <= weekEnd.getTime()
-            )
-          : [];
+        const wiLogsUpTo: WorkItemProgressLogInput[] = isWeeklyMode
+          ? projectWeekly
+              .filter(
+                (w) =>
+                  w.workItemId === wi.id &&
+                  parseLocalDate(w.endDate || w.startDate).getTime() <= weekEnd.getTime()
+              )
+              .map((w) => ({
+                spkId: w.spkId,
+                actualVolume: w.actualVolume,
+                targetVolume: w.targetVolume,
+                actualProgress: w.actualProgress,
+              }))
+          : projectDaily
+              .filter(
+                (d) =>
+                  d.workItemId === wi.id &&
+                  d.periodType !== "WEEKLY" &&
+                  parseLocalDate(d.date).getTime() <= weekEnd.getTime()
+              )
+              .map((d) => ({
+                spkId: d.spkId,
+                actualVolume: d.actualVolume,
+                targetVolume: d.targetVolume ?? d.plannedVolume,
+                progressPercent: d.progressPercent,
+              }));
 
-        const volSum = isWeeklyMode
-          ? wiWeeklyUpTo.reduce((s, w) => s + Number(w.actualVolume || 0), 0)
-          : wiDailyUpTo.reduce((s, d) => s + Number(d.actualVolume || 0), 0);
-
-        let wiActual = 0;
-        if (targetMeta.targetVolume > 0 && volSum > 0) {
-          wiActual = calculateVolumeProgressPercent(volSum, targetMeta.targetVolume, 0);
-        } else {
-          const fallbackMax = isWeeklyMode
-            ? Math.max(0, ...wiWeeklyUpTo.map((w) => Number(w.actualProgress || 0)))
-            : Math.max(0, ...wiDailyUpTo.map((d) => Number(d.progressPercent || 0)));
-          wiActual = Math.min(100, Math.max(0, Math.round(fallbackMax)));
-        }
+        const wiActual = computeAggregatedWorkItemProgress({
+          spks: wiSpks,
+          logs: wiLogsUpTo,
+          fallbackTargetVolume: fallbackTargetMeta?.targetVolume ?? 0,
+          treatClosedSpkAsFull: false,
+        });
 
         return acc + wiActual * wWeight;
       }, 0);

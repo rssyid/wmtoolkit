@@ -11,6 +11,8 @@ import { ResetAllOnboardingSchema } from "@/server/schemas";
 import {
   deleteAllTransactionTablesTx,
   evaluateClearDemoDataGuard,
+  evaluateResetToEmptyProductionGuard,
+  evaluateSeedDemoProjectsGuard,
   syncStandardMasterData,
 } from "@/server/admin-maintenance";
 import { seedDemoProjectsWithClient } from "@/server/demo-projects-seed";
@@ -43,9 +45,22 @@ export async function seedMasterDataAction() {
   }
 }
 
-export async function seedDemoProjectsAction() {
+export async function seedDemoProjectsAction(confirmationPhrase?: string) {
   try {
     const user = await requireRole(["ADMIN"]);
+
+    const guard = evaluateSeedDemoProjectsGuard({
+      nodeEnv: process.env.NODE_ENV,
+      allowProdDemoReset: process.env.ALLOW_PROD_DEMO_RESET,
+      confirmationPhrase,
+    });
+    if (!guard.allowed) {
+      return {
+        success: false,
+        message: guard.message,
+      };
+    }
+
     const summary = await seedDemoProjectsWithClient(db, {
       triggeredByUserId: user.id,
     });
@@ -94,9 +109,10 @@ export async function clearDemoDataAction(confirmationPhrase?: string) {
       };
     }
 
-    await db.$transaction(async (tx) => {
-      await deleteAllTransactionTablesTx(tx);
+    const storageCleanup = await db.$transaction(async (tx) => {
+      return deleteAllTransactionTablesTx(tx);
     });
+    await storageCleanup.deletePhysicalFiles();
 
     await recordServerAuditLog({
       action: "DELETE",
@@ -127,16 +143,22 @@ export async function resetToEmptyProductionAction(confirmationText?: string) {
   try {
     const user = await requireRole(["ADMIN"]);
 
-    if (confirmationText !== "PRODUKSI") {
+    const guard = evaluateResetToEmptyProductionGuard({
+      nodeEnv: process.env.NODE_ENV,
+      allowProdDemoReset: process.env.ALLOW_PROD_DEMO_RESET,
+      confirmationText,
+    });
+    if (!guard.allowed) {
       return {
         success: false,
-        message: 'Konfirmasi belum cocok. Ketik kata kunci "PRODUKSI" secara tepat untuk melanjutkan.',
+        message: guard.message,
       };
     }
 
-    await db.$transaction(async (tx) => {
-      await deleteAllTransactionTablesTx(tx);
+    const storageCleanup = await db.$transaction(async (tx) => {
+      return deleteAllTransactionTablesTx(tx);
     });
+    await storageCleanup.deletePhysicalFiles();
 
     await recordServerAuditLog({
       action: "DELETE",

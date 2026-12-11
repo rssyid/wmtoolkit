@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import {
   Dialog,
   DialogBody,
@@ -22,6 +22,7 @@ import {
 import { useAppState } from "@/context/app-state-context";
 import { findMatchingApprovalTier } from "@/lib/approval-matrix-utils";
 import { formatIDR } from "@/lib/utils";
+import { getTodayWibDateKey } from "@/lib/wib-date";
 import { Project } from "@/types";
 import { AlertCircle, FilePlus2, Send } from "lucide-react";
 import { toast } from "sonner";
@@ -39,6 +40,10 @@ export function AFCECreateDialog({
 }: AFCECreateDialogProps) {
   const { createAfce, afces, approvalMatrix } = useAppState();
 
+  const formId = useId();
+  const prevOpenRef = useRef(false);
+  const prevProjectIdRef = useRef("");
+
   const [afceNumber, setAfceNumber] = useState("");
   const [value, setValue] = useState("250000000");
   const [sapDocNumber, setSapDocNumber] = useState("");
@@ -48,17 +53,33 @@ export function AFCECreateDialog({
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (open) {
-      const year = new Date().getFullYear();
-      const seq = String(afces.length + 1).padStart(4, "0");
-      setAfceNumber(`AFCE-${year}-${seq}`);
-      setValue(project.afceValue > 0 ? String(project.afceValue) : "250000000");
-      setSapDocNumber("");
-      setSapScreenshotPlaceholder("");
-      setStatus("Pending Approval");
-      setError(null);
+    if (!open) {
+      prevOpenRef.current = false;
+      prevProjectIdRef.current = "";
+      return;
     }
-  }, [open, afces.length, project.afceValue]);
+
+    if (prevOpenRef.current && prevProjectIdRef.current === project.id) {
+      return;
+    }
+
+    prevOpenRef.current = true;
+    prevProjectIdRef.current = project.id;
+
+    const year = getTodayWibDateKey().slice(0, 4);
+    const seq = String(afces.length + 1).padStart(4, "0");
+    setAfceNumber(`AFCE-${year}-${seq}`);
+    setValue(project.afceValue > 0 ? String(project.afceValue) : "250000000");
+    setSapDocNumber("");
+    setSapScreenshotPlaceholder("");
+    setStatus("Pending Approval");
+    setError(null);
+  }, [open, afces.length, project.afceValue, project.id]);
+
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && isSubmitting) return;
+    onOpenChange(nextOpen);
+  };
 
   const numericValue = Number(value);
   const matchedTier = findMatchingApprovalTier(
@@ -68,6 +89,7 @@ export function AFCECreateDialog({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     if (!afceNumber.trim() || afceNumber.trim().length < 3) {
       setError("Nomor dokumen AFCE minimal 3 karakter.");
       return;
@@ -99,7 +121,7 @@ export function AFCECreateDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent scrollable className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
@@ -107,11 +129,12 @@ export function AFCECreateDialog({
             Buat dokumen AFCE baru
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Catat pengajuan AFCE baru atau pengajuan ulang untuk proyek {project.code} ({project.name}).
+            Catat pengajuan AFCE baru atau pengajuan ulang untuk proyek{" "}
+            <span className="font-mono tabular-nums">{project.code}</span> ({project.name}).
           </DialogDescription>
         </DialogHeader>
 
-        <form id="afce-create-form" onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+        <form id={`${formId}-form`} onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <DialogBody className="space-y-3 text-xs">
             {error && (
               <div role="alert" className="p-2.5 rounded-md bg-status-danger-bg border border-status-danger-border text-status-danger-text flex items-center gap-2 text-xs">
@@ -122,41 +145,41 @@ export function AFCECreateDialog({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label htmlFor="new-afce-number" className="font-semibold text-ink-primary block">
+                <label htmlFor={`${formId}-number`} className="font-semibold text-ink-primary block">
                   Nomor dokumen AFCE <span className="text-status-danger-text">*</span>
                 </label>
                 <Input
-                  id="new-afce-number"
+                  id={`${formId}-number`}
                   value={afceNumber}
                   onChange={(e) => {
                     setAfceNumber(e.target.value);
                     if (error) setError(null);
                   }}
                   placeholder="Contoh: AFCE-2026-0126"
-                  className="h-9 text-xs font-mono"
+                  className="h-9 text-xs font-mono tabular-nums"
                 />
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="new-afce-sap" className="font-semibold text-ink-primary block">
+                <label htmlFor={`${formId}-sap`} className="font-semibold text-ink-primary block">
                   Nomor referensi SAP ERP
                 </label>
                 <Input
-                  id="new-afce-sap"
+                  id={`${formId}-sap`}
                   value={sapDocNumber}
                   onChange={(e) => setSapDocNumber(e.target.value)}
                   placeholder="Contoh: AFCE-SAP-9901428"
-                  className="h-9 text-xs font-mono"
+                  className="h-9 text-xs font-mono tabular-nums"
                 />
               </div>
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="new-afce-value" className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-value`} className="font-semibold text-ink-primary block">
                 Nilai anggaran investasi (Rp) <span className="text-status-danger-text">*</span>
               </label>
               <Input
-                id="new-afce-value"
+                id={`${formId}-value`}
                 type="number"
                 value={value}
                 onChange={(e) => {
@@ -182,14 +205,14 @@ export function AFCECreateDialog({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1">
-                <label htmlFor="new-afce-status" className="font-semibold text-ink-primary block">
+                <label htmlFor={`${formId}-status`} className="font-semibold text-ink-primary block">
                   Status awal pengajuan
                 </label>
                 <Select
                   value={status}
                   onValueChange={(v) => setStatus(v as "Draft" | "Pending Approval")}
                 >
-                  <SelectTrigger id="new-afce-status" className="h-9 text-xs">
+                  <SelectTrigger id={`${formId}-status`} className="h-9 text-xs">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -200,14 +223,14 @@ export function AFCECreateDialog({
               </div>
 
               <div className="space-y-1">
-                <label htmlFor="new-afce-evidence" className="font-semibold text-ink-primary block">
+                <label htmlFor={`${formId}-evidence`} className="font-semibold text-ink-primary block">
                   Tautan atau nama bukti SAP
                 </label>
                 <Input
-                  id="new-afce-evidence"
+                  id={`${formId}-evidence`}
                   value={sapScreenshotPlaceholder}
                   onChange={(e) => setSapScreenshotPlaceholder(e.target.value)}
-                  placeholder="Contoh: https://drive.google.com/..."
+                  placeholder="Contoh: tautan berkas bukti SAP"
                   className="h-9 text-xs font-mono"
                 />
               </div>
@@ -220,7 +243,7 @@ export function AFCECreateDialog({
               variant="outline"
               size="sm"
               disabled={isSubmitting}
-              onClick={() => onOpenChange(false)}
+              onClick={() => handleDialogOpenChange(false)}
             >
               Batal
             </Button>

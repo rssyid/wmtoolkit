@@ -1,4 +1,4 @@
-import { describe, it } from "node:test";
+import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
 import {
   canAccessCompany,
@@ -14,7 +14,12 @@ import {
   validateUploadFileMeta,
   validateUploadMagicBytes,
 } from "@/lib/upload-validation";
-import { decodeR2FileId, encodeR2FileId } from "@/server/cloudflare-r2";
+import {
+  buildAttachmentContentDisposition,
+  decodeR2FileId,
+  encodeR2FileId,
+} from "@/server/cloudflare-r2";
+import { isGoogleDriveUrl } from "@/lib/storage-utils";
 
 describe("access-control: pembatasan PT/Company dan kepemilikan PIC", () => {
   const locMap = new Map<string, string>([
@@ -147,6 +152,14 @@ describe("storage security: validasi ekstensi-MIME, magic bytes, dan R2 object k
     const validJpg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]);
     assert.deepEqual(validateUploadMagicBytes("foto.jpg", validJpg), { valid: true });
     assert.equal(validateUploadMagicBytes("foto.jpg", fakePdfHtml).valid, false);
+
+    const validDwg = Buffer.from("AC1032\x00\x00\x00\x00", "latin1");
+    assert.deepEqual(validateUploadMagicBytes("denah-parit.dwg", validDwg), { valid: true });
+    assert.equal(validateUploadMagicBytes("denah-parit.dwg", fakePdfHtml).valid, false);
+    assert.equal(
+      validateUploadMagicBytes("denah-parit.dwg", Buffer.from("AC10", "latin1")).valid,
+      false
+    );
   });
 
   it("menolak decodeR2FileId untuk key di luar direktori projects/", () => {
@@ -155,5 +168,107 @@ describe("storage security: validasi ekstensi-MIME, magic bytes, dan R2 object k
 
     const outsidePrefixId = encodeR2FileId("avatars/secret.png");
     assert.equal(decodeR2FileId(outsidePrefixId), null);
+  });
+
+  it("memvalidasi hostname eksak Google Drive dan menyaring Content-Disposition R2 dengan ketat", () => {
+    assert.equal(isGoogleDriveUrl("https://drive.google.com/file/d/abc123/view"), true);
+    assert.equal(isGoogleDriveUrl("https://docs.google.com/spreadsheets/d/abc123/edit"), true);
+    assert.equal(isGoogleDriveUrl("http://drive.google.com/file/d/abc123/view"), false);
+    assert.equal(isGoogleDriveUrl("https://evil.example/drive.google.com/file/d/123"), false);
+    assert.equal(isGoogleDriveUrl("https://drive.google.com.evil.example/file"), false);
+
+    const header = buildAttachmentContentDisposition('laporan;\r\n"uji"\\é\x07.pdf');
+    assert.equal(header.includes("\r"), false);
+    assert.equal(header.includes("\n"), false);
+    assert.equal(header.includes("\x07"), false);
+    assert.match(header, /^attachment; filename="laporan__uji___\.pdf"; filename\*=UTF-8''/);
+  });
+});
+
+describe("auth-guard: sessionVersion dan isolasi proyek soft-deleted", () => {
+  const globalForPrisma = globalThis as unknown as { prisma?: unknown };
+  const previousPrisma = globalForPrisma.prisma;
+  let mockProject: Record<string, unknown> | null = null;
+  let isSessionVersionValidFn: typeof import("@/server/auth-guard").isSessionVersionValid;
+  let requireProjectReadAccessFn: typeof import("@/server/auth-guard").requireProjectReadAccess;
+
+  before(async () => {
+    globalForPrisma.prisma = {
+      project: {
+        findUnique: async () => mockProject,
+      },
+      estateLocation: {
+        findMany: async () => [],
+      },
+    };
+    const mod = await import("@/server/auth-guard");
+    isSessionVersionValidFn = mod.isSessionVersionValid;
+    requireProjectReadAccessFn = mod.requireProjectReadAccess;
+  });
+
+  after(() => {
+    globalForPrisma.prisma = previousPrisma;
+  });
+
+  it("mencabut sesi JWT lama ketika sessionVersion berubah sambil menjaga kompatibilitas sesi versi 1", () => {
+    assert.equal(isSessionVersionValidFn(undefined, 1), true);
+    assert.equal(isSessionVersionValidFn(undefined, 2), false);
+    assert.equal(isSessionVersionValidFn(1, 1), true);
+    assert.equal(isSessionVersionValidFn(1, 2), false);
+    assert.equal(isSessionVersionValidFn(2, 2), true);
+    assert.equal(isSessionVersionValidFn("1", 1), false);
+  });
+
+  it("membatasi akses baca proyek soft-deleted hanya untuk Admin dan PIC pemilik", async () => {
+    mockProject = {
+      id: "prj-deleted",
+      name: "Proyek Arsip",
+      projectCode: "PRJ-DEL",
+      picId: "u-pic-owner",
+      createdById: "u-pic-owner",
+      companyId: "comp-a",
+      locationId: "loc-a",
+      locationIds: ["loc-a"],
+      deletedAt: new Date("2026-05-01T00:00:00.000Z"),
+    };
+
+    const admin = await requireProjectReadAccessFn(
+      { id: "u-admin", name: "Admin", email: "a@x.id", role: "ADMIN", assignedCompanyIds: [] },
+      "prj-deleted"
+    );
+    assert.equal(admin?.id, "prj-deleted");
+
+    const ownerPic = await requireProjectReadAccessFn(
+      { id: "u-pic-owner", name: "PIC", email: "p@x.id", role: "PIC", assignedCompanyIds: ["comp-a"] },
+      "prj-deleted"
+    );
+    assert.equal(ownerPic?.id, "prj-deleted");
+
+    await assert.rejects(
+      () =>
+        requireProjectReadAccessFn(
+          { id: "u-pic-other", name: "PIC 2", email: "p2@x.id", role: "PIC", assignedCompanyIds: ["comp-a"] },
+          "prj-deleted"
+        ),
+      /FORBIDDEN/
+    );
+
+    await assert.rejects(
+      () =>
+        requireProjectReadAccessFn(
+          { id: "u-approver", name: "Approver", email: "ap@x.id", role: "APPROVER", assignedCompanyIds: ["comp-a"] },
+          "prj-deleted"
+        ),
+      /FORBIDDEN/
+    );
+
+    await assert.rejects(
+      () =>
+        requireProjectReadAccessFn(
+          { id: "u-viewer", name: "Viewer", email: "v@x.id", role: "VIEWER", assignedCompanyIds: ["comp-a"] },
+          "prj-deleted"
+        ),
+      /FORBIDDEN/
+    );
   });
 });

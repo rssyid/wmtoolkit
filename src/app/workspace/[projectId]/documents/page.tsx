@@ -52,7 +52,7 @@ export default function DocumentsTab() {
   const params = useParams();
   const projectId = params?.projectId as string;
   const { projects } = useProjectsWorkflowState();
-  const { canManageProject, canApproveProject, canManageSystem, userProfile } =
+  const { canApproveProject, canManageSystem, userProfile } =
     useUserUiState();
   const {
     attachmentsByProject,
@@ -71,7 +71,6 @@ export default function DocumentsTab() {
   }, [projectId, ensureProjectCollaborationLoaded]);
 
   const project = projects.find((p) => p.id === projectId);
-  const canEditProjects = canManageProject(project);
   const canUploadDocs = canApproveProject(project);
 
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);

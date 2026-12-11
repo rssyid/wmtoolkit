@@ -5,6 +5,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import { requireAuth } from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
 import { formatActionError } from "@/server/errors";
+import { checkRateLimit } from "@/server/rate-limit";
 import { normalizeOnboardingState } from "@/lib/onboarding-guide";
 import {
   UpdateUserProfileSchema,
@@ -119,6 +120,17 @@ export async function updateCurrentUserProfileAction(rawInput: unknown) {
 export async function changeCurrentUserPasswordAction(rawInput: unknown) {
   try {
     const user = await requireAuth();
+    const rateLimit = await checkRateLimit(`password-change:user:${user.id}`, {
+      limit: 5,
+      windowMs: 15 * 60 * 1000,
+    });
+    if (!rateLimit.allowed) {
+      return {
+        success: false,
+        error: `Terlalu banyak percobaan ubah kata sandi. Silakan coba lagi dalam ${rateLimit.retryAfterSeconds} detik.`,
+      };
+    }
+
     const parsed = ChangePasswordSchema.parse(rawInput);
 
     const dbUser = await db.user.findUnique({
@@ -149,7 +161,10 @@ export async function changeCurrentUserPasswordAction(rawInput: unknown) {
 
     await db.user.update({
       where: { id: user.id },
-      data: { passwordHash: newPasswordHash },
+      data: {
+        passwordHash: newPasswordHash,
+        sessionVersion: { increment: 1 },
+      },
     });
 
     await recordServerAuditLog({
@@ -160,7 +175,11 @@ export async function changeCurrentUserPasswordAction(rawInput: unknown) {
       notes: `Pengguna ${dbUser.name} memperbarui kata sandi akun.`,
     });
 
-    return { success: true, message: "Kata sandi akun Anda berhasil diperbarui." };
+    return {
+      success: true,
+      message:
+        "Kata sandi berhasil diperbarui. Demi keamanan, silakan masuk kembali dengan kata sandi baru.",
+    };
   } catch (err: unknown) {
     console.error("Gagal mengganti kata sandi:", err);
     return {

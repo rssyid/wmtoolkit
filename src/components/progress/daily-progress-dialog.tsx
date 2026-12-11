@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef, useId } from "react";
 import Link from "next/link";
 import {
   Dialog,
@@ -30,6 +30,7 @@ import {
   resolveWorkItemVolumeTarget,
 } from "@/lib/work-item-progress-utils";
 import { DailyProgressRecord, Project } from "@/types";
+import { getTodayWibDateKey } from "@/lib/wib-date";
 import { uploadFileToApi } from "@/lib/upload-client";
 import { toast } from "sonner";
 import {
@@ -109,6 +110,10 @@ export function DailyProgressDialog({
       ? preselectedWorkItemId
       : physicalWorkItems[0]?.id || "";
 
+  const formId = useId();
+  const prevOpenRef = useRef(false);
+  const prevTargetKeyRef = useRef("");
+
   const [workItemId, setWorkItemId] = useState(initialDefaultWiId);
   const matchingItemSpks = useMemo(
     () => projectSpks.filter((s) => !s.workItemId || s.workItemId === workItemId),
@@ -116,7 +121,7 @@ export function DailyProgressDialog({
   );
   const [selectedSpkId, setSelectedSpkId] = useState<string>("none");
   const [customContractor, setCustomContractor] = useState("");
-  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
+  const [date, setDate] = useState(() => getTodayWibDateKey());
   const [activity, setActivity] = useState("");
   const [actualVolume, setActualVolume] = useState<number | "">("");
   const [unit, setUnit] = useState("M3");
@@ -180,7 +185,7 @@ export function DailyProgressDialog({
         result.data.webViewLink ||
           (result.data.fileId ? `/api/files/${result.data.fileId}/download` : "")
       );
-      toast.success(`Foto "${result.data.fileName}" berhasil diunggah ke Google Drive.`);
+      toast.success(`Foto "${result.data.fileName}" sudah diunggah ke penyimpanan proyek.`);
     } finally {
       setUploadingPhoto(false);
       e.target.value = "";
@@ -188,33 +193,50 @@ export function DailyProgressDialog({
   };
 
   useEffect(() => {
-    if (open) {
-      const latestProjectLog = projectDailyLogs[0];
-      const latestWiExists =
-        latestProjectLog &&
-        physicalWorkItems.some((wi) => wi.id === latestProjectLog.workItemId);
-      const preselectedValid =
-        preselectedWorkItemId &&
-        physicalWorkItems.some((wi) => wi.id === preselectedWorkItemId);
-
-      const initialWiId = preselectedValid
-        ? preselectedWorkItemId!
-        : latestWiExists
-        ? latestProjectLog.workItemId
-        : physicalWorkItems[0]?.id || "";
-
-      setWorkItemId(initialWiId);
-      setDate(new Date().toISOString().split("T")[0]);
-      setActivity("");
-      setActualVolume("");
-      setManpower("");
-      setNotes("");
-      setPhotoName("");
-      setPhotoUrl("");
-      setShowOptional(false);
-      applyDefaultsFromWorkItem(initialWiId);
+    if (!open) {
+      prevOpenRef.current = false;
+      prevTargetKeyRef.current = "";
+      return;
     }
-  }, [open, preselectedWorkItemId, physicalWorkItems, projectDailyLogs, applyDefaultsFromWorkItem]);
+
+    const targetKey = `${project.id}:${preselectedWorkItemId || ""}`;
+    if (prevOpenRef.current && prevTargetKeyRef.current === targetKey) {
+      return;
+    }
+
+    prevOpenRef.current = true;
+    prevTargetKeyRef.current = targetKey;
+
+    const latestProjectLog = projectDailyLogs[0];
+    const latestWiExists =
+      latestProjectLog &&
+      physicalWorkItems.some((wi) => wi.id === latestProjectLog.workItemId);
+    const preselectedValid =
+      preselectedWorkItemId &&
+      physicalWorkItems.some((wi) => wi.id === preselectedWorkItemId);
+
+    const initialWiId = preselectedValid
+      ? preselectedWorkItemId!
+      : latestWiExists
+      ? latestProjectLog.workItemId
+      : physicalWorkItems[0]?.id || "";
+
+    setWorkItemId(initialWiId);
+    setDate(getTodayWibDateKey());
+    setActivity("");
+    setActualVolume("");
+    setManpower("");
+    setNotes("");
+    setPhotoName("");
+    setPhotoUrl("");
+    setShowOptional(false);
+    applyDefaultsFromWorkItem(initialWiId);
+  }, [open, project.id, preselectedWorkItemId, physicalWorkItems, projectDailyLogs, applyDefaultsFromWorkItem]);
+
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && (isSubmitting || uploadingPhoto)) return;
+    onOpenChange(nextOpen);
+  };
 
   const selectedWi = physicalWorkItems.find((w) => w.id === workItemId);
   const isWeeklyOnlyMode = selectedWi?.progressMode === "Weekly";
@@ -312,6 +334,7 @@ export function DailyProgressDialog({
   const isOverTarget = hasValidTarget && actVolNum > priorRemainingVolume;
 
   const handleSubmit = async () => {
+    if (isSubmitting || uploadingPhoto) return;
     if (!date) {
       toast.error("Isi tanggal kegiatan terlebih dahulu.");
       return;
@@ -382,7 +405,7 @@ export function DailyProgressDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent scrollable className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
@@ -398,11 +421,12 @@ export function DailyProgressDialog({
           {/* Baris 1: Item Pekerjaan & Kontrak SPK (2 Kolom) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary flex items-center gap-1.5">
+              <label htmlFor={`${formId}-work-item`} className="font-semibold text-ink-primary flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-status-info-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 Pekerjaan fisik (WBS) <span className="text-status-danger-text">*</span>
               </label>
               <SearchableSelect
+                id={`${formId}-work-item`}
                 value={workItemId}
                 onValueChange={handleWorkItemChange}
                 placeholder="Pilih pekerjaan fisik"
@@ -417,12 +441,12 @@ export function DailyProgressDialog({
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary flex items-center gap-1.5">
+              <label htmlFor={`${formId}-spk`} className="font-semibold text-ink-primary flex items-center gap-1.5">
                 <FileSignature className="w-3.5 h-3.5 text-status-info-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 Kontrak SPK atau sumber target
               </label>
               <Select value={selectedSpkId} onValueChange={handleSpkChange}>
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger id={`${formId}-spk`} className="h-9 text-xs">
                   <SelectValue placeholder="Pilih SPK kontraktor" />
                 </SelectTrigger>
                 <SelectContent>
@@ -547,7 +571,7 @@ export function DailyProgressDialog({
           {/* Baris 3: Vol. Aktual & Capaian Otomatis (2 Kolom) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary flex items-center justify-between">
+              <label htmlFor={`${formId}-actual-volume`} className="font-semibold text-ink-primary flex items-center justify-between">
                 <span>
                   Volume hasil hari ini <span className="text-status-danger-text">*</span>
                 </span>
@@ -559,6 +583,7 @@ export function DailyProgressDialog({
               </label>
               <div className="flex items-center gap-1.5">
                 <Input
+                  id={`${formId}-actual-volume`}
                   type="number"
                   min="0.1"
                   step="any"
@@ -595,22 +620,23 @@ export function DailyProgressDialog({
           {/* Baris 4: Tanggal, Cuaca & Tenaga Kerja (3 Kolom) */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">Tanggal kegiatan</label>
+              <label htmlFor={`${formId}-date`} className="font-semibold text-ink-primary block">Tanggal kegiatan</label>
               <Input
+                id={`${formId}-date`}
                 type="date"
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
-                className="h-9 text-xs font-mono"
+                className="h-9 text-xs font-mono tabular-nums"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">Kondisi cuaca</label>
+              <label htmlFor={`${formId}-weather`} className="font-semibold text-ink-primary block">Kondisi cuaca</label>
               <Select
                 value={weather}
                 onValueChange={(val: "Cerah" | "Hujan" | "Berawan") => setWeather(val)}
               >
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger id={`${formId}-weather`} className="h-9 text-xs">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -637,11 +663,11 @@ export function DailyProgressDialog({
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="daily-manpower" className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-manpower`} className="font-semibold text-ink-primary block">
                 Tenaga kerja (orang)
               </label>
               <Input
-                id="daily-manpower"
+                id={`${formId}-manpower`}
                 type="number"
                 min="0"
                 step="1"
@@ -657,10 +683,11 @@ export function DailyProgressDialog({
 
           {/* Baris 5: Aktivitas Lapangan */}
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">
+            <label htmlFor={`${formId}-activity`} className="font-semibold text-ink-primary block">
               Uraian aktivitas lapangan <span className="text-status-danger-text">*</span>
             </label>
             <Textarea
+              id={`${formId}-activity`}
               value={activity}
               onChange={(e) => setActivity(e.target.value)}
               placeholder="Contoh: Pengecoran pilar kiri dan pembersihan parit"
@@ -697,10 +724,11 @@ export function DailyProgressDialog({
               <div className="px-3 pb-3 pt-2 border-t border-line-subtle space-y-2.5">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="font-semibold text-ink-primary block">
+                    <label htmlFor={`${formId}-notes`} className="font-semibold text-ink-primary block">
                       Catatan atau kendala teknis
                     </label>
                     <Input
+                      id={`${formId}-notes`}
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
                       placeholder="Contoh: Material pasir cukup dan akses jalan lancar"
@@ -709,11 +737,12 @@ export function DailyProgressDialog({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-semibold text-ink-primary flex items-center gap-1">
+                    <label htmlFor={`${formId}-created-by`} className="font-semibold text-ink-primary flex items-center gap-1">
                       <UserCheck className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
                       Pengawas atau pencatat lapangan
                     </label>
                     <Input
+                      id={`${formId}-created-by`}
                       value={createdBy}
                       onChange={(e) => setCreatedBy(e.target.value)}
                       placeholder="Contoh: Rahmat Hidayat"
@@ -723,30 +752,32 @@ export function DailyProgressDialog({
                 </div>
 
                 <div className="space-y-1">
-                  <label className="font-semibold text-ink-primary flex items-center justify-between">
+                  <label htmlFor={`${formId}-photo-name`} className="font-semibold text-ink-primary flex items-center justify-between">
                     <span>Foto lapangan atau dokumentasi fisik</span>
                     {uploadingPhoto && (
                       <span className="text-[10px] text-brand-subtle-text flex items-center gap-1 font-normal">
-                        <Loader2 className="w-3 h-3 animate-spin" strokeWidth={1.75} aria-hidden="true" /> Mengunggah foto ke Google Drive...
+                        <Loader2 className="w-3 h-3 animate-spin" strokeWidth={1.75} aria-hidden="true" /> Mengunggah foto ke penyimpanan proyek...
                       </span>
                     )}
                   </label>
                   <div className="flex items-center gap-2">
                     <Input
+                      id={`${formId}-photo-name`}
                       value={photoName}
                       onChange={(e) => setPhotoName(e.target.value)}
                       placeholder="Contoh: foto-saluran-blok-a1.jpg"
                       className="h-8 text-xs bg-surface"
                     />
-                    <label className="h-8 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 text-ink-primary transition-colors duration-150 gap-1.5">
+                    <label htmlFor={`${formId}-photo-file`} className="h-8 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 text-ink-primary transition-colors duration-150 gap-1.5">
                       <UploadCloud className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
                       <span>Unggah foto</span>
                       <input
+                        id={`${formId}-photo-file`}
                         type="file"
                         className="sr-only"
                         accept="image/*"
                         onChange={handlePhotoUpload}
-                        disabled={uploadingPhoto}
+                        disabled={uploadingPhoto || isSubmitting}
                       />
                     </label>
                   </div>
@@ -757,16 +788,17 @@ export function DailyProgressDialog({
         </DialogBody>
 
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+          <Button variant="outline" size="sm" onClick={() => handleDialogOpenChange(false)} disabled={isSubmitting || uploadingPhoto}>
             Batal
           </Button>
           <Button
             size="sm"
             onClick={handleSubmit}
+            isLoading={isSubmitting}
             disabled={isSubmitting || uploadingPhoto || !hasValidTarget || isWeeklyOnlyMode}
             className="font-semibold gap-1.5"
           >
-            <HardHat className="w-3.5 h-3.5" />
+            <HardHat className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
             {isSubmitting ? "Menyimpan progres..." : "Simpan progres harian"}
           </Button>
         </DialogFooter>

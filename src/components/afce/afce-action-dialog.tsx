@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useId } from "react";
 import {
   Dialog,
   DialogContent,
@@ -16,9 +16,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { useAppState } from "@/context/app-state-context";
 import { AFCEApprovalLevelItem, AFCEDocument } from "@/types";
 import { formatIDDate } from "@/lib/utils";
+import { getTodayWibDateKey } from "@/lib/wib-date";
 import { uploadFileToApi } from "@/lib/upload-client";
 import { toast } from "sonner";
-import { ShieldCheck, Calendar, AlertTriangle, FileText, CheckCircle2, UploadCloud, Loader2 } from "lucide-react";
+import { ShieldCheck, Calendar, AlertTriangle, CheckCircle2, UploadCloud, Loader2 } from "lucide-react";
 
 interface AFCEActionDialogProps {
   open: boolean;
@@ -47,8 +48,12 @@ export function AFCEActionDialog({
   const levelNum = activeLevelItem ? activeLevelItem.level : afce.currentLevel;
   const defaultRole = activeLevelItem ? activeLevelItem.label : afce.currentApproverRole;
 
+  const formId = useId();
+  const prevOpenRef = useRef(false);
+  const prevTargetKeyRef = useRef("");
+
   const [action, setAction] = useState<"Approve" | "Revise" | "Reject">(initialAction);
-  const [approvalDate, setApprovalDate] = useState(new Date().toISOString().split("T")[0]);
+  const [approvalDate, setApprovalDate] = useState(() => getTodayWibDateKey());
   const [note, setNote] = useState("");
   const [approverName, setApproverName] = useState(userProfile?.fullName || "");
   const [approverRole, setApproverRole] = useState(defaultRole);
@@ -76,7 +81,7 @@ export function AFCEActionDialog({
         result.data.webViewLink ||
           (result.data.fileId ? `/api/files/${result.data.fileId}/download` : result.data.fileName)
       );
-      toast.success(`Berkas "${result.data.fileName}" sudah diunggah.`);
+      toast.success(`Berkas "${result.data.fileName}" sudah diunggah ke penyimpanan proyek.`);
     } finally {
       setUploadingEvidence(false);
       e.target.value = "";
@@ -84,25 +89,41 @@ export function AFCEActionDialog({
   };
 
   useEffect(() => {
-    if (open) {
-      setAction(initialAction);
-      setApprovalDate(new Date().toISOString().split("T")[0]);
-      setNote("");
-      setError(null);
-
-      const targetRole = activeLevelItem ? activeLevelItem.label : afce.currentApproverRole;
-      setApproverRole(targetRole);
-
-      // Default nama & jabatan pejabat dari profil pengguna yang masuk
-      setApproverName(userProfile?.fullName || "");
-      setApproverRole(targetRole);
-
-      setSapDocNumber(afce.sapDocNumber || "");
-      setSapEvidenceUrl(afce.sapScreenshotPlaceholder || "");
+    if (!open) {
+      prevOpenRef.current = false;
+      prevTargetKeyRef.current = "";
+      return;
     }
-  }, [open, initialAction, activeLevelItem, afce, userProfile?.fullName]);
+
+    const targetKey = `${afce.id}:${levelNum}:${initialAction}`;
+    if (prevOpenRef.current && prevTargetKeyRef.current === targetKey) {
+      return;
+    }
+
+    prevOpenRef.current = true;
+    prevTargetKeyRef.current = targetKey;
+
+    setAction(initialAction);
+    setApprovalDate(getTodayWibDateKey());
+    setNote("");
+    setError(null);
+
+    const targetRole = activeLevelItem ? activeLevelItem.label : afce.currentApproverRole;
+    // Default nama & jabatan pejabat dari profil pengguna yang masuk
+    setApproverName(userProfile?.fullName || "");
+    setApproverRole(targetRole);
+
+    setSapDocNumber(afce.sapDocNumber || "");
+    setSapEvidenceUrl(afce.sapScreenshotPlaceholder || "");
+  }, [open, initialAction, activeLevelItem, afce, levelNum, userProfile?.fullName]);
+
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && (isSubmitting || uploadingEvidence)) return;
+    onOpenChange(nextOpen);
+  };
 
   const handleSubmit = async () => {
+    if (isSubmitting || uploadingEvidence) return;
     if (!approvalDate) {
       setError("Isi tanggal persetujuan SAP terlebih dahulu.");
       return;
@@ -132,7 +153,7 @@ export function AFCEActionDialog({
       );
 
       if (!ok) {
-        setError("Persetujuan AFCE belum bisa dicatat. Periksa hak akses Anda dan kelengkapan data.");
+        setError("Persetujuan AFCE belum bisa dicatat. Periksa hak akses dan kelengkapan data, lalu coba lagi.");
         return;
       }
 
@@ -158,7 +179,7 @@ export function AFCEActionDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent scrollable className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
@@ -194,10 +215,10 @@ export function AFCEActionDialog({
           </div>
 
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">
+            <span id={`${formId}-decision-label`} className="font-semibold text-ink-primary block">
               Keputusan persetujuan <span className="text-status-danger-text">*</span>
-            </label>
-            <div className="grid grid-cols-3 gap-2">
+            </span>
+            <div role="group" aria-labelledby={`${formId}-decision-label`} className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 aria-pressed={action === "Approve"}
@@ -240,31 +261,33 @@ export function AFCEActionDialog({
           {/* Tanggal & Nomor Referensi SAP */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary flex items-center gap-1">
+              <label htmlFor={`${formId}-approval-date`} className="font-semibold text-ink-primary flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
                 Tanggal persetujuan SAP <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-approval-date`}
                 type="date"
                 value={approvalDate}
                 onChange={(e) => {
                   setApprovalDate(e.target.value);
                   if (error) setError(null);
                 }}
-                className="h-9 text-xs font-mono"
+                className="h-9 text-xs font-mono tabular-nums"
                 required
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-sap-doc`} className="font-semibold text-ink-primary block">
                 Nomor referensi SAP
               </label>
               <Input
+                id={`${formId}-sap-doc`}
                 value={sapDocNumber}
                 onChange={(e) => setSapDocNumber(e.target.value)}
                 placeholder="Contoh: AFCE-SAP-9901428"
-                className="h-9 text-xs font-mono"
+                className="h-9 text-xs font-mono tabular-nums"
               />
             </div>
           </div>
@@ -272,10 +295,11 @@ export function AFCEActionDialog({
           {/* Nama Pejabat & Jabatan */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-approver-name`} className="font-semibold text-ink-primary block">
                 Nama pejabat penyetuju <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-approver-name`}
                 value={approverName}
                 onChange={(e) => {
                   setApproverName(e.target.value);
@@ -287,10 +311,11 @@ export function AFCEActionDialog({
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-approver-role`} className="font-semibold text-ink-primary block">
                 Jabatan atau tingkat wewenang
               </label>
               <Input
+                id={`${formId}-approver-role`}
                 value={approverRole}
                 onChange={(e) => setApproverRole(e.target.value)}
                 placeholder="Jabatan resmi"
@@ -301,7 +326,7 @@ export function AFCEActionDialog({
 
           {/* Bukti Persetujuan SAP */}
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary flex items-center justify-between">
+            <label htmlFor={`${formId}-sap-evidence`} className="font-semibold text-ink-primary flex items-center justify-between">
               <span>Bukti persetujuan SAP (opsional)</span>
               {uploadingEvidence && (
                 <span className="text-[10px] text-brand-subtle-text flex items-center gap-1 font-normal">
@@ -311,20 +336,22 @@ export function AFCEActionDialog({
             </label>
             <div className="flex items-center gap-2">
               <Input
+                id={`${formId}-sap-evidence`}
                 value={sapEvidenceUrl}
                 onChange={(e) => setSapEvidenceUrl(e.target.value)}
-                placeholder="Contoh: https://drive.google.com/..."
+                placeholder="Tautan bukti SAP atau unggah ke penyimpanan proyek"
                 className="h-9 text-xs font-mono flex-1"
               />
-              <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 text-ink-primary transition-colors duration-150 gap-1">
+              <label htmlFor={`${formId}-sap-evidence-file`} className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 text-ink-primary transition-colors duration-150 gap-1">
                 <UploadCloud className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
                 <span>Unggah</span>
                 <input
+                  id={`${formId}-sap-evidence-file`}
                   type="file"
                   className="sr-only"
                   accept="image/*,application/pdf"
                   onChange={handleFileUpload}
-                  disabled={uploadingEvidence}
+                  disabled={uploadingEvidence || isSubmitting}
                 />
               </label>
             </div>
@@ -332,10 +359,11 @@ export function AFCEActionDialog({
 
           {/* Mandatory Note */}
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">
+            <label htmlFor={`${formId}-note`} className="font-semibold text-ink-primary block">
               Catatan atau alasan keputusan <span className="text-status-danger-text">*</span>
             </label>
             <Textarea
+              id={`${formId}-note`}
               value={note}
               onChange={(e) => {
                 setNote(e.target.value);
@@ -349,13 +377,14 @@ export function AFCEActionDialog({
         </DialogBody>
 
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" size="sm" disabled={isSubmitting || uploadingEvidence} onClick={() => handleDialogOpenChange(false)}>
             Batal
           </Button>
           <Button
             size="sm"
             variant={action === "Reject" ? "destructive" : "default"}
             onClick={handleSubmit}
+            isLoading={isSubmitting}
             disabled={uploadingEvidence || isSubmitting}
             className={
               action === "Revise"
@@ -365,15 +394,15 @@ export function AFCEActionDialog({
           >
             {action === "Approve" ? (
               <>
-                <CheckCircle2 className="w-3.5 h-3.5 mr-1" /> Simpan persetujuan
+                <CheckCircle2 className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} aria-hidden="true" /> Simpan persetujuan
               </>
             ) : action === "Revise" ? (
               <>
-                <AlertTriangle className="w-3.5 h-3.5 mr-1" /> Simpan permintaan revisi
+                <AlertTriangle className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} aria-hidden="true" /> Simpan permintaan revisi
               </>
             ) : (
               <>
-                <AlertTriangle className="w-3.5 h-3.5 mr-1" /> Simpan penolakan
+                <AlertTriangle className="w-3.5 h-3.5 mr-1" strokeWidth={1.75} aria-hidden="true" /> Simpan penolakan
               </>
             )}
           </Button>

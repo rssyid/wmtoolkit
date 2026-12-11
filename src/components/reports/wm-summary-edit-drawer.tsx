@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -62,8 +62,23 @@ export function WmSummaryEditDrawer({
   const [unitError, setUnitError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
+  const rowKey = row
+    ? `${row.projectId}:${row.workItemId}:${row.prId ?? ""}:${row.poId ?? ""}`
+    : null;
+  const prevOpenRef = useRef(false);
+  const prevRowKeyRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (!open || !row || isSaving) return;
+    const wasOpen = prevOpenRef.current;
+    const prevKey = prevRowKeyRef.current;
+    prevOpenRef.current = open;
+    prevRowKeyRef.current = open ? rowKey : null;
+
+    if (!open || !row) return;
+    const justOpened = !wasOpen;
+    const targetChanged = prevKey !== rowKey;
+    if (!justOpened && !targetChanged) return;
+
     setUnitInput(
       row.rawWorkItem.unitCount !== null && row.rawWorkItem.unitCount !== undefined
         ? String(row.rawWorkItem.unitCount)
@@ -77,7 +92,7 @@ export function WmSummaryEditDrawer({
     setRiskChoice(row.rawWorkItem.monthlyRiskStatus || AUTO_RISK_OPTION);
     setNotesInput(row.rawWorkItem.reportNotes || "");
     setUnitError(null);
-  }, [open, row, isSaving]);
+  }, [open, rowKey, row]);
 
   if (!row) return null;
 
@@ -140,7 +155,10 @@ export function WmSummaryEditDrawer({
   return (
     <SlideOverDrawer
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && isSaving) return;
+        onOpenChange(nextOpen);
+      }}
       size="md"
       code={row.projectCode}
       status={<StatusPill status={row.rawWorkItem.status} size="sm" />}

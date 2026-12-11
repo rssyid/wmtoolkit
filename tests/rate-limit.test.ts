@@ -138,8 +138,8 @@ describe("rate-limit", () => {
     assert.equal(f2.allowed, false);
   });
 
-  it("mengekstrak IP klien dengan prioritas x-vercel-forwarded-for > cf-connecting-ip > x-real-ip > x-forwarded-for", () => {
-    const reqVercel = new Request("http://localhost/api/auth/callback/credentials", {
+  it("mengekstrak IP klien dengan membatasi kepercayaan header proxy sesuai environment", () => {
+    const reqAllHeaders = new Request("http://localhost/api/auth/callback/credentials", {
       headers: {
         "x-vercel-forwarded-for": "192.0.2.10, 10.0.0.1",
         "cf-connecting-ip": "198.51.100.20",
@@ -147,16 +147,18 @@ describe("rate-limit", () => {
         "x-forwarded-for": "203.0.113.40",
       },
     });
-    assert.equal(extractClientIp(reqVercel), "192.0.2.10");
 
-    const reqCf = new Request("http://localhost/api/auth/callback/credentials", {
-      headers: {
-        "cf-connecting-ip": "198.51.100.20",
-        "x-real-ip": "198.51.100.30",
-        "x-forwarded-for": "203.0.113.40",
-      },
-    });
-    assert.equal(extractClientIp(reqCf), "198.51.100.20");
+    // Di non-Vercel dan non-Cloudflare: abaikan header spoofable x-vercel-forwarded-for & cf-connecting-ip
+    assert.equal(extractClientIp(reqAllHeaders, {}), "198.51.100.30");
+
+    // Di Vercel: percaya x-vercel-forwarded-for
+    assert.equal(extractClientIp(reqAllHeaders, { VERCEL: "1" }), "192.0.2.10");
+
+    // Di Cloudflare: percaya cf-connecting-ip
+    assert.equal(
+      extractClientIp(reqAllHeaders, { TRUST_CLOUDFLARE_PROXY: "1" }),
+      "198.51.100.20"
+    );
 
     const reqReal = new Request("http://localhost/api/auth/callback/credentials", {
       headers: {
@@ -164,14 +166,19 @@ describe("rate-limit", () => {
         "x-forwarded-for": "203.0.113.40",
       },
     });
-    assert.equal(extractClientIp(reqReal), "198.51.100.30");
+    assert.equal(extractClientIp(reqReal, {}), "198.51.100.30");
 
     const reqForwarded = new Request("http://localhost/api/auth/callback/credentials", {
       headers: { "x-forwarded-for": "203.0.113.10, 10.0.0.1" },
     });
-    assert.equal(extractClientIp(reqForwarded), "203.0.113.10");
+    assert.equal(extractClientIp(reqForwarded, {}), "203.0.113.10");
+
+    const reqSpoofedGarbage = new Request("http://localhost/api/auth/callback/credentials", {
+      headers: { "x-forwarded-for": "not an ip! <script>" },
+    });
+    assert.equal(extractClientIp(reqSpoofedGarbage, {}), "unknown");
 
     const reqUnknown = new Request("http://localhost/api/auth/callback/credentials");
-    assert.equal(extractClientIp(reqUnknown), "unknown");
+    assert.equal(extractClientIp(reqUnknown, {}), "unknown");
   });
 });

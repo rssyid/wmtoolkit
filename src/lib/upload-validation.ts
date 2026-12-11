@@ -239,5 +239,16 @@ export function validateUploadMagicBytes(
     return { valid: true };
   }
 
+  if (ext === "dwg") {
+    if (buffer.length < 6) {
+      return { valid: false, error: "Konten berkas gambar teknik DWG tidak valid." };
+    }
+    const signature = Buffer.from(buffer.subarray(0, 4)).toString("latin1");
+    if (signature !== "AC10") {
+      return { valid: false, error: "Konten berkas gambar teknik DWG tidak valid." };
+    }
+    return { valid: true };
+  }
+
   return { valid: true };
 }

@@ -11,6 +11,11 @@ export const authConfig: NextAuthConfig = {
         token.role = (user as { role?: string }).role;
         token.jabatan = (user as { jabatan?: string | null }).jabatan;
         token.estateName = (user as { estateName?: string | null }).estateName;
+        const userSessionVersion = (user as { sessionVersion?: unknown }).sessionVersion;
+        token.sessionVersion =
+          typeof userSessionVersion === "number" && Number.isFinite(userSessionVersion)
+            ? userSessionVersion
+            : 1;
       }
       if (trigger === "update" && session) {
         const s = session as {
@@ -35,6 +40,9 @@ export const authConfig: NextAuthConfig = {
         userObj.role = token.role;
         userObj.jabatan = token.jabatan;
         userObj.estateName = token.estateName;
+        if (typeof token.sessionVersion === "number") {
+          userObj.sessionVersion = token.sessionVersion;
+        }
       }
       return session;
     },

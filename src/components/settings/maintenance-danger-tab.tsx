@@ -28,8 +28,10 @@ import { useAppState } from "@/context/app-state-context";
 import { useOnboarding } from "@/context/onboarding-context";
 import { clearDemoDataAction } from "@/server/actions/admin";
 import { exportFullBackupSnapshotAction } from "@/server/actions/state-slices";
+import { getTodayWibDateKey } from "@/lib/wib-date";
 import { toast } from "sonner";
 
+const SEED_DEMO_CONFIRMATION_PHRASE = "MUAT DATA DEMO";
 const CLEAR_DEMO_CONFIRMATION_PHRASE = "HAPUS DATA DEMO";
 
 export function MaintenanceDangerTab() {
@@ -76,6 +78,7 @@ export function MaintenanceDangerTab() {
     useState(false);
   const [showWelcomeOnResetAll, setShowWelcomeOnResetAll] = useState(false);
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
+  const [seedDemoPhrase, setSeedDemoPhrase] = useState("");
   const [clearDemoPhrase, setClearDemoPhrase] = useState("");
   const [confirmKeyword, setConfirmKeyword] = useState("");
   const [isExportingBackup, setIsExportingBackup] = useState(false);
@@ -140,13 +143,11 @@ export function MaintenanceDangerTab() {
       const url = URL.createObjectURL(blob);
       const downloadAnchor = document.createElement("a");
       downloadAnchor.href = url;
-      downloadAnchor.download = `wm_toolkit_backup_${new Date()
-        .toISOString()
-        .slice(0, 10)}.json`;
+      downloadAnchor.download = `wm_toolkit_backup_${getTodayWibDateKey()}.json`;
       document.body.appendChild(downloadAnchor);
       downloadAnchor.click();
       downloadAnchor.remove();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 
       toast.success("Cadangan data JSON berhasil diekspor dan diunduh.");
     } catch {
@@ -157,11 +158,19 @@ export function MaintenanceDangerTab() {
   };
 
   const handleSeedDemoProjects = async () => {
+    if (loadingAction !== null) return;
+    if (seedDemoPhrase !== SEED_DEMO_CONFIRMATION_PHRASE) {
+      toast.error(
+        `Ketik frasa "${SEED_DEMO_CONFIRMATION_PHRASE}" secara tepat untuk melanjutkan.`
+      );
+      return;
+    }
     setLoadingAction("seedDemo");
     try {
-      const ok = await seedDemoProjects();
+      const ok = await seedDemoProjects(seedDemoPhrase);
       if (ok) {
         setIsSeedDemoOpen(false);
+        setSeedDemoPhrase("");
       }
     } finally {
       setLoadingAction(null);
@@ -577,7 +586,14 @@ export function MaintenanceDangerTab() {
       </section>
 
       {/* Dialogs */}
-      <Dialog open={isSeedDemoOpen} onOpenChange={setIsSeedDemoOpen}>
+      <Dialog
+        open={isSeedDemoOpen}
+        onOpenChange={(open) => {
+          if (!open && loadingAction === "seedDemo") return;
+          setIsSeedDemoOpen(open);
+          if (!open) setSeedDemoPhrase("");
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold flex items-center gap-2 text-ink-primary">
@@ -586,19 +602,19 @@ export function MaintenanceDangerTab() {
                 strokeWidth={1.75}
                 aria-hidden="true"
               />
-              Konfirmasi muat data demo (8 proyek)
+              Muat ulang 8 proyek demo?
             </DialogTitle>
             <DialogDescription className="text-xs text-ink-secondary pt-2">
               {projects.length > 0 ? (
                 <>
-                  Saat ini terdapat{" "}
+                  Saat ini ada{" "}
                   <span className="font-mono font-semibold tabular-nums text-ink-primary">
                     {projects.length}
                   </span>{" "}
-                  proyek aktif beserta transaksi. Semua transaksi proyek lama akan diganti dengan 8 proyek demo tanpa menghapus Master data, akun pengguna, dan log audit.
+                  proyek aktif beserta transaksinya. Tindakan ini menghapus seluruh data transaksi proyek yang ada dan menggantinya dengan 8 proyek demo, serta menyinkronkan ulang Master data standar. Akun pengguna dan catatan audit tetap tersimpan.
                 </>
               ) : (
-                "Sistem akan menyinkronkan Master data standar dan mengisi 8 proyek contoh lengkap untuk demo aplikasi."
+                "Tindakan ini menyinkronkan ulang Master data standar dan mengisi 8 proyek contoh lengkap untuk demo aplikasi. Seluruh transaksi proyek lama akan diganti, sementara akun pengguna dan catatan audit tetap tersimpan."
               )}
             </DialogDescription>
           </DialogHeader>
@@ -641,16 +657,46 @@ export function MaintenanceDangerTab() {
             </ul>
           </div>
 
+          <div className="space-y-2 py-1">
+            <label
+              htmlFor="seed-demo-confirm-phrase"
+              className="text-[11px] text-ink-secondary block"
+            >
+              Ketik{" "}
+              <span className="text-ink-primary font-mono font-semibold">
+                {SEED_DEMO_CONFIRMATION_PHRASE}
+              </span>{" "}
+              untuk mengaktifkan tombol muat data demo:
+            </label>
+            <Input
+              id="seed-demo-confirm-phrase"
+              type="text"
+              placeholder={`Ketik ${SEED_DEMO_CONFIRMATION_PHRASE}`}
+              value={seedDemoPhrase}
+              onChange={(e) => setSeedDemoPhrase(e.target.value)}
+              className="h-11 sm:h-9 text-xs font-mono border-line-strong"
+            />
+          </div>
+
           <DialogFooter className="gap-2 sm:gap-0 pt-2">
             <DialogClose asChild>
-              <Button type="button" variant="outline" size="sm" className="h-11 sm:h-9 text-xs">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={loadingAction === "seedDemo"}
+                className="h-11 sm:h-9 text-xs"
+              >
                 Batal
               </Button>
             </DialogClose>
             <Button
               type="button"
               size="sm"
-              disabled={loadingAction === "seedDemo"}
+              disabled={
+                seedDemoPhrase !== SEED_DEMO_CONFIRMATION_PHRASE ||
+                loadingAction === "seedDemo"
+              }
               onClick={handleSeedDemoProjects}
               className="h-11 sm:h-9 text-xs gap-1.5"
             >
@@ -670,6 +716,7 @@ export function MaintenanceDangerTab() {
       <Dialog
         open={isClearDemoOpen}
         onOpenChange={(open) => {
+          if (!open && loadingAction === "clearDemo") return;
           setIsClearDemoOpen(open);
           if (!open) setClearDemoPhrase("");
         }}

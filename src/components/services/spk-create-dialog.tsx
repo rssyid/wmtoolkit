@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef, useId } from "react";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import { FileCheck2, Calendar, UploadCloud, AlertCircle, AlertTriangle, Loader2 } from "lucide-react";
 import { formatIDR } from "@/lib/utils";
 import { generateNextDocNumber } from "@/lib/doc-number-utils";
+import { getTodayWibDateKey } from "@/lib/wib-date";
 import { computeProjectBudgetSummary } from "@/components/shared/afce-budget-bar";
 import { uploadFileToApi } from "@/lib/upload-client";
 
@@ -80,6 +81,10 @@ export function SPKCreateDialog({
     [projectUspks, activeSpkUspkIds, recommendedUspkIds]
   );
 
+  const formId = useId();
+  const prevOpenRef = useRef(false);
+  const prevTargetKeyRef = useRef("");
+
   const [selectedUspkId, setSelectedUspkId] = useState<string>(
     preselectedUspk?.id || eligibleUspks[0]?.id || ""
   );
@@ -107,40 +112,60 @@ export function SPKCreateDialog({
       : undefined);
 
   useEffect(() => {
-    if (open) {
-      setSpkNumber(generateNextDocNumber("SPK", spkContracts.map((s) => s.spkNumber)));
-      setOverBudgetConfirmed(false);
-      setOverBudgetReason("");
-
-      const preselectedEligible =
-        preselectedUspk &&
-        !activeSpkUspkIds.has(preselectedUspk.id) &&
-        (recommendedUspkIds.has(preselectedUspk.id) || preselectedUspk.status === "APPROVED")
-          ? preselectedUspk
-          : undefined;
-      const initialUspk = preselectedEligible || eligibleUspks[0];
-
-      if (initialUspk) {
-        setSelectedUspkId(initialUspk.id);
-        setValue(initialUspk.value);
-        setTargetVolume(initialUspk.targetVolume || 0);
-        setUnit(initialUspk.unit || "M3");
-        setStartDate(initialUspk.startDate);
-        setEndDate(initialUspk.endDate);
-      } else {
-        setSelectedUspkId("");
-        setValue(0);
-        setTargetVolume(0);
-        setStartDate(new Date().toISOString().split("T")[0]);
-        setEndDate(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString().split("T")[0]);
-      }
-
-      setReleaseDate(new Date().toISOString().split("T")[0]);
-      setStatus("ACTIVE");
-      setNotes("");
-      setAttachmentName("");
+    if (!open) {
+      prevOpenRef.current = false;
+      prevTargetKeyRef.current = "";
+      return;
     }
-  }, [open, preselectedUspk, spkContracts, eligibleUspks, activeSpkUspkIds, recommendedUspkIds]);
+
+    const targetKey = `${project.id}:${preselectedUspk?.id || ""}`;
+    if (prevOpenRef.current && prevTargetKeyRef.current === targetKey) {
+      return;
+    }
+
+    prevOpenRef.current = true;
+    prevTargetKeyRef.current = targetKey;
+
+    const todayWib = getTodayWibDateKey();
+    const plus30Wib = getTodayWibDateKey(new Date(Date.now() + 30 * 24 * 60 * 60 * 1000));
+
+    setSpkNumber(generateNextDocNumber("SPK", spkContracts.map((s) => s.spkNumber)));
+    setOverBudgetConfirmed(false);
+    setOverBudgetReason("");
+
+    const preselectedEligible =
+      preselectedUspk &&
+      !activeSpkUspkIds.has(preselectedUspk.id) &&
+      (recommendedUspkIds.has(preselectedUspk.id) || preselectedUspk.status === "APPROVED")
+        ? preselectedUspk
+        : undefined;
+    const initialUspk = preselectedEligible || eligibleUspks[0];
+
+    if (initialUspk) {
+      setSelectedUspkId(initialUspk.id);
+      setValue(initialUspk.value);
+      setTargetVolume(initialUspk.targetVolume || 0);
+      setUnit(initialUspk.unit || "M3");
+      setStartDate(initialUspk.startDate);
+      setEndDate(initialUspk.endDate);
+    } else {
+      setSelectedUspkId("");
+      setValue(0);
+      setTargetVolume(0);
+      setStartDate(todayWib);
+      setEndDate(plus30Wib);
+    }
+
+    setReleaseDate(todayWib);
+    setStatus("ACTIVE");
+    setNotes("");
+    setAttachmentName("");
+  }, [open, project.id, preselectedUspk, spkContracts, eligibleUspks, activeSpkUspkIds, recommendedUspkIds]);
+
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && (isSubmitting || uploadingAttachment)) return;
+    onOpenChange(nextOpen);
+  };
 
   const handleUspkChange = (uspkId: string) => {
     setSelectedUspkId(uspkId);
@@ -170,7 +195,7 @@ export function SPKCreateDialog({
         result.data.webViewLink ||
           (result.data.fileId ? `/api/files/${result.data.fileId}/download` : result.data.fileName)
       );
-      toast.success(`Berkas "${result.data.fileName}" berhasil diunggah ke Google Drive.`);
+      toast.success(`Berkas "${result.data.fileName}" sudah diunggah ke penyimpanan proyek.`);
     } finally {
       setUploadingAttachment(false);
       e.target.value = "";
@@ -192,6 +217,7 @@ export function SPKCreateDialog({
     budgetSummary.approvedAfceValue > 0 && projectedTotalCommitment > budgetSummary.approvedAfceValue;
 
   const handleSubmit = async () => {
+    if (isSubmitting || uploadingAttachment) return;
     if (!activeUspk) {
       toast.error("Pilih USPK yang sudah direkomendasikan dan belum memiliki SPK.");
       return;
@@ -261,7 +287,7 @@ export function SPKCreateDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent scrollable className="sm:max-w-2xl">
         <DialogHeader>
           <div className="flex items-center gap-2.5">
@@ -294,11 +320,11 @@ export function SPKCreateDialog({
 
           {/* Row 1: Pilih USPK Rujukan */}
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">
+            <label htmlFor={`${formId}-uspk`} className="font-semibold text-ink-primary block">
               Dasar USPK <span className="text-status-danger-text">*</span>
             </label>
             <Select value={selectedUspkId} onValueChange={handleUspkChange} disabled={eligibleUspks.length === 0}>
-              <SelectTrigger className="h-9 text-xs">
+              <SelectTrigger id={`${formId}-uspk`} className="h-9 text-xs">
                 <SelectValue placeholder="Pilih USPK yang lolos evaluasi" />
               </SelectTrigger>
               <SelectContent>
@@ -323,25 +349,26 @@ export function SPKCreateDialog({
           {/* Row 2: Nomor SPK & Status */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-spk-number`} className="font-semibold text-ink-primary block">
                 Nomor SPK resmi <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-spk-number`}
                 value={spkNumber}
                 onChange={(e) => setSpkNumber(e.target.value)}
                 placeholder="Contoh: SPK-2026-001"
-                className="h-9 font-mono text-xs"
+                className="h-9 font-mono tabular-nums text-xs"
               />
             </div>
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-status`} className="font-semibold text-ink-primary block">
                 Status kontrak SPK
               </label>
               <Select
                 value={status}
                 onValueChange={(val: SPKStatus) => setStatus(val)}
               >
-                <SelectTrigger className="h-9 text-xs font-semibold">
+                <SelectTrigger id={`${formId}-status`} className="h-9 text-xs font-semibold">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -358,10 +385,11 @@ export function SPKCreateDialog({
           <div className="p-2.5 rounded-lg border bg-brand-subtle border-brand-border space-y-1.5">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-ink-primary block">
+                <label htmlFor={`${formId}-value`} className="text-[11px] font-semibold text-ink-primary block">
                   Nilai kontrak (Rp) <span className="text-status-danger-text">*</span>
                 </label>
                 <Input
+                  id={`${formId}-value`}
                   type="number"
                   value={value || ""}
                   onChange={(e) => setValue(Number(e.target.value))}
@@ -370,10 +398,11 @@ export function SPKCreateDialog({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-ink-primary block">
+                <label htmlFor={`${formId}-target-volume`} className="text-[11px] font-semibold text-ink-primary block">
                   Volume target <span className="text-status-danger-text">*</span>
                 </label>
                 <Input
+                  id={`${formId}-target-volume`}
                   type="number"
                   min="0.1"
                   step="any"
@@ -385,10 +414,11 @@ export function SPKCreateDialog({
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-ink-primary block">
+                <label htmlFor={`${formId}-unit`} className="text-[11px] font-semibold text-ink-primary block">
                   Satuan <span className="text-status-danger-text">*</span>
                 </label>
                 <Input
+                  id={`${formId}-unit`}
                   value={unit}
                   onChange={(e) => setUnit(e.target.value)}
                   placeholder="Contoh: M3, M, Ha"
@@ -409,46 +439,50 @@ export function SPKCreateDialog({
           {/* Row 4: 3 Tanggal Kontrak dalam 1 Baris */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-ink-muted" /> Mulai kontrak
+              <label htmlFor={`${formId}-start-date`} className="font-semibold text-ink-primary flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" /> Mulai kontrak
               </label>
               <Input
+                id={`${formId}-start-date`}
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="h-9 text-xs font-mono"
+                className="h-9 text-xs font-mono tabular-nums"
               />
             </div>
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-ink-muted" /> Akhir kontrak
+              <label htmlFor={`${formId}-end-date`} className="font-semibold text-ink-primary flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" /> Akhir kontrak
               </label>
               <Input
+                id={`${formId}-end-date`}
                 type="date"
                 value={endDate}
                 onChange={(e) => setEndDate(e.target.value)}
-                className="h-9 text-xs font-mono"
+                className="h-9 text-xs font-mono tabular-nums"
               />
             </div>
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary flex items-center gap-1">
-                <Calendar className="w-3.5 h-3.5 text-ink-muted" /> Tanggal terbit
+              <label htmlFor={`${formId}-release-date`} className="font-semibold text-ink-primary flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" /> Tanggal terbit
               </label>
               <Input
+                id={`${formId}-release-date`}
                 type="date"
                 value={releaseDate}
                 onChange={(e) => setReleaseDate(e.target.value)}
-                className="h-9 text-xs font-mono"
+                className="h-9 text-xs font-mono tabular-nums"
               />
             </div>
           </div>
 
           {/* Row 5: Ketentuan Khusus & Lampiran */}
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">
+            <label htmlFor={`${formId}-notes`} className="font-semibold text-ink-primary block">
               Ketentuan khusus dan pembayaran (opsional)
             </label>
             <Textarea
+              id={`${formId}-notes`}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               placeholder="Contoh: Pembayaran per termin dengan retensi 5%"
@@ -458,17 +492,18 @@ export function SPKCreateDialog({
           </div>
 
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary flex items-center gap-1">
-              <UploadCloud className="w-3.5 h-3.5 text-ink-muted" /> Lampiran dokumen SPK bertanda tangan (opsional)
+            <label htmlFor={`${formId}-attachment`} className="font-semibold text-ink-primary flex items-center gap-1">
+              <UploadCloud className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" /> Lampiran dokumen SPK bertanda tangan (opsional)
             </label>
             <div className="flex items-center gap-2">
               <Input
+                id={`${formId}-attachment`}
                 value={attachmentName}
                 onChange={(e) => setAttachmentName(e.target.value)}
-                placeholder="Contoh: https://drive.google.com/... atau nama berkas"
+                placeholder="Tautan dokumen SPK atau unggah ke penyimpanan proyek"
                 className="h-9 text-xs"
               />
-              <label className="h-9 px-3 rounded-md border border-line-strong bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
+              <label htmlFor={`${formId}-attachment-file`} className="h-9 px-3 rounded-md border border-line-strong bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
                 {uploadingAttachment ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
                 ) : (
@@ -476,11 +511,12 @@ export function SPKCreateDialog({
                 )}
                 <span>Unggah</span>
                 <input
+                  id={`${formId}-attachment-file`}
                   type="file"
                   className="sr-only"
                   accept="image/*,application/pdf"
                   onChange={handleFileUpload}
-                  disabled={uploadingAttachment}
+                  disabled={uploadingAttachment || isSubmitting}
                 />
               </label>
             </div>
@@ -501,8 +537,9 @@ export function SPKCreateDialog({
                   </p>
                 </div>
               </div>
-              <label className="flex items-center gap-2 text-[11px] font-medium text-ink-primary cursor-pointer">
+              <label htmlFor={`${formId}-over-budget`} className="flex items-center gap-2 text-[11px] font-medium text-ink-primary cursor-pointer">
                 <input
+                  id={`${formId}-over-budget`}
                   type="checkbox"
                   checked={overBudgetConfirmed}
                   onChange={(e) => setOverBudgetConfirmed(e.target.checked)}
@@ -511,6 +548,7 @@ export function SPKCreateDialog({
                 <span>Saya tetap menerbitkan SPK meski melebihi anggaran AFCE</span>
               </label>
               <Input
+                aria-label="Alasan melebihi plafon AFCE"
                 value={overBudgetReason}
                 onChange={(e) => setOverBudgetReason(e.target.value)}
                 placeholder="Contoh: Penambahan panjang saluran (wajib diisi)"
@@ -525,8 +563,8 @@ export function SPKCreateDialog({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => onOpenChange(false)}
-            disabled={isSubmitting}
+            onClick={() => handleDialogOpenChange(false)}
+            disabled={isSubmitting || uploadingAttachment}
           >
             Batal
           </Button>
@@ -534,6 +572,7 @@ export function SPKCreateDialog({
             type="button"
             size="sm"
             onClick={handleSubmit}
+            isLoading={isSubmitting}
             disabled={isSubmitting || uploadingAttachment || eligibleUspks.length === 0}
             className="gap-1"
           >

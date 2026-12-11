@@ -5,6 +5,7 @@ import {
   resolveAuditCategoryEntityTypes,
   toProjectCountsMap,
 } from "@/server/state/pure-helpers";
+import { mapMasterDataPayload, toDateStr } from "@/server/state/mappers";
 
 describe("initial-state-scoping", () => {
   const locMap = new Map<string, string>([
@@ -113,5 +114,52 @@ describe("initial-state-scoping", () => {
       "SERVICE_HANDOVER",
     ]);
     assert.equal(resolveAuditCategoryEntityTypes("ALL"), null);
+  });
+
+  it("mengonversi timestamp UTC dan string Postgres ke tanggal kalender WIB tanpa geser H-1", () => {
+    // 2026-05-09T18:30:00Z = 2026-05-10 01:30 WIB
+    assert.equal(toDateStr(new Date("2026-05-09T18:30:00.000Z")), "2026-05-10");
+    // Format json_agg Postgres tanpa suffix Z
+    assert.equal(toDateStr("2026-05-09T18:30:00.123"), "2026-05-10");
+    // Kolom tanggal murni UTC midnight (00:00Z = 07:00 WIB -> tetap hari sama)
+    assert.equal(toDateStr(new Date("2026-05-09T00:00:00.000Z")), "2026-05-09");
+    assert.equal(toDateStr("2026-05-09T00:00:00"), "2026-05-09");
+    assert.equal(toDateStr("2026-05-09"), "2026-05-09");
+    assert.equal(toDateStr(null), "");
+  });
+
+  it("menyaring direktori pengguna non-Admin agar hanya menampilkan PT terkait, Admin, dan PIC proyek terlihat", () => {
+    const rawUsers = [
+      { id: "u-admin", name: "Admin Pusat", email: "admin@pt.id", role: "ADMIN", assignedCompanyIds: [], isActive: true, updatedAt: "2026-05-01" },
+      { id: "u-pic-a", name: "PIC PT A", email: "pica@pt.id", role: "PIC", assignedCompanyIds: ["pt-1"], isActive: true, updatedAt: "2026-05-01" },
+      { id: "u-app-a", name: "Approver PT A", email: "appa@pt.id", role: "APPROVER", assignedCompanyIds: ["pt-1"], isActive: true, updatedAt: "2026-05-01" },
+      { id: "u-pic-b", name: "PIC PT B", email: "picb@pt.id", role: "PIC", assignedCompanyIds: ["pt-2"], isActive: true, updatedAt: "2026-05-01" },
+      { id: "u-pic-ref", name: "Ex PIC PT A", email: "expic@pt.id", role: "PIC", assignedCompanyIds: [], isActive: false, updatedAt: "2026-05-01" },
+    ];
+
+    const mappedForNonAdmin = mapMasterDataPayload({
+      regions: [],
+      companies: [],
+      locations: [],
+      blocks: [],
+      materials: [],
+      suppliers: [],
+      users: rawUsers,
+      matrixRules: [],
+      categories: [],
+      projectTypes: [],
+      procurementTypes: [],
+      isAdminUser: false,
+      activeUserId: "u-pic-a",
+      assignedCompanySet: new Set(["pt-1"]),
+      referencedPicIds: new Set(["u-pic-ref"]),
+    });
+
+    const visibleUserIds = mappedForNonAdmin.users.map((u) => u.id);
+    assert.equal(visibleUserIds.includes("u-admin"), true);
+    assert.equal(visibleUserIds.includes("u-pic-a"), true);
+    assert.equal(visibleUserIds.includes("u-app-a"), true);
+    assert.equal(visibleUserIds.includes("u-pic-ref"), true);
+    assert.equal(visibleUserIds.includes("u-pic-b"), false);
   });
 });

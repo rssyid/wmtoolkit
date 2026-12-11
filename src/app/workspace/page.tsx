@@ -86,7 +86,7 @@ import {
   useProjectsWorkflowState,
   useUserUiState,
 } from "@/context/app-state-context";
-import { formatIDDate, formatIDR, isProjectDelayed, cn } from "@/lib/utils";
+import { formatIDDate, isProjectDelayed, cn } from "@/lib/utils";
 import { Project, ProjectStatus } from "@/types";
 
 type PortfolioViewMode = "list" | "board" | "timeline";

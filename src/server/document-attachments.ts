@@ -1,9 +1,11 @@
 import { extractStorageFileId, isGoogleDriveUrl, isR2FileId } from "@/lib/storage-utils";
 import { extractFileExtension, validateUploadMagicBytes } from "@/lib/upload-validation";
 import { isSafeHttpOrInternalUrl } from "@/server/schemas";
-import { canViewProject } from "@/lib/access-control";
+import { canViewProject, isProjectOwner } from "@/lib/access-control";
 import type { SessionUser } from "@/server/auth-guard";
 import { UserFacingError } from "@/server/errors";
+import { checkRateLimit } from "@/server/rate-limit";
+import { deleteFileFromStorage } from "@/server/storage";
 import {
   decodeR2FileId,
   deleteFileFromR2,
@@ -13,6 +15,9 @@ import {
 
 type DbClient = typeof import("@/server/db").db;
 type TxClient = Parameters<Parameters<DbClient["$transaction"]>[0]>[0];
+type PrismaQueryClient = DbClient | TxClient;
+
+export type StorageObjectStatus = "PENDING" | "VERIFIED";
 
 async function getDb(): Promise<DbClient> {
   const { db } = await import("@/server/db");
@@ -28,6 +33,8 @@ export interface StorageObjectRecord {
   fileName: string;
   mimeType: string | null;
   sizeBytes: number | null;
+  status: string;
+  verifiedAt: Date | null;
 }
 
 /**
@@ -90,19 +97,40 @@ export function buildExactStorageUrlFilters(
 
 export type StorageObjectAccessPolicyResult =
   | { mode: "check_projects"; projectIds: string[]; fileName?: string }
-  | { mode: "direct"; allowed: boolean; fileName?: string }
+  | {
+      mode: "direct";
+      allowed: boolean;
+      fileName?: string;
+      reason?: "PENDING_VERIFICATION" | "RATE_LIMITED";
+    }
   | { mode: "fallback_legacy" };
 
 /**
  * Menentukan kebijakan otorisasi berdasarkan registri `StorageObject` sebagai sumber otoritas utama.
+ * Berkas R2 berstatus `PENDING` selalu diblokir sampai lolos verifikasi magic bytes.
+ * Berkas tanpa `projectId` (`projectId === null`) hanya boleh diakses oleh `ADMIN`.
  */
 export function evaluateStorageObjectAccessPolicy(params: {
   user: Pick<SessionUser, "id" | "role">;
-  storageObject: Pick<StorageObjectRecord, "projectId" | "uploadedById" | "fileName"> | null;
+  storageObject:
+    | (Pick<StorageObjectRecord, "projectId" | "uploadedById" | "fileName"> & {
+        status?: string | null;
+        provider?: string | null;
+      })
+    | null;
 }): StorageObjectAccessPolicyResult {
   const { user, storageObject } = params;
   if (!storageObject) {
     return { mode: "fallback_legacy" };
+  }
+
+  if (storageObject.status === "PENDING") {
+    return {
+      mode: "direct",
+      allowed: false,
+      fileName: undefined,
+      reason: "PENDING_VERIFICATION",
+    };
   }
 
   if (storageObject.projectId) {
@@ -116,8 +144,8 @@ export function evaluateStorageObjectAccessPolicy(params: {
     };
   }
 
-  const isOwner = Boolean(storageObject.uploadedById) && storageObject.uploadedById === user.id;
-  const allowed = user.role === "ADMIN" || isOwner;
+  // Non-Admin tidak pernah boleh membuat atau mengakses objek tanpa proyek (mis. orphan pasca hard delete).
+  const allowed = user.role === "ADMIN";
   return {
     mode: "direct",
     allowed,
@@ -183,13 +211,12 @@ export function evaluateAttachmentOwnershipPolicy(params: {
       }
       if (
         !params.storageObject.projectId &&
-        params.user.role !== "ADMIN" &&
-        params.storageObject.uploadedById !== params.user.id
+        params.user.role !== "ADMIN"
       ) {
         return {
           ok: false,
           error:
-            "Anda tidak memiliki kepemilikan atas berkas ini. Unggah berkas baru melalui proyek aktif.",
+            "Berkas tanpa proyek hanya dapat ditautkan oleh Admin. Unggah berkas baru melalui proyek aktif.",
         };
       }
     }
@@ -255,8 +282,7 @@ export function evaluatePhysicalDeletionPolicy(params: {
   if (params.storageObject) {
     const ownedByThisProject =
       params.storageObject.projectId === params.targetProjectId ||
-      (params.storageObject.projectId === null &&
-        (params.user.role === "ADMIN" || params.storageObject.uploadedById === params.user.id));
+      (params.storageObject.projectId === null && params.user.role === "ADMIN");
 
     return {
       eligible: ownedByThisProject,
@@ -285,6 +311,7 @@ export function evaluateSyncDocumentAttachmentPolicy(params: {
   targetProjectId: string;
   attachmentValue: string;
   uploadedById?: string | null;
+  uploadedByRole?: string | null;
   storageObject: Pick<StorageObjectRecord, "projectId" | "uploadedById"> | null;
   legacyProjectIds: string[];
 }): {
@@ -330,6 +357,13 @@ export function evaluateSyncDocumentAttachmentPolicy(params: {
     }
 
     if (!params.storageObject.projectId) {
+      if (params.uploadedByRole && params.uploadedByRole !== "ADMIN") {
+        return {
+          ok: false,
+          error:
+            "Berkas tanpa proyek tidak dapat ditautkan ulang oleh pengguna non-Admin. Unggah berkas baru melalui proyek aktif.",
+        };
+      }
       const isUploader =
         Boolean(params.uploadedById) &&
         params.storageObject.uploadedById === params.uploadedById;
@@ -405,8 +439,14 @@ export async function registerStorageObject(params: {
   fileName: string;
   mimeType?: string | null;
   sizeBytes?: number | null;
+  status?: StorageObjectStatus;
+  verifiedAt?: Date | null;
 }): Promise<void> {
   const db = await getDb();
+  const effectiveStatus: StorageObjectStatus = params.status ?? "VERIFIED";
+  const effectiveVerifiedAt =
+    effectiveStatus === "VERIFIED" ? (params.verifiedAt ?? new Date()) : null;
+
   await db.storageObject.upsert({
     where: { fileId: params.fileId },
     create: {
@@ -418,11 +458,16 @@ export async function registerStorageObject(params: {
       fileName: params.fileName,
       mimeType: params.mimeType ?? null,
       sizeBytes: typeof params.sizeBytes === "number" ? params.sizeBytes : null,
+      status: effectiveStatus,
+      verifiedAt: effectiveVerifiedAt,
     },
     update: {
       fileName: params.fileName,
       mimeType: params.mimeType ?? null,
       sizeBytes: typeof params.sizeBytes === "number" ? params.sizeBytes : null,
+      ...(params.status
+        ? { status: effectiveStatus, verifiedAt: effectiveVerifiedAt }
+        : {}),
     },
   });
 }
@@ -530,12 +575,15 @@ export async function verifyR2UploadedFileMagicBytes(params: {
   fileId: string;
   fileNames: Array<string | null | undefined>;
   provider?: string | null;
+  skipDbDeleteOnFailure?: boolean;
 }): Promise<void> {
   const result = await verifyR2UploadMagicBytesWithDeps(params, {
     isR2Configured,
     readHeadBytes: readR2ObjectHeadBytes,
     deleteR2Object: deleteFileFromR2,
     deleteStorageRecord: async (fileId: string) => {
+      // Hindari membuka koneksi pool global baru saat dipanggil dari dalam $transaction aktif.
+      if (params.skipDbDeleteOnFailure) return;
       const db = await getDb();
       await db.storageObject.deleteMany({ where: { fileId } });
     },
@@ -558,6 +606,7 @@ export async function syncDocumentAttachmentTx(
     docNumber?: string;
     fileNameFallback?: string;
     uploadedById?: string;
+    uploadedByRole?: string;
     uploadedBy: string;
   }
 ): Promise<void> {
@@ -567,26 +616,42 @@ export async function syncDocumentAttachmentTx(
   const driveId = extractStorageFileId(raw);
   let storageObject: Pick<
     StorageObjectRecord,
-    "projectId" | "uploadedById" | "fileName" | "provider"
+    "projectId" | "uploadedById" | "fileName" | "provider" | "status"
   > | null = null;
   let legacyProjectIds: string[] = [];
 
   if (driveId) {
-    const [reg, legacy] = await Promise.all([
-      tx.storageObject.findUnique({
-        where: { fileId: driveId },
-        select: { projectId: true, uploadedById: true, fileName: true, provider: true },
-      }),
-      findLegacyStorageFileReferences(driveId),
-    ]);
-    storageObject = reg;
-    legacyProjectIds = legacy.projectIds;
+    // Cek registri StorageObject lebih dulu pada koneksi tx; hanya lakukan fallback legacy bila belum terdaftar.
+    storageObject = await tx.storageObject.findUnique({
+      where: { fileId: driveId },
+      select: {
+        projectId: true,
+        uploadedById: true,
+        fileName: true,
+        provider: true,
+        status: true,
+      },
+    });
+    if (!storageObject) {
+      const legacy = await findLegacyStorageFileReferences(driveId, tx);
+      legacyProjectIds = legacy.projectIds;
+    }
+  }
+
+  let resolvedUploaderRole = params.uploadedByRole;
+  if (storageObject && !storageObject.projectId && !resolvedUploaderRole && params.uploadedById) {
+    const uploader = await tx.user.findUnique({
+      where: { id: params.uploadedById },
+      select: { role: true },
+    });
+    resolvedUploaderRole = uploader?.role;
   }
 
   const policy = evaluateSyncDocumentAttachmentPolicy({
     targetProjectId: params.projectId,
     attachmentValue: raw,
     uploadedById: params.uploadedById,
+    uploadedByRole: resolvedUploaderRole,
     storageObject,
     legacyProjectIds,
   });
@@ -606,19 +671,33 @@ export async function syncDocumentAttachmentTx(
     select: { id: true },
   });
 
-  if (!existing && policy.driveId && isR2FileId(policy.driveId)) {
+  const needsR2MagicVerification =
+    Boolean(policy.driveId && isR2FileId(policy.driveId)) &&
+    (storageObject?.status === "PENDING" || (!existing && storageObject?.status !== "VERIFIED"));
+
+  if (needsR2MagicVerification && policy.driveId) {
     await verifyR2UploadedFileMagicBytes({
       fileId: policy.driveId,
       provider: storageObject?.provider,
       fileNames: [storageObject?.fileName, extractFileNameFromAttachment(raw, "")],
+      skipDbDeleteOnFailure: true,
     });
   }
 
-  if (policy.shouldBindUnassigned && policy.driveId) {
-    await tx.storageObject.updateMany({
-      where: { fileId: policy.driveId, projectId: null },
-      data: { projectId: params.projectId },
-    });
+  if (policy.driveId && storageObject) {
+    const needsVerifyUpdate = storageObject.status !== "VERIFIED";
+    if (needsVerifyUpdate || policy.shouldBindUnassigned) {
+      await tx.storageObject.updateMany({
+        where: {
+          fileId: policy.driveId,
+          ...(policy.shouldBindUnassigned && !needsVerifyUpdate ? { projectId: null } : {}),
+        },
+        data: {
+          ...(needsVerifyUpdate ? { status: "VERIFIED", verifiedAt: new Date() } : {}),
+          ...(policy.shouldBindUnassigned ? { projectId: params.projectId } : {}),
+        },
+      });
+    }
   }
 
   const isUrl = raw.startsWith("https://") || raw.startsWith("/api/files/");
@@ -655,15 +734,19 @@ export async function syncDocumentAttachmentTx(
 /**
  * Menemukan referensi proyek untuk berkas lama (sebelum tabel `StorageObject` terisi)
  * menggunakan pencocokan `fileId` eksak tanpa query `contains`.
+ * Teruskan `client` (`tx`) saat dipanggil dari dalam `$transaction` agar tidak membuka koneksi pool baru.
  */
-export async function findLegacyStorageFileReferences(fileId: string): Promise<{
+export async function findLegacyStorageFileReferences(
+  fileId: string,
+  client?: PrismaQueryClient
+): Promise<{
   projectIds: string[];
   fileName?: string;
 }> {
   const cleanId = extractStorageFileId(fileId);
   if (!cleanId) return { projectIds: [] };
 
-  const db = await getDb();
+  const db = client ?? (await getDb());
 
   const [
     attachments,
@@ -867,7 +950,7 @@ export async function findStorageFileReferences(fileId: string): Promise<{
     };
   }
 
-  return findLegacyStorageFileReferences(cleanId);
+  return findLegacyStorageFileReferences(cleanId, db);
 }
 
 /**
@@ -896,21 +979,26 @@ export async function assertStorageAttachmentOwnershipForProject(params: {
 
   let storageObject: Pick<
     StorageObjectRecord,
-    "projectId" | "uploadedById" | "fileName" | "provider"
+    "projectId" | "uploadedById" | "fileName" | "provider" | "status"
   > | null = null;
   let legacyProjectIds: string[] = [];
 
   if (lookupFileId) {
     const db = await getDb();
-    const [reg, legacy] = await Promise.all([
-      db.storageObject.findUnique({
-        where: { fileId: lookupFileId },
-        select: { projectId: true, uploadedById: true, fileName: true, provider: true },
-      }),
-      findLegacyStorageFileReferences(lookupFileId),
-    ]);
-    storageObject = reg;
-    legacyProjectIds = legacy.projectIds;
+    storageObject = await db.storageObject.findUnique({
+      where: { fileId: lookupFileId },
+      select: {
+        projectId: true,
+        uploadedById: true,
+        fileName: true,
+        provider: true,
+        status: true,
+      },
+    });
+    if (!storageObject) {
+      const legacy = await findLegacyStorageFileReferences(lookupFileId, db);
+      legacyProjectIds = legacy.projectIds;
+    }
   }
 
   const decision = evaluateAttachmentOwnershipPolicy({
@@ -927,12 +1015,24 @@ export async function assertStorageAttachmentOwnershipForProject(params: {
     throw new UserFacingError(decision.error);
   }
 
-  if (decision.resolvedFileId && isR2FileId(decision.resolvedFileId)) {
+  if (
+    decision.resolvedFileId &&
+    isR2FileId(decision.resolvedFileId) &&
+    storageObject?.status !== "VERIFIED"
+  ) {
     await verifyR2UploadedFileMagicBytes({
       fileId: decision.resolvedFileId,
       provider: storageObject?.provider,
       fileNames: [storageObject?.fileName, params.fileName],
     });
+
+    if (storageObject) {
+      const db = await getDb();
+      await db.storageObject.updateMany({
+        where: { fileId: decision.resolvedFileId },
+        data: { status: "VERIFIED", verifiedAt: new Date() },
+      });
+    }
   }
 
   return { resolvedFileId: decision.resolvedFileId };
@@ -955,13 +1055,13 @@ export async function checkPhysicalStorageDeletionEligibility(params: {
   }
 
   const db = await getDb();
-  const [storageObject, legacyBefore] = await Promise.all([
-    db.storageObject.findUnique({
-      where: { fileId: candidateId },
-      select: { projectId: true, uploadedById: true },
-    }),
-    findLegacyStorageFileReferences(candidateId),
-  ]);
+  const storageObject = await db.storageObject.findUnique({
+    where: { fileId: candidateId },
+    select: { projectId: true, uploadedById: true },
+  });
+  const legacyBefore = storageObject
+    ? { projectIds: [] as string[] }
+    : await findLegacyStorageFileReferences(candidateId, db);
 
   return evaluatePhysicalDeletionPolicy({
     targetProjectId: params.projectId,
@@ -989,6 +1089,9 @@ async function canUserViewAnyProjectId(
       companyId: true,
       locationId: true,
       locationIds: true,
+      picId: true,
+      createdById: true,
+      deletedAt: true,
     },
   });
   if (projects.length === 0) return false;
@@ -1016,7 +1119,15 @@ async function canUserViewAnyProjectId(
     }
   }
 
-  return projects.some((p) => canViewProject(user, p, locationCompanyById));
+  return projects.some((p) => {
+    if (!canViewProject(user, p, locationCompanyById)) {
+      return false;
+    }
+    if (p.deletedAt) {
+      return user.role === "PIC" && isProjectOwner(user.id, p);
+    }
+    return true;
+  });
 }
 
 /**
@@ -1026,16 +1137,31 @@ async function canUserViewAnyProjectId(
 export async function authorizeStorageFileAccess(
   user: SessionUser,
   fileId: string
-): Promise<{ allowed: boolean; fileName?: string }> {
+): Promise<{
+  allowed: boolean;
+  fileName?: string;
+  reason?: "PENDING_VERIFICATION" | "RATE_LIMITED";
+}> {
   const cleanId = extractStorageFileId(fileId);
   if (!cleanId) {
+    return { allowed: false };
+  }
+
+  // Tolak cepat ID R2 dengan kunci objek tidak valid sebelum menyentuh database atau fallback scan.
+  if (isR2FileId(cleanId) && !decodeR2FileId(cleanId)) {
     return { allowed: false };
   }
 
   const db = await getDb();
   const storageObj = await db.storageObject.findUnique({
     where: { fileId: cleanId },
-    select: { projectId: true, uploadedById: true, fileName: true },
+    select: {
+      projectId: true,
+      uploadedById: true,
+      fileName: true,
+      status: true,
+      provider: true,
+    },
   });
 
   const policy = evaluateStorageObjectAccessPolicy({
@@ -1044,7 +1170,11 @@ export async function authorizeStorageFileAccess(
   });
 
   if (policy.mode === "direct") {
-    return { allowed: policy.allowed, fileName: policy.fileName };
+    return {
+      allowed: policy.allowed,
+      fileName: policy.fileName,
+      ...(policy.reason ? { reason: policy.reason } : {}),
+    };
   }
 
   if (policy.mode === "check_projects") {
@@ -1055,7 +1185,16 @@ export async function authorizeStorageFileAccess(
     };
   }
 
-  const legacyRefs = await findLegacyStorageFileReferences(cleanId);
+  // Batasi frekuensi fallback legacy scan untuk mencegah abuse probe ID tak dikenal.
+  const legacyScanLimit = await checkRateLimit(`file-legacy-scan:user:${user.id}`, {
+    limit: 20,
+    windowMs: 60 * 1000,
+  });
+  if (!legacyScanLimit.allowed) {
+    return { allowed: false, reason: "RATE_LIMITED" };
+  }
+
+  const legacyRefs = await findLegacyStorageFileReferences(cleanId, db);
   if (legacyRefs.projectIds.length === 0) {
     return { allowed: false };
   }
@@ -1067,5 +1206,171 @@ export async function authorizeStorageFileAccess(
   return {
     allowed,
     fileName: allowed ? legacyRefs.fileName : undefined,
+  };
+}
+
+export interface StorageCleanupHandle {
+  fileIds: string[];
+  deletePhysicalFiles: () => Promise<{ deletedCount: number; failedFileIds: string[] }>;
+}
+
+/**
+ * Menghapus daftar objek fisik pada penyimpanan cloud (R2/Google Drive) secara best-effort
+ * setelah transaksi database selesai commit.
+ */
+export async function deletePhysicalStorageFilesBestEffort(
+  fileIds: string[]
+): Promise<{ deletedCount: number; failedFileIds: string[] }> {
+  const uniqueIds = Array.from(
+    new Set(fileIds.map((id) => extractStorageFileId(id)).filter((id): id is string => Boolean(id)))
+  );
+  if (uniqueIds.length === 0) {
+    return { deletedCount: 0, failedFileIds: [] };
+  }
+
+  let deletedCount = 0;
+  const failedFileIds: string[] = [];
+
+  await Promise.allSettled(
+    uniqueIds.map(async (fileId) => {
+      try {
+        await deleteFileFromStorage(fileId);
+        deletedCount += 1;
+      } catch (error: unknown) {
+        console.warn(`Gagal menghapus objek penyimpanan fisik [${fileId}] secara best-effort:`, error);
+        failedFileIds.push(fileId);
+      }
+    })
+  );
+
+  return { deletedCount, failedFileIds };
+}
+
+/**
+ * Menghapus seluruh baris `StorageObject` milik satu atau beberapa proyek di dalam transaksi,
+ * lalu mengembalikan daftar `fileId` beserta callback penghapusan objek fisik untuk dijalankan
+ * setelah transaksi database commit (dipakai pada hard delete proyek dan pengosongan Recycle Bin).
+ */
+export async function cleanupProjectStorageObjectsTx(
+  tx: TxClient,
+  projectIds: string | string[]
+): Promise<StorageCleanupHandle> {
+  const normalizedIds = Array.from(
+    new Set(
+      (Array.isArray(projectIds) ? projectIds : [projectIds])
+        .map((id) => id.trim())
+        .filter(Boolean)
+    )
+  );
+  if (normalizedIds.length === 0) {
+    return {
+      fileIds: [],
+      deletePhysicalFiles: async () => ({ deletedCount: 0, failedFileIds: [] }),
+    };
+  }
+
+  const rows = await tx.storageObject.findMany({
+    where: { projectId: { in: normalizedIds } },
+    select: { fileId: true },
+  });
+  const fileIds = rows.map((row) => row.fileId);
+
+  if (fileIds.length > 0) {
+    await tx.storageObject.deleteMany({
+      where: { fileId: { in: fileIds } },
+    });
+  }
+
+  return {
+    fileIds,
+    deletePhysicalFiles: () => deletePhysicalStorageFilesBestEffort(fileIds),
+  };
+}
+
+/**
+ * Menghapus seluruh baris `StorageObject` di dalam transaksi (untuk reset transaksi penuh /
+ * clear demo data) dan mengembalikan handle penghapusan objek fisik pasca-commit.
+ */
+export async function cleanupAllStorageObjectsTx(
+  tx: TxClient
+): Promise<StorageCleanupHandle> {
+  const rows = await tx.storageObject.findMany({
+    select: { fileId: true },
+  });
+  const fileIds = rows.map((row) => row.fileId);
+
+  if (fileIds.length > 0) {
+    await tx.storageObject.deleteMany({});
+  }
+
+  return {
+    fileIds,
+    deletePhysicalFiles: () => deletePhysicalStorageFilesBestEffort(fileIds),
+  };
+}
+
+/**
+ * Menghapus baris `StorageObject` milik proyek berdasarkan daftar URL/fileId lampiran yang
+ * baru dihapus (misalnya saat komentar berlampiran dihapus), hanya bila berkas tersebut tidak
+ * lagi direferensikan oleh entitas lain pada database. Jalankan di dalam `tx` setelah baris
+ * komentar/lampiran dihapus, lalu panggil `deletePhysicalFiles()` setelah transaksi commit.
+ */
+export async function cleanupStorageObjectsByUrlsTx(
+  tx: TxClient,
+  params: {
+    projectId: string;
+    urlsOrFileIds: Array<string | null | undefined>;
+  }
+): Promise<StorageCleanupHandle> {
+  const candidateIds = Array.from(
+    new Set(
+      params.urlsOrFileIds
+        .map((value) => extractStorageFileId(value))
+        .filter((id): id is string => Boolean(id))
+    )
+  );
+
+  if (candidateIds.length === 0) {
+    return {
+      fileIds: [],
+      deletePhysicalFiles: async () => ({ deletedCount: 0, failedFileIds: [] }),
+    };
+  }
+
+  const ownedRows = await tx.storageObject.findMany({
+    where: {
+      fileId: { in: candidateIds },
+      projectId: params.projectId,
+    },
+    select: { fileId: true },
+  });
+
+  if (ownedRows.length === 0) {
+    return {
+      fileIds: [],
+      deletePhysicalFiles: async () => ({ deletedCount: 0, failedFileIds: [] }),
+    };
+  }
+
+  const removableIds: string[] = [];
+  for (const row of ownedRows) {
+    const remainingRefs = await findLegacyStorageFileReferences(row.fileId, tx);
+    if (remainingRefs.projectIds.length === 0) {
+      removableIds.push(row.fileId);
+    }
+  }
+
+  if (removableIds.length > 0) {
+    await tx.storageObject.deleteMany({
+      where: {
+        fileId: { in: removableIds },
+        projectId: params.projectId,
+      },
+    });
+  }
+
+  return {
+    fileIds: removableIds,
+    deletePhysicalFiles: () => deletePhysicalStorageFilesBestEffort(removableIds),
   };
 }

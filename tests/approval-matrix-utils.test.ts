@@ -173,4 +173,30 @@ describe("approval-matrix-utils", () => {
       "WM > EM > CFO (3 level wajib)"
     );
   });
+
+  it("mendukung objek batas Decimal ala Prisma agar pemilihan tier server dan klien selalu identik", () => {
+    const prismaLikeRules = [
+      {
+        id: "db-tier-2",
+        tierName: "Menengah",
+        minValue: { toNumber: () => 100_000_001 },
+        maxValue: { toNumber: () => 500_000_000 },
+        active: true,
+        levels: ["WM", "EM", "RH"],
+      },
+      {
+        id: "db-tier-1",
+        tierName: "Kecil",
+        minValue: { toNumber: () => 10_000_000 },
+        maxValue: { toNumber: () => 100_000_000 },
+        active: true,
+        levels: ["WM", "EM"],
+      },
+    ];
+
+    // Nilai di bawah minValue terendah dipetakan ke tier terendah (selaras dengan klien)
+    assert.equal(findMatchingApprovalTier(5_000_000, prismaLikeRules)?.id, "db-tier-1");
+    assert.equal(findMatchingApprovalTier(250_000_000, prismaLikeRules)?.id, "db-tier-2");
+    assert.equal(findMatchingApprovalTier(999_999_999, prismaLikeRules)?.id, "db-tier-2");
+  });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useParams, useRouter } from "next/navigation";
@@ -66,7 +66,7 @@ const CollaborationDrawer = dynamic(
         role="status"
         aria-live="polite"
         aria-label="Memuat panel berkas dan diskusi"
-        className="fixed inset-0 z-50 flex justify-end bg-canvas/60 backdrop-blur-[1px]"
+        className="fixed inset-0 z-50 flex justify-end bg-black/45"
       >
         <div className="flex h-full w-full sm:max-w-[680px] flex-col border-l border-line bg-surface-elevated shadow-drawer">
           <div className="flex min-h-[52px] items-center justify-between border-b border-line-subtle bg-surface px-4 py-3">
@@ -164,6 +164,32 @@ export default function ProjectDetailLayout({
   const [editMonthlyRisk, setEditMonthlyRisk] = useState("__auto__");
   const [editReportNotes, setEditReportNotes] = useState("");
   const [isSavingEdit, setIsSavingEdit] = useState(false);
+
+  // Tutup dan reset seluruh dialog serta draf edit saat berpindah proyek
+  // agar formulir dari proyek lama tidak pernah menimpa data proyek baru.
+  useEffect(() => {
+    setAfceDialogOpen(false);
+    setPrDialogOpen(false);
+    setPoDialogOpen(false);
+    setProgressDialogOpen(false);
+    setCollabDrawerOpen(false);
+    setDeleteDialogOpen(false);
+    setHardDeleteDialogOpen(false);
+    setEditDialogOpen(false);
+    setEditName("");
+    setEditDescription("");
+    setEditPicId("");
+    setEditStatus("Planned");
+    setEditLocationIds([]);
+    setEditBaselineStart("");
+    setEditBaselineEnd("");
+    setEditTargetEnd("");
+    setEditUnitCount("");
+    setEditPoDeadline("");
+    setEditMaterialDeadline("");
+    setEditMonthlyRisk("__auto__");
+    setEditReportNotes("");
+  }, [projectId]);
 
   const loadedCommentsCount = (commentsByProject[projectId] ?? []).length;
   const loadedAttachmentsCount = (attachmentsByProject[projectId] ?? []).length;
@@ -293,6 +319,7 @@ export default function ProjectDetailLayout({
 
   const handleSaveEditProject = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSavingEdit) return;
     if (!editName.trim() || editName.trim().length < 5) {
       toast.error("Nama proyek minimal 5 karakter.");
       return;
@@ -604,10 +631,13 @@ export default function ProjectDetailLayout({
                       if (isSubmittingAfce) return;
                       setIsSubmittingAfce(true);
                       try {
-                        await submitAfceApproval(
+                        const ok = await submitAfceApproval(
                           afce.id,
                           "Pengajuan dokumen AFCE untuk persetujuan berjenjang."
                         );
+                        if (ok) {
+                          toast.success("Pengajuan persetujuan AFCE sudah dikirim.");
+                        }
                       } finally {
                         setIsSubmittingAfce(false);
                       }
@@ -760,7 +790,13 @@ export default function ProjectDetailLayout({
       <div className="min-h-[400px]">{children}</div>
 
       {/* Modal Edit Proyek (F1) */}
-      <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+      <Dialog
+        open={editDialogOpen}
+        onOpenChange={(nextOpen) => {
+          if (!nextOpen && isSavingEdit) return;
+          setEditDialogOpen(nextOpen);
+        }}
+      >
         <DialogContent scrollable className="sm:max-w-2xl">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">Edit data proyek</DialogTitle>
@@ -876,7 +912,7 @@ export default function ProjectDetailLayout({
                   type="date"
                   value={editBaselineStart}
                   onChange={(e) => setEditBaselineStart(e.target.value)}
-                  className="h-9 text-xs font-mono"
+                  className="h-9 text-xs font-mono tabular-nums"
                 />
               </div>
               <div>
@@ -888,7 +924,7 @@ export default function ProjectDetailLayout({
                   type="date"
                   value={editBaselineEnd}
                   onChange={(e) => setEditBaselineEnd(e.target.value)}
-                  className="h-9 text-xs font-mono"
+                  className="h-9 text-xs font-mono tabular-nums"
                 />
               </div>
               <div>
@@ -900,7 +936,7 @@ export default function ProjectDetailLayout({
                   type="date"
                   value={editTargetEnd}
                   onChange={(e) => setEditTargetEnd(e.target.value)}
-                  className="h-9 text-xs font-mono"
+                  className="h-9 text-xs font-mono tabular-nums"
                 />
               </div>
             </div>

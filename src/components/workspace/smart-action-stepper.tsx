@@ -1,17 +1,12 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import {
   ShieldCheck,
   Send,
   ShoppingCart,
-  Briefcase,
   TrendingUp,
-  CheckCircle2,
   AlertCircle,
-  Clock,
-  ArrowRight,
   ClipboardCheck,
   FileCheck2,
   Layers,
@@ -20,7 +15,6 @@ import {
   ArrowRightCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import {

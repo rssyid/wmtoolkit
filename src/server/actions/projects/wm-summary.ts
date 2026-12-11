@@ -6,8 +6,13 @@ import { recordServerAuditLog } from "@/server/audit";
 import { UserFacingError, formatActionError } from "@/server/errors";
 import { toPlainObject } from "@/server/serialize";
 import { SaveWmSummaryRowSchema } from "@/server/schemas";
-import { recalculateProjectProgressTx } from "@/server/work-item-progress";
+import { syncDocumentAttachmentTx } from "@/server/document-attachments";
 import {
+  recalculateProjectProgressTx,
+  syncMaterialWorkItemFromPosTx,
+} from "@/server/work-item-progress";
+import {
+  isWorkItemBoundToExecutionTx,
   toNullableDate,
   toProjectStatusEnum,
 } from "@/server/actions/projects/shared";
@@ -27,9 +32,11 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
     }
 
     const txResult = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${parsed.projectId} FOR UPDATE`;
+
       const existingWi = await tx.workItem.findFirst({
         where: { id: parsed.workItemId, projectId: parsed.projectId },
-        include: { project: { select: { id: true, name: true, deletedAt: true } } },
+        include: { project: { select: { id: true, name: true, status: true, deletedAt: true } } },
       });
 
       if (!existingWi || existingWi.project.deletedAt) {
@@ -46,7 +53,7 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
             prNumber: true,
             status: true,
             purchaseOrders: {
-              where: { deletedAt: null },
+              where: { deletedAt: null, status: { not: "CANCELLED" } },
               select: { id: true, status: true },
             },
           },
@@ -58,6 +65,15 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
         }
 
         const prStatus = parsed.prUpdates.status?.toUpperCase();
+        if (
+          (prStatus === "DRAFT" || prStatus === "CANCELLED") &&
+          existingPr.purchaseOrders.length > 0
+        ) {
+          throw new UserFacingError(
+            `Status PR ${existingPr.prNumber} belum bisa diubah karena masih memiliki ${existingPr.purchaseOrders.length} PO aktif. Batalkan atau selesaikan PO terkait terlebih dahulu.`
+          );
+        }
+
         if (prStatus === "CLOSED" && existingPr.status !== "CLOSED") {
           if (existingPr.purchaseOrders.length === 0) {
             throw new UserFacingError(
@@ -70,6 +86,20 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
               `Status PR ${existingPr.prNumber} belum bisa diubah menjadi Closed karena masih ada PO terkait yang belum selesai. Selesaikan penerimaan barang (GR) dan BAST Barang terlebih dahulu.`
             );
           }
+        }
+
+        const nextPrNumber = parsed.prUpdates.prNumber || existingPr.prNumber;
+        if (parsed.prUpdates.attachmentName?.trim()) {
+          await syncDocumentAttachmentTx(tx, {
+            projectId: parsed.projectId,
+            attachmentValue: parsed.prUpdates.attachmentName,
+            category: "Purchase Requisition (PR)",
+            docNumber: nextPrNumber,
+            fileNameFallback: `PR ${nextPrNumber}`,
+            uploadedById: user.id,
+            uploadedByRole: user.role,
+            uploadedBy: user.name,
+          });
         }
 
         await tx.purchaseRequisition.update({
@@ -94,6 +124,8 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
         });
       }
 
+      let poSyncWorkItemId: string | null = null;
+
       if (parsed.poId && parsed.poUpdates) {
         const existingPo = await tx.purchaseOrder.findFirst({
           where: { id: parsed.poId, projectId: parsed.projectId, deletedAt: null },
@@ -102,6 +134,7 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
             poNumber: true,
             poValue: true,
             status: true,
+            workItemId: true,
             _count: {
               select: {
                 items: true,
@@ -131,21 +164,52 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
         }
 
         const poStatus = parsed.poUpdates.status?.toUpperCase();
+        const hasCompletedHandover = existingPo.goodsHandovers.some(
+          (h) => h.status === "COMPLETED"
+        );
+        if (
+          (poStatus === "DRAFT" || poStatus === "CANCELLED") &&
+          (existingPo._count.goodsReceipts > 0 || hasCompletedHandover)
+        ) {
+          throw new UserFacingError(
+            `Status PO ${existingPo.poNumber} tidak dapat diturunkan ke Draft atau Dibatalkan karena sudah memiliki catatan penerimaan barang (GR) atau BAST selesai.`
+          );
+        }
+
         if (poStatus === "CLOSED" && existingPo.status !== "CLOSED") {
           if (existingPo._count.goodsReceipts === 0) {
             throw new UserFacingError(
               `Status PO ${existingPo.poNumber} belum bisa diubah menjadi Closed karena belum memiliki catatan penerimaan barang (GR). Catat GR dan BAST Barang terlebih dahulu.`
             );
           }
-          const hasCompletedHandover = existingPo.goodsHandovers.some(
-            (h) => h.status === "COMPLETED"
-          );
           if (!hasCompletedHandover) {
             throw new UserFacingError(
               `Status PO ${existingPo.poNumber} belum bisa diubah menjadi Closed sebelum BAST Barang berstatus Selesai. Selesaikan BAST Barang pada modul Pengadaan Barang terlebih dahulu.`
             );
           }
         }
+
+        const nextPoNumber = parsed.poUpdates.poNumber || existingPo.poNumber;
+        if (parsed.poUpdates.attachmentName?.trim()) {
+          await syncDocumentAttachmentTx(tx, {
+            projectId: parsed.projectId,
+            attachmentValue: parsed.poUpdates.attachmentName,
+            category: "Purchase Order (PO)",
+            docNumber: nextPoNumber,
+            fileNameFallback: `PO ${nextPoNumber}`,
+            uploadedById: user.id,
+            uploadedByRole: user.role,
+            uploadedBy: user.name,
+          });
+        }
+
+        const normalizedPoStatus =
+          poStatus === "RELEASED" ||
+          poStatus === "CLOSED" ||
+          poStatus === "CANCELLED" ||
+          poStatus === "DRAFT"
+            ? poStatus
+            : undefined;
 
         await tx.purchaseOrder.update({
           where: { id: parsed.poId },
@@ -168,18 +232,24 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
             ...(parsed.poUpdates.supplierName !== undefined
               ? { supplierName: parsed.poUpdates.supplierName }
               : {}),
-            ...(poStatus === "RELEASED" || poStatus === "CLOSED" || poStatus === "CANCELLED" || poStatus === "DRAFT"
-              ? { status: poStatus }
-              : {}),
+            ...(normalizedPoStatus ? { status: normalizedPoStatus } : {}),
             ...(parsed.poUpdates.attachmentName !== undefined
               ? { attachmentName: parsed.poUpdates.attachmentName }
               : {}),
           },
         });
+
+        if (normalizedPoStatus && normalizedPoStatus !== existingPo.status) {
+          poSyncWorkItemId = existingPo.workItemId || parsed.workItemId;
+        }
       }
 
       const wiUpd = parsed.workItemUpdates;
-      const updatedWi = wiUpd
+      const isBoundToExecution = await isWorkItemBoundToExecutionTx(tx, parsed.workItemId);
+      const allowManualProgressStatus =
+        !isBoundToExecution && poSyncWorkItemId !== parsed.workItemId;
+
+      let updatedWi = wiUpd
         ? await tx.workItem.update({
             where: { id: parsed.workItemId },
             data: {
@@ -189,10 +259,10 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
                 ? { startDate: new Date(wiUpd.startDate) }
                 : {}),
               ...(wiUpd.endDate !== undefined ? { endDate: new Date(wiUpd.endDate) } : {}),
-              ...(wiUpd.progress !== undefined
+              ...(allowManualProgressStatus && wiUpd.progress !== undefined
                 ? { progress: Number(wiUpd.progress) }
                 : {}),
-              ...(wiUpd.status !== undefined
+              ...(allowManualProgressStatus && wiUpd.status !== undefined
                 ? { status: toProjectStatusEnum(wiUpd.status) }
                 : {}),
               ...(wiUpd.notes !== undefined ? { notes: wiUpd.notes } : {}),
@@ -216,7 +286,17 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
           })
         : existingWi;
 
-      if (wiUpd && (wiUpd.progress !== undefined || wiUpd.status !== undefined)) {
+      if (poSyncWorkItemId) {
+        await syncMaterialWorkItemFromPosTx(tx, parsed.projectId, poSyncWorkItemId);
+        const refreshedWi = await tx.workItem.findUnique({ where: { id: parsed.workItemId } });
+        if (refreshedWi) {
+          updatedWi = refreshedWi;
+        }
+      } else if (
+        wiUpd &&
+        allowManualProgressStatus &&
+        (wiUpd.progress !== undefined || wiUpd.status !== undefined)
+      ) {
         await recalculateProjectProgressTx(tx, parsed.projectId);
       } else {
         await tx.project.update({

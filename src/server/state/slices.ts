@@ -1,8 +1,7 @@
 import { Prisma } from "@/generated/prisma/client";
-import { Role } from "@/generated/prisma/enums";
 import { db } from "@/server/db";
 import { formatActionError } from "@/server/errors";
-import { requireProjectReadAccess, requireRole } from "@/server/auth-guard";
+import { requireAuth, requireProjectReadAccess, requireRole } from "@/server/auth-guard";
 import {
   groupBy,
   mapActiveUserProfile,
@@ -18,6 +17,7 @@ import {
 import {
   loadActiveUserAndScoping,
   resolveVisibleProjectIds,
+  type UserScopingContext,
 } from "@/server/state/scoping";
 import {
   resolveAuditCategoryEntityTypes,
@@ -182,40 +182,92 @@ const EMPTY_SCOPED_PAYLOAD: ScopedProjectQueryPayload = {
 };
 
 export async function queryScopedProjectPayload(
-  visibleProjectIds: string[] | null
+  visibleProjectIds: string[] | null,
+  options?: { includeDeletedChildren?: boolean }
 ): Promise<ScopedProjectQueryPayload> {
   if (visibleProjectIds !== null && visibleProjectIds.length === 0) {
     return EMPTY_SCOPED_PAYLOAD;
   }
 
+  const includeDeletedChildren = Boolean(options?.includeDeletedChildren);
+
   if (visibleProjectIds === null) {
+    if (includeDeletedChildren) {
+      const [partA, partB] = await Promise.all([
+        db.$queryRaw<Array<{ payload: Omit<ScopedProjectQueryPayload, "boqItems" | "progressLogs" | "commentCounts" | "attachmentCounts"> }>>`
+          SELECT json_build_object(
+            'projects', coalesce((SELECT json_agg(p ORDER BY p."projectCode" ASC) FROM projects p), '[]'::json),
+            'workItems', coalesce((SELECT json_agg(w) FROM work_items w), '[]'::json),
+            'revisions', coalesce((SELECT json_agg(r ORDER BY r."revisionNumber" ASC) FROM schedule_revisions r), '[]'::json),
+            'afces', coalesce((SELECT json_agg(a ORDER BY (CASE WHEN a."deletedAt" IS NULL AND a.status::text <> 'REJECTED' THEN 0 WHEN a."deletedAt" IS NULL THEN 1 ELSE 2 END) ASC, a."createdAt" DESC, a."afceNumber" DESC) FROM afce a), '[]'::json),
+            'afceLevels', coalesce((SELECT json_agg(l ORDER BY l.level ASC) FROM afce_approval_levels l), '[]'::json),
+            'afceRecords', coalesce((SELECT json_agg(ar ORDER BY ar.timestamp ASC) FROM afce_approval_records ar), '[]'::json),
+            'prs', coalesce((SELECT json_agg(pr ORDER BY pr."prNumber" ASC) FROM purchase_requisitions pr), '[]'::json),
+            'pos', coalesce((SELECT json_agg(po ORDER BY po."poNumber" ASC) FROM purchase_orders po), '[]'::json),
+            'poItems', coalesce((SELECT json_agg(pi) FROM po_items pi), '[]'::json),
+            'grs', coalesce((SELECT json_agg(gr ORDER BY gr."receiptDate" DESC) FROM goods_receipts gr), '[]'::json),
+            'vendorEvals', coalesce((SELECT json_agg(ve ORDER BY ve."evaluationDate" DESC) FROM vendor_evaluations ve), '[]'::json),
+            'goodsHandovers', coalesce((SELECT json_agg(gh ORDER BY gh."handoverDate" DESC) FROM goods_handovers gh), '[]'::json),
+            'uspks', coalesce((SELECT json_agg(u ORDER BY u."uspkNumber" ASC) FROM uspk u), '[]'::json),
+            'techEvals', coalesce((SELECT json_agg(te ORDER BY te."evaluationDate" DESC) FROM technical_evaluations te), '[]'::json),
+            'spks', coalesce((SELECT json_agg(s ORDER BY s."spkNumber" ASC) FROM spk s), '[]'::json),
+            'serviceHandovers', coalesce((SELECT json_agg(sh ORDER BY sh."handoverDate" DESC) FROM service_handovers sh), '[]'::json)
+          ) AS payload
+        `,
+        db.$queryRaw<Array<{ payload: Pick<ScopedProjectQueryPayload, "boqItems" | "progressLogs" | "commentCounts" | "attachmentCounts"> }>>`
+          SELECT json_build_object(
+            'boqItems', coalesce((SELECT json_agg(b) FROM boq_items b), '[]'::json),
+            'progressLogs', coalesce((SELECT json_agg(pl ORDER BY pl."logDate" DESC) FROM progress_logs pl), '[]'::json),
+            'commentCounts', coalesce((SELECT json_agg(cc) FROM (SELECT "projectId", COUNT(*)::int AS cnt FROM comments GROUP BY "projectId") cc), '[]'::json),
+            'attachmentCounts', coalesce((SELECT json_agg(ac) FROM (SELECT "projectId", COUNT(*)::int AS cnt FROM attachments GROUP BY "projectId") ac), '[]'::json)
+          ) AS payload
+        `,
+      ]);
+      return {
+        ...(partA[0]?.payload || EMPTY_SCOPED_PAYLOAD),
+        ...(partB[0]?.payload || {
+          boqItems: [],
+          progressLogs: [],
+          commentCounts: [],
+          attachmentCounts: [],
+        }),
+      };
+    }
+
+    // Kecualikan tabel anak dari proyek soft-deleted (deletedAt IS NOT NULL) pada muatan awal Admin.
     const [partA, partB] = await Promise.all([
       db.$queryRaw<Array<{ payload: Omit<ScopedProjectQueryPayload, "boqItems" | "progressLogs" | "commentCounts" | "attachmentCounts"> }>>`
+        WITH active_projects AS (
+          SELECT id FROM projects WHERE "deletedAt" IS NULL
+        )
         SELECT json_build_object(
           'projects', coalesce((SELECT json_agg(p ORDER BY p."projectCode" ASC) FROM projects p), '[]'::json),
-          'workItems', coalesce((SELECT json_agg(w) FROM work_items w), '[]'::json),
-          'revisions', coalesce((SELECT json_agg(r ORDER BY r."revisionNumber" ASC) FROM schedule_revisions r), '[]'::json),
-          'afces', coalesce((SELECT json_agg(a ORDER BY (CASE WHEN a."deletedAt" IS NULL AND a.status::text <> 'REJECTED' THEN 0 WHEN a."deletedAt" IS NULL THEN 1 ELSE 2 END) ASC, a."createdAt" DESC, a."afceNumber" DESC) FROM afce a), '[]'::json),
-          'afceLevels', coalesce((SELECT json_agg(l ORDER BY l.level ASC) FROM afce_approval_levels l), '[]'::json),
-          'afceRecords', coalesce((SELECT json_agg(ar ORDER BY ar.timestamp ASC) FROM afce_approval_records ar), '[]'::json),
-          'prs', coalesce((SELECT json_agg(pr ORDER BY pr."prNumber" ASC) FROM purchase_requisitions pr), '[]'::json),
-          'pos', coalesce((SELECT json_agg(po ORDER BY po."poNumber" ASC) FROM purchase_orders po), '[]'::json),
-          'poItems', coalesce((SELECT json_agg(pi) FROM po_items pi), '[]'::json),
-          'grs', coalesce((SELECT json_agg(gr ORDER BY gr."receiptDate" DESC) FROM goods_receipts gr), '[]'::json),
-          'vendorEvals', coalesce((SELECT json_agg(ve ORDER BY ve."evaluationDate" DESC) FROM vendor_evaluations ve), '[]'::json),
-          'goodsHandovers', coalesce((SELECT json_agg(gh ORDER BY gh."handoverDate" DESC) FROM goods_handovers gh), '[]'::json),
-          'uspks', coalesce((SELECT json_agg(u ORDER BY u."uspkNumber" ASC) FROM uspk u), '[]'::json),
-          'techEvals', coalesce((SELECT json_agg(te ORDER BY te."evaluationDate" DESC) FROM technical_evaluations te), '[]'::json),
-          'spks', coalesce((SELECT json_agg(s ORDER BY s."spkNumber" ASC) FROM spk s), '[]'::json),
-          'serviceHandovers', coalesce((SELECT json_agg(sh ORDER BY sh."handoverDate" DESC) FROM service_handovers sh), '[]'::json)
+          'workItems', coalesce((SELECT json_agg(w) FROM work_items w WHERE w."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+          'revisions', coalesce((SELECT json_agg(r ORDER BY r."revisionNumber" ASC) FROM schedule_revisions r WHERE r."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+          'afces', coalesce((SELECT json_agg(a ORDER BY (CASE WHEN a."deletedAt" IS NULL AND a.status::text <> 'REJECTED' THEN 0 WHEN a."deletedAt" IS NULL THEN 1 ELSE 2 END) ASC, a."createdAt" DESC, a."afceNumber" DESC) FROM afce a WHERE a."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+          'afceLevels', coalesce((SELECT json_agg(l ORDER BY l.level ASC) FROM afce_approval_levels l WHERE l."afceId" IN (SELECT id FROM afce WHERE "projectId" IN (SELECT id FROM active_projects))), '[]'::json),
+          'afceRecords', coalesce((SELECT json_agg(ar ORDER BY ar.timestamp ASC) FROM afce_approval_records ar WHERE ar."afceId" IN (SELECT id FROM afce WHERE "projectId" IN (SELECT id FROM active_projects))), '[]'::json),
+          'prs', coalesce((SELECT json_agg(pr ORDER BY pr."prNumber" ASC) FROM purchase_requisitions pr WHERE pr."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+          'pos', coalesce((SELECT json_agg(po ORDER BY po."poNumber" ASC) FROM purchase_orders po WHERE po."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+          'poItems', coalesce((SELECT json_agg(pi) FROM po_items pi WHERE pi."poId" IN (SELECT id FROM purchase_orders WHERE "projectId" IN (SELECT id FROM active_projects))), '[]'::json),
+          'grs', coalesce((SELECT json_agg(gr ORDER BY gr."receiptDate" DESC) FROM goods_receipts gr WHERE gr."poId" IN (SELECT id FROM purchase_orders WHERE "projectId" IN (SELECT id FROM active_projects))), '[]'::json),
+          'vendorEvals', coalesce((SELECT json_agg(ve ORDER BY ve."evaluationDate" DESC) FROM vendor_evaluations ve WHERE ve."prId" IN (SELECT id FROM purchase_requisitions WHERE "projectId" IN (SELECT id FROM active_projects))), '[]'::json),
+          'goodsHandovers', coalesce((SELECT json_agg(gh ORDER BY gh."handoverDate" DESC) FROM goods_handovers gh WHERE gh."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+          'uspks', coalesce((SELECT json_agg(u ORDER BY u."uspkNumber" ASC) FROM uspk u WHERE u."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+          'techEvals', coalesce((SELECT json_agg(te ORDER BY te."evaluationDate" DESC) FROM technical_evaluations te WHERE te."uspkId" IN (SELECT id FROM uspk WHERE "projectId" IN (SELECT id FROM active_projects))), '[]'::json),
+          'spks', coalesce((SELECT json_agg(s ORDER BY s."spkNumber" ASC) FROM spk s WHERE s."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+          'serviceHandovers', coalesce((SELECT json_agg(sh ORDER BY sh."handoverDate" DESC) FROM service_handovers sh WHERE sh."projectId" IN (SELECT id FROM active_projects)), '[]'::json)
         ) AS payload
       `,
       db.$queryRaw<Array<{ payload: Pick<ScopedProjectQueryPayload, "boqItems" | "progressLogs" | "commentCounts" | "attachmentCounts"> }>>`
+        WITH active_projects AS (
+          SELECT id FROM projects WHERE "deletedAt" IS NULL
+        )
         SELECT json_build_object(
-          'boqItems', coalesce((SELECT json_agg(b) FROM boq_items b), '[]'::json),
-          'progressLogs', coalesce((SELECT json_agg(pl ORDER BY pl."logDate" DESC) FROM progress_logs pl), '[]'::json),
-          'commentCounts', coalesce((SELECT json_agg(cc) FROM (SELECT "projectId", COUNT(*)::int AS cnt FROM comments GROUP BY "projectId") cc), '[]'::json),
-          'attachmentCounts', coalesce((SELECT json_agg(ac) FROM (SELECT "projectId", COUNT(*)::int AS cnt FROM attachments GROUP BY "projectId") ac), '[]'::json)
+          'boqItems', coalesce((SELECT json_agg(b) FROM boq_items b WHERE b."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+          'progressLogs', coalesce((SELECT json_agg(pl ORDER BY pl."logDate" DESC) FROM progress_logs pl WHERE pl."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+          'commentCounts', coalesce((SELECT json_agg(cc) FROM (SELECT "projectId", COUNT(*)::int AS cnt FROM comments WHERE "projectId" IN (SELECT id FROM active_projects) GROUP BY "projectId") cc), '[]'::json),
+          'attachmentCounts', coalesce((SELECT json_agg(ac) FROM (SELECT "projectId", COUNT(*)::int AS cnt FROM attachments WHERE "projectId" IN (SELECT id FROM active_projects) GROUP BY "projectId") ac), '[]'::json)
         ) AS payload
       `,
     ]);
@@ -232,31 +284,41 @@ export async function queryScopedProjectPayload(
 
   const [partA, partB] = await Promise.all([
     db.$queryRaw<Array<{ payload: Omit<ScopedProjectQueryPayload, "boqItems" | "progressLogs" | "commentCounts" | "attachmentCounts"> }>>`
+      WITH active_projects AS (
+        SELECT id FROM projects
+        WHERE id = ANY(${visibleProjectIds}::text[])
+          AND "deletedAt" IS NULL
+      )
       SELECT json_build_object(
         'projects', coalesce((SELECT json_agg(p ORDER BY p."projectCode" ASC) FROM projects p WHERE p.id = ANY(${visibleProjectIds}::text[])), '[]'::json),
-        'workItems', coalesce((SELECT json_agg(w) FROM work_items w WHERE w."projectId" = ANY(${visibleProjectIds}::text[])), '[]'::json),
-        'revisions', coalesce((SELECT json_agg(r ORDER BY r."revisionNumber" ASC) FROM schedule_revisions r WHERE r."projectId" = ANY(${visibleProjectIds}::text[])), '[]'::json),
-        'afces', coalesce((SELECT json_agg(a ORDER BY (CASE WHEN a."deletedAt" IS NULL AND a.status::text <> 'REJECTED' THEN 0 WHEN a."deletedAt" IS NULL THEN 1 ELSE 2 END) ASC, a."createdAt" DESC, a."afceNumber" DESC) FROM afce a WHERE a."projectId" = ANY(${visibleProjectIds}::text[])), '[]'::json),
-        'afceLevels', coalesce((SELECT json_agg(l ORDER BY l.level ASC) FROM afce_approval_levels l WHERE l."afceId" IN (SELECT id FROM afce WHERE "projectId" = ANY(${visibleProjectIds}::text[]))), '[]'::json),
-        'afceRecords', coalesce((SELECT json_agg(ar ORDER BY ar.timestamp ASC) FROM afce_approval_records ar WHERE ar."afceId" IN (SELECT id FROM afce WHERE "projectId" = ANY(${visibleProjectIds}::text[]))), '[]'::json),
-        'prs', coalesce((SELECT json_agg(pr ORDER BY pr."prNumber" ASC) FROM purchase_requisitions pr WHERE pr."projectId" = ANY(${visibleProjectIds}::text[])), '[]'::json),
-        'pos', coalesce((SELECT json_agg(po ORDER BY po."poNumber" ASC) FROM purchase_orders po WHERE po."projectId" = ANY(${visibleProjectIds}::text[])), '[]'::json),
-        'poItems', coalesce((SELECT json_agg(pi) FROM po_items pi WHERE pi."poId" IN (SELECT id FROM purchase_orders WHERE "projectId" = ANY(${visibleProjectIds}::text[]))), '[]'::json),
-        'grs', coalesce((SELECT json_agg(gr ORDER BY gr."receiptDate" DESC) FROM goods_receipts gr WHERE gr."poId" IN (SELECT id FROM purchase_orders WHERE "projectId" = ANY(${visibleProjectIds}::text[]))), '[]'::json),
-        'vendorEvals', coalesce((SELECT json_agg(ve ORDER BY ve."evaluationDate" DESC) FROM vendor_evaluations ve WHERE ve."prId" IN (SELECT id FROM purchase_requisitions WHERE "projectId" = ANY(${visibleProjectIds}::text[]))), '[]'::json),
-        'goodsHandovers', coalesce((SELECT json_agg(gh ORDER BY gh."handoverDate" DESC) FROM goods_handovers gh WHERE gh."projectId" = ANY(${visibleProjectIds}::text[])), '[]'::json),
-        'uspks', coalesce((SELECT json_agg(u ORDER BY u."uspkNumber" ASC) FROM uspk u WHERE u."projectId" = ANY(${visibleProjectIds}::text[])), '[]'::json),
-        'techEvals', coalesce((SELECT json_agg(te ORDER BY te."evaluationDate" DESC) FROM technical_evaluations te WHERE te."uspkId" IN (SELECT id FROM uspk WHERE "projectId" = ANY(${visibleProjectIds}::text[]))), '[]'::json),
-        'spks', coalesce((SELECT json_agg(s ORDER BY s."spkNumber" ASC) FROM spk s WHERE s."projectId" = ANY(${visibleProjectIds}::text[])), '[]'::json),
-        'serviceHandovers', coalesce((SELECT json_agg(sh ORDER BY sh."handoverDate" DESC) FROM service_handovers sh WHERE sh."projectId" = ANY(${visibleProjectIds}::text[])), '[]'::json)
+        'workItems', coalesce((SELECT json_agg(w) FROM work_items w WHERE w."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+        'revisions', coalesce((SELECT json_agg(r ORDER BY r."revisionNumber" ASC) FROM schedule_revisions r WHERE r."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+        'afces', coalesce((SELECT json_agg(a ORDER BY (CASE WHEN a."deletedAt" IS NULL AND a.status::text <> 'REJECTED' THEN 0 WHEN a."deletedAt" IS NULL THEN 1 ELSE 2 END) ASC, a."createdAt" DESC, a."afceNumber" DESC) FROM afce a WHERE a."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+        'afceLevels', coalesce((SELECT json_agg(l ORDER BY l.level ASC) FROM afce_approval_levels l WHERE l."afceId" IN (SELECT id FROM afce WHERE "projectId" IN (SELECT id FROM active_projects))), '[]'::json),
+        'afceRecords', coalesce((SELECT json_agg(ar ORDER BY ar.timestamp ASC) FROM afce_approval_records ar WHERE ar."afceId" IN (SELECT id FROM afce WHERE "projectId" IN (SELECT id FROM active_projects))), '[]'::json),
+        'prs', coalesce((SELECT json_agg(pr ORDER BY pr."prNumber" ASC) FROM purchase_requisitions pr WHERE pr."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+        'pos', coalesce((SELECT json_agg(po ORDER BY po."poNumber" ASC) FROM purchase_orders po WHERE po."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+        'poItems', coalesce((SELECT json_agg(pi) FROM po_items pi WHERE pi."poId" IN (SELECT id FROM purchase_orders WHERE "projectId" IN (SELECT id FROM active_projects))), '[]'::json),
+        'grs', coalesce((SELECT json_agg(gr ORDER BY gr."receiptDate" DESC) FROM goods_receipts gr WHERE gr."poId" IN (SELECT id FROM purchase_orders WHERE "projectId" IN (SELECT id FROM active_projects))), '[]'::json),
+        'vendorEvals', coalesce((SELECT json_agg(ve ORDER BY ve."evaluationDate" DESC) FROM vendor_evaluations ve WHERE ve."prId" IN (SELECT id FROM purchase_requisitions WHERE "projectId" IN (SELECT id FROM active_projects))), '[]'::json),
+        'goodsHandovers', coalesce((SELECT json_agg(gh ORDER BY gh."handoverDate" DESC) FROM goods_handovers gh WHERE gh."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+        'uspks', coalesce((SELECT json_agg(u ORDER BY u."uspkNumber" ASC) FROM uspk u WHERE u."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+        'techEvals', coalesce((SELECT json_agg(te ORDER BY te."evaluationDate" DESC) FROM technical_evaluations te WHERE te."uspkId" IN (SELECT id FROM uspk WHERE "projectId" IN (SELECT id FROM active_projects))), '[]'::json),
+        'spks', coalesce((SELECT json_agg(s ORDER BY s."spkNumber" ASC) FROM spk s WHERE s."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+        'serviceHandovers', coalesce((SELECT json_agg(sh ORDER BY sh."handoverDate" DESC) FROM service_handovers sh WHERE sh."projectId" IN (SELECT id FROM active_projects)), '[]'::json)
       ) AS payload
     `,
     db.$queryRaw<Array<{ payload: Pick<ScopedProjectQueryPayload, "boqItems" | "progressLogs" | "commentCounts" | "attachmentCounts"> }>>`
+      WITH active_projects AS (
+        SELECT id FROM projects
+        WHERE id = ANY(${visibleProjectIds}::text[])
+          AND "deletedAt" IS NULL
+      )
       SELECT json_build_object(
-        'boqItems', coalesce((SELECT json_agg(b) FROM boq_items b WHERE b."projectId" = ANY(${visibleProjectIds}::text[])), '[]'::json),
-        'progressLogs', coalesce((SELECT json_agg(pl ORDER BY pl."logDate" DESC) FROM progress_logs pl WHERE pl."projectId" = ANY(${visibleProjectIds}::text[])), '[]'::json),
-        'commentCounts', coalesce((SELECT json_agg(cc) FROM (SELECT "projectId", COUNT(*)::int AS cnt FROM comments WHERE "projectId" = ANY(${visibleProjectIds}::text[]) GROUP BY "projectId") cc), '[]'::json),
-        'attachmentCounts', coalesce((SELECT json_agg(ac) FROM (SELECT "projectId", COUNT(*)::int AS cnt FROM attachments WHERE "projectId" = ANY(${visibleProjectIds}::text[]) GROUP BY "projectId") ac), '[]'::json)
+        'boqItems', coalesce((SELECT json_agg(b) FROM boq_items b WHERE b."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+        'progressLogs', coalesce((SELECT json_agg(pl ORDER BY pl."logDate" DESC) FROM progress_logs pl WHERE pl."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+        'commentCounts', coalesce((SELECT json_agg(cc) FROM (SELECT "projectId", COUNT(*)::int AS cnt FROM comments WHERE "projectId" IN (SELECT id FROM active_projects) GROUP BY "projectId") cc), '[]'::json),
+        'attachmentCounts', coalesce((SELECT json_agg(ac) FROM (SELECT "projectId", COUNT(*)::int AS cnt FROM attachments WHERE "projectId" IN (SELECT id FROM active_projects) GROUP BY "projectId") ac), '[]'::json)
       ) AS payload
     `,
   ]);
@@ -317,6 +379,95 @@ export async function loadProjectsAndWorkflowSlice(userId: string): Promise<
   }
 }
 
+async function loadMasterDataWithScoping(
+  scoping: UserScopingContext,
+  referencedPicIds?: Set<string>
+): Promise<
+  | { success: true; data: MasterDataSliceData }
+  | { success: false; error: string }
+> {
+  const resolvePicSet = async (): Promise<Set<string>> => {
+    if (referencedPicIds) return referencedPicIds;
+    if (scoping.isAdminUser) {
+      const picRows = await db.project.findMany({
+        where: { picId: { not: null } },
+        select: { picId: true },
+        distinct: ["picId"],
+      });
+      return new Set<string>(
+        picRows.map((p) => p.picId).filter((id): id is string => Boolean(id))
+      );
+    }
+    const visibleProjectIds = await resolveVisibleProjectIds(scoping);
+    if (!visibleProjectIds || visibleProjectIds.length === 0) {
+      return new Set<string>();
+    }
+    const picRows = await db.project.findMany({
+      where: { id: { in: visibleProjectIds }, picId: { not: null } },
+      select: { picId: true },
+      distinct: ["picId"],
+    });
+    return new Set<string>(
+      picRows.map((p) => p.picId).filter((id): id is string => Boolean(id))
+    );
+  };
+
+  const [rows, picSet] = await Promise.all([
+    db.$queryRaw<
+      Array<{
+        payload: {
+          regions: RawRow[];
+          companies: RawRow[];
+          blocks: RawRow[];
+          materials: RawRow[];
+          suppliers: RawRow[];
+          users: RawRow[];
+          matrixRules: RawRow[];
+          categories: RawRow[];
+          projectTypes: RawRow[];
+          procurementTypes: RawRow[];
+        };
+      }>
+    >`
+      SELECT json_build_object(
+        'regions', coalesce((SELECT json_agg(rg ORDER BY rg.code ASC) FROM regions rg), '[]'::json),
+        'companies', coalesce((SELECT json_agg(cp ORDER BY cp.code ASC) FROM companies cp), '[]'::json),
+        'blocks', coalesce((SELECT json_agg(bk ORDER BY bk.code ASC) FROM blocks bk), '[]'::json),
+        'materials', coalesce((SELECT json_agg(mt ORDER BY mt."sapCode" ASC) FROM materials mt), '[]'::json),
+        'suppliers', coalesce((SELECT json_agg(sp ORDER BY sp.code ASC) FROM suppliers sp), '[]'::json),
+        'users', coalesce((
+          SELECT json_agg(us ORDER BY us.name ASC) FROM (
+            SELECT id, name, email, role, jabatan, "estateName", "assignedCompanyIds", bio, "timeZone", "avatarUrl", "isActive", "updatedAt"
+            FROM users
+          ) us
+        ), '[]'::json),
+        'matrixRules', coalesce((SELECT json_agg(mr ORDER BY mr."minValue" ASC) FROM approval_matrix_rules mr), '[]'::json),
+        'categories', coalesce((SELECT json_agg(ct ORDER BY ct.code ASC) FROM project_categories ct), '[]'::json),
+        'projectTypes', coalesce((SELECT json_agg(pt ORDER BY pt.code ASC) FROM project_types pt), '[]'::json),
+        'procurementTypes', coalesce((SELECT json_agg(pct ORDER BY pct.code ASC) FROM procurement_types pct), '[]'::json)
+      ) AS payload
+    `,
+    resolvePicSet(),
+  ]);
+
+  const payload = rows[0]?.payload;
+  if (!payload) {
+    return { success: false, error: "Data master tidak ditemukan." };
+  }
+
+  return {
+    success: true,
+    data: mapMasterDataPayload({
+      ...payload,
+      locations: scoping.locations,
+      isAdminUser: scoping.isAdminUser,
+      activeUserId: scoping.userId,
+      assignedCompanySet: scoping.assignedCompanySet,
+      referencedPicIds: picSet,
+    }),
+  };
+}
+
 export async function loadMasterDataSlice(
   userId: string,
   referencedPicIds?: Set<string>
@@ -333,72 +484,7 @@ export async function loadMasterDataSlice(
       };
     }
 
-    const [rows, picRows] = await Promise.all([
-      db.$queryRaw<
-        Array<{
-          payload: {
-            regions: RawRow[];
-            companies: RawRow[];
-            blocks: RawRow[];
-            materials: RawRow[];
-            suppliers: RawRow[];
-            users: RawRow[];
-            matrixRules: RawRow[];
-            categories: RawRow[];
-            projectTypes: RawRow[];
-            procurementTypes: RawRow[];
-          };
-        }>
-      >`
-        SELECT json_build_object(
-          'regions', coalesce((SELECT json_agg(rg ORDER BY rg.code ASC) FROM regions rg), '[]'::json),
-          'companies', coalesce((SELECT json_agg(cp ORDER BY cp.code ASC) FROM companies cp), '[]'::json),
-          'blocks', coalesce((SELECT json_agg(bk ORDER BY bk.code ASC) FROM blocks bk), '[]'::json),
-          'materials', coalesce((SELECT json_agg(mt ORDER BY mt."sapCode" ASC) FROM materials mt), '[]'::json),
-          'suppliers', coalesce((SELECT json_agg(sp ORDER BY sp.code ASC) FROM suppliers sp), '[]'::json),
-          'users', coalesce((
-            SELECT json_agg(us ORDER BY us.name ASC) FROM (
-              SELECT id, name, email, role, jabatan, "estateName", "assignedCompanyIds", bio, "timeZone", "avatarUrl", "isActive", "updatedAt"
-              FROM users
-            ) us
-          ), '[]'::json),
-          'matrixRules', coalesce((SELECT json_agg(mr ORDER BY mr."minValue" ASC) FROM approval_matrix_rules mr), '[]'::json),
-          'categories', coalesce((SELECT json_agg(ct ORDER BY ct.code ASC) FROM project_categories ct), '[]'::json),
-          'projectTypes', coalesce((SELECT json_agg(pt ORDER BY pt.code ASC) FROM project_types pt), '[]'::json),
-          'procurementTypes', coalesce((SELECT json_agg(pct ORDER BY pct.code ASC) FROM procurement_types pct), '[]'::json)
-        ) AS payload
-      `,
-      referencedPicIds
-        ? Promise.resolve([])
-        : db.project.findMany({
-            where: { picId: { not: null } },
-            select: { picId: true },
-            distinct: ["picId"],
-          }),
-    ]);
-
-    const payload = rows[0]?.payload;
-    if (!payload) {
-      return { success: false, error: "Data master tidak ditemukan." };
-    }
-
-    const picSet =
-      referencedPicIds ??
-      new Set<string>(
-        picRows.map((p) => p.picId).filter((id): id is string => Boolean(id))
-      );
-
-    return {
-      success: true,
-      data: mapMasterDataPayload({
-        ...payload,
-        locations: scoping.locations,
-        isAdminUser: scoping.isAdminUser,
-        activeUserId: scoping.userId,
-        assignedCompanySet: scoping.assignedCompanySet,
-        referencedPicIds: picSet,
-      }),
-    };
+    return await loadMasterDataWithScoping(scoping, referencedPicIds);
   } catch (error: unknown) {
     return {
       success: false,
@@ -480,24 +566,15 @@ export async function loadProjectCollaborationSlice(
   | { success: false; error: string }
 > {
   try {
-    const scoping = await loadActiveUserAndScoping(userId);
-    if (!scoping) {
+    const currentUser = await requireAuth();
+    if (userId && currentUser.id !== userId && currentUser.role !== "ADMIN") {
       return {
         success: false,
-        error: "UNAUTHORIZED: Sesi Anda telah berakhir. Silakan login kembali.",
+        error: "FORBIDDEN: Anda tidak memiliki izin untuk memuat data kolaborasi ini.",
       };
     }
 
-    const access = await requireProjectReadAccess(
-      {
-        id: scoping.userId,
-        name: String(scoping.activeUser.name || ""),
-        email: String(scoping.activeUser.email || ""),
-        role: scoping.role as Role,
-        assignedCompanyIds: scoping.assignedCompanyIds,
-      },
-      projectId
-    );
+    const access = await requireProjectReadAccess(currentUser, projectId);
 
     if (!access) {
       return {
@@ -596,6 +673,29 @@ function getJakartaStartOfTodayUtc(): Date {
   return new Date(`${dateStr}T00:00:00+07:00`);
 }
 
+async function countDistinctAuditEntities(filters: AuditLogQueryFilters): Promise<number> {
+  if (filters.projectId) {
+    const rows = filters.includeEntityIdsInProject
+      ? await db.$queryRaw<Array<{ cnt: number }>>`
+          SELECT COUNT(DISTINCT ("entityType", "entityId"))::int AS cnt
+          FROM audit_logs
+          WHERE "projectId" = ${filters.projectId} OR "entityId" = ${filters.projectId}
+        `
+      : await db.$queryRaw<Array<{ cnt: number }>>`
+          SELECT COUNT(DISTINCT ("entityType", "entityId"))::int AS cnt
+          FROM audit_logs
+          WHERE "projectId" = ${filters.projectId}
+        `;
+    return Number(rows[0]?.cnt ?? 0);
+  }
+
+  const rows = await db.$queryRaw<Array<{ cnt: number }>>`
+    SELECT COUNT(DISTINCT ("entityType", "entityId"))::int AS cnt
+    FROM audit_logs
+  `;
+  return Number(rows[0]?.cnt ?? 0);
+}
+
 export async function loadAuditLogsPage(
   filters: AuditLogQueryFilters
 ): Promise<
@@ -617,7 +717,7 @@ export async function loadAuditLogsPage(
 
     const todayStartUtc = getJakartaStartOfTodayUtc();
 
-    const [totalCount, totalScopeLogs, logsToday, approvalAndReleaseCount, uniqueEntityRows] =
+    const [totalCount, totalScopeLogs, logsToday, approvalAndReleaseCount, uniqueEntities] =
       await Promise.all([
         db.auditLog.count({ where }),
         db.auditLog.count({ where: scopeWhere }),
@@ -627,11 +727,7 @@ export async function loadAuditLogsPage(
         db.auditLog.count({
           where: { ...scopeWhere, action: { in: ["APPROVE", "RELEASE"] } },
         }),
-        db.auditLog.findMany({
-          where: scopeWhere,
-          select: { entityType: true, entityId: true },
-          distinct: ["entityType", "entityId"],
-        }),
+        countDistinctAuditEntities(filters),
       ]);
 
     const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
@@ -654,7 +750,7 @@ export async function loadAuditLogsPage(
         summary: {
           totalLogs: totalScopeLogs,
           logsToday,
-          uniqueEntities: uniqueEntityRows.length,
+          uniqueEntities,
           approvalAndReleaseCount,
         },
       },
@@ -713,17 +809,27 @@ export async function loadFullBackupSnapshotForAdmin(): Promise<
       };
     }
 
-    const [scopedPayload, masterRes, notifRes, commentRows, attachmentRows, auditRows] =
+    const [scopedPayload, masterRes, notifItems, notifSettings, commentRows, attachmentRows, auditRows] =
       await Promise.all([
-        queryScopedProjectPayload(null),
-        loadMasterDataSlice(admin.id),
-        loadNotificationsSlice(admin.id, { limit: 200, offset: 0 }),
+        queryScopedProjectPayload(null, { includeDeletedChildren: true }),
+        loadMasterDataWithScoping(scoping, new Set<string>()),
+        db.notification.findMany({
+          where: { userId: admin.id },
+          orderBy: { createdAt: "desc" },
+          take: 200,
+        }),
+        db.notificationSetting.findMany({
+          where: { userId: admin.id },
+        }),
         db.projectComment.findMany({ orderBy: { createdAt: "desc" } }),
         db.projectAttachment.findMany({ orderBy: { uploadedAt: "desc" } }),
         db.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 2000 }),
       ]);
 
-    const userRows = await db.user.findMany({ select: { id: true, name: true } });
+    // Pakai ulang daftar pengguna dari masterRes agar tidak meng-query tabel users berulang.
+    const userRows = masterRes.success
+      ? masterRes.data.users.map((u) => ({ id: u.id, name: u.name }))
+      : [];
     const workflow = mapProjectsAndWorkflowData({
       ...scopedPayload,
       users: userRows,
@@ -743,7 +849,8 @@ export async function loadFullBackupSnapshotForAdmin(): Promise<
         comments,
         attachments,
         auditLogs,
-        notifications: notifRes.success ? notifRes.data.notifications : [],
+        notifications: notifItems.map(mapNotification),
+        notificationSettings: notifSettings.map(mapNotificationSetting),
         ...(masterRes.success ? masterRes.data : {}),
         userProfile,
       },

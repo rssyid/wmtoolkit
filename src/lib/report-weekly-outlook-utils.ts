@@ -520,6 +520,19 @@ function computeProjectProgressAsOf(params: {
         strictSource: true,
       });
 
+      const nonDeletedWiSpks = projectSpks.filter(
+        (s) => !s.deletedAt && s.workItemId === wi.id && (Number(s.targetVolume) || 0) > 0
+      );
+      const activeWiSpks = nonDeletedWiSpks.filter((s) => s.status !== "DRAFT");
+      const spkPoolForTarget = activeWiSpks.length > 0 ? activeWiSpks : nonDeletedWiSpks;
+      const effectiveTargetVolume =
+        spkPoolForTarget.length > 1
+          ? spkPoolForTarget.reduce(
+              (sum, s) => sum + Math.max(0, Number(s.targetVolume || 0)),
+              0
+            )
+          : targetMeta.targetVolume;
+
       const isWeeklyMode = wi.progressMode === "Weekly";
       const allWiLogs = isWeeklyMode
         ? projectWeekly.filter((w) => w.workItemId === wi.id)
@@ -539,8 +552,8 @@ function computeProjectProgressAsOf(params: {
               (s, w) => s + Math.max(0, Number(w.actualVolume || 0)),
               0
             );
-            if (targetMeta.targetVolume > 0 && volSum > 0) {
-              wiPct = roundToOneDecimal((volSum / targetMeta.targetVolume) * 100);
+            if (effectiveTargetVolume > 0 && volSum > 0) {
+              wiPct = roundToOneDecimal((volSum / effectiveTargetVolume) * 100);
             } else {
               wiPct = roundToOneDecimal(
                 Math.max(0, ...logsUpTo.map((w) => Number(w.actualProgress || 0)))
@@ -557,8 +570,8 @@ function computeProjectProgressAsOf(params: {
               (s, d) => s + Math.max(0, Number(d.actualVolume || 0)),
               0
             );
-            if (targetMeta.targetVolume > 0 && volSum > 0) {
-              wiPct = roundToOneDecimal((volSum / targetMeta.targetVolume) * 100);
+            if (effectiveTargetVolume > 0 && volSum > 0) {
+              wiPct = roundToOneDecimal((volSum / effectiveTargetVolume) * 100);
             } else {
               wiPct = roundToOneDecimal(
                 Math.max(0, ...logsUpTo.map((d) => Number(d.progressPercent || 0)))

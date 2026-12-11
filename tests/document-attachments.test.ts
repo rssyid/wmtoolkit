@@ -108,6 +108,39 @@ describe("document-attachments: exact matching & StorageObject ownership", () =>
       fileName: "admin-only.pdf",
     });
 
+    // Non-Admin tetap ditolak mengakses StorageObject projectId: null (orphan pasca hard delete) meski dulu ia pengunggahnya
+    const orphanForFormerUploaderPic = evaluateStorageObjectAccessPolicy({
+      user: picUser,
+      storageObject: {
+        projectId: null,
+        uploadedById: "user-pic",
+        fileName: "bekas-proyek.pdf",
+      },
+    });
+    assert.deepEqual(orphanForFormerUploaderPic, {
+      mode: "direct",
+      allowed: false,
+      fileName: undefined,
+    });
+
+    // Berkas R2 berstatus PENDING selalu diblokir sebelum lolos verifikasi magic bytes (termasuk untuk Admin)
+    const pendingForAdmin = evaluateStorageObjectAccessPolicy({
+      user: adminUser,
+      storageObject: {
+        projectId: "prj-pt-a",
+        uploadedById: "user-admin",
+        fileName: "belum-verifikasi.pdf",
+        status: "PENDING",
+        provider: "r2",
+      },
+    });
+    assert.deepEqual(pendingForAdmin, {
+      mode: "direct",
+      allowed: false,
+      fileName: undefined,
+      reason: "PENDING_VERIFICATION",
+    });
+
     const legacyFallback = evaluateStorageObjectAccessPolicy({
       user: picUser,
       storageObject: null,
@@ -286,11 +319,12 @@ describe("document-attachments: exact matching & StorageObject ownership", () =>
     });
     assert.equal(foreignUnassigned.ok, false);
 
-    // 5. StorageObject projectId: null milik uploader yang sama diizinkan dan ditandai untuk diikat
+    // 5. StorageObject projectId: null milik uploader Admin diizinkan dan ditandai untuk diikat
     const ownUnassigned = evaluateSyncDocumentAttachmentPolicy({
       targetProjectId: "prj-a",
       attachmentValue: `/api/files/${r2FileA}/preview`,
       uploadedById: "user-admin-1",
+      uploadedByRole: "ADMIN",
       storageObject: { projectId: null, uploadedById: "user-admin-1" },
       legacyProjectIds: [],
     });
@@ -299,6 +333,17 @@ describe("document-attachments: exact matching & StorageObject ownership", () =>
       driveId: r2FileA,
       shouldBindUnassigned: true,
     });
+
+    // 5b. Non-Admin ditolak mengikat ulang StorageObject projectId: null meski uploadedById cocok
+    const picOrphanRebind = evaluateSyncDocumentAttachmentPolicy({
+      targetProjectId: "prj-a",
+      attachmentValue: `/api/files/${r2FileA}/preview`,
+      uploadedById: "user-pic-a",
+      uploadedByRole: "PIC",
+      storageObject: { projectId: null, uploadedById: "user-pic-a" },
+      legacyProjectIds: [],
+    });
+    assert.equal(picOrphanRebind.ok, false);
 
     // 6. Berkas legacy pada proyek yang sama tetap diizinkan (backward-compatible)
     const sameProjectLegacy = evaluateSyncDocumentAttachmentPolicy({

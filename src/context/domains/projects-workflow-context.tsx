@@ -501,9 +501,9 @@ export function ProjectsWorkflowProvider({
     projectData: Partial<Project> & { sapDocNumber?: string }
   ): Promise<string | null> => {
     const today = getTodayDateString();
-    const defaultEnd = new Date(Date.now() + 60 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .split("T")[0];
+    const defaultEnd = getTodayDateString(
+      new Date(Date.now() + 60 * 24 * 60 * 60 * 1000)
+    );
     const primaryLoc = locations[0];
 
     const payload = {

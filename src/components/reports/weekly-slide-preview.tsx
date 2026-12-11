@@ -77,7 +77,16 @@ export function WeeklySlidePreview({
   onResetYearFilter,
 }: WeeklySlidePreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const stageCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const activeSlideRef = useRef<RenderedWeeklySlide | null>(null);
+
+  const setCanvasElement = useCallback((node: HTMLCanvasElement | null) => {
+    if (!node && canvasRef.current) {
+      releaseSlideCanvas(canvasRef.current);
+    }
+    canvasRef.current = node;
+    stageCanvasRef.current = node;
+  }, []);
   const [activeSlide, setActiveSlide] = useState<RenderedWeeklySlide | null>(null);
   const [isRendering, setIsRendering] = useState<boolean>(false);
   const [renderError, setRenderError] = useState<string | null>(null);
@@ -162,11 +171,11 @@ export function WeeklySlidePreview({
 
   // Bebaskan buffer kanvas saat komponen pratinjau di-unmount
   useEffect(() => {
-    const stageCanvas = canvasRef.current;
     return () => {
       releaseSlideCanvas(activeSlideRef.current?.canvas);
       activeSlideRef.current = null;
-      releaseSlideCanvas(stageCanvas);
+      releaseSlideCanvas(stageCanvasRef.current);
+      stageCanvasRef.current = null;
     };
   }, []);
 
@@ -403,7 +412,7 @@ export function WeeklySlidePreview({
         <div className="relative mx-auto w-full max-w-[1280px] overflow-hidden rounded-md border border-line bg-surface">
           <div className="aspect-video w-full">
             <canvas
-              ref={canvasRef}
+              ref={setCanvasElement}
               width={SLIDE_WIDTH}
               height={SLIDE_HEIGHT}
               role="img"

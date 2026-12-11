@@ -81,6 +81,7 @@ import {
 } from "@/context/app-state-context";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { formatIDDate, formatIDR, calculateDaysBetween, cn } from "@/lib/utils";
+import { getTodayWibDateKey } from "@/lib/wib-date";
 import {
   buildAutoSCurveData,
   calculateVolumeProgressPercent,
@@ -166,7 +167,7 @@ function UnifiedExecutionHubContent() {
   const [quickManpower, setQuickManpower] = useState<number | "">("");
   const [quickWeather, setQuickWeather] = useState<"Cerah" | "Hujan" | "Berawan">("Cerah");
   const [quickNotes, setQuickNotes] = useState("");
-  const [quickDate, setQuickDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [quickDate, setQuickDate] = useState(() => getTodayWibDateKey());
   const [isQuickSubmitting, setIsQuickSubmitting] = useState(false);
 
   // Paginasi log harian

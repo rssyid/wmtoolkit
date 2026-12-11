@@ -214,12 +214,16 @@ export const UnifiedGantt = React.memo(function UnifiedGantt({ projects }: Unifi
   useEffect(() => {
     if (scrollContainerRef.current && todayPosition !== null) {
       const container = scrollContainerRef.current;
+      const prefersReducedMotion =
+        typeof window !== "undefined" &&
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       requestAnimationFrame(() => {
         const targetScroll =
           (todayPosition / 100) * container.scrollWidth - container.clientWidth / 2;
         container.scrollTo({
           left: Math.max(0, targetScroll),
-          behavior: "smooth",
+          behavior: prefersReducedMotion ? "auto" : "smooth",
         });
       });
     }
@@ -276,6 +280,7 @@ export const UnifiedGantt = React.memo(function UnifiedGantt({ projects }: Unifi
               <button
                 key={f.value}
                 type="button"
+                aria-pressed={filter === f.value}
                 onClick={() => setFilter(f.value)}
                 className={cn(
                   "rounded-sm px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
@@ -305,6 +310,7 @@ export const UnifiedGantt = React.memo(function UnifiedGantt({ projects }: Unifi
               <button
                 key={z.value}
                 type="button"
+                aria-pressed={zoom === z.value}
                 onClick={() => setZoom(z.value)}
                 className={cn(
                   "rounded-sm px-2.5 py-1 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",

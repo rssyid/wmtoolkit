@@ -103,13 +103,39 @@ describe("API Route Integration: /api/cron/check-deadlines", () => {
   function createMockCronDb() {
     const ewsUpdates: Array<{ ids: string[]; ewsStatus: string }> = [];
     const createdNotifications: Array<Record<string, unknown>> = [];
+    const deletedPendingIds: string[] = [];
 
     const mockDb = {
       user: {
-        findMany: async (args?: { where?: { role?: string } }) =>
-          args?.where?.role === "ADMIN"
-            ? [{ id: "u-admin" }]
-            : [{ id: "u-admin" }, { id: "u-pic-a" }],
+        findMany: async (args?: { where?: { role?: string } }) => {
+          if (args?.where?.role === "ADMIN") {
+            return [{ id: "u-admin" }];
+          }
+          if (args?.where?.role === "APPROVER") {
+            return [
+              { id: "u-approver-a", role: "APPROVER", assignedCompanyIds: ["cmp-a"] },
+              { id: "u-approver-b", role: "APPROVER", assignedCompanyIds: ["cmp-b"] },
+            ];
+          }
+          return [
+            { id: "u-admin" },
+            { id: "u-pic-a" },
+            { id: "u-approver-a" },
+            { id: "u-approver-b" },
+          ];
+        },
+      },
+      estateLocation: {
+        findMany: async () => [],
+      },
+      storageObject: {
+        findMany: async () => [
+          { id: "so-stale-1", fileId: SAMPLE_R2_FILE_ID },
+        ],
+        deleteMany: async (args: { where: { id: { in: string[] } } }) => {
+          deletedPendingIds.push(...args.where.id.in);
+          return { count: args.where.id.in.length };
+        },
       },
       project: {
         findMany: async () => [
@@ -150,6 +176,28 @@ describe("API Route Integration: /api/cron/check-deadlines", () => {
               projectCode: "PRJ-H3",
               name: "Pintu Air H-2",
               picId: "u-pic-a",
+              status: "IN_PROGRESS",
+              companyId: "cmp-a",
+              locationId: "loc-a",
+              locationIds: ["loc-a"],
+              deletedAt: null,
+            },
+          },
+          {
+            id: "afce-completed-ignored",
+            afceNumber: "AFCE-2026-002",
+            projectId: "prj-done",
+            currentLevel: 1,
+            currentApproverRole: "Water Management",
+            project: {
+              id: "prj-done",
+              projectCode: "PRJ-DONE",
+              name: "Proyek Selesai",
+              picId: "u-pic-a",
+              status: "COMPLETED",
+              companyId: "cmp-a",
+              locationId: "loc-a",
+              locationIds: ["loc-a"],
               deletedAt: null,
             },
           },
@@ -167,6 +215,7 @@ describe("API Route Integration: /api/cron/check-deadlines", () => {
               projectCode: "PRJ-H3",
               name: "Pintu Air H-2",
               picId: "u-pic-a",
+              status: "IN_PROGRESS",
               deletedAt: null,
             },
             purchaseOrders: [],
@@ -179,12 +228,29 @@ describe("API Route Integration: /api/cron/check-deadlines", () => {
             id: "po-1",
             poNumber: "PO-2026-01",
             projectId: "prj-soon",
+            receiptProgressPercent: 50,
             materialDeadlineDate: new Date("2026-05-11T00:00:00.000Z"),
             project: {
               id: "prj-soon",
               projectCode: "PRJ-H3",
               name: "Pintu Air H-2",
               picId: "u-pic-a",
+              status: "IN_PROGRESS",
+              deletedAt: null,
+            },
+          },
+          {
+            id: "po-complete-ignored",
+            poNumber: "PO-2026-02",
+            projectId: "prj-soon",
+            receiptProgressPercent: 100,
+            materialDeadlineDate: new Date("2026-05-11T00:00:00.000Z"),
+            project: {
+              id: "prj-soon",
+              projectCode: "PRJ-H3",
+              name: "Pintu Air H-2",
+              picId: "u-pic-a",
+              status: "IN_PROGRESS",
               deletedAt: null,
             },
           },
@@ -202,7 +268,7 @@ describe("API Route Integration: /api/cron/check-deadlines", () => {
       },
     };
 
-    return { mockDb, ewsUpdates, createdNotifications };
+    return { mockDb, ewsUpdates, createdNotifications, deletedPendingIds };
   }
 
   it("menolak GET tanpa Bearer CRON_SECRET atau token salah dengan 401", async () => {
@@ -227,7 +293,8 @@ describe("API Route Integration: /api/cron/check-deadlines", () => {
   });
 
   it("menjalankan pemeriksaan tenggat pada GET 200 dengan Bearer CRON_SECRET valid", async () => {
-    const { mockDb, ewsUpdates, createdNotifications } = createMockCronDb();
+    const { mockDb, ewsUpdates, createdNotifications, deletedPendingIds } = createMockCronDb();
+    const physicallyDeletedFiles: string[] = [];
     const req = new NextRequest("http://localhost:3000/api/cron/check-deadlines", {
       method: "GET",
       headers: { authorization: "Bearer cron-token-valid" },
@@ -237,6 +304,10 @@ describe("API Route Integration: /api/cron/check-deadlines", () => {
       cronSecret: "cron-token-valid",
       now: () => new Date("2026-05-10T03:00:00.000Z"),
       getDb: async () => mockDb as unknown as typeof import("@/server/db").db,
+      isStorageConfigured: () => true,
+      deleteFileFromStorage: async (fileId) => {
+        physicallyDeletedFiles.push(fileId);
+      },
     });
 
     assert.equal(res.status, 200);
@@ -250,6 +321,7 @@ describe("API Route Integration: /api/cron/check-deadlines", () => {
         checkedUpcomingDeadlines: number;
         checkedPrDeadlines: number;
         checkedPoDeadlines: number;
+        cleanedPendingStorageObjects: number;
         newNotificationsCreated: number;
       };
     };
@@ -261,10 +333,29 @@ describe("API Route Integration: /api/cron/check-deadlines", () => {
     assert.equal(body.summary.checkedUpcomingDeadlines, 1);
     assert.equal(body.summary.checkedPrDeadlines, 1);
     assert.equal(body.summary.checkedPoDeadlines, 1);
+    assert.equal(body.summary.cleanedPendingStorageObjects, 1);
+    assert.deepEqual(deletedPendingIds, ["so-stale-1"]);
+    assert.deepEqual(physicallyDeletedFiles, [SAMPLE_R2_FILE_ID]);
     assert.ok(body.summary.newNotificationsCreated >= 5);
     assert.equal(ewsUpdates.some((u) => u.ewsStatus === "Critical" && u.ids.includes("prj-overdue")), true);
     assert.equal(ewsUpdates.some((u) => u.ewsStatus === "Warning" && u.ids.includes("prj-soon")), true);
     assert.equal(createdNotifications.length, body.summary.newNotificationsCreated);
+
+    // Proyek H-3 dengan variance 0 tidak boleh mendapat notifikasi palsu LATE_PROJECT "+0 hari"
+    const falseLateForSoon = createdNotifications.some(
+      (n) =>
+        n.projectId === "prj-soon" &&
+        n.type === "LATE_PROJECT" &&
+        String(n.title || "").startsWith("Peringatan keterlambatan:")
+    );
+    assert.equal(falseLateForSoon, false);
+
+    // Notifikasi AFCE PENDING_APPROVAL dikirim ke PIC dan Approver PT terkait, bukan Approver PT lain
+    const afceNotifs = createdNotifications.filter((n) => n.type === "PENDING_APPROVAL");
+    const afceRecipients = afceNotifs.map((n) => n.userId);
+    assert.equal(afceRecipients.includes("u-pic-a"), true);
+    assert.equal(afceRecipients.includes("u-approver-a"), true);
+    assert.equal(afceRecipients.includes("u-approver-b"), false);
   });
 
   it("menolak POST untuk non-Admin tanpa secret (401) dan mengizinkan sesi Admin (200)", async () => {
@@ -391,6 +482,8 @@ describe("API Route Integration: /api/upload", () => {
     assert.equal(okBody.data.fileId, SAMPLE_R2_FILE_ID);
     assert.equal(okBody.data.uploaderName, PIC_USER.name);
     assert.equal(registered.length, 1);
+    assert.equal(registered[0].status, "VERIFIED");
+    assert.ok(registered[0].verifiedAt instanceof Date);
     assert.equal(deletedIds.length, 0);
 
     const validFile2 = new File([VALID_PDF_BYTES], "afce-sap.pdf", { type: "application/pdf" });
@@ -534,6 +627,8 @@ describe("API Route Integration: /api/upload/presign", () => {
     assert.equal(r2Body.data.uploaderName, PIC_USER.name);
     assert.equal(registered.length, 1);
     assert.equal(registered[0].projectId, "prj-a");
+    assert.equal(registered[0].status, "PENDING");
+    assert.equal(registered[0].verifiedAt, null);
   });
 });
 
@@ -568,6 +663,22 @@ describe("API Route Integration: /api/files/[fileId]/preview", () => {
       }
     );
     assert.equal(r403.status, 403);
+
+    const r403Pending = await handleFilePreviewGet(
+      req,
+      { params: Promise.resolve({ fileId: SAMPLE_R2_FILE_ID }) },
+      {
+        getCurrentUser: async () => PIC_USER,
+        isStorageConfigured: () => true,
+        authorizeStorageFileAccess: async () => ({
+          allowed: false,
+          reason: "PENDING_VERIFICATION",
+        }),
+      }
+    );
+    assert.equal(r403Pending.status, 403);
+    const pendingBody = (await r403Pending.json()) as { error: string };
+    assert.match(pendingBody.error, /belum selesai diverifikasi/i);
   });
 
   it("mengembalikan 304 Not Modified ketika If-None-Match cocok dengan ETag objek R2", async () => {
@@ -677,6 +788,44 @@ describe("API Route Integration: /api/files/[fileId]/download", () => {
       }
     );
     assert.equal(r403.status, 403);
+
+    const r403Pending = await handleFileDownloadGet(
+      req,
+      { params: Promise.resolve({ fileId: SAMPLE_R2_FILE_ID }) },
+      {
+        getCurrentUser: async () => PIC_USER,
+        isStorageConfigured: () => true,
+        authorizeStorageFileAccess: async () => ({
+          allowed: false,
+          reason: "PENDING_VERIFICATION",
+        }),
+      }
+    );
+    assert.equal(r403Pending.status, 403);
+    const pendingDownloadBody = (await r403Pending.json()) as { error: string };
+    assert.match(pendingDownloadBody.error, /belum selesai diverifikasi/i);
+
+    // Query ?name= tidak boleh dipakai untuk menipu nama berkas saat access.fileName kosong
+    let presignedTargetName = "";
+    const reqSpoofedName = new NextRequest(
+      `http://localhost:3000/api/files/${SAMPLE_R2_FILE_ID}/download?name=palsu.exe`
+    );
+    const r307FallbackName = await handleFileDownloadGet(
+      reqSpoofedName,
+      { params: Promise.resolve({ fileId: SAMPLE_R2_FILE_ID }) },
+      {
+        getCurrentUser: async () => PIC_USER,
+        isStorageConfigured: () => true,
+        authorizeStorageFileAccess: async () => ({ allowed: true }),
+        isR2Configured: () => true,
+        createR2PresignedDownloadUrl: async (args) => {
+          presignedTargetName = args.fileName;
+          return "https://r2.example.invalid/get-signed?sig=fallback";
+        },
+      }
+    );
+    assert.equal(r307FallbackName.status, 307);
+    assert.equal(presignedTargetName, "dokumen.pdf");
 
     const r307 = await handleFileDownloadGet(
       req,

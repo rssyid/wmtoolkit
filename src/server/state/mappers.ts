@@ -1,6 +1,7 @@
 import { normalizeAssignedCompanyIds, resolveProjectCompanyId } from "@/lib/access-control";
 import { normalizeOnboardingState } from "@/lib/onboarding-guide";
 import { buildPrimaryAfceByProject } from "@/lib/afce-selection";
+import { toWibDateKey } from "@/lib/wib-date";
 import type {
   AFCEDocument,
   AFCEApprovalLevelItem,
@@ -97,8 +98,16 @@ function recOrNull(val: unknown): Record<string, unknown> | null {
 
 export function toDateStr(val: string | Date | null | undefined): string {
   if (!val) return "";
-  if (val instanceof Date) return val.toISOString().slice(0, 10);
-  return String(val).slice(0, 10);
+  if (val instanceof Date) {
+    return toWibDateKey(val) ?? val.toISOString().slice(0, 10);
+  }
+  const trimmed = String(val).trim();
+  if (!trimmed) return "";
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    return trimmed;
+  }
+  const normalizedIso = toIsoUtc(trimmed.replace(" ", "T"));
+  return toWibDateKey(normalizedIso) ?? trimmed.slice(0, 10);
 }
 
 export function toIsoUtc(val: string | Date | null | undefined): string {
@@ -1037,7 +1046,16 @@ export function mapMasterDataPayload(raw: MasterDataRawInput): {
 
   const picSet = raw.referencedPicIds ?? new Set<string>();
   const users: AppUser[] = raw.users
-    .filter((u) => raw.isAdminUser || Boolean(u.isActive) || picSet.has(str(u.id)))
+    .filter((u) => {
+      if (raw.isAdminUser) return true;
+      const uid = str(u.id);
+      if (uid === raw.activeUserId) return true;
+      if (picSet.has(uid)) return true;
+      if (!Boolean(u.isActive)) return false;
+      if (str(u.role) === "ADMIN") return true;
+      const userCompanies = normalizeAssignedCompanyIds(u.assignedCompanyIds);
+      return userCompanies.some((cid) => raw.assignedCompanySet.has(cid));
+    })
     .map((u) => {
       const uid = str(u.id);
       return {

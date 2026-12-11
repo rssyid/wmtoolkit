@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import Link from "next/link";
+import { signOut } from "next-auth/react";
 import {
   AlertCircle,
   Building2,
@@ -167,7 +168,10 @@ export function SecurityAccessTab() {
       return;
     }
 
+    if (isSubmittingPass) return;
+
     setIsSubmittingPass(true);
+    let isSigningOut = false;
     try {
       const res = await changeCurrentUserPasswordAction({
         currentPassword,
@@ -177,13 +181,25 @@ export function SecurityAccessTab() {
 
       if (res.success) {
         toast.success(
-          res.message || "Kata sandi akun Anda berhasil diperbarui."
+          res.message ||
+            "Kata sandi berhasil diperbarui. Demi keamanan, silakan masuk kembali dengan kata sandi baru."
         );
         setCurrentPassword("");
         setNewPassword("");
         setConfirmPassword("");
         setSubmittedOnce(false);
         setServerError(null);
+
+        // Sesi lama dicabut server (sessionVersion naik), jadi arahkan pengguna masuk ulang.
+        isSigningOut = true;
+        await new Promise<void>((resolve) => setTimeout(resolve, 1200));
+        try {
+          await signOut({ callbackUrl: "/login" });
+        } catch (signOutErr: unknown) {
+          console.error("Gagal keluar otomatis setelah ganti kata sandi:", signOutErr);
+          isSigningOut = false;
+          window.location.assign("/login");
+        }
       } else {
         const message = res.error || "Gagal mengganti kata sandi.";
         setServerError(message);
@@ -197,7 +213,10 @@ export function SecurityAccessTab() {
       setServerError(message);
       toast.error(message);
     } finally {
-      setIsSubmittingPass(false);
+      // Tombol tetap nonaktif selama proses keluar otomatis agar tidak terjadi kirim ganda.
+      if (!isSigningOut) {
+        setIsSubmittingPass(false);
+      }
     }
   };
 

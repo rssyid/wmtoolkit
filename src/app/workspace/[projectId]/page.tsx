@@ -29,7 +29,7 @@ import {
   useProjectsWorkflowState,
   useUserUiState,
 } from "@/context/app-state-context";
-import { formatIDDate, formatIDR } from "@/lib/utils";
+import { formatIDDate } from "@/lib/utils";
 import { selectPrimaryAfceForProject } from "@/lib/afce-selection";
 import { PurchaseRequisition, USPKItem } from "@/types";
 import { toast } from "sonner";
@@ -118,17 +118,23 @@ export default function ProjectOverviewTab() {
   const [selectedUspkForSpk, setSelectedUspkForSpk] = useState<USPKItem | null>(null);
   const [progressDialogOpen, setProgressDialogOpen] = useState(false);
   const [closingDialogOpen, setClosingDialogOpen] = useState(false);
+  const [isSubmittingAfce, setIsSubmittingAfce] = useState(false);
 
   if (!project) return null;
 
   const handleSubmitDraftAfce = async () => {
-    if (!afce) return;
-    const ok = await submitAfceApproval(
-      afce.id,
-      "Pengajuan dokumen AFCE dari ringkasan proyek."
-    );
-    if (ok) {
-      toast.success("Pengajuan persetujuan AFCE sudah dikirim.");
+    if (!afce || isSubmittingAfce) return;
+    setIsSubmittingAfce(true);
+    try {
+      const ok = await submitAfceApproval(
+        afce.id,
+        "Pengajuan dokumen AFCE dari ringkasan proyek."
+      );
+      if (ok) {
+        toast.success("Pengajuan persetujuan AFCE sudah dikirim.");
+      }
+    } finally {
+      setIsSubmittingAfce(false);
     }
   };
 

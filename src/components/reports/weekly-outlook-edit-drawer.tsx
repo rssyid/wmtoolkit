@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,8 +50,21 @@ export function WeeklyOutlookEditDrawer({
   const [volumeError, setVolumeError] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
+  const rowKey = row ? row.projectId : null;
+  const prevOpenRef = useRef(false);
+  const prevRowKeyRef = useRef<string | null>(null);
+
   useEffect(() => {
-    if (!open || !row || isSaving) return;
+    const wasOpen = prevOpenRef.current;
+    const prevKey = prevRowKeyRef.current;
+    prevOpenRef.current = open;
+    prevRowKeyRef.current = open ? rowKey : null;
+
+    if (!open || !row) return;
+    const justOpened = !wasOpen;
+    const targetChanged = prevKey !== rowKey;
+    if (!justOpened && !targetChanged) return;
+
     setVolumeInput(
       row.rawProject.reportVolume !== null &&
         row.rawProject.reportVolume !== undefined
@@ -65,7 +78,7 @@ export function WeeklyOutlookEditDrawer({
     setIssueInput(row.rawProject.weeklyIssue || "");
     setCorrectiveInput(row.rawProject.correctiveAction || "");
     setVolumeError(null);
-  }, [open, row, isSaving]);
+  }, [open, rowKey, row]);
 
   if (!row) return null;
 
@@ -117,7 +130,10 @@ export function WeeklyOutlookEditDrawer({
   return (
     <SlideOverDrawer
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(nextOpen) => {
+        if (!nextOpen && isSaving) return;
+        onOpenChange(nextOpen);
+      }}
       size="md"
       code={row.projectCode}
       status={<StatusPill status={row.rawProject.status} size="sm" />}

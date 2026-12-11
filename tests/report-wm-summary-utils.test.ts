@@ -16,8 +16,6 @@ import type {
   Project,
   PurchaseOrder,
   PurchaseRequisition,
-  SPKContract,
-  WeeklyProgressRecord,
   WorkItem,
 } from "@/types";
 
@@ -1179,5 +1177,110 @@ describe("report-wm-summary-utils", () => {
     assert.equal(okRow.materialDeadlineDate, "2026-12-15");
     assert.equal(okRow.autoRiskStatus, "WIP");
     assert.equal(okRow.riskStatus, "WIP");
+  });
+
+  it("menampilkan fallback baris PR dan PO tanpa workItemId pada proyek tanpa WBS material maupun multi-WBS (P2 #11)", () => {
+    const projectNoMatWbs = makeProject({
+      id: "prj-nomat",
+      code: "PRJ-NOMAT",
+      name: "Pekerjaan Drainase Tanpa WBS Material",
+      workItems: [
+        makeWorkItem({
+          id: "wi-phys-only",
+          projectId: "prj-nomat",
+          name: "Galian Mekanis",
+          type: "Physical",
+          phase: "Physical Execution",
+          procurementType: "Tender",
+        }),
+      ],
+    });
+    const projectMultiMatWbs = makeProject({
+      id: "prj-multimat",
+      code: "PRJ-MULTIMAT",
+      name: "Pekerjaan Pintu Air Multi Material",
+      workItems: [
+        makeWorkItem({ id: "wi-mat-a", projectId: "prj-multimat", name: "Pipa HDPE 20 Inci" }),
+        makeWorkItem({ id: "wi-mat-b", projectId: "prj-multimat", name: "Flap Gate 600mm" }),
+      ],
+    });
+
+    const prs: PurchaseRequisition[] = [
+      {
+        id: "pr-orphan-1",
+        prNumber: "PR-ORPHAN-01",
+        projectId: "prj-nomat",
+        projectCode: "PRJ-NOMAT",
+        workItemId: "",
+        workItemName: "",
+        prType: "Material",
+        description: "PR Pembelian Umum Tanpa WBS",
+        releaseDate: "2026-10-05",
+        status: "Released",
+        linkedPoCount: 0,
+        sapPrNumber: "10010",
+        createdAt: "2026-10-05",
+      },
+      {
+        id: "pr-orphan-2",
+        prNumber: "PR-ORPHAN-02",
+        projectId: "prj-multimat",
+        projectCode: "PRJ-MULTIMAT",
+        workItemId: "",
+        workItemName: "",
+        prType: "Material",
+        description: "PR Tambahan Umum Multi WBS",
+        releaseDate: "2026-10-08",
+        status: "Released",
+        linkedPoCount: 1,
+        sapPrNumber: "10011",
+        createdAt: "2026-10-08",
+      },
+    ];
+
+    const pos: PurchaseOrder[] = [
+      {
+        id: "po-orphan-2",
+        poNumber: "PO-ORPHAN-02",
+        relatedPrId: "pr-orphan-2",
+        relatedPrNumber: "PR-ORPHAN-02",
+        projectId: "prj-multimat",
+        projectCode: "PRJ-MULTIMAT",
+        workItemId: "",
+        supplierId: "sup-1",
+        supplierName: "PT Supplier Umum",
+        poDate: "2026-10-12",
+        releaseDate: "2026-10-12",
+        poValue: 18_500_000,
+        status: "Released",
+        receiptProgressPercent: 40,
+        items: [],
+      },
+    ];
+
+    const report = buildWmSummaryReport(
+      emptyInput({
+        projects: [projectNoMatWbs, projectMultiMatWbs],
+        prs,
+        pos,
+      }),
+      DEFAULT_PORTFOLIO_FILTER,
+      "2026-11-30"
+    );
+
+    const allRows = report.groups.flatMap((g) => g.rows);
+    const orphanPrRow = allRows.find(
+      (r) => r.projectId === "prj-nomat" && r.prNumber === "PR-ORPHAN-01"
+    );
+    assert.ok(orphanPrRow, "PR tanpa workItemId pada proyek tanpa WBS material wajib tetap tampil");
+    assert.match(orphanPrRow.workItemName, /Pengadaan Umum/i);
+    assert.equal(orphanPrRow.itemName, "PR Pembelian Umum Tanpa WBS");
+
+    const orphanPoRow = allRows.find(
+      (r) => r.projectId === "prj-multimat" && r.poNumber === "PO-ORPHAN-02"
+    );
+    assert.ok(orphanPoRow, "PO tanpa workItemId pada proyek multi-WBS wajib tetap tampil");
+    assert.equal(orphanPoRow.prNumber, "PR-ORPHAN-02");
+    assert.match(orphanPoRow.workItemName, /Pengadaan Umum/i);
   });
 });

@@ -457,8 +457,49 @@ export function buildWmSummaryReport(
         prWorkItemIds.has(wi.id) ||
         poWorkItemIds.has(wi.id)
     );
+    const purchaseItemIdSet = new Set(purchaseItems.map((wi) => wi.id));
 
-    if (purchaseItems.length === 0) continue;
+    const projectPrById = new Map<string, PurchaseRequisition>();
+    const projectPrByNumber = new Map<string, PurchaseRequisition>();
+    for (const pr of projectPrs) {
+      projectPrById.set(pr.id, pr);
+      if (pr.prNumber) {
+        projectPrByNumber.set(pr.prNumber, pr);
+      }
+    }
+
+    const projectConvertedPrIds = new Set(
+      projectPos.map((po) => po.relatedPrId).filter(Boolean)
+    );
+    const projectConvertedPrNumbers = new Set(
+      projectPos.map((po) => po.relatedPrNumber).filter(Boolean)
+    );
+
+    const unassignedPos =
+      purchaseItems.length === 1
+        ? projectPos.filter(
+            (po) => Boolean(po.workItemId) && !purchaseItemIdSet.has(po.workItemId!)
+          )
+        : projectPos.filter(
+            (po) => !po.workItemId || !purchaseItemIdSet.has(po.workItemId)
+          );
+    const unassignedPrs =
+      purchaseItems.length === 1
+        ? projectPrs.filter(
+            (pr) => Boolean(pr.workItemId) && !purchaseItemIdSet.has(pr.workItemId!)
+          )
+        : projectPrs.filter(
+            (pr) => !pr.workItemId || !purchaseItemIdSet.has(pr.workItemId)
+          );
+    const unconvertedUnassignedPrs = unassignedPrs.filter(
+      (pr) =>
+        !projectConvertedPrIds.has(pr.id) &&
+        (!pr.prNumber || !projectConvertedPrNumbers.has(pr.prNumber))
+    );
+    const hasUnassignedProcurement =
+      unassignedPos.length > 0 || unconvertedUnassignedPrs.length > 0;
+
+    if (purchaseItems.length === 0 && !hasUnassignedProcurement) continue;
 
     contributingProjectIds.add(p.id);
     if (p.companyName?.trim()) {
@@ -483,14 +524,50 @@ export function buildWmSummaryReport(
     const fallbackPoDeadlineDate = projectPoDeadline || wbsTenderEndDate || null;
     const projectMatDeadline = normalizeDateKey(p.materialDeadlineDate) || null;
 
-    for (const wi of purchaseItems) {
-      const linkedPrs = projectPrs.filter(
+    const workItemBuckets: Array<{
+      wi: WorkItem;
+      linkedPrs: PurchaseRequisition[];
+      linkedPos: PurchaseOrder[];
+      linkedSpks: SPKContract[];
+      isFallbackUnassigned: boolean;
+    }> = purchaseItems.map((wi) => ({
+      wi,
+      linkedPrs: projectPrs.filter(
         (pr) => pr.workItemId === wi.id || (purchaseItems.length === 1 && !pr.workItemId)
-      );
-      const linkedPos = projectPos.filter(
+      ),
+      linkedPos: projectPos.filter(
         (po) => po.workItemId === wi.id || (purchaseItems.length === 1 && !po.workItemId)
-      );
-      const linkedSpks = projectSpks.filter((spk) => spk.workItemId === wi.id);
+      ),
+      linkedSpks: projectSpks.filter((spk) => spk.workItemId === wi.id),
+      isFallbackUnassigned: false,
+    }));
+
+    if (hasUnassignedProcurement) {
+      const fallbackWorkItem: WorkItem = {
+        id: `unassigned:${p.id}`,
+        projectId: p.id,
+        name: "Pengadaan Umum (Tanpa WBS)",
+        type: "Material",
+        weight: 0,
+        startDate: p.baselineStartDate,
+        endDate: p.targetEndDate || p.baselineEndDate,
+        procurementType: p.procurementType || "Purchase",
+        progressMode: "Daily",
+        progress: 0,
+        status: p.status,
+        phase: "Supporting Materials",
+      };
+      workItemBuckets.push({
+        wi: fallbackWorkItem,
+        linkedPrs: unconvertedUnassignedPrs,
+        linkedPos: unassignedPos,
+        linkedSpks: [],
+        isFallbackUnassigned: true,
+      });
+    }
+
+    for (const bucket of workItemBuckets) {
+      const { wi, linkedPrs, linkedPos, linkedSpks, isFallbackUnassigned } = bucket;
 
       const prById = new Map<string, PurchaseRequisition>();
       const prByNumber = new Map<string, PurchaseRequisition>();
@@ -510,7 +587,10 @@ export function buildWmSummaryReport(
       const unconvertedPrs = linkedPrs.filter(
         (pr) =>
           !convertedPrIds.has(pr.id) &&
-          (!pr.prNumber || !convertedPrNumbers.has(pr.prNumber))
+          !projectConvertedPrIds.has(pr.id) &&
+          (!pr.prNumber ||
+            (!convertedPrNumbers.has(pr.prNumber) &&
+              !projectConvertedPrNumbers.has(pr.prNumber)))
       );
 
       const totalRowsForWi = linkedPos.length + unconvertedPrs.length;
@@ -614,8 +694,12 @@ export function buildWmSummaryReport(
       // A. Setiap PO aktif tampil sebagai 1 baris detail (memuat item material PO terkait)
       for (const po of linkedPos) {
         const directPr =
-          (po.relatedPrId ? prById.get(po.relatedPrId) : undefined) ||
-          (po.relatedPrNumber ? prByNumber.get(po.relatedPrNumber) : undefined) ||
+          (po.relatedPrId
+            ? prById.get(po.relatedPrId) || projectPrById.get(po.relatedPrId)
+            : undefined) ||
+          (po.relatedPrNumber
+            ? prByNumber.get(po.relatedPrNumber) || projectPrByNumber.get(po.relatedPrNumber)
+            : undefined) ||
           null;
 
         const poItemDetails: WmPoItemDetail[] = (po.items || []).map((it) => ({
@@ -832,7 +916,7 @@ export function buildWmSummaryReport(
           rowKind: "pr",
           workItemId: wi.id,
           workItemName: wi.name,
-          itemName: wi.name,
+          itemName: isFallbackUnassigned ? (pr.description || "").trim() || wi.name : wi.name,
           poId: null,
           poNumber: null,
           supplierName: null,

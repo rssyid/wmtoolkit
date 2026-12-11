@@ -451,7 +451,7 @@ interface AppStateContextType {
   deleteMasterDataProcurementType: (id: string) => Promise<boolean>;
 
   refreshFromDatabase: () => Promise<void>;
-  seedDemoProjects: () => Promise<boolean>;
+  seedDemoProjects: (confirmationPhrase: string) => Promise<boolean>;
   clearDemoData: () => Promise<boolean>;
   resetToEmptyProduction: (confirmationText?: string) => Promise<boolean>;
 }
@@ -733,28 +733,31 @@ function AppStateCoordinator({
     setLoadError,
   ]);
 
-  const seedDemoProjects = useCallback(async (): Promise<boolean> => {
-    try {
-      const res = await seedDemoProjectsAction();
-      if (!res.success) {
-        toast.error(res.message || "Gagal memuat data proyek demo. Coba beberapa saat lagi.");
+  const seedDemoProjects = useCallback(
+    async (confirmationPhrase: string): Promise<boolean> => {
+      try {
+        const res = await seedDemoProjectsAction(confirmationPhrase);
+        if (!res.success) {
+          toast.error(res.message || "Gagal memuat data proyek demo. Coba beberapa saat lagi.");
+          return false;
+        }
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem("wm_toolkit_state_v1");
+          localStorage.removeItem("wm_toolkit_state");
+        } catch {
+          // Abaikan error penyimpanan
+        }
+        await refreshFromDatabase();
+        toast.success(res.message);
+        return true;
+      } catch (err) {
+        toast.error(formatErrorMessage(err, "Gagal memuat data proyek demo. Coba beberapa saat lagi."));
         return false;
       }
-      try {
-        localStorage.removeItem(STORAGE_KEY);
-        localStorage.removeItem("wm_toolkit_state_v1");
-        localStorage.removeItem("wm_toolkit_state");
-      } catch {
-        // Abaikan error penyimpanan
-      }
-      await refreshFromDatabase();
-      toast.success(res.message);
-      return true;
-    } catch (err) {
-      toast.error(formatErrorMessage(err, "Gagal memuat data proyek demo. Coba beberapa saat lagi."));
-      return false;
-    }
-  }, [refreshFromDatabase]);
+    },
+    [refreshFromDatabase]
+  );
 
   const clearDemoData = useCallback(async (): Promise<boolean> => {
     try {

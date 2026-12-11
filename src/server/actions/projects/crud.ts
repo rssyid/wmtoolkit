@@ -9,9 +9,10 @@ import {
   type SessionUser,
 } from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
-import { formatActionError } from "@/server/errors";
+import { UserFacingError, formatActionError } from "@/server/errors";
 import { toPlainObject } from "@/server/serialize";
 import { APPROVAL_LEVEL_LABELS, ApprovalLevel } from "@/types";
+import { findMatchingApprovalTier } from "@/lib/approval-matrix-utils";
 import {
   CloseProjectSchema,
   CreateProjectSchema,
@@ -22,7 +23,11 @@ import { getActiveStorageProvider } from "@/server/storage";
 import { recalculateProjectProgressTx } from "@/server/work-item-progress";
 import { createTargetedNotificationsTx } from "@/server/notifications";
 import {
+  cascadeDeleteProjectsTx,
   cascadeDeleteSingleProject,
+  getBoundWorkItemIdsTx,
+  isProjectClosedOrCancelled,
+  roundCurrency,
   toAfceStatusEnum,
   toNullableDate,
   toProjectStatusEnum,
@@ -224,7 +229,19 @@ export async function createProjectAction(rawInput: unknown) {
       ? [parsed.blockCode]
       : [];
 
-    const afceVal = parsed.afceValue || 250000000;
+    if (
+      parsed.afceValue === undefined ||
+      !Number.isFinite(parsed.afceValue) ||
+      parsed.afceValue <= 0
+    ) {
+      return {
+        success: false,
+        error:
+          "Nilai anggaran AFCE harus lebih dari 0. Isi estimasi nilai AFCE yang valid lalu coba lagi.",
+      };
+    }
+
+    const afceVal = parsed.afceValue;
     const afceNum =
       parsed.afceNumber || `AFCE-${new Date().getFullYear()}-${Date.now().toString().slice(-4)}`;
     const afceStatusEnum = toAfceStatusEnum(parsed.afceStatus);
@@ -235,9 +252,7 @@ export async function createProjectAction(rawInput: unknown) {
       orderBy: { minValue: "asc" },
     });
 
-    const matchedTier =
-      dbRules.find((t) => afceVal >= Number(t.minValue) && afceVal <= Number(t.maxValue)) ||
-      dbRules[dbRules.length - 1];
+    const matchedTier = findMatchingApprovalTier(afceVal, dbRules);
 
     const activeCodes: string[] =
       matchedTier && Array.isArray(matchedTier.levels)
@@ -273,7 +288,7 @@ export async function createProjectAction(rawInput: unknown) {
           baselineEndDate: new Date(parsed.baselineEndDate),
           targetEndDate: new Date(parsed.targetEndDate),
           durationDays: parsed.durationDays,
-          progressPercent: parsed.progress,
+          progressPercent: 0,
           ewsStatus: parsed.ewsStatus,
           scheduleMatrix: parsed.scheduleMatrix as never,
           unitCount: parsed.unitCount ?? null,
@@ -300,8 +315,8 @@ export async function createProjectAction(rawInput: unknown) {
                     endDate: new Date(w.endDate || parsed.baselineEndDate),
                     procurementType: w.procurementType || parsed.procurementType,
                     progressMode: w.progressMode || "Daily",
-                    progress: Number(w.progress) || 0,
-                    status: toProjectStatusEnum(w.status),
+                    progress: 0,
+                    status: "PLANNED",
                     phase: w.phase || "Physical Execution",
                     notes: w.notes ?? undefined,
                     unitCount: w.unitCount ?? null,
@@ -316,17 +331,21 @@ export async function createProjectAction(rawInput: unknown) {
           boqItems:
             parsed.surveyAndBoq && parsed.surveyAndBoq.length > 0
               ? {
-                  create: parsed.surveyAndBoq.map((b) => ({
-                    id: b.id || undefined,
-                    itemCode: b.itemCode || "ITEM-001",
-                    name: b.name,
-                    volume: Number(b.volume) || 0,
-                    unit: b.unit || "Unit",
-                    unitPrice: Number(b.unitPrice) || 0,
-                    totalPrice: Number(b.totalPrice) || 0,
-                    weight: Number(b.weight) || 0,
-                    status: b.status || "Draft",
-                  })),
+                  create: parsed.surveyAndBoq.map((b) => {
+                    const volume = Number(b.volume) || 0;
+                    const unitPrice = Number(b.unitPrice) || 0;
+                    return {
+                      id: b.id || undefined,
+                      itemCode: b.itemCode || "ITEM-001",
+                      name: b.name,
+                      volume,
+                      unit: b.unit || "Unit",
+                      unitPrice,
+                      totalPrice: roundCurrency(volume * unitPrice),
+                      weight: Number(b.weight) || 0,
+                      status: b.status || "Draft",
+                    };
+                  }),
                 }
               : undefined,
         },
@@ -537,6 +556,8 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
     }
 
     const result = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${projectId} FOR UPDATE`;
+
       const nextBaselineStart = parsed.baselineStartDate
         ? new Date(parsed.baselineStartDate)
         : existing.baselineStartDate;
@@ -653,9 +674,39 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
 
       if (parsed.workItems && Array.isArray(parsed.workItems)) {
         const incomingIds = new Set(parsed.workItems.map((w) => w.id).filter(Boolean));
+        const currentWorkItems = updated.workItems;
+        const existingWorkItemIds = currentWorkItems.map((ew) => ew.id);
+        const boundWorkItemIds = await getBoundWorkItemIdsTx(tx, existingWorkItemIds);
+
+        const blockedDeletionNames: string[] = [];
+        const deletableWorkItemIds: string[] = [];
+
+        for (const ew of currentWorkItems) {
+          if (!incomingIds.has(ew.id)) {
+            const [hasPr, hasPo, hasUspk, hasSpk, hasLogs] = await Promise.all([
+              tx.purchaseRequisition.count({ where: { workItemId: ew.id } }),
+              tx.purchaseOrder.count({ where: { workItemId: ew.id } }),
+              tx.uspk.count({ where: { workItemId: ew.id } }),
+              tx.spk.count({ where: { workItemId: ew.id } }),
+              tx.progressLog.count({ where: { workItemId: ew.id } }),
+            ]);
+            if (hasPr === 0 && hasPo === 0 && hasUspk === 0 && hasSpk === 0 && hasLogs === 0) {
+              deletableWorkItemIds.push(ew.id);
+            } else {
+              blockedDeletionNames.push(ew.name);
+            }
+          }
+        }
+
+        if (blockedDeletionNames.length > 0) {
+          throw new UserFacingError(
+            `Item pekerjaan (${blockedDeletionNames.join(", ")}) belum bisa dihapus karena masih terhubung ke transaksi PR, PO, USPK, SPK, atau log progres. Arsipkan transaksi terkait terlebih dahulu.`
+          );
+        }
 
         for (const wi of parsed.workItems) {
-          if (wi.id && existing.workItems.some((ew) => ew.id === wi.id)) {
+          if (wi.id && currentWorkItems.some((ew) => ew.id === wi.id)) {
+            const isBound = boundWorkItemIds.has(wi.id);
             await tx.workItem.update({
               where: { id: wi.id },
               data: {
@@ -666,8 +717,8 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
                 endDate: wi.endDate ? new Date(wi.endDate) : undefined,
                 procurementType: wi.procurementType || undefined,
                 progressMode: wi.progressMode || undefined,
-                progress: wi.progress !== undefined ? Number(wi.progress) : undefined,
-                status: wi.status ? toProjectStatusEnum(wi.status) : undefined,
+                progress: !isBound && wi.progress !== undefined ? Number(wi.progress) : undefined,
+                status: !isBound && wi.status ? toProjectStatusEnum(wi.status) : undefined,
                 phase: wi.phase || undefined,
                 notes: wi.notes !== undefined ? wi.notes : undefined,
                 unitCount: wi.unitCount !== undefined ? wi.unitCount : undefined,
@@ -699,8 +750,8 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
                 endDate: new Date(wi.endDate || existing.targetEndDate),
                 procurementType: wi.procurementType || existing.procurementType,
                 progressMode: wi.progressMode || "Daily",
-                progress: Number(wi.progress) || 0,
-                status: toProjectStatusEnum(wi.status),
+                progress: 0,
+                status: "PLANNED",
                 phase: wi.phase || "Physical Execution",
                 notes: wi.notes ?? undefined,
                 unitCount: wi.unitCount ?? null,
@@ -714,52 +765,52 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
           }
         }
 
-        for (const ew of existing.workItems) {
-          if (!incomingIds.has(ew.id)) {
-            const [hasPr, hasPo, hasUspk, hasSpk, hasLogs] = await Promise.all([
-              tx.purchaseRequisition.count({ where: { workItemId: ew.id } }),
-              tx.purchaseOrder.count({ where: { workItemId: ew.id } }),
-              tx.uspk.count({ where: { workItemId: ew.id } }),
-              tx.spk.count({ where: { workItemId: ew.id } }),
-              tx.progressLog.count({ where: { workItemId: ew.id } }),
-            ]);
-            if (hasPr === 0 && hasPo === 0 && hasUspk === 0 && hasSpk === 0 && hasLogs === 0) {
-              await tx.workItem.delete({ where: { id: ew.id } });
-            }
-          }
+        if (deletableWorkItemIds.length > 0) {
+          await tx.workItem.deleteMany({
+            where: { id: { in: deletableWorkItemIds } },
+          });
         }
         await recalculateProjectProgressTx(tx, projectId);
       }
 
       if (parsed.surveyAndBoq && Array.isArray(parsed.surveyAndBoq)) {
         const incomingBoqIds = new Set(parsed.surveyAndBoq.map((b) => b.id).filter(Boolean));
+        const currentBoqItems = updated.boqItems;
+        const existingBoqById = new Map(currentBoqItems.map((eb) => [eb.id, eb]));
 
         for (const b of parsed.surveyAndBoq) {
-          if (b.id && existing.boqItems.some((eb) => eb.id === b.id)) {
+          const existingBoq = b.id ? existingBoqById.get(b.id) : undefined;
+          if (b.id && existingBoq) {
+            const nextVolume =
+              b.volume !== undefined ? Number(b.volume) : Number(existingBoq.volume);
+            const nextUnitPrice =
+              b.unitPrice !== undefined ? Number(b.unitPrice) : Number(existingBoq.unitPrice);
             await tx.boqItem.update({
               where: { id: b.id },
               data: {
                 itemCode: b.itemCode || undefined,
                 name: b.name || undefined,
-                volume: b.volume !== undefined ? Number(b.volume) : undefined,
+                volume: b.volume !== undefined ? nextVolume : undefined,
                 unit: b.unit || undefined,
-                unitPrice: b.unitPrice !== undefined ? Number(b.unitPrice) : undefined,
-                totalPrice: b.totalPrice !== undefined ? Number(b.totalPrice) : undefined,
+                unitPrice: b.unitPrice !== undefined ? nextUnitPrice : undefined,
+                totalPrice: roundCurrency(nextVolume * nextUnitPrice),
                 weight: b.weight !== undefined ? Number(b.weight) : undefined,
                 status: b.status || undefined,
               },
             });
           } else {
+            const volume = Number(b.volume) || 0;
+            const unitPrice = Number(b.unitPrice) || 0;
             await tx.boqItem.create({
               data: {
                 id: b.id || undefined,
                 projectId,
                 itemCode: b.itemCode || "ITEM-001",
                 name: b.name || "Item BOQ",
-                volume: Number(b.volume) || 0,
+                volume,
                 unit: b.unit || "Unit",
-                unitPrice: Number(b.unitPrice) || 0,
-                totalPrice: Number(b.totalPrice) || 0,
+                unitPrice,
+                totalPrice: roundCurrency(volume * unitPrice),
                 weight: Number(b.weight) || 0,
                 status: b.status || "Draft",
               },
@@ -767,10 +818,11 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
           }
         }
 
-        for (const eb of existing.boqItems) {
-          if (!incomingBoqIds.has(eb.id)) {
-            await tx.boqItem.delete({ where: { id: eb.id } });
-          }
+        const removableBoqIds = currentBoqItems
+          .filter((eb) => !incomingBoqIds.has(eb.id))
+          .map((eb) => eb.id);
+        if (removableBoqIds.length > 0) {
+          await tx.boqItem.deleteMany({ where: { id: { in: removableBoqIds } } });
         }
       }
 
@@ -788,7 +840,16 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
         });
       }
 
-      return updated;
+      const latestProject = await tx.project.findUnique({
+        where: { id: projectId },
+        include: {
+          pic: { select: { id: true, name: true } },
+          workItems: true,
+          boqItems: true,
+        },
+      });
+
+      return latestProject ?? updated;
     });
 
     await recordServerAuditLog({
@@ -863,9 +924,11 @@ export async function hardDeleteProjectAction(projectId: string) {
       return { success: false, error: "Proyek tidak ditemukan." };
     }
 
-    await db.$transaction(async (tx) => {
-      await cascadeDeleteSingleProject(tx, projectId);
+    const storageCleanup = await db.$transaction(async (tx) => {
+      return cascadeDeleteSingleProject(tx, projectId);
     });
+
+    await storageCleanup.deletePhysicalFiles();
 
     await recordServerAuditLog({
       action: "DELETE",
@@ -891,30 +954,40 @@ export async function hardDeleteProjectAction(projectId: string) {
 export async function emptyRecycleBinAction() {
   try {
     const user = await requireRole(["ADMIN"]);
-    const deletedProjects = await db.project.findMany({
-      where: { deletedAt: { not: null } },
-      select: { id: true, projectCode: true, name: true },
+    const txResult = await db.$transaction(async (tx) => {
+      const deletedProjects = await tx.project.findMany({
+        where: { deletedAt: { not: null } },
+        select: { id: true, projectCode: true, name: true },
+      });
+
+      if (deletedProjects.length === 0) {
+        return { deletedProjects, storageCleanup: null };
+      }
+
+      const storageCleanup = await cascadeDeleteProjectsTx(
+        tx,
+        deletedProjects.map((p) => p.id)
+      );
+      return { deletedProjects, storageCleanup };
     });
 
-    if (deletedProjects.length === 0) {
+    if (txResult.deletedProjects.length === 0) {
       return { success: true, count: 0, message: "Recycle Bin sudah kosong." };
     }
 
-    await db.$transaction(async (tx) => {
-      for (const proj of deletedProjects) {
-        await cascadeDeleteSingleProject(tx, proj.id);
-      }
-    });
+    if (txResult.storageCleanup) {
+      await txResult.storageCleanup.deletePhysicalFiles();
+    }
 
     await recordServerAuditLog({
       action: "DELETE",
       entityType: "SYSTEM",
       entityId: "system-recycle-bin",
       entityTitle: "Pembersihan Arsip Proyek Terhapus",
-      notes: `Admin ${user.name} mengosongkan arsip terhapus (${deletedProjects.length} proyek dihapus permanen: ${deletedProjects.map((p) => p.projectCode).join(", ")})`,
+      notes: `Admin ${user.name} mengosongkan arsip terhapus (${txResult.deletedProjects.length} proyek dihapus permanen: ${txResult.deletedProjects.map((p) => p.projectCode).join(", ")})`,
     });
 
-    return { success: true, count: deletedProjects.length };
+    return { success: true, count: txResult.deletedProjects.length };
   } catch (err: unknown) {
     console.error("Gagal mengosongkan arsip proyek:", err);
     return {
@@ -1052,6 +1125,8 @@ export async function closeProjectAction(projectId: string, rawInput: unknown) {
     }
 
     const txResult = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${projectId} FOR UPDATE`;
+
       const existing = await tx.project.findFirst({
         where: { id: projectId, deletedAt: null },
         include: {
@@ -1070,6 +1145,15 @@ export async function closeProjectAction(projectId: string, rawInput: unknown) {
         return {
           error:
             "Proyek tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu pilih proyek aktif.",
+        } as const;
+      }
+
+      if (isProjectClosedOrCancelled(existing.status)) {
+        return {
+          error:
+            existing.status === "COMPLETED"
+              ? "Proyek ini sudah berstatus Selesai. Tidak perlu menutup proyek kembali."
+              : "Proyek yang sudah dibatalkan tidak bisa ditutup sebagai Selesai. Ubah status proyek terlebih dahulu jika proyek akan dilanjutkan.",
         } as const;
       }
 
@@ -1107,6 +1191,45 @@ export async function closeProjectAction(projectId: string, rawInput: unknown) {
           ewsStatus: "Normal",
         },
       });
+
+      const resolvedCompanyId = projectAccess.resolvedCompanyId || existing.companyId || null;
+      const candidateApprovers = await tx.user.findMany({
+        where: {
+          isActive: true,
+          role: { in: ["ADMIN", "APPROVER"] },
+        },
+        select: {
+          id: true,
+          role: true,
+          assignedCompanyIds: true,
+        },
+      });
+      const recipientIds = Array.from(
+        new Set(
+          [
+            existing.picId,
+            ...candidateApprovers
+              .filter((u) => canAccessCompany(u, resolvedCompanyId))
+              .map((u) => u.id),
+          ].filter((id): id is string => Boolean(id) && id !== user.id)
+        )
+      );
+
+      if (recipientIds.length > 0) {
+        await createTargetedNotificationsTx(tx, {
+          userIds: recipientIds,
+          type: "SYSTEM",
+          title: `Proyek ditutup resmi: ${closed.projectCode}`,
+          message: `Proyek "${closed.name}" telah ditutup resmi (Selesai 100%) oleh ${user.name}.${
+            parsed.closingNotes?.trim() ? ` Catatan: ${parsed.closingNotes.trim()}` : ""
+          }`,
+          priority: "info",
+          linkUrl: `/workspace/${closed.id}`,
+          projectId: closed.id,
+          projectCode: closed.projectCode,
+          projectName: closed.name,
+        });
+      }
 
       return {
         existing,

@@ -20,18 +20,86 @@ import {
   CreateServiceHandoverSchema,
   UpdateServiceHandoverSchema,
 } from "@/server/schemas";
-import { syncWorkItemAndProjectProgressTx } from "@/server/work-item-progress";
+import { syncPhysicalWorkItemProgressTx } from "@/server/work-item-progress";
 import { syncDocumentAttachmentTx } from "@/server/document-attachments";
+import { canAccessCompany } from "@/lib/access-control";
+import {
+  createTargetedNotificationsTx,
+  type TargetedNotificationParams,
+} from "@/server/notifications";
+import {
+  validateServiceHandoverMutation,
+  validateSpkCreateStatus,
+  validateSpkStatusTransition,
+  validateUspkCreateStatus,
+  validateUspkStatusTransition,
+} from "@/server/workflow-state-guards";
+
+type ServicesTxClient = Parameters<Parameters<typeof db.$transaction>[0]>[0];
+
+async function resolveProjectApproverUserIdsTx(
+  tx: ServicesTxClient,
+  project: { companyId?: string | null; locationId?: string | null },
+  excludeUserId?: string
+): Promise<string[]> {
+  if (!tx.user || typeof tx.user.findMany !== "function") {
+    return [];
+  }
+
+  let companyId = project.companyId ?? null;
+  if (
+    !companyId &&
+    project.locationId &&
+    tx.estateLocation &&
+    typeof tx.estateLocation.findUnique === "function"
+  ) {
+    const loc = await tx.estateLocation.findUnique({
+      where: { id: project.locationId },
+      select: { companyId: true },
+    });
+    companyId = loc?.companyId ?? null;
+  }
+
+  if (!companyId) return [];
+
+  const approvers = await tx.user.findMany({
+    where: { role: "APPROVER", isActive: true },
+    select: { id: true, role: true, assignedCompanyIds: true },
+  });
+
+  return approvers
+    .filter((approver) => canAccessCompany(approver, companyId))
+    .map((approver) => approver.id)
+    .filter((id) => !excludeUserId || id !== excludeUserId);
+}
+
+async function safeSendTargetedNotificationTx(
+  tx: ServicesTxClient,
+  params: TargetedNotificationParams
+): Promise<void> {
+  if (
+    !tx.user ||
+    typeof tx.user.findMany !== "function" ||
+    !tx.notification ||
+    typeof tx.notification.createMany !== "function" ||
+    !tx.notificationSetting ||
+    typeof tx.notificationSetting.findMany !== "function"
+  ) {
+    return;
+  }
+  await createTargetedNotificationsTx(tx, params);
+}
 
 export async function createUspkAction(rawInput: unknown) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = CreateUspkSchema.parse(rawInput);
 
-    if (parsed.status === "APPROVED" || parsed.status === "REJECTED") {
+    const uspkCreateGuard = validateUspkCreateStatus(parsed.status);
+    if (!uspkCreateGuard.allowed) {
       return {
         success: false,
-        error: "Status Disetujui atau Ditolak pada USPK hanya ditetapkan melalui hasil Evaluasi teknis.",
+        error: uspkCreateGuard.message,
       };
     }
 
@@ -150,31 +218,24 @@ export async function updateUspkAction(uspkId: string, rawInput: unknown) {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = UpdateUspkSchema.parse(rawInput);
 
-    const existing = await db.uspk.findUnique({
+    const existingHeader = await db.uspk.findUnique({
       where: { id: uspkId },
       include: { project: { select: { id: true, name: true, deletedAt: true } } },
     });
-    if (!existing || existing.deletedAt || existing.project.deletedAt) {
+    if (!existingHeader || existingHeader.deletedAt || existingHeader.project.deletedAt) {
       return {
         success: false,
         error: "Dokumen USPK atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
       };
     }
 
-    await requireProjectManageAccess(user, existing.projectId);
-
-    if (parsed.status === "APPROVED" || parsed.status === "REJECTED") {
-      return {
-        success: false,
-        error: "Status Disetujui atau Ditolak pada USPK hanya ditetapkan melalui hasil Evaluasi Teknis.",
-      };
-    }
+    await requireProjectManageAccess(user, existingHeader.projectId);
 
     const normalizedWorkItemId =
       parsed.workItemId !== undefined ? parsed.workItemId?.trim() || null : undefined;
     if (normalizedWorkItemId) {
       const workItem = await db.workItem.findFirst({
-        where: { id: normalizedWorkItemId, projectId: existing.projectId },
+        where: { id: normalizedWorkItemId, projectId: existingHeader.projectId },
         select: { id: true },
       });
       if (!workItem) {
@@ -186,7 +247,36 @@ export async function updateUspkAction(uspkId: string, rawInput: unknown) {
       }
     }
 
-    const updated = await db.$transaction(async (tx) => {
+    const txResult = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM uspk WHERE id = ${uspkId} FOR UPDATE`;
+
+      const existing = await tx.uspk.findUnique({
+        where: { id: uspkId },
+        include: { project: { select: { id: true, name: true, deletedAt: true } } },
+      });
+      if (!existing || existing.deletedAt || existing.project.deletedAt) {
+        throw new UserFacingError(
+          "Dokumen USPK atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+
+      if (parsed.status !== undefined) {
+        const activeSpk = await tx.spk.findFirst({
+          where: { uspkId, deletedAt: null },
+          select: { spkNumber: true },
+        });
+        const guard = validateUspkStatusTransition({
+          uspkNumber: existing.uspkNumber,
+          currentStatus: existing.status,
+          nextStatus: parsed.status,
+          allowDecisionStatuses: false,
+          activeSpkNumber: activeSpk?.spkNumber,
+        });
+        if (!guard.allowed) {
+          throw new UserFacingError(guard.message);
+        }
+      }
+
       const next = await tx.uspk.update({
         where: { id: uspkId },
         data: {
@@ -227,30 +317,30 @@ export async function updateUspkAction(uspkId: string, rawInput: unknown) {
         });
       }
 
-      return next;
+      return { existing, updated: next };
     });
 
     await recordServerAuditLog({
       action: "UPDATE",
       entityType: "USPK",
-      entityId: updated.id,
-      entityTitle: `USPK ${updated.uspkNumber}`,
-      projectId: updated.projectId,
-      projectName: existing.project.name,
+      entityId: txResult.updated.id,
+      entityTitle: `USPK ${txResult.updated.uspkNumber}`,
+      projectId: txResult.updated.projectId,
+      projectName: txResult.existing.project.name,
       beforeData: {
-        uspkNumber: existing.uspkNumber,
-        status: existing.status,
-        value: Number(existing.value),
+        uspkNumber: txResult.existing.uspkNumber,
+        status: txResult.existing.status,
+        value: Number(txResult.existing.value),
       },
       afterData: {
-        uspkNumber: updated.uspkNumber,
-        status: updated.status,
-        value: Number(updated.value),
+        uspkNumber: txResult.updated.uspkNumber,
+        status: txResult.updated.status,
+        value: Number(txResult.updated.value),
       },
-      notes: `Usulan SPK (${updated.uspkNumber}) diperbarui oleh ${user.name}`,
+      notes: `Usulan SPK (${txResult.updated.uspkNumber}) diperbarui oleh ${user.name}`,
     });
 
-    return { success: true, uspk: toPlainObject(updated) };
+    return { success: true, uspk: toPlainObject(txResult.updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui USPK:", err);
     return {
@@ -265,67 +355,85 @@ export async function updateUspkStatusAction(uspkId: string, status: string, dec
     const user = await requireRole(["ADMIN", "PIC", "APPROVER"]);
     const parsed = UpdateUspkStatusSchema.parse({ uspkId, status, decidedAt });
 
-    const existing = await db.uspk.findUnique({
+    const existingHeader = await db.uspk.findUnique({
       where: { id: parsed.uspkId },
-      include: {
-        project: true,
-        technicalEvaluations: {
-          orderBy: [{ evaluationDate: "desc" }, { createdAt: "desc" }],
-          take: 1,
-        },
+      select: {
+        id: true,
+        projectId: true,
+        deletedAt: true,
+        project: { select: { deletedAt: true } },
       },
     });
-    if (!existing || existing.deletedAt || existing.project.deletedAt) {
+    if (!existingHeader || existingHeader.deletedAt || existingHeader.project.deletedAt) {
       return {
         success: false,
         error: "Dokumen USPK atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
       };
     }
 
-    await requireProjectApproveAccess(user, existing.projectId);
+    await requireProjectApproveAccess(user, existingHeader.projectId);
 
-    const activeSpk = await db.spk.findFirst({
-      where: { uspkId: parsed.uspkId, deletedAt: null },
-      select: { spkNumber: true },
-    });
-    if (activeSpk && parsed.status !== existing.status) {
-      return {
-        success: false,
-        error: `Status USPK ${existing.uspkNumber} tidak bisa diubah karena sudah menjadi dasar SPK aktif (${activeSpk.spkNumber}). Arsipkan SPK tersebut terlebih dahulu bila status USPK memang perlu diubah.`,
-      };
-    }
+    const txResult = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM uspk WHERE id = ${parsed.uspkId} FOR UPDATE`;
 
-    if (parsed.status === "APPROVED") {
-      const latestEval = existing.technicalEvaluations[0];
-      if (!latestEval || latestEval.result !== "RECOMMENDED") {
-        return {
-          success: false,
-          error: "USPK belum bisa disetujui sebelum memiliki Evaluasi teknis terbaru berstatus Direkomendasikan.",
-        };
+      const existing = await tx.uspk.findUnique({
+        where: { id: parsed.uspkId },
+        include: {
+          project: true,
+          technicalEvaluations: {
+            orderBy: [{ evaluationDate: "desc" }, { createdAt: "desc" }],
+            take: 1,
+          },
+        },
+      });
+      if (!existing || existing.deletedAt || existing.project.deletedAt) {
+        throw new UserFacingError(
+          "Dokumen USPK atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
       }
-    }
 
-    const updated = await db.uspk.update({
-      where: { id: parsed.uspkId },
-      data: {
-        status: parsed.status as never,
-        decidedAt: parsed.decidedAt ? new Date(parsed.decidedAt) : new Date(),
-      },
+      const activeSpk = await tx.spk.findFirst({
+        where: { uspkId: parsed.uspkId, deletedAt: null },
+        select: { spkNumber: true },
+      });
+
+      const latestEval = existing.technicalEvaluations[0];
+      const guard = validateUspkStatusTransition({
+        uspkNumber: existing.uspkNumber,
+        currentStatus: existing.status,
+        nextStatus: parsed.status,
+        allowDecisionStatuses: true,
+        activeSpkNumber: activeSpk?.spkNumber,
+        hasRecommendedLatestEval: latestEval?.result === "RECOMMENDED",
+      });
+      if (!guard.allowed) {
+        throw new UserFacingError(guard.message);
+      }
+
+      const updated = await tx.uspk.update({
+        where: { id: parsed.uspkId },
+        data: {
+          status: parsed.status as never,
+          decidedAt: parsed.decidedAt ? new Date(parsed.decidedAt) : new Date(),
+        },
+      });
+
+      return { existing, updated };
     });
 
     await recordServerAuditLog({
       action: "UPDATE",
       entityType: "USPK",
-      entityId: updated.id,
-      entityTitle: `USPK ${updated.uspkNumber}`,
-      projectId: updated.projectId,
-      projectName: existing.project.name,
-      beforeData: { status: existing.status },
-      afterData: { status: updated.status },
+      entityId: txResult.updated.id,
+      entityTitle: `USPK ${txResult.updated.uspkNumber}`,
+      projectId: txResult.updated.projectId,
+      projectName: txResult.existing.project.name,
+      beforeData: { status: txResult.existing.status },
+      afterData: { status: txResult.updated.status },
       notes: `Status USPK diubah menjadi ${parsed.status} oleh ${user.name}`,
     });
 
-    return { success: true, uspk: toPlainObject(updated) };
+    return { success: true, uspk: toPlainObject(txResult.updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui status USPK:", err);
     return {
@@ -338,28 +446,44 @@ export async function updateUspkStatusAction(uspkId: string, status: string, dec
 export async function softDeleteUspkAction(uspkId: string) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
-    const existing = await db.uspk.findUnique({
+    const existingHeader = await db.uspk.findUnique({
       where: { id: uspkId },
-      include: { project: { select: { id: true, name: true } }, spks: true },
+      select: { id: true, projectId: true },
     });
-    if (!existing) {
+    if (!existingHeader) {
       return {
         success: false,
         error: "Dokumen USPK tidak ditemukan. Muat ulang halaman lalu coba lagi.",
       };
     }
-    await requireProjectManageAccess(user, existing.projectId);
-    if (existing.spks.some((s) => !s.deletedAt)) {
-      return {
-        success: false,
-        error:
-          "USPK belum bisa diarsipkan karena sudah memiliki kontrak SPK aktif. Arsipkan SPK tersebut terlebih dahulu.",
-      };
-    }
+    await requireProjectManageAccess(user, existingHeader.projectId);
 
-    await db.uspk.update({
-      where: { id: uspkId },
-      data: { deletedAt: new Date() },
+    const existing = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM uspk WHERE id = ${uspkId} FOR UPDATE`;
+
+      const row = await tx.uspk.findUnique({
+        where: { id: uspkId },
+        include: { project: { select: { id: true, name: true } } },
+      });
+      if (!row) {
+        throw new UserFacingError("Dokumen USPK tidak ditemukan. Muat ulang halaman lalu coba lagi.");
+      }
+
+      const activeSpkCount = await tx.spk.count({
+        where: { uspkId, deletedAt: null },
+      });
+      if (activeSpkCount > 0) {
+        throw new UserFacingError(
+          "USPK belum bisa diarsipkan karena sudah memiliki kontrak SPK aktif. Arsipkan SPK tersebut terlebih dahulu."
+        );
+      }
+
+      await tx.uspk.update({
+        where: { id: uspkId },
+        data: { deletedAt: new Date() },
+      });
+
+      return row;
     });
 
     await recordServerAuditLog({
@@ -385,24 +509,45 @@ export async function softDeleteUspkAction(uspkId: string) {
 export async function restoreUspkAction(uspkId: string) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
-    const existing = await db.uspk.findUnique({
+    const existingHeader = await db.uspk.findUnique({
       where: { id: uspkId },
-      include: { project: { select: { id: true, name: true, deletedAt: true } } },
+      select: { id: true, projectId: true },
     });
-    if (!existing) {
+    if (!existingHeader) {
       return { success: false, error: "Dokumen USPK tidak ditemukan." };
     }
-    await requireProjectManageAccess(user, existing.projectId);
-    if (existing.project.deletedAt) {
-      return {
-        success: false,
-        error: "Proyek induk berada di arsip terhapus. Pulihkan proyek terlebih dahulu sebelum memulihkan USPK.",
-      };
-    }
+    await requireProjectManageAccess(user, existingHeader.projectId);
 
-    await db.uspk.update({
-      where: { id: uspkId },
-      data: { deletedAt: null },
+    const existing = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM uspk WHERE id = ${uspkId} FOR UPDATE`;
+
+      const row = await tx.uspk.findUnique({
+        where: { id: uspkId },
+        include: {
+          project: { select: { id: true, name: true, deletedAt: true } },
+          afce: { select: { id: true, afceNumber: true, deletedAt: true } },
+        },
+      });
+      if (!row) {
+        throw new UserFacingError("Dokumen USPK tidak ditemukan.");
+      }
+      if (row.project.deletedAt) {
+        throw new UserFacingError(
+          "Proyek induk berada di arsip terhapus. Pulihkan proyek terlebih dahulu sebelum memulihkan USPK."
+        );
+      }
+      if (row.afce?.deletedAt) {
+        throw new UserFacingError(
+          `AFCE rujukan (${row.afce.afceNumber}) masih berada di arsip terhapus. Pulihkan AFCE terlebih dahulu sebelum memulihkan USPK.`
+        );
+      }
+
+      await tx.uspk.update({
+        where: { id: uspkId },
+        data: { deletedAt: null },
+      });
+
+      return row;
     });
 
     await recordServerAuditLog({
@@ -430,34 +575,55 @@ export async function recordTechnicalEvaluationAction(rawInput: unknown) {
     const user = await requireRole(["ADMIN", "PIC", "APPROVER"]);
     const parsed = CreateTechnicalEvaluationSchema.parse(rawInput);
 
-    const uspk = await db.uspk.findUnique({
+    const uspkHeader = await db.uspk.findUnique({
       where: { id: parsed.uspkId },
       select: {
         id: true,
         projectId: true,
-        uspkNumber: true,
         deletedAt: true,
         project: { select: { deletedAt: true } },
-        spks: { where: { deletedAt: null }, select: { id: true, spkNumber: true } },
       },
     });
-    if (!uspk || uspk.deletedAt || uspk.project.deletedAt) {
+    if (!uspkHeader || uspkHeader.deletedAt || uspkHeader.project.deletedAt) {
       return {
         success: false,
         error: "USPK rujukan tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
       };
     }
-    await requireProjectApproveAccess(user, uspk.projectId);
-    if (parsed.result === "NOT_RECOMMENDED" && uspk.spks.length > 0) {
-      return {
-        success: false,
-        error: `Evaluasi teknis belum bisa ditolak karena USPK sudah memiliki kontrak SPK aktif (${uspk.spks[0].spkNumber}).`,
-      };
-    }
+    await requireProjectApproveAccess(user, uspkHeader.projectId);
 
     const evalDate = new Date(parsed.evaluationDate);
 
-    const evaluation = await db.$transaction(async (tx) => {
+    const txResult = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM uspk WHERE id = ${parsed.uspkId} FOR UPDATE`;
+
+      const uspk = await tx.uspk.findUnique({
+        where: { id: parsed.uspkId },
+        select: {
+          id: true,
+          projectId: true,
+          uspkNumber: true,
+          deletedAt: true,
+          project: {
+            select: {
+              id: true,
+              name: true,
+              projectCode: true,
+              picId: true,
+              companyId: true,
+              locationId: true,
+              deletedAt: true,
+            },
+          },
+          spks: { where: { deletedAt: null }, select: { id: true, spkNumber: true } },
+        },
+      });
+      if (!uspk || uspk.deletedAt || uspk.project.deletedAt) {
+        throw new UserFacingError(
+          "USPK rujukan tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+
       const created = await tx.technicalEvaluation.create({
         data: {
           uspkId: parsed.uspkId,
@@ -474,11 +640,27 @@ export async function recordTechnicalEvaluationAction(rawInput: unknown) {
         },
       });
 
+      // Tentukan status USPK berdasarkan evaluasi teknis terbaru menurut evaluationDate (bukan selalu input terakhir).
+      const latestEval = await tx.technicalEvaluation.findFirst({
+        where: { uspkId: parsed.uspkId },
+        orderBy: [{ evaluationDate: "desc" }, { createdAt: "desc" }],
+        select: { result: true, evaluationDate: true },
+      });
+      const effectiveResult = latestEval?.result ?? parsed.result;
+      const effectiveDecidedAt = latestEval?.evaluationDate ?? evalDate;
+
+      if (effectiveResult === "NOT_RECOMMENDED" && uspk.spks.length > 0) {
+        throw new UserFacingError(
+          `Evaluasi teknis belum bisa ditolak karena USPK sudah memiliki kontrak SPK aktif (${uspk.spks[0].spkNumber}).`
+        );
+      }
+
+      const nextUspkStatus = effectiveResult === "RECOMMENDED" ? "APPROVED" : "REJECTED";
       await tx.uspk.update({
         where: { id: parsed.uspkId },
         data: {
-          status: parsed.result === "RECOMMENDED" ? "APPROVED" : "REJECTED",
-          decidedAt: evalDate,
+          status: nextUspkStatus,
+          decidedAt: effectiveDecidedAt,
         },
       });
 
@@ -492,20 +674,49 @@ export async function recordTechnicalEvaluationAction(rawInput: unknown) {
         uploadedBy: user.name,
       });
 
-      return created;
+      const approverIds = await resolveProjectApproverUserIdsTx(tx, uspk.project, user.id);
+      const notifyRecipientIds = Array.from(
+        new Set([
+          ...(uspk.project.picId && uspk.project.picId !== user.id ? [uspk.project.picId] : []),
+          ...approverIds,
+        ])
+      );
+      if (notifyRecipientIds.length > 0) {
+        const resultLabel =
+          parsed.result === "RECOMMENDED" ? "Direkomendasikan" : "Tidak Direkomendasikan";
+        await safeSendTargetedNotificationTx(tx, {
+          userIds: notifyRecipientIds,
+          type: "PENDING_APPROVAL",
+          title: `Evaluasi teknis USPK ${uspk.uspkNumber}: ${resultLabel}`,
+          message: `${parsed.evaluatorName} mencatat evaluasi teknis USPK ${uspk.uspkNumber} pada proyek ${uspk.project.name} dengan hasil ${resultLabel} (skor ${parsed.score}).`,
+          priority: parsed.result === "RECOMMENDED" ? "info" : "warning",
+          linkUrl: `/workspace/${uspk.projectId}/services`,
+          projectId: uspk.projectId,
+          projectCode: uspk.project.projectCode,
+          projectName: uspk.project.name,
+        });
+      }
+
+      return { evaluation: created, uspk, nextUspkStatus };
     });
 
     await recordServerAuditLog({
       action: "CREATE",
       entityType: "TECHNICAL_EVALUATION",
-      entityId: evaluation.id,
-      entityTitle: `Evaluasi Teknis ${uspk.uspkNumber}`,
-      projectId: uspk.projectId,
-      afterData: { uspkNumber: uspk.uspkNumber, result: parsed.result, score: parsed.score },
-      notes: `Evaluasi teknis jasa dicatat untuk ${uspk.uspkNumber}: ${parsed.result}`,
+      entityId: txResult.evaluation.id,
+      entityTitle: `Evaluasi Teknis ${txResult.uspk.uspkNumber}`,
+      projectId: txResult.uspk.projectId,
+      projectName: txResult.uspk.project.name,
+      afterData: {
+        uspkNumber: txResult.uspk.uspkNumber,
+        result: parsed.result,
+        uspkStatus: txResult.nextUspkStatus,
+        score: parsed.score,
+      },
+      notes: `Evaluasi teknis jasa dicatat untuk ${txResult.uspk.uspkNumber}: ${parsed.result}`,
     });
 
-    return { success: true, evaluation: toPlainObject(evaluation) };
+    return { success: true, evaluation: toPlainObject(txResult.evaluation) };
   } catch (err: unknown) {
     console.error("Gagal mencatat evaluasi teknis:", err);
     return {
@@ -519,6 +730,14 @@ export async function createSpkAction(rawInput: unknown) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = CreateSpkSchema.parse(rawInput);
+
+    const spkCreateGuard = validateSpkCreateStatus(parsed.status);
+    if (!spkCreateGuard.allowed) {
+      return {
+        success: false,
+        error: spkCreateGuard.message,
+      };
+    }
 
     const projectAccess = await requireProjectManageAccess(user, parsed.projectId);
     if (!projectAccess || projectAccess.deletedAt) {
@@ -630,6 +849,10 @@ export async function createSpkAction(rawInput: unknown) {
         uploadedBy: user.name,
       });
 
+      if (created.workItemId && created.status === "ACTIVE") {
+        await syncPhysicalWorkItemProgressTx(tx, created.projectId, created.workItemId);
+      }
+
       return created;
     });
 
@@ -671,19 +894,55 @@ export async function updateSpkAction(spkId: string, rawInput: unknown) {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = UpdateSpkSchema.parse(rawInput);
 
-    const existing = await db.spk.findUnique({
+    const existingHeader = await db.spk.findUnique({
       where: { id: spkId },
       include: { project: { select: { id: true, name: true, deletedAt: true } } },
     });
-    if (!existing || existing.deletedAt || existing.project.deletedAt) {
+    if (!existingHeader || existingHeader.deletedAt || existingHeader.project.deletedAt) {
       return {
         success: false,
         error: "Dokumen SPK atau proyek induk tidak ditemukan atau sudah diarsipkan. Pulihkan proyek dari Recycle Bin bila perlu, lalu coba lagi.",
       };
     }
-    await requireProjectManageAccess(user, existing.projectId);
+    await requireProjectManageAccess(user, existingHeader.projectId);
 
-    const updated = await db.$transaction(async (tx) => {
+    const txResult = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM spk WHERE id = ${spkId} FOR UPDATE`;
+
+      const existing = await tx.spk.findUnique({
+        where: { id: spkId },
+        include: { project: { select: { id: true, name: true, deletedAt: true } } },
+      });
+      if (!existing || existing.deletedAt || existing.project.deletedAt) {
+        throw new UserFacingError(
+          "Dokumen SPK atau proyek induk tidak ditemukan atau sudah diarsipkan. Pulihkan proyek dari Recycle Bin bila perlu, lalu coba lagi."
+        );
+      }
+
+      if (parsed.status !== undefined) {
+        const [progressLogCount, handovers] = await Promise.all([
+          tx.progressLog.count({ where: { spkId } }),
+          tx.serviceHandover.findMany({
+            where: { spkId },
+            select: { handoverType: true, status: true },
+          }),
+        ]);
+        const hasCompletedFho = handovers.some(
+          (h) => h.handoverType === "FHO" && h.status === "COMPLETED"
+        );
+        const guard = validateSpkStatusTransition({
+          spkNumber: existing.spkNumber,
+          currentStatus: existing.status,
+          nextStatus: parsed.status,
+          progressLogCount,
+          serviceHandoverCount: handovers.length,
+          hasCompletedFho,
+        });
+        if (!guard.allowed) {
+          throw new UserFacingError(guard.message);
+        }
+      }
+
       const next = await tx.spk.update({
         where: { id: spkId },
         data: {
@@ -721,45 +980,32 @@ export async function updateSpkAction(spkId: string, rawInput: unknown) {
         });
       }
 
-      if (next.workItemId && parsed.status === "CLOSED") {
-        const [wi, logCount] = await Promise.all([
-          tx.workItem.findFirst({
-            where: { id: next.workItemId, projectId: next.projectId },
-            select: { id: true, progress: true },
-          }),
-          tx.progressLog.count({
-            where: { workItemId: next.workItemId, projectId: next.projectId },
-          }),
-        ]);
-        if (wi && wi.progress === 0 && logCount === 0) {
-          const updatedWorkItem = await tx.workItem.updateMany({
-            where: { id: wi.id, projectId: next.projectId },
-            data: { progress: 100, status: "COMPLETED" },
-          });
-          if (updatedWorkItem.count > 0) {
-            await syncWorkItemAndProjectProgressTx(tx, next.projectId, wi.id, 100, {
-              skipWorkItemUpdate: true,
-            });
-          }
-        }
+      if (
+        next.workItemId &&
+        (parsed.status !== undefined || parsed.targetVolume !== undefined)
+      ) {
+        await syncPhysicalWorkItemProgressTx(tx, next.projectId, next.workItemId);
       }
 
-      return next;
+      return { existing, updated: next };
     });
 
     await recordServerAuditLog({
-      action: updated.status === "CLOSED" && existing.status !== "CLOSED" ? "CLOSE" : "UPDATE",
+      action:
+        txResult.updated.status === "CLOSED" && txResult.existing.status !== "CLOSED"
+          ? "CLOSE"
+          : "UPDATE",
       entityType: "SPK",
-      entityId: updated.id,
-      entityTitle: `SPK ${updated.spkNumber}`,
-      projectId: updated.projectId,
-      projectName: existing.project.name,
-      beforeData: { status: existing.status, value: Number(existing.value) },
-      afterData: { status: updated.status, value: Number(updated.value) },
-      notes: `Dokumen SPK (${updated.spkNumber}) diperbarui oleh ${user.name}`,
+      entityId: txResult.updated.id,
+      entityTitle: `SPK ${txResult.updated.spkNumber}`,
+      projectId: txResult.updated.projectId,
+      projectName: txResult.existing.project.name,
+      beforeData: { status: txResult.existing.status, value: Number(txResult.existing.value) },
+      afterData: { status: txResult.updated.status, value: Number(txResult.updated.value) },
+      notes: `Dokumen SPK (${txResult.updated.spkNumber}) diperbarui oleh ${user.name}`,
     });
 
-    return { success: true, spk: toPlainObject(updated) };
+    return { success: true, spk: toPlainObject(txResult.updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui SPK:", err);
     return {
@@ -777,63 +1023,84 @@ export async function updateSpkStatusAction(spkId: string, status: string) {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = UpdateSpkStatusSchema.parse({ spkId, status });
 
-    const existing = await db.spk.findUnique({
+    const existingHeader = await db.spk.findUnique({
       where: { id: parsed.spkId },
       include: { project: { select: { id: true, name: true, deletedAt: true } } },
     });
-    if (!existing || existing.deletedAt || existing.project.deletedAt) {
+    if (!existingHeader || existingHeader.deletedAt || existingHeader.project.deletedAt) {
       return {
         success: false,
         error: "Dokumen SPK atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
       };
     }
-    await requireProjectManageAccess(user, existing.projectId);
+    await requireProjectManageAccess(user, existingHeader.projectId);
 
-    const updated = await db.$transaction(async (tx) => {
-      const spkUpdated = await tx.spk.update({
+    const txResult = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM spk WHERE id = ${parsed.spkId} FOR UPDATE`;
+
+      const existing = await tx.spk.findUnique({
         where: { id: parsed.spkId },
-        data: { status: parsed.status as never },
+        include: { project: { select: { id: true, name: true, deletedAt: true } } },
       });
-
-      if (spkUpdated.workItemId && parsed.status === "CLOSED") {
-        const [wi, logCount] = await Promise.all([
-          tx.workItem.findFirst({
-            where: { id: spkUpdated.workItemId, projectId: spkUpdated.projectId },
-            select: { id: true, progress: true },
-          }),
-          tx.progressLog.count({
-            where: { workItemId: spkUpdated.workItemId, projectId: spkUpdated.projectId },
-          }),
-        ]);
-        if (wi && wi.progress === 0 && logCount === 0) {
-          const updatedWorkItem = await tx.workItem.updateMany({
-            where: { id: wi.id, projectId: spkUpdated.projectId },
-            data: { progress: 100, status: "COMPLETED" },
-          });
-          if (updatedWorkItem.count > 0) {
-            await syncWorkItemAndProjectProgressTx(tx, spkUpdated.projectId, wi.id, 100, {
-              skipWorkItemUpdate: true,
-            });
-          }
-        }
+      if (!existing || existing.deletedAt || existing.project.deletedAt) {
+        throw new UserFacingError(
+          "Dokumen SPK atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
       }
 
-      return spkUpdated;
+      const [progressLogCount, handovers] = await Promise.all([
+        tx.progressLog.count({ where: { spkId: parsed.spkId } }),
+        tx.serviceHandover.findMany({
+          where: { spkId: parsed.spkId },
+          select: { handoverType: true, status: true },
+        }),
+      ]);
+      const hasCompletedFho = handovers.some(
+        (h) => h.handoverType === "FHO" && h.status === "COMPLETED"
+      );
+      const guard = validateSpkStatusTransition({
+        spkNumber: existing.spkNumber,
+        currentStatus: existing.status,
+        nextStatus: parsed.status,
+        progressLogCount,
+        serviceHandoverCount: handovers.length,
+        hasCompletedFho,
+      });
+      if (!guard.allowed) {
+        throw new UserFacingError(guard.message);
+      }
+
+      const spkUpdated = await tx.spk.update({
+        where: { id: parsed.spkId },
+        data: {
+          status: parsed.status as never,
+          releasedAt:
+            parsed.status === "ACTIVE" && !existing.releasedAt
+              ? new Date()
+              : existing.releasedAt,
+        },
+      });
+
+      if (spkUpdated.workItemId) {
+        await syncPhysicalWorkItemProgressTx(tx, spkUpdated.projectId, spkUpdated.workItemId);
+      }
+
+      return { existing, updated: spkUpdated };
     });
 
     await recordServerAuditLog({
       action: parsed.status === "CLOSED" ? "CLOSE" : "UPDATE",
       entityType: "SPK",
-      entityId: updated.id,
-      entityTitle: `SPK ${updated.spkNumber}`,
-      projectId: updated.projectId,
-      projectName: existing.project.name,
-      beforeData: { status: existing.status },
-      afterData: { status: updated.status },
+      entityId: txResult.updated.id,
+      entityTitle: `SPK ${txResult.updated.spkNumber}`,
+      projectId: txResult.updated.projectId,
+      projectName: txResult.existing.project.name,
+      beforeData: { status: txResult.existing.status },
+      afterData: { status: txResult.updated.status },
       notes: `Status SPK diubah menjadi ${parsed.status} oleh ${user.name}`,
     });
 
-    return { success: true, spk: toPlainObject(updated) };
+    return { success: true, spk: toPlainObject(txResult.updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui status SPK:", err);
     return {
@@ -846,33 +1113,50 @@ export async function updateSpkStatusAction(spkId: string, status: string) {
 export async function softDeleteSpkAction(spkId: string) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
-    const existing = await db.spk.findUnique({
+    const existingHeader = await db.spk.findUnique({
       where: { id: spkId },
-      include: { project: { select: { id: true, name: true } } },
+      select: { id: true, projectId: true },
     });
-    if (!existing) {
+    if (!existingHeader) {
       return {
         success: false,
         error: "Dokumen SPK tidak ditemukan. Muat ulang halaman lalu coba lagi.",
       };
     }
-    await requireProjectManageAccess(user, existing.projectId);
+    await requireProjectManageAccess(user, existingHeader.projectId);
 
-    const [logCount, handoverCount] = await Promise.all([
-      db.progressLog.count({ where: { spkId } }),
-      db.serviceHandover.count({ where: { spkId } }),
-    ]);
+    const existing = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM spk WHERE id = ${spkId} FOR UPDATE`;
 
-    if (logCount > 0 || handoverCount > 0) {
-      return {
-        success: false,
-        error: `SPK belum bisa diarsipkan karena sudah terhubung ke ${logCount} log progres dan ${handoverCount} BAST Jasa (PHO atau FHO).`,
-      };
-    }
+      const row = await tx.spk.findUnique({
+        where: { id: spkId },
+        include: { project: { select: { id: true, name: true } } },
+      });
+      if (!row) {
+        throw new UserFacingError("Dokumen SPK tidak ditemukan. Muat ulang halaman lalu coba lagi.");
+      }
 
-    await db.spk.update({
-      where: { id: spkId },
-      data: { deletedAt: new Date() },
+      const [logCount, handoverCount] = await Promise.all([
+        tx.progressLog.count({ where: { spkId } }),
+        tx.serviceHandover.count({ where: { spkId } }),
+      ]);
+
+      if (logCount > 0 || handoverCount > 0) {
+        throw new UserFacingError(
+          `SPK belum bisa diarsipkan karena sudah terhubung ke ${logCount} log progres dan ${handoverCount} BAST Jasa (PHO atau FHO).`
+        );
+      }
+
+      await tx.spk.update({
+        where: { id: spkId },
+        data: { deletedAt: new Date() },
+      });
+
+      if (row.workItemId) {
+        await syncPhysicalWorkItemProgressTx(tx, row.projectId, row.workItemId);
+      }
+
+      return row;
     });
 
     await recordServerAuditLog({
@@ -950,6 +1234,10 @@ export async function restoreSpkAction(spkId: string) {
         data: { deletedAt: null },
       });
 
+      if (spkRow.workItemId) {
+        await syncPhysicalWorkItemProgressTx(tx, spkRow.projectId, spkRow.workItemId);
+      }
+
       return spkRow;
     });
 
@@ -983,39 +1271,49 @@ export async function recordServiceHandoverAction(rawInput: unknown) {
       return { success: false, error: "Proyek tidak ditemukan atau sudah diarsipkan." };
     }
 
-    const spk = await db.spk.findFirst({
-      where: { id: parsed.spkId, projectId: parsed.projectId, deletedAt: null },
-      include: { project: { select: { id: true, name: true } } },
-    });
-    if (!spk) {
-      return {
-        success: false,
-        error: "Kontrak SPK rujukan tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
-      };
-    }
-    if (spk.status === "DRAFT") {
-      return {
-        success: false,
-        error:
-          "Serah terima jasa (PHO atau FHO) hanya dapat dicatat untuk SPK berstatus Aktif atau Selesai. Aktifkan SPK terlebih dahulu.",
-      };
-    }
-
-    const handover = await db.$transaction(async (tx) => {
-      // Kunci baris SPK induk agar dua BAST Jasa dengan jenis yang sama tidak tercatat bersamaan.
+    const txResult = await db.$transaction(async (tx) => {
+      // Kunci baris SPK induk agar pengecekan status SPK & BAST PHO/FHO berjalan atomik.
       await tx.$queryRaw`SELECT id FROM spk WHERE id = ${parsed.spkId} FOR UPDATE`;
 
-      const existingSameType = await tx.serviceHandover.findFirst({
-        where: {
-          spkId: parsed.spkId,
-          handoverType: parsed.handoverType,
-        },
-        select: { id: true, handoverNumber: true },
+      const spk = await tx.spk.findFirst({
+        where: { id: parsed.spkId, projectId: parsed.projectId, deletedAt: null },
+        include: { project: { select: { id: true, name: true, deletedAt: true } } },
       });
+      if (!spk || spk.project.deletedAt) {
+        throw new UserFacingError(
+          "Kontrak SPK rujukan tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+      if (spk.status === "DRAFT") {
+        throw new UserFacingError(
+          "Serah terima jasa (PHO atau FHO) hanya dapat dicatat untuk SPK berstatus Aktif atau Selesai. Aktifkan SPK terlebih dahulu."
+        );
+      }
+
+      const existingHandovers = await tx.serviceHandover.findMany({
+        where: { spkId: parsed.spkId },
+        select: { id: true, handoverNumber: true, handoverType: true, status: true },
+      });
+
+      const existingSameType = existingHandovers.find(
+        (h) => h.handoverType === parsed.handoverType
+      );
       if (existingSameType) {
         throw new UserFacingError(
           `Dokumen ${parsed.handoverType} (${existingSameType.handoverNumber}) sudah tercatat untuk SPK ini.`
         );
+      }
+
+      const hasCompletedPho = existingHandovers.some(
+        (h) => h.handoverType === "PHO" && h.status === "COMPLETED"
+      );
+      const handoverGuard = validateServiceHandoverMutation({
+        nextStatus: parsed.status,
+        nextType: parsed.handoverType,
+        hasCompletedPho,
+      });
+      if (!handoverGuard.allowed) {
+        throw new UserFacingError(handoverGuard.message);
       }
 
       const created = await tx.serviceHandover.create({
@@ -1052,27 +1350,30 @@ export async function recordServiceHandoverAction(rawInput: unknown) {
           where: { id: parsed.spkId },
           data: { status: "CLOSED" },
         });
+        if (spk.workItemId) {
+          await syncPhysicalWorkItemProgressTx(tx, parsed.projectId, spk.workItemId);
+        }
       }
 
-      return created;
+      return { handover: created, spk };
     });
 
     await recordServerAuditLog({
       action: "CREATE",
       entityType: "SERVICE_HANDOVER",
-      entityId: handover.id,
-      entityTitle: `${handover.handoverType} ${handover.handoverNumber}`,
-      projectId: handover.projectId,
-      projectName: spk.project.name,
+      entityId: txResult.handover.id,
+      entityTitle: `${txResult.handover.handoverType} ${txResult.handover.handoverNumber}`,
+      projectId: txResult.handover.projectId,
+      projectName: txResult.spk.project.name,
       afterData: {
-        handoverNumber: handover.handoverNumber,
-        handoverType: handover.handoverType,
-        status: handover.status,
+        handoverNumber: txResult.handover.handoverNumber,
+        handoverType: txResult.handover.handoverType,
+        status: txResult.handover.status,
       },
-      notes: `BAST Jasa ${handover.handoverType} (${handover.handoverNumber}) untuk SPK ${spk.spkNumber} dicatat oleh ${user.name}`,
+      notes: `BAST Jasa ${txResult.handover.handoverType} (${txResult.handover.handoverNumber}) untuk SPK ${txResult.spk.spkNumber} dicatat oleh ${user.name}`,
     });
 
-    return { success: true, handover: toPlainObject(handover) };
+    return { success: true, handover: toPlainObject(txResult.handover) };
   } catch (err: unknown) {
     console.error("Gagal mencatat BAST Jasa:", err);
     return {
@@ -1090,40 +1391,73 @@ export async function updateServiceHandoverAction(handoverId: string, rawInput: 
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = UpdateServiceHandoverSchema.parse(rawInput);
 
-    const existing = await db.serviceHandover.findUnique({
+    const existingHeader = await db.serviceHandover.findUnique({
       where: { id: handoverId },
-      include: {
-        project: { select: { id: true, name: true, deletedAt: true } },
-        spk: { select: { id: true, spkNumber: true, deletedAt: true } },
+      select: {
+        id: true,
+        spkId: true,
+        projectId: true,
+        project: { select: { deletedAt: true } },
+        spk: { select: { deletedAt: true } },
       },
     });
-    if (!existing || existing.project.deletedAt || existing.spk.deletedAt) {
+    if (!existingHeader || existingHeader.project.deletedAt || existingHeader.spk.deletedAt) {
       return {
         success: false,
         error:
           "Dokumen BAST Jasa, SPK, atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
       };
     }
-    await requireProjectManageAccess(user, existing.projectId);
+    await requireProjectManageAccess(user, existingHeader.projectId);
 
-    const updated = await db.$transaction(async (tx) => {
-      if (parsed.handoverType !== undefined && parsed.handoverType !== existing.handoverType) {
-        // Kunci baris SPK induk sebelum memeriksa jenis BAST ganda (PHO/FHO).
-        await tx.$queryRaw`SELECT id FROM spk WHERE id = ${existing.spkId} FOR UPDATE`;
+    const txResult = await db.$transaction(async (tx) => {
+      // Selalu kunci baris SPK induk agar perubahan jenis/status BAST Jasa bebas TOCTOU.
+      await tx.$queryRaw`SELECT id FROM spk WHERE id = ${existingHeader.spkId} FOR UPDATE`;
 
-        const duplicateType = await tx.serviceHandover.findFirst({
-          where: {
-            spkId: existing.spkId,
-            handoverType: parsed.handoverType,
-            id: { not: handoverId },
-          },
-          select: { handoverNumber: true },
-        });
+      const existing = await tx.serviceHandover.findUnique({
+        where: { id: handoverId },
+        include: {
+          project: { select: { id: true, name: true, deletedAt: true } },
+          spk: { select: { id: true, spkNumber: true, workItemId: true, deletedAt: true } },
+        },
+      });
+      if (!existing || existing.project.deletedAt || existing.spk.deletedAt) {
+        throw new UserFacingError(
+          "Dokumen BAST Jasa, SPK, atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+
+      const allHandovers = await tx.serviceHandover.findMany({
+        where: { spkId: existing.spkId },
+        select: { id: true, handoverNumber: true, handoverType: true, status: true },
+      });
+
+      const nextType = parsed.handoverType ?? existing.handoverType;
+      const nextStatus = parsed.status ?? existing.status;
+
+      if (nextType !== existing.handoverType) {
+        const duplicateType = allHandovers.find(
+          (h) => h.id !== handoverId && h.handoverType === nextType
+        );
         if (duplicateType) {
           throw new UserFacingError(
-            `Jenis BAST tidak bisa diubah menjadi ${parsed.handoverType} karena SPK ini sudah memiliki dokumen ${parsed.handoverType} (${duplicateType.handoverNumber}).`
+            `Jenis BAST tidak bisa diubah menjadi ${nextType} karena SPK ini sudah memiliki dokumen ${nextType} (${duplicateType.handoverNumber}).`
           );
         }
+      }
+
+      const hasCompletedPho = allHandovers.some(
+        (h) => h.id !== handoverId && h.handoverType === "PHO" && h.status === "COMPLETED"
+      );
+      const handoverGuard = validateServiceHandoverMutation({
+        currentStatus: existing.status,
+        currentType: existing.handoverType,
+        nextStatus,
+        nextType,
+        hasCompletedPho,
+      });
+      if (!handoverGuard.allowed) {
+        throw new UserFacingError(handoverGuard.message);
       }
 
       const next = await tx.serviceHandover.update({
@@ -1172,24 +1506,33 @@ export async function updateServiceHandoverAction(handoverId: string, rawInput: 
           where: { id: next.spkId },
           data: { status: "CLOSED" },
         });
+        if (existing.spk.workItemId) {
+          await syncPhysicalWorkItemProgressTx(tx, next.projectId, existing.spk.workItemId);
+        }
       }
 
-      return next;
+      return { existing, updated: next };
     });
 
     await recordServerAuditLog({
       action: "UPDATE",
       entityType: "SERVICE_HANDOVER",
-      entityId: updated.id,
-      entityTitle: `${updated.handoverType} ${updated.handoverNumber}`,
-      projectId: updated.projectId,
-      projectName: existing.project.name,
-      beforeData: { status: existing.status, handoverType: existing.handoverType },
-      afterData: { status: updated.status, handoverType: updated.handoverType },
-      notes: `BAST Jasa ${updated.handoverType} (${updated.handoverNumber}) diperbarui oleh ${user.name}`,
+      entityId: txResult.updated.id,
+      entityTitle: `${txResult.updated.handoverType} ${txResult.updated.handoverNumber}`,
+      projectId: txResult.updated.projectId,
+      projectName: txResult.existing.project.name,
+      beforeData: {
+        status: txResult.existing.status,
+        handoverType: txResult.existing.handoverType,
+      },
+      afterData: {
+        status: txResult.updated.status,
+        handoverType: txResult.updated.handoverType,
+      },
+      notes: `BAST Jasa ${txResult.updated.handoverType} (${txResult.updated.handoverNumber}) diperbarui oleh ${user.name}`,
     });
 
-    return { success: true, handover: toPlainObject(updated) };
+    return { success: true, handover: toPlainObject(txResult.updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui BAST Jasa:", err);
     return {

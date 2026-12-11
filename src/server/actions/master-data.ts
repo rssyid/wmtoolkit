@@ -561,7 +561,14 @@ export async function deleteMasterDataBlockAction(id: string) {
     const admin = await requireRole(["ADMIN"]);
     const [existing, projectCount] = await Promise.all([
       db.estateBlock.findUnique({ where: { id } }),
-      db.project.count({ where: { blockId: id } }),
+      db.project.count({
+        where: {
+          OR: [
+            { blockId: id },
+            { blockIds: { array_contains: [id] } },
+          ],
+        },
+      }),
     ]);
 
     if (!existing) {
@@ -827,10 +834,12 @@ export async function updateMasterDataSupplierAction(id: string, data: unknown) 
 export async function deleteMasterDataSupplierAction(id: string) {
   try {
     const admin = await requireRole(["ADMIN"]);
-    const [existing, poCount, evalCount] = await Promise.all([
+    const [existing, poCount, evalCount, uspkCount, spkCount] = await Promise.all([
       db.supplier.findUnique({ where: { id } }),
       db.purchaseOrder.count({ where: { supplierId: id } }),
       db.vendorEvaluation.count({ where: { supplierId: id } }),
+      db.uspk.count({ where: { vendorId: id } }),
+      db.spk.count({ where: { vendorId: id } }),
     ]);
 
     if (!existing) {
@@ -839,10 +848,15 @@ export async function deleteMasterDataSupplierAction(id: string) {
         error: "Data rekanan tidak ditemukan. Muat ulang halaman lalu coba lagi.",
       };
     }
-    if (poCount > 0 || evalCount > 0) {
+    if (poCount > 0 || evalCount > 0 || uspkCount > 0 || spkCount > 0) {
+      const details: string[] = [];
+      if (poCount > 0) details.push(`${poCount} PO`);
+      if (evalCount > 0) details.push(`${evalCount} evaluasi vendor`);
+      if (uspkCount > 0) details.push(`${uspkCount} USPK`);
+      if (spkCount > 0) details.push(`${spkCount} SPK`);
       return {
         success: false,
-        error: `Rekanan belum bisa dihapus karena masih terhubung ke ${poCount} PO dan ${evalCount} catatan evaluasi.`,
+        error: `Rekanan belum bisa dihapus karena masih terhubung ke ${details.join(", ")}. Lepas atau pindahkan referensi dokumen tersebut terlebih dahulu.`,
       };
     }
 
@@ -997,7 +1011,7 @@ export async function updateMasterDataUserAction(id: string, data: unknown) {
     }
 
     let passwordHash: string | undefined;
-    if (parsed.password && parsed.password.length >= 6) {
+    if (parsed.password && parsed.password.length >= 8) {
       const bcrypt = await import("bcryptjs");
       passwordHash = await bcrypt.hash(parsed.password, 10);
     }
@@ -1025,6 +1039,7 @@ export async function updateMasterDataUserAction(id: string, data: unknown) {
         name: parsed.name,
         email: cleanEmail,
         passwordHash: passwordHash || undefined,
+        ...(passwordHash ? { sessionVersion: { increment: 1 } } : {}),
         role: roleVal !== undefined ? (roleVal as never) : undefined,
         jabatan: parsed.jabatan,
         estateName: parsed.estateName,

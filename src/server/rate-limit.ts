@@ -320,20 +320,48 @@ export function restoreRateLimitStoreAfterTest(): void {
 function firstForwardedIp(value: string | null): string | null {
   if (!value) return null;
   const first = value.split(",")[0]?.trim();
-  return first || null;
+  if (!first || first.length > 64) return null;
+  // Hanya izinkan karakter alamat IPv4/IPv6 yang valid (termasuk zone/bracket sederhana)
+  if (!/^[0-9a-fA-F:.\[\]]+$/.test(first)) return null;
+  return first;
 }
 
-export function extractClientIp(req: Request | { headers: Headers }): string {
-  const vercelForwarded = firstForwardedIp(req.headers.get("x-vercel-forwarded-for"));
-  if (vercelForwarded) return vercelForwarded;
+type HeaderReadable =
+  | Request
+  | { headers: { get(name: string): string | null } }
+  | { get(name: string): string | null };
 
-  const cfConnectingIp = firstForwardedIp(req.headers.get("cf-connecting-ip"));
-  if (cfConnectingIp) return cfConnectingIp;
+function resolveHeaders(source: HeaderReadable): { get(name: string): string | null } {
+  if ("headers" in source && source.headers && typeof source.headers.get === "function") {
+    return source.headers;
+  }
+  return source as { get(name: string): string | null };
+}
 
-  const realIp = firstForwardedIp(req.headers.get("x-real-ip"));
+/**
+ * Mengekstrak alamat IP klien dengan membatasi kepercayaan header khusus platform
+ * (`x-vercel-forwarded-for`, `cf-connecting-ip`) hanya saat berjalan pada lingkungan proxy terkait.
+ */
+export function extractClientIp(
+  req: HeaderReadable,
+  env: Record<string, string | undefined> = process.env
+): string {
+  const headers = resolveHeaders(req);
+
+  if (env.VERCEL === "1") {
+    const vercelForwarded = firstForwardedIp(headers.get("x-vercel-forwarded-for"));
+    if (vercelForwarded) return vercelForwarded;
+  }
+
+  if (env.TRUST_CLOUDFLARE_PROXY === "1" || env.CF_PAGES === "1") {
+    const cfConnectingIp = firstForwardedIp(headers.get("cf-connecting-ip"));
+    if (cfConnectingIp) return cfConnectingIp;
+  }
+
+  const realIp = firstForwardedIp(headers.get("x-real-ip"));
   if (realIp) return realIp;
 
-  const forwarded = firstForwardedIp(req.headers.get("x-forwarded-for"));
+  const forwarded = firstForwardedIp(headers.get("x-forwarded-for"));
   if (forwarded) return forwarded;
 
   return "unknown";

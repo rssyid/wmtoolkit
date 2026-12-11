@@ -13,7 +13,6 @@ import {
   ClipboardCheck,
   FileCheck2,
   BadgeCheck,
-  Check,
   AlertTriangle,
   Archive,
   RotateCcw,
@@ -68,7 +67,7 @@ import {
   useProjectsWorkflowState,
   useUserUiState,
 } from "@/context/app-state-context";
-import { formatIDDate, formatIDR, calculateDaysBetween, cn } from "@/lib/utils";
+import { formatIDDate, calculateDaysBetween } from "@/lib/utils";
 import {
   GoodsHandover,
   GoodsReceipt,
@@ -438,7 +437,7 @@ function UnifiedProcurementHubContent() {
 
   const handleSavePrEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingPr) return;
+    if (!editingPr || isProcessingAction) return;
     setIsProcessingAction(true);
     try {
       const ok = await updatePr(editingPr.id, {
@@ -467,7 +466,7 @@ function UnifiedProcurementHubContent() {
 
   const handleSavePoEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingPo) return;
+    if (!editingPo || isProcessingAction) return;
     setIsProcessingAction(true);
     try {
       const ok = await updatePo(editingPo.id, {
@@ -497,7 +496,7 @@ function UnifiedProcurementHubContent() {
 
   const handleSaveGoodsHandoverEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingGoodsHandover) return;
+    if (!editingGoodsHandover || isProcessingAction) return;
     setIsProcessingAction(true);
     try {
       const ok = await updateGoodsHandover(editingGoodsHandover.id, {
@@ -529,7 +528,7 @@ function UnifiedProcurementHubContent() {
 
   const handleSaveUspkEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingUspk) return;
+    if (!editingUspk || isProcessingAction) return;
     setIsProcessingAction(true);
     try {
       const ok = await updateUspk(editingUspk.id, {
@@ -563,7 +562,7 @@ function UnifiedProcurementHubContent() {
 
   const handleSaveSpkEdit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingSpk) return;
+    if (!editingSpk || isProcessingAction) return;
     setIsProcessingAction(true);
     try {
       const ok = await updateSpk(editingSpk.id, {
@@ -584,7 +583,7 @@ function UnifiedProcurementHubContent() {
   };
 
   const handleConfirmDeleteGr = async () => {
-    if (!deleteGrTarget) return;
+    if (!deleteGrTarget || isProcessingAction) return;
     setIsProcessingAction(true);
     try {
       const ok = await deleteGoodsReceipt(deleteGrTarget.id);
@@ -2758,7 +2757,12 @@ function UnifiedProcurementHubContent() {
       />
 
       {/* Konfirmasi Hapus Goods Receipt */}
-      <Dialog open={!!deleteGrTarget} onOpenChange={(o) => !o && setDeleteGrTarget(null)}>
+      <Dialog
+        open={!!deleteGrTarget}
+        onOpenChange={(o) => {
+          if (!o && !isProcessingAction) setDeleteGrTarget(null);
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">Hapus catatan GR</DialogTitle>
@@ -2794,7 +2798,12 @@ function UnifiedProcurementHubContent() {
       </Dialog>
 
       {/* Dialog Edit PR */}
-      <Dialog open={!!editingPr} onOpenChange={(o) => !o && setEditingPr(null)}>
+      <Dialog
+        open={!!editingPr}
+        onOpenChange={(o) => {
+          if (!o && !isProcessingAction) setEditingPr(null);
+        }}
+      >
         <DialogContent scrollable className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">Ubah Purchase Requisition (PR)</DialogTitle>
@@ -2804,21 +2813,21 @@ function UnifiedProcurementHubContent() {
           </DialogHeader>
           <form onSubmit={handleSavePrEdit} className="flex flex-col min-h-0 flex-1">
             <DialogBody className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Nomor PR</label>
-                  <Input value={editPrNumber} onChange={(e) => setEditPrNumber(e.target.value)} className="h-9 text-xs font-mono" />
+                  <label htmlFor="proc-edit-pr-number" className="font-semibold block mb-1">Nomor PR</label>
+                  <Input id="proc-edit-pr-number" value={editPrNumber} onChange={(e) => setEditPrNumber(e.target.value)} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Nomor SAP PR</label>
-                  <Input value={editSapPrNumber} onChange={(e) => setEditSapPrNumber(e.target.value)} className="h-9 text-xs font-mono" />
+                  <label htmlFor="proc-edit-sap-pr-number" className="font-semibold block mb-1">Nomor SAP PR</label>
+                  <Input id="proc-edit-sap-pr-number" value={editSapPrNumber} onChange={(e) => setEditSapPrNumber(e.target.value)} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Status PR</label>
+                  <label htmlFor="proc-edit-pr-status" className="font-semibold block mb-1">Status PR</label>
                   <Select value={editPrStatus} onValueChange={(v: PurchaseRequisition["status"]) => setEditPrStatus(v)}>
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger id="proc-edit-pr-status" className="h-9 text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -2830,29 +2839,34 @@ function UnifiedProcurementHubContent() {
                   </Select>
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Tenggat rilis PO</label>
-                  <Input type="date" value={editPrDeadline} onChange={(e) => setEditPrDeadline(e.target.value)} className="h-9 text-xs font-mono" />
+                  <label htmlFor="proc-edit-pr-deadline" className="font-semibold block mb-1">Tenggat rilis PO</label>
+                  <Input id="proc-edit-pr-deadline" type="date" value={editPrDeadline} onChange={(e) => setEditPrDeadline(e.target.value)} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
               </div>
               <div>
-                <label className="font-semibold block mb-1">Uraian permintaan</label>
-                <Textarea value={editPrDesc} onChange={(e) => setEditPrDesc(e.target.value)} rows={2} className="text-xs resize-none" />
+                <label htmlFor="proc-edit-pr-desc" className="font-semibold block mb-1">Uraian permintaan</label>
+                <Textarea id="proc-edit-pr-desc" value={editPrDesc} onChange={(e) => setEditPrDesc(e.target.value)} rows={2} className="text-xs resize-none" />
               </div>
               <div>
-                <label className="font-semibold block mb-1">Lampiran PR</label>
-                <Input value={editPrAttachment} onChange={(e) => setEditPrAttachment(e.target.value)} className="h-9 text-xs" />
+                <label htmlFor="proc-edit-pr-attachment" className="font-semibold block mb-1">Lampiran PR</label>
+                <Input id="proc-edit-pr-attachment" value={editPrAttachment} onChange={(e) => setEditPrAttachment(e.target.value)} className="h-9 text-xs" />
               </div>
             </DialogBody>
             <DialogFooter>
-              <Button type="button" variant="outline" size="sm" onClick={() => setEditingPr(null)}>Batal</Button>
-              <Button type="submit" size="sm" disabled={isProcessingAction}>Simpan PR</Button>
+              <Button type="button" variant="outline" size="sm" disabled={isProcessingAction} onClick={() => setEditingPr(null)}>Batal</Button>
+              <Button type="submit" size="sm" isLoading={isProcessingAction} disabled={isProcessingAction}>Simpan PR</Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
       {/* Dialog Edit PO */}
-      <Dialog open={!!editingPo} onOpenChange={(o) => !o && setEditingPo(null)}>
+      <Dialog
+        open={!!editingPo}
+        onOpenChange={(o) => {
+          if (!o && !isProcessingAction) setEditingPo(null);
+        }}
+      >
         <DialogContent scrollable className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">Ubah Purchase Order (PO)</DialogTitle>
@@ -2862,15 +2876,15 @@ function UnifiedProcurementHubContent() {
           </DialogHeader>
           <form onSubmit={handleSavePoEdit} className="flex flex-col min-h-0 flex-1">
             <DialogBody className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Nomor PO</label>
-                  <Input value={editPoNumber} onChange={(e) => setEditPoNumber(e.target.value)} className="h-9 text-xs font-mono" />
+                  <label htmlFor="proc-edit-po-number" className="font-semibold block mb-1">Nomor PO</label>
+                  <Input id="proc-edit-po-number" value={editPoNumber} onChange={(e) => setEditPoNumber(e.target.value)} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Status PO</label>
+                  <label htmlFor="proc-edit-po-status" className="font-semibold block mb-1">Status PO</label>
                   <Select value={editPoStatus} onValueChange={(v: PurchaseOrder["status"]) => setEditPoStatus(v)}>
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger id="proc-edit-po-status" className="h-9 text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -2884,33 +2898,38 @@ function UnifiedProcurementHubContent() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Tanggal PO</label>
-                  <Input type="date" value={editPoDate} onChange={(e) => setEditPoDate(e.target.value)} className="h-9 text-xs font-mono" />
+                  <label htmlFor="proc-edit-po-date" className="font-semibold block mb-1">Tanggal PO</label>
+                  <Input id="proc-edit-po-date" type="date" value={editPoDate} onChange={(e) => setEditPoDate(e.target.value)} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Tanggal rilis</label>
-                  <Input type="date" value={editPoReleaseDate} onChange={(e) => setEditPoReleaseDate(e.target.value)} className="h-9 text-xs font-mono" />
+                  <label htmlFor="proc-edit-po-release-date" className="font-semibold block mb-1">Tanggal rilis</label>
+                  <Input id="proc-edit-po-release-date" type="date" value={editPoReleaseDate} onChange={(e) => setEditPoReleaseDate(e.target.value)} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Tenggat di lokasi</label>
-                  <Input type="date" value={editPoDeadline} onChange={(e) => setEditPoDeadline(e.target.value)} className="h-9 text-xs font-mono" />
+                  <label htmlFor="proc-edit-po-deadline" className="font-semibold block mb-1">Tenggat di lokasi</label>
+                  <Input id="proc-edit-po-deadline" type="date" value={editPoDeadline} onChange={(e) => setEditPoDeadline(e.target.value)} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
               </div>
               <div>
-                <label className="font-semibold block mb-1">Lampiran PO</label>
-                <Input value={editPoAttachment} onChange={(e) => setEditPoAttachment(e.target.value)} className="h-9 text-xs" />
+                <label htmlFor="proc-edit-po-attachment" className="font-semibold block mb-1">Lampiran PO</label>
+                <Input id="proc-edit-po-attachment" value={editPoAttachment} onChange={(e) => setEditPoAttachment(e.target.value)} className="h-9 text-xs" />
               </div>
             </DialogBody>
             <DialogFooter>
-              <Button type="button" variant="outline" size="sm" onClick={() => setEditingPo(null)}>Batal</Button>
-              <Button type="submit" size="sm" disabled={isProcessingAction}>Simpan PO</Button>
+              <Button type="button" variant="outline" size="sm" disabled={isProcessingAction} onClick={() => setEditingPo(null)}>Batal</Button>
+              <Button type="submit" size="sm" isLoading={isProcessingAction} disabled={isProcessingAction}>Simpan PO</Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
       {/* Dialog Edit BAST Barang */}
-      <Dialog open={!!editingGoodsHandover} onOpenChange={(o) => !o && setEditingGoodsHandover(null)}>
+      <Dialog
+        open={!!editingGoodsHandover}
+        onOpenChange={(o) => {
+          if (!o && !isProcessingAction) setEditingGoodsHandover(null);
+        }}
+      >
         <DialogContent scrollable className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">Ubah BAST barang</DialogTitle>
@@ -2922,17 +2941,17 @@ function UnifiedProcurementHubContent() {
             <DialogBody className="space-y-3 text-xs">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Nomor BAST</label>
-                  <Input value={editGhNumber} onChange={(e) => setEditGhNumber(e.target.value)} className="h-9 text-xs font-mono" />
+                  <label htmlFor="proc-edit-gh-number" className="font-semibold block mb-1">Nomor BAST</label>
+                  <Input id="proc-edit-gh-number" value={editGhNumber} onChange={(e) => setEditGhNumber(e.target.value)} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Tanggal BAST</label>
-                  <Input type="date" value={editGhDate} onChange={(e) => setEditGhDate(e.target.value)} className="h-9 text-xs font-mono" />
+                  <label htmlFor="proc-edit-gh-date" className="font-semibold block mb-1">Tanggal BAST</label>
+                  <Input id="proc-edit-gh-date" type="date" value={editGhDate} onChange={(e) => setEditGhDate(e.target.value)} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Status</label>
+                  <label htmlFor="proc-edit-gh-status" className="font-semibold block mb-1">Status</label>
                   <Select value={editGhStatus} onValueChange={(v: "PENDING" | "COMPLETED") => setEditGhStatus(v)}>
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger id="proc-edit-gh-status" className="h-9 text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -2942,32 +2961,40 @@ function UnifiedProcurementHubContent() {
                   </Select>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Penerima</label>
-                  <Input value={editGhReceiver} onChange={(e) => setEditGhReceiver(e.target.value)} className="h-9 text-xs" />
+                  <label htmlFor="proc-edit-gh-receiver" className="font-semibold block mb-1">Penerima</label>
+                  <Input id="proc-edit-gh-receiver" value={editGhReceiver} onChange={(e) => setEditGhReceiver(e.target.value)} className="h-9 text-xs" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Penyerah</label>
-                  <Input value={editGhGiver} onChange={(e) => setEditGhGiver(e.target.value)} className="h-9 text-xs" />
+                  <label htmlFor="proc-edit-gh-giver" className="font-semibold block mb-1">Penyerah</label>
+                  <Input id="proc-edit-gh-giver" value={editGhGiver} onChange={(e) => setEditGhGiver(e.target.value)} className="h-9 text-xs" />
                 </div>
               </div>
               <div>
-                <label className="font-semibold block mb-1">Catatan dan lampiran</label>
-                <Input value={editGhNotes} onChange={(e) => setEditGhNotes(e.target.value)} placeholder="Contoh: Barang diterima dalam kondisi baik" className="h-9 text-xs mb-2" />
-                <Input value={editGhAttachment} onChange={(e) => setEditGhAttachment(e.target.value)} placeholder="Contoh: https://drive.google.com/... atau nama berkas" className="h-9 text-xs" />
+                <label htmlFor="proc-edit-gh-notes" className="font-semibold block mb-1">Catatan penerimaan</label>
+                <Input id="proc-edit-gh-notes" value={editGhNotes} onChange={(e) => setEditGhNotes(e.target.value)} placeholder="Contoh: Barang diterima dalam kondisi baik" className="h-9 text-xs" />
+              </div>
+              <div>
+                <label htmlFor="proc-edit-gh-attachment" className="font-semibold block mb-1">Lampiran BAST</label>
+                <Input id="proc-edit-gh-attachment" value={editGhAttachment} onChange={(e) => setEditGhAttachment(e.target.value)} placeholder="Contoh: https://drive.google.com/... atau nama berkas" className="h-9 text-xs" />
               </div>
             </DialogBody>
             <DialogFooter>
-              <Button type="button" variant="outline" size="sm" onClick={() => setEditingGoodsHandover(null)}>Batal</Button>
-              <Button type="submit" size="sm" disabled={isProcessingAction}>Simpan BAST</Button>
+              <Button type="button" variant="outline" size="sm" disabled={isProcessingAction} onClick={() => setEditingGoodsHandover(null)}>Batal</Button>
+              <Button type="submit" size="sm" isLoading={isProcessingAction} disabled={isProcessingAction}>Simpan BAST</Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
       {/* Dialog Edit USPK */}
-      <Dialog open={!!editingUspk} onOpenChange={(o) => !o && setEditingUspk(null)}>
+      <Dialog
+        open={!!editingUspk}
+        onOpenChange={(o) => {
+          if (!o && !isProcessingAction) setEditingUspk(null);
+        }}
+      >
         <DialogContent scrollable className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">Ubah Usulan SPK (USPK)</DialogTitle>
@@ -2977,55 +3004,60 @@ function UnifiedProcurementHubContent() {
           </DialogHeader>
           <form onSubmit={handleSaveUspkEdit} className="flex flex-col min-h-0 flex-1">
             <DialogBody className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Nomor USPK</label>
-                  <Input value={editUspkNumber} onChange={(e) => setEditUspkNumber(e.target.value)} className="h-9 text-xs font-mono" />
+                  <label htmlFor="proc-edit-uspk-number" className="font-semibold block mb-1">Nomor USPK</label>
+                  <Input id="proc-edit-uspk-number" value={editUspkNumber} onChange={(e) => setEditUspkNumber(e.target.value)} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Nilai penawaran (Rp)</label>
-                  <Input type="number" min="0" value={editUspkValue} onChange={(e) => setEditUspkValue(Number(e.target.value))} className="h-9 text-xs font-mono tabular-nums" />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="font-semibold block mb-1">Target volume</label>
-                  <Input type="number" min="0.01" step="any" value={editUspkVol} onChange={(e) => setEditUspkVol(e.target.value === "" ? "" : Number(e.target.value))} className="h-9 text-xs font-mono tabular-nums" />
-                </div>
-                <div>
-                  <label className="font-semibold block mb-1">Satuan</label>
-                  <Input value={editUspkUnit} onChange={(e) => setEditUspkUnit(e.target.value)} className="h-9 text-xs font-mono uppercase" />
+                  <label htmlFor="proc-edit-uspk-value" className="font-semibold block mb-1">Nilai penawaran (Rp)</label>
+                  <Input id="proc-edit-uspk-value" type="number" min="0" value={editUspkValue} onChange={(e) => setEditUspkValue(Number(e.target.value))} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Tanggal mulai</label>
-                  <Input type="date" value={editUspkStart} onChange={(e) => setEditUspkStart(e.target.value)} className="h-9 text-xs font-mono" />
+                  <label htmlFor="proc-edit-uspk-vol" className="font-semibold block mb-1">Target volume</label>
+                  <Input id="proc-edit-uspk-vol" type="number" min="0.01" step="any" value={editUspkVol} onChange={(e) => setEditUspkVol(e.target.value === "" ? "" : Number(e.target.value))} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Tanggal selesai</label>
-                  <Input type="date" value={editUspkEnd} onChange={(e) => setEditUspkEnd(e.target.value)} className="h-9 text-xs font-mono" />
+                  <label htmlFor="proc-edit-uspk-unit" className="font-semibold block mb-1">Satuan</label>
+                  <Input id="proc-edit-uspk-unit" value={editUspkUnit} onChange={(e) => setEditUspkUnit(e.target.value)} className="h-9 text-xs font-mono uppercase" />
                 </div>
               </div>
-              <div>
-                <label className="font-semibold block mb-1">Lingkup kerja</label>
-                <Textarea value={editUspkScope} onChange={(e) => setEditUspkScope(e.target.value)} rows={2} className="text-xs resize-none" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="proc-edit-uspk-start" className="font-semibold block mb-1">Tanggal mulai</label>
+                  <Input id="proc-edit-uspk-start" type="date" value={editUspkStart} onChange={(e) => setEditUspkStart(e.target.value)} className="h-9 text-xs font-mono tabular-nums" />
+                </div>
+                <div>
+                  <label htmlFor="proc-edit-uspk-end" className="font-semibold block mb-1">Tanggal selesai</label>
+                  <Input id="proc-edit-uspk-end" type="date" value={editUspkEnd} onChange={(e) => setEditUspkEnd(e.target.value)} className="h-9 text-xs font-mono tabular-nums" />
+                </div>
               </div>
               <div>
-                <label className="font-semibold block mb-1">Lampiran USPK</label>
-                <Input value={editUspkAttachment} onChange={(e) => setEditUspkAttachment(e.target.value)} className="h-9 text-xs" />
+                <label htmlFor="proc-edit-uspk-scope" className="font-semibold block mb-1">Lingkup kerja</label>
+                <Textarea id="proc-edit-uspk-scope" value={editUspkScope} onChange={(e) => setEditUspkScope(e.target.value)} rows={2} className="text-xs resize-none" />
+              </div>
+              <div>
+                <label htmlFor="proc-edit-uspk-attachment" className="font-semibold block mb-1">Lampiran USPK</label>
+                <Input id="proc-edit-uspk-attachment" value={editUspkAttachment} onChange={(e) => setEditUspkAttachment(e.target.value)} className="h-9 text-xs" />
               </div>
             </DialogBody>
             <DialogFooter>
-              <Button type="button" variant="outline" size="sm" onClick={() => setEditingUspk(null)}>Batal</Button>
-              <Button type="submit" size="sm" disabled={isProcessingAction}>Simpan USPK</Button>
+              <Button type="button" variant="outline" size="sm" disabled={isProcessingAction} onClick={() => setEditingUspk(null)}>Batal</Button>
+              <Button type="submit" size="sm" isLoading={isProcessingAction} disabled={isProcessingAction}>Simpan USPK</Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
       {/* Dialog Edit SPK */}
-      <Dialog open={!!editingSpk} onOpenChange={(o) => !o && setEditingSpk(null)}>
+      <Dialog
+        open={!!editingSpk}
+        onOpenChange={(o) => {
+          if (!o && !isProcessingAction) setEditingSpk(null);
+        }}
+      >
         <DialogContent scrollable className="sm:max-w-lg">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">Ubah kontrak SPK</DialogTitle>
@@ -3035,15 +3067,15 @@ function UnifiedProcurementHubContent() {
           </DialogHeader>
           <form onSubmit={handleSaveSpkEdit} className="flex flex-col min-h-0 flex-1">
             <DialogBody className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Nomor SPK</label>
-                  <Input value={editSpkNumber} onChange={(e) => setEditSpkNumber(e.target.value)} className="h-9 text-xs font-mono" />
+                  <label htmlFor="proc-edit-spk-number" className="font-semibold block mb-1">Nomor SPK</label>
+                  <Input id="proc-edit-spk-number" value={editSpkNumber} onChange={(e) => setEditSpkNumber(e.target.value)} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Status SPK</label>
+                  <label htmlFor="proc-edit-spk-status" className="font-semibold block mb-1">Status SPK</label>
                   <Select value={editSpkStatus} onValueChange={(v: SPKContract["status"]) => setEditSpkStatus(v)}>
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger id="proc-edit-spk-status" className="h-9 text-xs">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -3054,39 +3086,42 @@ function UnifiedProcurementHubContent() {
                   </Select>
                 </div>
               </div>
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Nilai kontrak (Rp)</label>
-                  <Input type="number" min="0" value={editSpkValue} onChange={(e) => setEditSpkValue(Number(e.target.value))} className="h-9 text-xs font-mono tabular-nums" />
+                  <label htmlFor="proc-edit-spk-value" className="font-semibold block mb-1">Nilai kontrak (Rp)</label>
+                  <Input id="proc-edit-spk-value" type="number" min="0" value={editSpkValue} onChange={(e) => setEditSpkValue(Number(e.target.value))} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Target volume</label>
-                  <Input type="number" min="0.01" step="any" value={editSpkVol} onChange={(e) => setEditSpkVol(e.target.value === "" ? "" : Number(e.target.value))} className="h-9 text-xs font-mono tabular-nums" />
+                  <label htmlFor="proc-edit-spk-vol" className="font-semibold block mb-1">Target volume</label>
+                  <Input id="proc-edit-spk-vol" type="number" min="0.01" step="any" value={editSpkVol} onChange={(e) => setEditSpkVol(e.target.value === "" ? "" : Number(e.target.value))} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Satuan</label>
-                  <Input value={editSpkUnit} onChange={(e) => setEditSpkUnit(e.target.value)} className="h-9 text-xs font-mono uppercase" />
+                  <label htmlFor="proc-edit-spk-unit" className="font-semibold block mb-1">Satuan</label>
+                  <Input id="proc-edit-spk-unit" value={editSpkUnit} onChange={(e) => setEditSpkUnit(e.target.value)} className="h-9 text-xs font-mono uppercase" />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="font-semibold block mb-1">Tanggal mulai</label>
-                  <Input type="date" value={editSpkStart} onChange={(e) => setEditSpkStart(e.target.value)} className="h-9 text-xs font-mono" />
+                  <label htmlFor="proc-edit-spk-start" className="font-semibold block mb-1">Tanggal mulai</label>
+                  <Input id="proc-edit-spk-start" type="date" value={editSpkStart} onChange={(e) => setEditSpkStart(e.target.value)} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
                 <div>
-                  <label className="font-semibold block mb-1">Tanggal selesai</label>
-                  <Input type="date" value={editSpkEnd} onChange={(e) => setEditSpkEnd(e.target.value)} className="h-9 text-xs font-mono" />
+                  <label htmlFor="proc-edit-spk-end" className="font-semibold block mb-1">Tanggal selesai</label>
+                  <Input id="proc-edit-spk-end" type="date" value={editSpkEnd} onChange={(e) => setEditSpkEnd(e.target.value)} className="h-9 text-xs font-mono tabular-nums" />
                 </div>
               </div>
               <div>
-                <label className="font-semibold block mb-1">Catatan dan lampiran</label>
-                <Input value={editSpkNotes} onChange={(e) => setEditSpkNotes(e.target.value)} placeholder="Contoh: Pembayaran per termin" className="h-9 text-xs mb-2" />
-                <Input value={editSpkAttachment} onChange={(e) => setEditSpkAttachment(e.target.value)} placeholder="Contoh: https://drive.google.com/... atau nama berkas" className="h-9 text-xs" />
+                <label htmlFor="proc-edit-spk-notes" className="font-semibold block mb-1">Catatan kontrak</label>
+                <Input id="proc-edit-spk-notes" value={editSpkNotes} onChange={(e) => setEditSpkNotes(e.target.value)} placeholder="Contoh: Pembayaran per termin" className="h-9 text-xs" />
+              </div>
+              <div>
+                <label htmlFor="proc-edit-spk-attachment" className="font-semibold block mb-1">Lampiran SPK</label>
+                <Input id="proc-edit-spk-attachment" value={editSpkAttachment} onChange={(e) => setEditSpkAttachment(e.target.value)} placeholder="Contoh: https://drive.google.com/... atau nama berkas" className="h-9 text-xs" />
               </div>
             </DialogBody>
             <DialogFooter>
-              <Button type="button" variant="outline" size="sm" onClick={() => setEditingSpk(null)}>Batal</Button>
-              <Button type="submit" size="sm" disabled={isProcessingAction}>Simpan SPK</Button>
+              <Button type="button" variant="outline" size="sm" disabled={isProcessingAction} onClick={() => setEditingSpk(null)}>Batal</Button>
+              <Button type="submit" size="sm" isLoading={isProcessingAction} disabled={isProcessingAction}>Simpan SPK</Button>
             </DialogFooter>
           </form>
         </DialogContent>

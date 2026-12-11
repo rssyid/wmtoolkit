@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useId } from "react";
 import {
   Dialog,
   DialogContent,
@@ -19,7 +19,16 @@ import { Project } from "@/types";
 import { toast } from "sonner";
 import { CalendarClock, UploadCloud, AlertTriangle, Calendar, ShieldCheck, Loader2 } from "lucide-react";
 import { formatIDDate, calculateDaysBetween } from "@/lib/utils";
+import { addCalendarDaysUtc, getTodayWibDateKey, toWibCalendarUtcMidnight } from "@/lib/wib-date";
 import { uploadFileToApi } from "@/lib/upload-client";
+
+function computeDefaultNewEndDate(targetEndDate?: string): string {
+  const baseUtc = toWibCalendarUtcMidnight(targetEndDate || getTodayWibDateKey());
+  if (!baseUtc) {
+    return getTodayWibDateKey(new Date(Date.now() + 14 * 24 * 60 * 60 * 1000));
+  }
+  return addCalendarDaysUtc(baseUtc, 14).toISOString().slice(0, 10);
+}
 
 interface ScheduleRevisionDialogProps {
   open: boolean;
@@ -34,12 +43,14 @@ export function ScheduleRevisionDialog({
 }: ScheduleRevisionDialogProps) {
   const { reviseProjectSchedule, users, userProfile } = useAppState();
 
-  const [newEndDate, setNewEndDate] = useState(
-    new Date(new Date(project.targetEndDate).getTime() + 14 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .split("T")[0]
+  const formId = useId();
+  const prevOpenRef = useRef(false);
+  const prevProjectIdRef = useRef("");
+
+  const [newEndDate, setNewEndDate] = useState(() =>
+    computeDefaultNewEndDate(project.targetEndDate)
   );
-  const [approvalDate, setApprovalDate] = useState(new Date().toISOString().split("T")[0]);
+  const [approvalDate, setApprovalDate] = useState(() => getTodayWibDateKey());
   const [approvedBy, setApprovedBy] = useState(userProfile?.fullName || "");
   const [revisedBy, setRevisedBy] = useState(userProfile?.fullName || "");
   const [reason, setReason] = useState("");
@@ -48,23 +59,35 @@ export function ScheduleRevisionDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (open) {
-      setNewEndDate(
-        new Date(new Date(project.targetEndDate).getTime() + 14 * 24 * 60 * 60 * 1000)
-          .toISOString()
-          .split("T")[0]
-      );
-      setApprovalDate(new Date().toISOString().split("T")[0]);
-      setRevisedBy(userProfile?.fullName || "");
-      const defaultApprover =
-        users.find((u) => u.status === "Active" && u.role !== "VIEWER")?.name ||
-        userProfile?.fullName ||
-        "";
-      setApprovedBy(defaultApprover);
-      setReason("");
-      setAttachmentName("");
+    if (!open) {
+      prevOpenRef.current = false;
+      prevProjectIdRef.current = "";
+      return;
     }
-  }, [open, project.targetEndDate, users, userProfile?.fullName]);
+
+    if (prevOpenRef.current && prevProjectIdRef.current === project.id) {
+      return;
+    }
+
+    prevOpenRef.current = true;
+    prevProjectIdRef.current = project.id;
+
+    setNewEndDate(computeDefaultNewEndDate(project.targetEndDate));
+    setApprovalDate(getTodayWibDateKey());
+    setRevisedBy(userProfile?.fullName || "");
+    const defaultApprover =
+      users.find((u) => u.status === "Active" && u.role !== "VIEWER")?.name ||
+      userProfile?.fullName ||
+      "";
+    setApprovedBy(defaultApprover);
+    setReason("");
+    setAttachmentName("");
+  }, [open, project.id, project.targetEndDate, users, userProfile?.fullName]);
+
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && (isSubmitting || uploadingAttachment)) return;
+    onOpenChange(nextOpen);
+  };
 
   const daysExtended = calculateDaysBetween(project.targetEndDate, newEndDate);
   const weeksExtended = Math.max(1, Math.ceil(daysExtended / 7));
@@ -85,7 +108,7 @@ export function ScheduleRevisionDialog({
         result.data.webViewLink ||
           (result.data.fileId ? `/api/files/${result.data.fileId}/download` : result.data.fileName)
       );
-      toast.success(`Berkas "${result.data.fileName}" sudah diunggah.`);
+      toast.success(`Berkas "${result.data.fileName}" sudah diunggah ke penyimpanan proyek.`);
     } finally {
       setUploadingAttachment(false);
       e.target.value = "";
@@ -93,6 +116,7 @@ export function ScheduleRevisionDialog({
   };
 
   const handleSubmit = async () => {
+    if (isSubmitting || uploadingAttachment) return;
     if (!newEndDate) {
       toast.error("Pilih tanggal target penyelesaian baru.");
       return;
@@ -122,7 +146,7 @@ export function ScheduleRevisionDialog({
         newEndDate,
         extendedWeeks: weeksExtended,
         reason: reason.trim(),
-        revisedAt: new Date().toISOString().split("T")[0],
+        revisedAt: getTodayWibDateKey(),
         approvalDate,
         approvedBy: approvedBy.trim(),
         revisedBy: revisedBy.trim() || userProfile?.fullName || "",
@@ -142,7 +166,7 @@ export function ScheduleRevisionDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent scrollable className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
@@ -168,37 +192,40 @@ export function ScheduleRevisionDialog({
           {/* 3 Kolom: Target Baru, Tanggal Persetujuan & Pejabat */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-new-end-date`} className="font-semibold text-ink-primary block">
                 Target selesai baru <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-new-end-date`}
                 type="date"
                 value={newEndDate}
                 onChange={(e) => setNewEndDate(e.target.value)}
-                className="h-9 font-mono text-xs"
+                className="h-9 font-mono tabular-nums text-xs"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary flex items-center gap-1">
+              <label htmlFor={`${formId}-approval-date`} className="font-semibold text-ink-primary flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5 text-status-warning-text" strokeWidth={1.75} aria-hidden="true" />
                 Tanggal persetujuan <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-approval-date`}
                 type="date"
                 value={approvalDate}
                 onChange={(e) => setApprovalDate(e.target.value)}
-                className="h-9 font-mono text-xs"
+                className="h-9 font-mono tabular-nums text-xs"
                 required
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary flex items-center gap-1">
+              <label htmlFor={`${formId}-approved-by`} className="font-semibold text-ink-primary flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5 text-status-warning-text" strokeWidth={1.75} aria-hidden="true" />
                 Pejabat penyetuju <span className="text-status-danger-text">*</span>
               </label>
               <SearchableSelect
+                id={`${formId}-approved-by`}
                 value={approvedBy}
                 onValueChange={setApprovedBy}
                 placeholder="Pilih pejabat..."
@@ -224,10 +251,11 @@ export function ScheduleRevisionDialog({
           </div>
 
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">
+            <label htmlFor={`${formId}-reason`} className="font-semibold text-ink-primary block">
               Alasan perpanjangan jadwal <span className="text-status-danger-text">*</span>
             </label>
             <Textarea
+              id={`${formId}-reason`}
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Contoh: Curah hujan tinggi menghambat penggalian saluran"
@@ -237,17 +265,18 @@ export function ScheduleRevisionDialog({
           </div>
 
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">
+            <label htmlFor={`${formId}-attachment`} className="font-semibold text-ink-primary block">
               Lampiran Berita Acara atau bukti pendukung (opsional)
             </label>
             <div className="flex items-center gap-2">
               <Input
+                id={`${formId}-attachment`}
                 value={attachmentName}
                 onChange={(e) => setAttachmentName(e.target.value)}
-                placeholder="Tautan Google Drive atau nama berkas Berita Acara"
+                placeholder="Tautan berkas Berita Acara atau unggah ke penyimpanan proyek"
                 className="h-9 text-xs"
               />
-              <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
+              <label htmlFor={`${formId}-attachment-file`} className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
                 {uploadingAttachment ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
                 ) : (
@@ -255,11 +284,12 @@ export function ScheduleRevisionDialog({
                 )}
                 <span>Unggah</span>
                 <input
+                  id={`${formId}-attachment-file`}
                   type="file"
                   className="sr-only"
                   accept="image/*,application/pdf"
                   onChange={handleFileUpload}
-                  disabled={uploadingAttachment}
+                  disabled={uploadingAttachment || isSubmitting}
                 />
               </label>
             </div>
@@ -267,12 +297,13 @@ export function ScheduleRevisionDialog({
         </DialogBody>
 
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+          <Button variant="outline" size="sm" onClick={() => handleDialogOpenChange(false)} disabled={isSubmitting || uploadingAttachment}>
             Batal
           </Button>
           <Button
             size="sm"
             onClick={handleSubmit}
+            isLoading={isSubmitting}
             disabled={isSubmitting || uploadingAttachment}
             className="border border-status-warning-border bg-status-warning-bg text-status-warning-text hover:bg-status-warning-bg/80 font-semibold"
           >

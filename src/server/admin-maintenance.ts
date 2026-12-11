@@ -15,10 +15,16 @@ import {
   INITIAL_PROCUREMENT_TYPES,
 } from "@/lib/mock-data/master-data";
 import { INITIAL_NOTIFICATION_SETTINGS } from "@/lib/mock-data/notifications";
+import {
+  cleanupAllStorageObjectsTx,
+  type StorageCleanupHandle,
+} from "@/server/document-attachments";
 
 export type MaintenanceTxClient = Parameters<Parameters<PrismaClient["$transaction"]>[0]>[0];
 
 export const CLEAR_DEMO_CONFIRMATION_PHRASE = "HAPUS DATA DEMO";
+export const SEED_DEMO_CONFIRMATION_PHRASE = "MUAT DATA DEMO";
+export const RESET_PRODUCTION_CONFIRMATION_PHRASE = "PRODUKSI";
 
 /**
  * Menghasilkan kata sandi acak kuat (144-bit entropi) sebagai pengganti kata sandi bawaan statis.
@@ -67,6 +73,60 @@ export function evaluateClearDemoDataGuard(params: {
     return {
       allowed: false,
       message: `Konfirmasi belum cocok. Ketik frasa "${CLEAR_DEMO_CONFIRMATION_PHRASE}" secara tepat untuk melanjutkan.`,
+    };
+  }
+
+  return { allowed: true };
+}
+
+/**
+ * Memvalidasi izin pemuatan ulang data demo agar tidak menimpa data operasional di produksi
+ * maupun dijalankan tanpa frasa konfirmasi eksplisit.
+ */
+export function evaluateSeedDemoProjectsGuard(params: {
+  nodeEnv?: string;
+  allowProdDemoReset?: string;
+  confirmationPhrase?: string;
+}): { allowed: true } | { allowed: false; message: string } {
+  if (params.nodeEnv === "production" && params.allowProdDemoReset !== "true") {
+    return {
+      allowed: false,
+      message:
+        "Pemuatan data demo dinonaktifkan di lingkungan produksi demi menjaga data operasional. Hubungi Admin infrastruktur jika izin sementara (ALLOW_PROD_DEMO_RESET) memang diperlukan.",
+    };
+  }
+
+  if (params.confirmationPhrase !== SEED_DEMO_CONFIRMATION_PHRASE) {
+    return {
+      allowed: false,
+      message: `Konfirmasi belum cocok. Ketik frasa "${SEED_DEMO_CONFIRMATION_PHRASE}" secara tepat untuk melanjutkan.`,
+    };
+  }
+
+  return { allowed: true };
+}
+
+/**
+ * Memvalidasi izin reset basis data transaksi ke kondisi produksi bersih agar terlindungi
+ * dari eksekusi tidak sengaja di lingkungan produksi.
+ */
+export function evaluateResetToEmptyProductionGuard(params: {
+  nodeEnv?: string;
+  allowProdDemoReset?: string;
+  confirmationText?: string;
+}): { allowed: true } | { allowed: false; message: string } {
+  if (params.nodeEnv === "production" && params.allowProdDemoReset !== "true") {
+    return {
+      allowed: false,
+      message:
+        "Reset basis data transaksi dinonaktifkan di lingkungan produksi demi menjaga data operasional. Hubungi Admin infrastruktur jika izin sementara (ALLOW_PROD_DEMO_RESET) memang diperlukan.",
+    };
+  }
+
+  if (params.confirmationText !== RESET_PRODUCTION_CONFIRMATION_PHRASE) {
+    return {
+      allowed: false,
+      message: `Konfirmasi belum cocok. Ketik kata kunci "${RESET_PRODUCTION_CONFIRMATION_PHRASE}" secara tepat untuk melanjutkan.`,
     };
   }
 
@@ -360,10 +420,13 @@ export async function syncStandardMasterData(
 }
 
 /**
- * Menghapus seluruh data transaksi proyek dan notifikasi secara aman berurutan sesuai relasi FK,
- * sambil mempertahankan Master Data, akun pengguna, dan catatan audit log.
+ * Menghapus seluruh data transaksi proyek, notifikasi, serta indeks StorageObject secara aman
+ * berurutan sesuai relasi FK sambil mempertahankan Master Data, akun pengguna, dan audit log.
+ * Panggil `deletePhysicalFiles()` dari nilai kembalian setelah transaksi commit.
  */
-export async function deleteAllTransactionTablesTx(tx: MaintenanceTxClient): Promise<void> {
+export async function deleteAllTransactionTablesTx(
+  tx: MaintenanceTxClient
+): Promise<StorageCleanupHandle> {
   await tx.progressLog.deleteMany();
   await tx.goodsHandover.deleteMany();
   await tx.goodsReceipt.deleteMany();
@@ -385,4 +448,5 @@ export async function deleteAllTransactionTablesTx(tx: MaintenanceTxClient): Pro
   await tx.projectComment.deleteMany();
   await tx.project.deleteMany();
   await tx.notification.deleteMany();
+  return cleanupAllStorageObjectsTx(tx);
 }

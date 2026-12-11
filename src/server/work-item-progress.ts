@@ -1,4 +1,5 @@
 import type { db } from "@/server/db";
+import { computeAggregatedWorkItemProgress } from "@/lib/work-item-progress-utils";
 
 type TxClient = Parameters<Parameters<typeof db.$transaction>[0]>[0];
 
@@ -31,15 +32,23 @@ export async function recalculateProjectProgressTx(
   tx: TxClient,
   projectId: string
 ): Promise<number> {
+  if (typeof tx.$queryRaw === "function") {
+    await tx.$queryRaw`SELECT id FROM projects WHERE id = ${projectId} FOR UPDATE`;
+  }
+
   const [project, allWorkItems] = await Promise.all([
     tx.project.findUnique({
       where: { id: projectId },
-      select: { status: true, actualStartDate: true },
+      select: { status: true, actualStartDate: true, progressPercent: true },
     }),
     tx.workItem.findMany({
       where: { projectId },
     }),
   ]);
+
+  if (project?.status === "COMPLETED" || project?.status === "CANCELLED") {
+    return Number(project.progressPercent ?? (project.status === "COMPLETED" ? 100 : 0));
+  }
 
   const overallProgress = computeWeightedProjectProgress(allWorkItems);
 
@@ -48,13 +57,7 @@ export async function recalculateProjectProgressTx(
   );
 
   let nextProjectStatus = project?.status ?? "PLANNED";
-  if (
-    nextProjectStatus !== "ON_HOLD" &&
-    nextProjectStatus !== "CANCELLED" &&
-    nextProjectStatus !== "COMPLETED" &&
-    (overallProgress > 0 || hasAnyActiveItem) &&
-    nextProjectStatus === "PLANNED"
-  ) {
+  if (nextProjectStatus === "PLANNED" && (overallProgress > 0 || hasAnyActiveItem)) {
     nextProjectStatus = "IN_PROGRESS";
   }
 
@@ -108,7 +111,86 @@ export async function syncWorkItemAndProjectProgressTx(
 }
 
 /**
+ * Menyinkronkan progres WorkItem fisik berdasarkan agregasi seluruh SPK aktif/selesai
+ * dan log progres otoritatif (serta USPK Swakelola bila tanpa SPK).
+ * Mencegah satu SPK yang ditutup memaksa WBS 100% saat masih ada SPK aktif lain.
+ */
+export async function syncPhysicalWorkItemProgressTx(
+  tx: TxClient,
+  projectId: string,
+  workItemId: string
+): Promise<number> {
+  const workItem = await tx.workItem.findUnique({
+    where: { id: workItemId },
+    select: { id: true, progressMode: true },
+  });
+  if (!workItem) {
+    return recalculateProjectProgressTx(tx, projectId);
+  }
+
+  const authoritativePeriodType = workItem.progressMode === "Weekly" ? "WEEKLY" : "DAILY";
+
+  const [spks, logs, uspks] = await Promise.all([
+    tx.spk.findMany({
+      where: {
+        projectId,
+        workItemId,
+        deletedAt: null,
+      },
+      select: { id: true, status: true, targetVolume: true, deletedAt: true },
+    }),
+    tx.progressLog.findMany({
+      where: {
+        projectId,
+        workItemId,
+        periodType: authoritativePeriodType,
+      },
+      select: {
+        spkId: true,
+        actualVolume: true,
+        targetVolume: true,
+        progressPercent: true,
+        actualProgress: true,
+      },
+    }),
+    tx.uspk.findMany({
+      where: {
+        projectId,
+        workItemId,
+        deletedAt: null,
+        status: { not: "REJECTED" },
+        targetVolume: { gt: 0 },
+      },
+      select: { targetVolume: true, status: true, createdAt: true },
+      orderBy: { createdAt: "desc" },
+    }),
+  ]);
+
+  const fallbackTargetVolume = uspks.length > 0 ? Number(uspks[0].targetVolume || 0) : 0;
+
+  const aggregatedProgress = computeAggregatedWorkItemProgress({
+    spks,
+    logs,
+    fallbackTargetVolume,
+    treatClosedSpkAsFull: true,
+  });
+
+  const hasExecutingSpk = spks.some((s) => s.status === "ACTIVE" || s.status === "CLOSED");
+  const forceStatus: "PLANNED" | "IN_PROGRESS" | undefined =
+    aggregatedProgress === 0
+      ? hasExecutingSpk || logs.length > 0
+        ? "IN_PROGRESS"
+        : "PLANNED"
+      : undefined;
+
+  return syncWorkItemAndProjectProgressTx(tx, projectId, workItemId, aggregatedProgress, {
+    forceStatus,
+  });
+}
+
+/**
  * Menyinkronkan progres WorkItem material berdasarkan seluruh PO aktif terkait.
+ * PO berstatus DRAFT dan CANCELLED dikecualikan agar tidak menurunkan rata-rata progres PO yang sedang berjalan.
  * Hanya menimpa progres bila item bertipe Material atau belum memiliki log progres fisik.
  */
 export async function syncMaterialWorkItemFromPosTx(
@@ -124,7 +206,7 @@ export async function syncMaterialWorkItemFromPosTx(
         projectId,
         workItemId,
         deletedAt: null,
-        status: { not: "CANCELLED" },
+        status: { notIn: ["CANCELLED", "DRAFT"] },
       },
       select: { status: true, receiptProgressPercent: true },
     }),

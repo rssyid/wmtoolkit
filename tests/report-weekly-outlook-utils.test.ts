@@ -499,4 +499,144 @@ describe("report-weekly-outlook-utils", () => {
     assert.equal(report2026.attentionRows.length, 1);
     assert.equal(report2026.attentionRows[0].projectId, "p-slip-2027");
   });
+
+  it("mengagregasi progres WBS multi-SPK dari total realisasi terhadap total target seluruh SPK aktif tanpa double-counting (P1 #5)", () => {
+    const wiPhysical = makeWorkItem({
+      id: "wi-multi-spk",
+      projectId: "p-multi-spk",
+      name: "Normalisasi Parit Utama",
+      type: "Physical",
+      phase: "Physical Execution",
+      weight: 100,
+      progressMode: "Daily",
+      progress: 50,
+    });
+    const project = makeProject({
+      id: "p-multi-spk",
+      code: "WMP/26/09-01",
+      name: "Normalisasi Parit Multi Kontraktor",
+      status: "In Progress",
+      progress: 50,
+      baselineEndDate: "2026-12-15",
+      targetEndDate: "2026-12-15",
+      workItems: [wiPhysical],
+    });
+    const spkContracts: SPKContract[] = [
+      {
+        id: "spk-a",
+        uspkId: "uspk-a",
+        uspkNumber: "USPK-2026-A",
+        projectId: "p-multi-spk",
+        projectCode: "WMP/26/09-01",
+        workItemId: "wi-multi-spk",
+        spkNumber: "SPK-2026-A",
+        vendorName: "CV Karya A",
+        value: 100_000_000,
+        targetVolume: 100,
+        unit: "M3",
+        startDate: "2026-08-01",
+        endDate: "2026-11-30",
+        status: "ACTIVE",
+        createdBy: "Budi",
+        createdAt: "2026-08-01",
+      },
+      {
+        id: "spk-b",
+        uspkId: "uspk-b",
+        uspkNumber: "USPK-2026-B",
+        projectId: "p-multi-spk",
+        projectCode: "WMP/26/09-01",
+        workItemId: "wi-multi-spk",
+        spkNumber: "SPK-2026-B",
+        vendorName: "CV Karya B",
+        value: 100_000_000,
+        targetVolume: 100,
+        unit: "M3",
+        startDate: "2026-08-01",
+        endDate: "2026-11-30",
+        status: "ACTIVE",
+        createdBy: "Budi",
+        createdAt: "2026-08-01",
+      },
+    ];
+    const dailyProgress: DailyProgressRecord[] = [
+      {
+        id: "dp-a1",
+        projectId: "p-multi-spk",
+        workItemId: "wi-multi-spk",
+        workItemName: "Normalisasi Parit Utama",
+        spkId: "spk-a",
+        periodType: "DAILY",
+        date: "2026-11-10",
+        activity: "Galian segmen A tahap 1",
+        plannedVolume: 100,
+        targetVolume: 100,
+        actualVolume: 60,
+        remainingVolume: 40,
+        cumulativeVolume: 60,
+        unit: "M3",
+        progressPercent: 60,
+        weather: "Cerah",
+        notes: "",
+        recordedAt: "2026-11-10T10:00:00Z",
+      },
+      {
+        id: "dp-a2",
+        projectId: "p-multi-spk",
+        workItemId: "wi-multi-spk",
+        workItemName: "Normalisasi Parit Utama",
+        spkId: "spk-a",
+        periodType: "DAILY",
+        date: "2026-11-20",
+        activity: "Galian segmen A tahap 2",
+        plannedVolume: 100,
+        targetVolume: 100,
+        actualVolume: 40,
+        remainingVolume: 0,
+        cumulativeVolume: 100,
+        unit: "M3",
+        progressPercent: 100,
+        weather: "Cerah",
+        notes: "",
+        recordedAt: "2026-11-20T10:00:00Z",
+      },
+      {
+        id: "dp-b1",
+        projectId: "p-multi-spk",
+        workItemId: "wi-multi-spk",
+        workItemName: "Normalisasi Parit Utama",
+        spkId: "spk-b",
+        periodType: "DAILY",
+        date: "2026-11-22",
+        activity: "Galian segmen B tahap 1",
+        plannedVolume: 100,
+        targetVolume: 100,
+        actualVolume: 20,
+        remainingVolume: 80,
+        cumulativeVolume: 20,
+        unit: "M3",
+        progressPercent: 20,
+        weather: "Cerah",
+        notes: "",
+        recordedAt: "2026-11-22T10:00:00Z",
+      },
+    ];
+
+    const report = buildWeeklyOutlookReport(
+      emptyInput({
+        projects: [project],
+        spkContracts,
+        dailyProgress,
+      }),
+      DEFAULT_PORTFOLIO_FILTER,
+      { targetYear: "2026", cutOffDate: "2026-11-25", referenceToday: "2026-11-25" }
+    );
+
+    const row = report.groups.flatMap((g) => g.rows).find((r) => r.projectId === "p-multi-spk");
+    assert.ok(row);
+    // Total realisasi = 60 + 40 + 20 = 120 dari total target 200 M3 => 60% (bukan 100% dari 1 SPK saja)
+    assert.equal(row.thisWeekProgress, 60);
+    // Pada cutoff minggu lalu (2026-11-18), baru dp-a1 (60 / 200 = 30%)
+    assert.equal(row.lastWeekProgress, 30);
+  });
 });

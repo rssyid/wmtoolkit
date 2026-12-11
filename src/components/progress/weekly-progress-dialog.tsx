@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, useCallback } from "react";
+import React, { useState, useEffect, useMemo, useCallback, useRef, useId } from "react";
 import Link from "next/link";
 import {
   Dialog,
@@ -32,6 +32,7 @@ import {
   resolveWorkItemVolumeTarget,
 } from "@/lib/work-item-progress-utils";
 import { Project, WeeklyProgressRecord } from "@/types";
+import { addCalendarDaysUtc, toWibCalendarUtcMidnight } from "@/lib/wib-date";
 import { uploadFileToApi } from "@/lib/upload-client";
 import { toast } from "sonner";
 import {
@@ -57,31 +58,25 @@ interface WeeklyProgressDialogProps {
 }
 
 function getCurrentWeekWindow() {
-  const now = new Date();
-  const day = now.getDay();
+  const todayUtcMidnight = toWibCalendarUtcMidnight() || new Date();
+  const day = todayUtcMidnight.getUTCDay();
   const diffToMonday = day === 0 ? -6 : 1 - day;
-  const monday = new Date(now);
-  monday.setDate(now.getDate() + diffToMonday);
-  const sunday = new Date(monday);
-  sunday.setDate(monday.getDate() + 6);
+  const monday = addCalendarDaysUtc(todayUtcMidnight, diffToMonday);
+  const sunday = addCalendarDaysUtc(monday, 6);
 
-  const fmtIso = (d: Date) => d.toISOString().split("T")[0];
+  const fmtIso = (d: Date) => d.toISOString().slice(0, 10);
   const fmtShort = (d: Date) =>
-    d.toLocaleDateString("id-ID", { day: "2-digit", month: "short" });
+    d.toLocaleDateString("id-ID", { day: "2-digit", month: "short", timeZone: "UTC" });
+  const jan1 = new Date(Date.UTC(monday.getUTCFullYear(), 0, 1));
   const weekNum = Math.max(
     1,
-    Math.ceil(
-      ((monday.getTime() - new Date(monday.getFullYear(), 0, 1).getTime()) /
-        86400000 +
-        1) /
-        7
-    )
+    Math.ceil(((monday.getTime() - jan1.getTime()) / 86400000 + 1) / 7)
   );
 
   return {
     startDate: fmtIso(monday),
     endDate: fmtIso(sunday),
-    period: `Minggu ${weekNum} (${fmtShort(monday)} - ${fmtShort(sunday)} ${sunday.getFullYear()})`,
+    period: `Minggu ${weekNum} (${fmtShort(monday)} - ${fmtShort(sunday)} ${sunday.getUTCFullYear()})`,
   };
 }
 
@@ -127,6 +122,10 @@ export function WeeklyProgressDialog({
     preselectedWorkItemId && physicalWorkItems.some((w) => w.id === preselectedWorkItemId)
       ? preselectedWorkItemId
       : physicalWorkItems[0]?.id || "";
+
+  const formId = useId();
+  const prevOpenRef = useRef(false);
+  const prevTargetKeyRef = useRef("");
 
   const [workItemId, setWorkItemId] = useState(initialDefaultWiId);
   const matchingItemSpks = useMemo(
@@ -212,7 +211,7 @@ export function WeeklyProgressDialog({
         result.data.webViewLink ||
           (result.data.fileId ? `/api/files/${result.data.fileId}/download` : "")
       );
-      toast.success(`Laporan "${result.data.fileName}" berhasil diunggah ke Google Drive.`);
+      toast.success(`Laporan "${result.data.fileName}" sudah diunggah ke penyimpanan proyek.`);
     } finally {
       setUploadingReport(false);
       e.target.value = "";
@@ -220,37 +219,53 @@ export function WeeklyProgressDialog({
   };
 
   useEffect(() => {
-    if (open) {
-      const win = getCurrentWeekWindow();
-      const latestProjectWeekly = projectWeeklyLogs[0];
-      const latestWiExists =
-        latestProjectWeekly &&
-        physicalWorkItems.some((wi) => wi.id === latestProjectWeekly.workItemId);
-      const preselectedValid =
-        preselectedWorkItemId &&
-        physicalWorkItems.some((wi) => wi.id === preselectedWorkItemId);
-
-      const initialWiId = preselectedValid
-        ? preselectedWorkItemId!
-        : latestWiExists
-        ? latestProjectWeekly.workItemId
-        : physicalWorkItems[0]?.id || "";
-
-      setWorkItemId(initialWiId);
-      setPeriod(win.period);
-      setStartDate(win.startDate);
-      setEndDate(win.endDate);
-      setWeeklyActualVolume("");
-      setNotes("");
-      setReportName("");
-      setReportUrl("");
-      setShowOptional(false);
-      applyDefaultsFromWorkItem(initialWiId, win.endDate);
+    if (!open) {
+      prevOpenRef.current = false;
+      prevTargetKeyRef.current = "";
+      return;
     }
-  }, [open, preselectedWorkItemId, physicalWorkItems, projectWeeklyLogs, applyDefaultsFromWorkItem]);
+
+    const targetKey = `${project.id}:${preselectedWorkItemId || ""}`;
+    if (prevOpenRef.current && prevTargetKeyRef.current === targetKey) {
+      return;
+    }
+
+    prevOpenRef.current = true;
+    prevTargetKeyRef.current = targetKey;
+
+    const win = getCurrentWeekWindow();
+    const latestProjectWeekly = projectWeeklyLogs[0];
+    const latestWiExists =
+      latestProjectWeekly &&
+      physicalWorkItems.some((wi) => wi.id === latestProjectWeekly.workItemId);
+    const preselectedValid =
+      preselectedWorkItemId &&
+      physicalWorkItems.some((wi) => wi.id === preselectedWorkItemId);
+
+    const initialWiId = preselectedValid
+      ? preselectedWorkItemId!
+      : latestWiExists
+      ? latestProjectWeekly.workItemId
+      : physicalWorkItems[0]?.id || "";
+
+    setWorkItemId(initialWiId);
+    setPeriod(win.period);
+    setStartDate(win.startDate);
+    setEndDate(win.endDate);
+    setWeeklyActualVolume("");
+    setNotes("");
+    setReportName("");
+    setReportUrl("");
+    setShowOptional(false);
+    applyDefaultsFromWorkItem(initialWiId, win.endDate);
+  }, [open, project.id, preselectedWorkItemId, physicalWorkItems, projectWeeklyLogs, applyDefaultsFromWorkItem]);
+
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && (isSubmitting || uploadingReport)) return;
+    onOpenChange(nextOpen);
+  };
 
   const selectedWi = physicalWorkItems.find((w) => w.id === workItemId);
-  const activeSpk = projectSpks.find((s) => s.id === selectedSpkId);
   const lastWeeklyForItem = useMemo(
     () => getLatestWeeklyForItem(workItemId),
     [getLatestWeeklyForItem, workItemId]
@@ -370,6 +385,7 @@ export function WeeklyProgressDialog({
       : 100;
 
   const handleSubmit = async () => {
+    if (isSubmitting || uploadingReport) return;
     if (!selectedWi || !workItemId) {
       toast.error("Pilih item pekerjaan fisik terlebih dahulu.");
       return;
@@ -446,7 +462,7 @@ export function WeeklyProgressDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent scrollable className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-bold">
@@ -454,7 +470,8 @@ export function WeeklyProgressDialog({
             Catat progres mingguan
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Catat capaian fisik mingguan proyek {project.code}. Realisasi aktual (%) dihitung dari total capaian lapangan.
+            Catat capaian fisik mingguan proyek{" "}
+            <span className="font-mono tabular-nums">{project.code}</span>. Realisasi aktual (%) dihitung dari total capaian lapangan.
           </DialogDescription>
         </DialogHeader>
 
@@ -462,11 +479,12 @@ export function WeeklyProgressDialog({
           {/* Baris 1: Item Pekerjaan & Kontrak SPK */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary flex items-center gap-1.5">
+              <label htmlFor={`${formId}-work-item`} className="font-semibold text-ink-primary flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-status-info-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 Pekerjaan fisik (WBS) <span className="text-status-danger-text">*</span>
               </label>
               <SearchableSelect
+                id={`${formId}-work-item`}
                 value={workItemId}
                 onValueChange={handleWorkItemChange}
                 placeholder="Pilih pekerjaan fisik"
@@ -481,12 +499,12 @@ export function WeeklyProgressDialog({
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary flex items-center gap-1.5">
+              <label htmlFor={`${formId}-spk`} className="font-semibold text-ink-primary flex items-center gap-1.5">
                 <FileSignature className="w-3.5 h-3.5 text-status-info-text shrink-0" strokeWidth={1.75} aria-hidden="true" />
                 Kontrak SPK atau sumber target
               </label>
               <Select value={selectedSpkId} onValueChange={handleSpkChange}>
-                <SelectTrigger className="h-9 text-xs">
+                <SelectTrigger id={`${formId}-spk`} className="h-9 text-xs">
                   <SelectValue placeholder="Pilih SPK kontraktor" />
                 </SelectTrigger>
                 <SelectContent>
@@ -512,10 +530,11 @@ export function WeeklyProgressDialog({
 
           {selectedSpkId === "none" && (
             <div className="space-y-1">
-              <label className="text-[11px] font-medium text-ink-muted block">
+              <label htmlFor={`${formId}-custom-contractor`} className="text-[11px] font-medium text-ink-muted block">
                 Nama pelaksana atau tim Swakelola
               </label>
               <Input
+                id={`${formId}-custom-contractor`}
                 value={customContractor}
                 onChange={(e) => setCustomContractor(e.target.value)}
                 placeholder="Tim Swakelola Kebun"
@@ -554,10 +573,11 @@ export function WeeklyProgressDialog({
           {/* Baris 2: Periode & Rentang Tanggal (3 Kolom) */}
           <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
             <div className="sm:col-span-6 space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-period`} className="font-semibold text-ink-primary block">
                 Nama periode laporan <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-period`}
                 value={period}
                 onChange={(e) => setPeriod(e.target.value)}
                 placeholder="Contoh: Minggu 14 (26 Okt sampai 1 Nov 2026)"
@@ -565,17 +585,19 @@ export function WeeklyProgressDialog({
               />
             </div>
             <div className="sm:col-span-3 space-y-1">
-              <label className="font-semibold text-ink-primary block">Tanggal mulai</label>
+              <label htmlFor={`${formId}-start-date`} className="font-semibold text-ink-primary block">Tanggal mulai</label>
               <Input
+                id={`${formId}-start-date`}
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="h-9 text-xs font-mono"
+                className="h-9 text-xs font-mono tabular-nums"
               />
             </div>
             <div className="sm:col-span-3 space-y-1">
-              <label className="font-semibold text-ink-primary block">Tanggal selesai</label>
+              <label htmlFor={`${formId}-end-date`} className="font-semibold text-ink-primary block">Tanggal selesai</label>
               <Input
+                id={`${formId}-end-date`}
                 type="date"
                 value={endDate}
                 onChange={(e) => {
@@ -591,7 +613,7 @@ export function WeeklyProgressDialog({
                     );
                   }
                 }}
-                className="h-9 text-xs font-mono"
+                className="h-9 text-xs font-mono tabular-nums"
               />
             </div>
           </div>
@@ -650,14 +672,14 @@ export function WeeklyProgressDialog({
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center pt-0.5">
                   <label
-                    htmlFor="weekly-actual-volume"
+                    htmlFor={`${formId}-actual-volume`}
                     className="text-[11px] font-semibold text-ink-primary"
                   >
                     Volume realisasi minggu ini <span className="text-status-danger-text">*</span>
                   </label>
                   <div className="flex items-center gap-1.5">
                     <Input
-                      id="weekly-actual-volume"
+                      id={`${formId}-actual-volume`}
                       type="number"
                       min="0.1"
                       step="any"
@@ -696,14 +718,14 @@ export function WeeklyProgressDialog({
           {/* Baris 3: Rencana, Realisasi & Ringkasan Deviasi (3 Kolom) */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
             <div className="space-y-1">
-              <label htmlFor="weekly-planned-progress" className="font-semibold text-ink-primary flex items-center justify-between">
+              <label htmlFor={`${formId}-planned-progress`} className="font-semibold text-ink-primary flex items-center justify-between">
                 <span>
                   Rencana baseline (%) <span className="text-status-danger-text">*</span>
                 </span>
                 <span className="text-[10px] font-mono text-ink-muted">Jadwal WBS</span>
               </label>
               <Input
-                id="weekly-planned-progress"
+                id={`${formId}-planned-progress`}
                 type="number"
                 min="0"
                 max="100"
@@ -714,12 +736,12 @@ export function WeeklyProgressDialog({
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="weekly-actual-progress" className="font-semibold text-ink-primary flex items-center justify-between">
+              <label htmlFor={`${formId}-actual-progress`} className="font-semibold text-ink-primary flex items-center justify-between">
                 <span>Realisasi aktual (%)</span>
                 <span className="text-[10px] font-mono font-semibold text-brand-subtle-text">Otomatis</span>
               </label>
               <Input
-                id="weekly-actual-progress"
+                id={`${formId}-actual-progress`}
                 type="number"
                 min="0"
                 max="100"
@@ -748,7 +770,7 @@ export function WeeklyProgressDialog({
             </div>
           </div>
 
-          <p className="text-[11px] text-ink-muted">
+          <p className="text-[11px] text-ink-muted tabular-nums">
             {hasValidTarget
               ? `Total akumulasi volume menjadi ${newCumulativeVolume} / ${effectiveTarget} ${effectiveUnit} (${currentActualProgress}%).`
               : "Lengkapi USPK atau SPK dengan target volume di tab pengadaan jasa untuk mengaktifkan input mingguan."}
@@ -781,8 +803,9 @@ export function WeeklyProgressDialog({
             {showOptional && (
               <div className="px-3 pb-3 pt-2 border-t border-line-subtle space-y-2.5">
                 <div className="space-y-1">
-                  <label className="font-semibold text-ink-primary block">Catatan evaluasi kendala</label>
+                  <label htmlFor={`${formId}-notes`} className="font-semibold text-ink-primary block">Catatan evaluasi kendala</label>
                   <Textarea
+                    id={`${formId}-notes`}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="Contoh: Hujan 2 hari menghambat pemadatan tanah"
@@ -793,11 +816,12 @@ export function WeeklyProgressDialog({
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="font-semibold text-ink-primary flex items-center gap-1">
+                    <label htmlFor={`${formId}-created-by`} className="font-semibold text-ink-primary flex items-center gap-1">
                       <UserCheck className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
                       Penyusun atau pelapor
                     </label>
                     <Input
+                      id={`${formId}-created-by`}
                       value={createdBy}
                       onChange={(e) => setCreatedBy(e.target.value)}
                       placeholder="Contoh: Rahmat Hidayat"
@@ -806,30 +830,32 @@ export function WeeklyProgressDialog({
                   </div>
 
                   <div className="space-y-1">
-                    <label className="font-semibold text-ink-primary flex items-center justify-between">
+                    <label htmlFor={`${formId}-report-name`} className="font-semibold text-ink-primary flex items-center justify-between">
                       <span>Lampiran laporan resmi (PDF)</span>
                       {uploadingReport && (
                         <span className="text-[10px] text-brand-subtle-text flex items-center gap-1 font-normal">
-                          <Loader2 className="w-3 h-3 animate-spin" strokeWidth={1.75} aria-hidden="true" /> Mengunggah berkas...
+                          <Loader2 className="w-3 h-3 animate-spin" strokeWidth={1.75} aria-hidden="true" /> Mengunggah ke penyimpanan proyek...
                         </span>
                       )}
                     </label>
                     <div className="flex items-center gap-1.5">
                       <Input
+                        id={`${formId}-report-name`}
                         value={reportName}
                         onChange={(e) => setReportName(e.target.value)}
                         placeholder="Contoh: laporan-minggu-14.pdf"
                         className="h-8 text-xs bg-surface"
                       />
-                      <label className="h-8 px-2.5 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 text-ink-primary transition-colors duration-150 gap-1">
+                      <label htmlFor={`${formId}-report-file`} className="h-8 px-2.5 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 text-ink-primary transition-colors duration-150 gap-1">
                         <UploadCloud className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
                         <span>PDF</span>
                         <input
+                          id={`${formId}-report-file`}
                           type="file"
                           className="sr-only"
                           accept="application/pdf"
                           onChange={handleReportUpload}
-                          disabled={uploadingReport}
+                          disabled={uploadingReport || isSubmitting}
                         />
                       </label>
                     </div>
@@ -841,12 +867,13 @@ export function WeeklyProgressDialog({
         </DialogBody>
 
         <DialogFooter>
-          <Button variant="outline" size="sm" onClick={() => onOpenChange(false)} disabled={isSubmitting}>
+          <Button variant="outline" size="sm" onClick={() => handleDialogOpenChange(false)} disabled={isSubmitting || uploadingReport}>
             Batal
           </Button>
           <Button
             size="sm"
             onClick={handleSubmit}
+            isLoading={isSubmitting}
             disabled={isSubmitting || uploadingReport || !hasValidTarget}
             className="font-semibold"
           >

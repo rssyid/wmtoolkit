@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isGoogleDriveUrl } from "@/lib/storage-utils";
 
 const APPROVAL_LEVEL_ENUM = z.enum([
   "WM",
@@ -548,9 +549,7 @@ export const UpdateProgressLogSchema = z.object({
   reportName: z.string().optional().nullable(),
 });
 
-export const AddAttachmentSchema = z.object({
-  projectId: z.string().min(1),
-  commentId: z.string().optional(),
+const AttachmentCoreFields = {
   source: z.enum(["GOOGLE_DRIVE_LINK", "UPLOAD"]).default("UPLOAD"),
   fileName: z.string().min(1, "Nama berkas wajib diisi."),
   fileUrl: z
@@ -562,14 +561,40 @@ export const AddAttachmentSchema = z.object({
   category: z.string().optional(),
   docNumber: z.string().optional(),
   googleDriveFileId: z.string().optional(),
-});
+};
+
+function refineGoogleDriveLinkSource(
+  data: { source: "GOOGLE_DRIVE_LINK" | "UPLOAD"; fileUrl: string },
+  ctx: z.RefinementCtx
+) {
+  if (data.source === "GOOGLE_DRIVE_LINK" && !isGoogleDriveUrl(data.fileUrl)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["fileUrl"],
+      message:
+        "Tautan Google Drive harus memakai domain resmi drive.google.com atau docs.google.com.",
+    });
+  }
+}
+
+export const AddAttachmentSchema = z
+  .object({
+    projectId: z.string().min(1),
+    commentId: z.string().optional(),
+    ...AttachmentCoreFields,
+  })
+  .superRefine(refineGoogleDriveLinkSource);
+
+const CommentAttachmentSchema = z
+  .object(AttachmentCoreFields)
+  .superRefine(refineGoogleDriveLinkSource);
 
 export const AddCommentSchema = z.object({
   projectId: z.string().min(1),
   content: z.string().trim().min(1, "Isi komentar tidak boleh kosong.").max(5000),
   mentionedUserIds: z.array(z.string()).max(20, "Maksimal 20 mention per komentar.").default([]),
   attachments: z
-    .array(AddAttachmentSchema.omit({ projectId: true, commentId: true }))
+    .array(CommentAttachmentSchema)
     .max(10, "Maksimal 10 lampiran per komentar.")
     .optional(),
 });
@@ -651,7 +676,11 @@ export const CreateUserSchema = z.object({
   id: z.string().optional(),
   name: z.string().min(2, "Nama lengkap pengguna minimal 2 karakter."),
   email: z.string().email("Format alamat email tidak valid. Gunakan format seperti nama@perusahaan.com."),
-  password: z.string().min(6, "Kata sandi minimal 6 karakter.").optional(),
+  password: z
+    .string()
+    .min(8, "Kata sandi minimal 8 karakter.")
+    .max(72, "Kata sandi maksimal 72 karakter.")
+    .optional(),
   systemRole: z.enum(["ADMIN", "PIC", "APPROVER", "VIEWER"]).default("PIC"),
   role: z.enum(["ADMIN", "PIC", "APPROVER", "VIEWER"]).optional(),
   jabatan: z.string().optional().nullable().default("-"),
@@ -774,9 +803,18 @@ export const UpdateUserProfileSchema = z.object({
 
 export const ChangePasswordSchema = z
   .object({
-    currentPassword: z.string().min(1, "Kata sandi saat ini wajib diisi."),
-    newPassword: z.string().min(6, "Kata sandi baru minimal 6 karakter."),
-    confirmPassword: z.string().min(6, "Konfirmasi kata sandi minimal 6 karakter."),
+    currentPassword: z
+      .string()
+      .min(1, "Kata sandi saat ini wajib diisi.")
+      .max(72, "Kata sandi maksimal 72 karakter."),
+    newPassword: z
+      .string()
+      .min(8, "Kata sandi baru minimal 8 karakter.")
+      .max(72, "Kata sandi baru maksimal 72 karakter."),
+    confirmPassword: z
+      .string()
+      .min(8, "Konfirmasi kata sandi minimal 8 karakter.")
+      .max(72, "Konfirmasi kata sandi maksimal 72 karakter."),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {
     message: "Konfirmasi kata sandi tidak cocok dengan kata sandi baru.",

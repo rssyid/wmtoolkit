@@ -44,7 +44,8 @@ import { CurrencyText } from "@/components/shared/currency-text";
 import { StatusPill } from "@/components/shared/status-pill";
 import { useAppState } from "@/context/app-state-context";
 import { WorkItem, ProjectType, ProcurementType, ApprovalLevel, APPROVAL_LEVEL_LABELS } from "@/types";
-import { calculateDaysBetween, formatIDDate, cn } from "@/lib/utils";
+import { calculateDaysBetween, cn } from "@/lib/utils";
+import { getTodayWibDateKey } from "@/lib/wib-date";
 import { findMatchingApprovalTier } from "@/lib/approval-matrix-utils";
 import { toast } from "sonner";
 
@@ -395,9 +396,9 @@ export default function AddProjectWizard() {
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const todayStr = React.useMemo(() => new Date().toISOString().split("T")[0], []);
+  const todayStr = React.useMemo(() => getTodayWibDateKey(), []);
   const defaultEndStr = React.useMemo(
-    () => new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split("T")[0],
+    () => getTodayWibDateKey(new Date(Date.now() + 90 * 24 * 60 * 60 * 1000)),
     []
   );
 
@@ -428,7 +429,7 @@ export default function AddProjectWizard() {
   const [newAfceValue, setNewAfceValue] = useState<number>(350000000);
   const [newSapDocNumber, setNewSapDocNumber] = useState("");
   const [newAfceStatus, setNewAfceStatus] = useState<"Pending Approval" | "Draft">("Pending Approval");
-  const [afceDate, setAfceDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [afceDate, setAfceDate] = useState(() => getTodayWibDateKey());
 
   // Sinkronkan urutan kode proyek & nomor AFCE setelah data awal selesai dimuat
   React.useEffect(() => {
@@ -1154,14 +1155,14 @@ export default function AddProjectWizard() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   {/* 1. Wilayah (Region) */}
                   <div>
-                    <label className="text-[11px] font-semibold text-ink-primary mb-1 block">
+                    <label htmlFor="new-proj-region" className="text-[11px] font-semibold text-ink-primary mb-1 block">
                       1. Wilayah <span className="text-status-danger-text">*</span>
                     </label>
                     <Select
                       value={regionId}
                       onValueChange={handleRegionChange}
                     >
-                      <SelectTrigger className="h-9 text-xs">
+                      <SelectTrigger id="new-proj-region" className="h-9 text-xs">
                         <SelectValue placeholder="Pilih wilayah..." />
                       </SelectTrigger>
                       <SelectContent>
@@ -1176,7 +1177,7 @@ export default function AddProjectWizard() {
 
                   {/* 2. Perusahaan (Company / PT) */}
                   <div>
-                    <label className="text-[11px] font-semibold text-ink-primary mb-1 block">
+                    <label htmlFor="new-proj-company" className="text-[11px] font-semibold text-ink-primary mb-1 block">
                       2. Perusahaan (PT) <span className="text-status-danger-text">*</span>
                     </label>
                     <Select
@@ -1184,7 +1185,7 @@ export default function AddProjectWizard() {
                       onValueChange={handleCompanyChange}
                       disabled={!regionId || availableCompanies.length === 0}
                     >
-                      <SelectTrigger className="h-9 text-xs">
+                      <SelectTrigger id="new-proj-company" className="h-9 text-xs">
                         <SelectValue placeholder={!regionId ? "Pilih wilayah dahulu..." : "Pilih PT..."} />
                       </SelectTrigger>
                       <SelectContent>
@@ -1205,7 +1206,7 @@ export default function AddProjectWizard() {
 
                   {/* 3. Kebun (Estate) - Multi-Select */}
                   <div>
-                    <label className="text-[11px] font-semibold text-ink-primary mb-1 flex items-center justify-between">
+                    <label htmlFor="new-proj-estates" className="text-[11px] font-semibold text-ink-primary mb-1 flex items-center justify-between">
                       <span>3. Kebun <span className="text-status-danger-text">*</span></span>
                       <span className="text-[10px] text-brand-subtle-text font-normal">Pilih banyak</span>
                     </label>
@@ -1213,6 +1214,7 @@ export default function AddProjectWizard() {
                     <Popover open={estatePopoverOpen} onOpenChange={setEstatePopoverOpen}>
                       <PopoverTrigger asChild>
                         <Button
+                          id="new-proj-estates"
                           type="button"
                           variant="outline"
                           role="combobox"
@@ -1286,9 +1288,11 @@ export default function AddProjectWizard() {
                           ) : (
                             availableEstates.map((loc) => {
                               const isChecked = selectedLocationIds.includes(loc.id);
+                              const estateCheckboxId = `new-estate-${loc.id}`;
                               return (
                                 <label
                                   key={loc.id}
+                                  htmlFor={estateCheckboxId}
                                   className={cn(
                                     "flex items-center justify-between p-2 rounded-md cursor-pointer text-xs transition-colors duration-150",
                                     isChecked
@@ -1298,6 +1302,7 @@ export default function AddProjectWizard() {
                                 >
                                   <div className="flex items-center gap-2.5 min-w-0 pr-2">
                                     <input
+                                      id={estateCheckboxId}
                                       type="checkbox"
                                       checked={isChecked}
                                       onChange={() => handleToggleEstate(loc.id)}
@@ -1336,7 +1341,7 @@ export default function AddProjectWizard() {
 
                   {/* 4. Blok Kebun (Block) - Multi-Select */}
                   <div>
-                    <label className="text-[11px] font-semibold text-ink-primary mb-1 flex items-center justify-between">
+                    <label htmlFor="new-proj-blocks" className="text-[11px] font-semibold text-ink-primary mb-1 flex items-center justify-between">
                       <span>4. Blok tanam <span className="text-ink-muted font-normal">(opsional)</span></span>
                       <span className="text-[10px] text-brand-subtle-text font-normal">Pilih banyak</span>
                     </label>
@@ -1344,6 +1349,7 @@ export default function AddProjectWizard() {
                     <Popover open={blockPopoverOpen} onOpenChange={setBlockPopoverOpen}>
                       <PopoverTrigger asChild>
                         <Button
+                          id="new-proj-blocks"
                           type="button"
                           variant="outline"
                           role="combobox"
@@ -1389,6 +1395,7 @@ export default function AddProjectWizard() {
                         </div>
                         <div className="max-h-60 overflow-y-auto p-1.5 space-y-1">
                           <label
+                            htmlFor="new-block-all"
                             className={cn(
                               "flex items-center justify-between p-2 rounded-md cursor-pointer text-xs transition-colors duration-150 border-b border-line-subtle mb-1",
                               selectedBlockIds.includes("all")
@@ -1398,6 +1405,7 @@ export default function AddProjectWizard() {
                           >
                             <div className="flex items-center gap-2.5">
                               <input
+                                id="new-block-all"
                                 type="checkbox"
                                 checked={selectedBlockIds.includes("all")}
                                 onChange={() => setSelectedBlockIds(["all"])}
@@ -1416,9 +1424,11 @@ export default function AddProjectWizard() {
                             availableBlocks.map((blk) => {
                               const isChecked = !selectedBlockIds.includes("all") && selectedBlockIds.includes(blk.id);
                               const estateName = locations.find((l) => l.id === blk.estateId)?.name;
+                              const blockCheckboxId = `new-block-${blk.id}`;
                               return (
                                 <label
                                   key={blk.id}
+                                  htmlFor={blockCheckboxId}
                                   className={cn(
                                     "flex items-center justify-between p-2 rounded-md cursor-pointer text-xs transition-colors duration-150",
                                     isChecked
@@ -1428,6 +1438,7 @@ export default function AddProjectWizard() {
                                 >
                                   <div className="flex items-center gap-2.5 min-w-0 pr-2">
                                     <input
+                                      id={blockCheckboxId}
                                       type="checkbox"
                                       checked={isChecked}
                                       onChange={() => {
@@ -1482,7 +1493,7 @@ export default function AddProjectWizard() {
                 {/* Kategori Proyek */}
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
+                    <label htmlFor="new-proj-category" className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
                       <Tags className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} aria-hidden="true" />
                       Kategori proyek <span className="text-status-danger-text">*</span>
                     </label>
@@ -1498,7 +1509,7 @@ export default function AddProjectWizard() {
                     value={categoryId}
                     onValueChange={(val) => setCategoryId(val)}
                   >
-                    <SelectTrigger className={cn("h-9 text-xs", errors.category && "border-status-danger-border")}>
+                    <SelectTrigger id="new-proj-category" className={cn("h-9 text-xs", errors.category && "border-status-danger-border")}>
                       <SelectValue placeholder="Pilih kategori proyek..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -1519,14 +1530,14 @@ export default function AddProjectWizard() {
 
                 {/* Tipe Proyek */}
                 <div>
-                  <label className="text-xs font-semibold text-ink-primary mb-1 block">
+                  <label htmlFor="new-proj-type" className="text-xs font-semibold text-ink-primary mb-1 block">
                     Tipe proyek <span className="text-status-danger-text">*</span>
                   </label>
                   <Select
                     value={projectType}
                     onValueChange={(val) => setProjectType(val as ProjectType)}
                   >
-                    <SelectTrigger className="h-9 text-xs">
+                    <SelectTrigger id="new-proj-type" className="h-9 text-xs">
                       <SelectValue placeholder="Pilih tipe proyek..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -1564,10 +1575,11 @@ export default function AddProjectWizard() {
                 <div className="space-y-3">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="text-[11px] font-semibold text-ink-primary block mb-1">
+                      <label htmlFor="new-afce-number" className="text-[11px] font-semibold text-ink-primary block mb-1">
                         Nomor dokumen AFCE <span className="text-status-danger-text">*</span>
                       </label>
                       <Input
+                        id="new-afce-number"
                         value={newAfceNumber}
                         onChange={(e) => {
                           afceEditedRef.current = true;
@@ -1582,10 +1594,11 @@ export default function AddProjectWizard() {
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-semibold text-ink-primary block mb-1">
+                      <label htmlFor="new-afce-value" className="text-[11px] font-semibold text-ink-primary block mb-1">
                         Nilai anggaran AFCE (Rp) <span className="text-status-danger-text">*</span>
                       </label>
                       <Input
+                        id="new-afce-value"
                         type="number"
                         min="1000000"
                         step="1000000"
@@ -1599,10 +1612,11 @@ export default function AddProjectWizard() {
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-semibold text-ink-primary block mb-1">
+                      <label htmlFor="new-sap-doc-number" className="text-[11px] font-semibold text-ink-primary block mb-1">
                         Nomor referensi SAP AFCE
                       </label>
                       <Input
+                        id="new-sap-doc-number"
                         value={newSapDocNumber}
                         onChange={(e) => setNewSapDocNumber(e.target.value)}
                         placeholder="Contoh: AFCE-SAP-9901428"
@@ -1652,7 +1666,7 @@ export default function AddProjectWizard() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
                     <div>
-                      <label className="text-[11px] font-semibold text-ink-primary block mb-1">
+                      <label htmlFor="new-afce-status" className="text-[11px] font-semibold text-ink-primary block mb-1">
                         Status pengajuan awal
                       </label>
                       <Select
@@ -1661,7 +1675,7 @@ export default function AddProjectWizard() {
                           setNewAfceStatus(val as "Pending Approval" | "Draft")
                         }
                       >
-                        <SelectTrigger className="h-8 text-xs">
+                        <SelectTrigger id="new-afce-status" className="h-8 text-xs">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -1676,10 +1690,11 @@ export default function AddProjectWizard() {
                     </div>
 
                     <div>
-                      <label className="text-[11px] font-semibold text-ink-primary block mb-1">
+                      <label htmlFor="new-afce-date" className="text-[11px] font-semibold text-ink-primary block mb-1">
                         Tanggal dokumen atau pengajuan AFCE <span className="text-status-danger-text">*</span>
                       </label>
                       <Input
+                        id="new-afce-date"
                         type="date"
                         error={Boolean(errors.afceDate)}
                         value={afceDate}
@@ -1701,10 +1716,11 @@ export default function AddProjectWizard() {
 
               {/* Section 5: Deskripsi dan Ruang Lingkup */}
               <div>
-                <label className="text-xs font-semibold text-ink-primary mb-1 block">
+                <label htmlFor="new-proj-description" className="text-xs font-semibold text-ink-primary mb-1 block">
                   Deskripsi ringkas dan ruang lingkup
                 </label>
                 <Textarea
+                  id="new-proj-description"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Contoh: Normalisasi saluran primer sepanjang 1.200 m di Afdeling II Blok A12"
@@ -1739,10 +1755,11 @@ export default function AddProjectWizard() {
             <CardContent className="space-y-4 pt-5">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-xs font-semibold text-ink-primary mb-1 block">
+                  <label htmlFor="new-proj-start-date" className="text-xs font-semibold text-ink-primary mb-1 block">
                     Tanggal rencana mulai <span className="text-status-danger-text">*</span>
                   </label>
                   <Input
+                    id="new-proj-start-date"
                     type="date"
                     value={startDate}
                     onChange={(e) => setStartDate(e.target.value)}
@@ -1756,10 +1773,11 @@ export default function AddProjectWizard() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-ink-primary mb-1 block">
+                  <label htmlFor="new-proj-end-date" className="text-xs font-semibold text-ink-primary mb-1 block">
                     Tanggal rencana selesai <span className="text-status-danger-text">*</span>
                   </label>
                   <Input
+                    id="new-proj-end-date"
                     type="date"
                     value={endDate}
                     onChange={(e) => setEndDate(e.target.value)}
@@ -1795,10 +1813,11 @@ export default function AddProjectWizard() {
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-ink-primary mb-1 block">
+                <label htmlFor="new-schedule-notes" className="text-xs font-semibold text-ink-primary mb-1 block">
                   Catatan asumsi jadwal atau kondisi musim
                 </label>
                 <Textarea
+                  id="new-schedule-notes"
                   value={scheduleNotes}
                   onChange={(e) => setScheduleNotes(e.target.value)}
                   placeholder="Contoh: Galian tanah diselesaikan sebelum puncak musim hujan pada Desember"
@@ -1943,10 +1962,11 @@ export default function AddProjectWizard() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
                       <div className="sm:col-span-6">
-                        <label className="text-[11px] font-semibold text-ink-secondary block mb-1">
+                        <label htmlFor={`new-wi-name-${wi.id}`} className="text-[11px] font-semibold text-ink-secondary block mb-1">
                           Nama item pekerjaan
                         </label>
                         <Input
+                          id={`new-wi-name-${wi.id}`}
                           value={wi.name}
                           onChange={(e) => handleUpdateWorkItem(wi.id, "name", e.target.value)}
                           placeholder="Contoh: Pembersihan trase jalan"
@@ -1963,7 +1983,7 @@ export default function AddProjectWizard() {
                       </div>
 
                       <div className="sm:col-span-3">
-                        <label className="text-[11px] font-semibold text-ink-secondary block mb-1">
+                        <label htmlFor={`new-wi-type-${wi.id}`} className="text-[11px] font-semibold text-ink-secondary block mb-1">
                           Tipe
                         </label>
                         <Select
@@ -1972,7 +1992,7 @@ export default function AddProjectWizard() {
                             handleUpdateWorkItem(wi.id, "type", val as WorkItem["type"])
                           }
                         >
-                          <SelectTrigger className="h-9 text-xs">
+                          <SelectTrigger id={`new-wi-type-${wi.id}`} className="h-9 text-xs">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -1983,10 +2003,11 @@ export default function AddProjectWizard() {
                       </div>
 
                       <div className="sm:col-span-3">
-                        <label className="text-[11px] font-semibold text-ink-secondary block mb-1">
+                        <label htmlFor={`new-wi-weight-${wi.id}`} className="text-[11px] font-semibold text-ink-secondary block mb-1">
                           Bobot (%)
                         </label>
                         <Input
+                          id={`new-wi-weight-${wi.id}`}
                           type="number"
                           min="1"
                           max="100"
@@ -2008,7 +2029,7 @@ export default function AddProjectWizard() {
 
                       {/* Procurement Type */}
                       <div className="sm:col-span-4">
-                        <label className="text-[11px] font-semibold text-ink-secondary block mb-1">
+                        <label htmlFor={`new-wi-procurement-${wi.id}`} className="text-[11px] font-semibold text-ink-secondary block mb-1">
                           Metode pengadaan
                         </label>
                         <Select
@@ -2017,7 +2038,7 @@ export default function AddProjectWizard() {
                             handleUpdateWorkItem(wi.id, "procurementType", val)
                           }
                         >
-                          <SelectTrigger className="h-9 text-xs">
+                          <SelectTrigger id={`new-wi-procurement-${wi.id}`} className="h-9 text-xs">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -2030,7 +2051,7 @@ export default function AddProjectWizard() {
 
                       {/* Progress Mode */}
                       <div className="sm:col-span-4">
-                        <label className="text-[11px] font-semibold text-ink-secondary block mb-1">
+                        <label htmlFor={`new-wi-progress-mode-${wi.id}`} className="text-[11px] font-semibold text-ink-secondary block mb-1">
                           Mode pelaporan
                         </label>
                         <Select
@@ -2039,7 +2060,7 @@ export default function AddProjectWizard() {
                             handleUpdateWorkItem(wi.id, "progressMode", val)
                           }
                         >
-                          <SelectTrigger className="h-9 text-xs">
+                          <SelectTrigger id={`new-wi-progress-mode-${wi.id}`} className="h-9 text-xs">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -2051,7 +2072,7 @@ export default function AddProjectWizard() {
 
                       {/* Phase */}
                       <div className="sm:col-span-4">
-                        <label className="text-[11px] font-semibold text-ink-secondary block mb-1">
+                        <label htmlFor={`new-wi-phase-${wi.id}`} className="text-[11px] font-semibold text-ink-secondary block mb-1">
                           Fase Gantt
                         </label>
                         <Select
@@ -2060,7 +2081,7 @@ export default function AddProjectWizard() {
                             handleUpdateWorkItem(wi.id, "phase", val as WorkItem["phase"])
                           }
                         >
-                          <SelectTrigger className="h-9 text-xs">
+                          <SelectTrigger id={`new-wi-phase-${wi.id}`} className="h-9 text-xs">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>

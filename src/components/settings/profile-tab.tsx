@@ -81,7 +81,7 @@ function getInitials(name: string) {
 }
 
 export function ProfileTab() {
-  const { locations, userProfile, updateUserProfile } = useAppState();
+  const { activeUserId, locations, userProfile, updateUserProfile } = useAppState();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [fullName, setFullName] = useState(userProfile.fullName);
@@ -97,20 +97,58 @@ export function ProfileTab() {
 
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [isRemovingAvatar, setIsRemovingAvatar] = useState(false);
   const [isAvatarPickerOpen, setIsAvatarPickerOpen] = useState(false);
   const [copiedUsername, setCopiedUsername] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
 
+  const prevUserIdRef = useRef(activeUserId);
+  const prevProfileRef = useRef(userProfile);
+  const formDraftRef = useRef({
+    fullName,
+    email,
+    role,
+    timeZone,
+    selectedLocation,
+    bio,
+  });
+  formDraftRef.current = {
+    fullName,
+    email,
+    role,
+    timeZone,
+    selectedLocation,
+    bio,
+  };
+
   React.useEffect(() => {
-    setFullName(userProfile.fullName);
-    setEmail(userProfile.email);
+    const userChanged = prevUserIdRef.current !== activeUserId;
+    const prev = prevProfileRef.current;
+    const draft = formDraftRef.current;
+
+    const hasUnsavedFieldDraft =
+      draft.fullName !== prev.fullName ||
+      draft.email !== prev.email ||
+      draft.role !== prev.role ||
+      draft.timeZone !== prev.timeZone ||
+      draft.selectedLocation !== prev.selectedLocation ||
+      draft.bio !== prev.bio;
+
+    prevUserIdRef.current = activeUserId;
+    prevProfileRef.current = userProfile;
+
     setUsername(userProfile.username);
-    setRole(userProfile.role);
-    setTimeZone(userProfile.timeZone);
-    setSelectedLocation(userProfile.selectedLocation);
-    setBio(userProfile.bio);
     setAvatarUrl(userProfile.avatarUrl || "");
-  }, [userProfile]);
+
+    if (userChanged || !hasUnsavedFieldDraft) {
+      setFullName(userProfile.fullName);
+      setEmail(userProfile.email);
+      setRole(userProfile.role);
+      setTimeZone(userProfile.timeZone);
+      setSelectedLocation(userProfile.selectedLocation);
+      setBio(userProfile.bio);
+    }
+  }, [activeUserId, userProfile]);
 
   const dirty = useMemo(
     () =>
@@ -189,10 +227,16 @@ export function ProfileTab() {
   };
 
   const handleRemoveAvatar = async () => {
-    const ok = await updateUserProfile({ avatarUrl: "" });
-    if (ok) {
-      setAvatarUrl("");
-      toast.info("Foto profil dihapus, kembali ke inisial nama.");
+    if (isRemovingAvatar || isUploadingAvatar) return;
+    setIsRemovingAvatar(true);
+    try {
+      const ok = await updateUserProfile({ avatarUrl: "" });
+      if (ok) {
+        setAvatarUrl("");
+        toast.info("Foto profil dihapus. Tampilan kembali memakai inisial nama.");
+      }
+    } finally {
+      setIsRemovingAvatar(false);
     }
   };
 
@@ -237,6 +281,9 @@ export function ProfileTab() {
         avatarUrl,
       });
       if (ok) {
+        setFullName(fullName.trim());
+        setEmail(email.trim());
+        setBio(bio.trim());
         setShowErrors(false);
         toast.success("Profil akun berhasil diperbarui dan disimpan.");
       }
@@ -328,6 +375,7 @@ export function ProfileTab() {
             type="button"
             variant="outline"
             size="sm"
+            disabled={isUploadingAvatar || isRemovingAvatar}
             className="h-11 sm:h-9 text-xs gap-1.5 border-brand-border text-brand-subtle-text hover:bg-brand-subtle"
             onClick={() => setIsAvatarPickerOpen(true)}
           >
@@ -338,7 +386,7 @@ export function ProfileTab() {
             type="button"
             variant="outline"
             size="sm"
-            disabled={isUploadingAvatar}
+            disabled={isUploadingAvatar || isRemovingAvatar}
             className="h-11 sm:h-9 text-xs gap-1.5"
             onClick={() => fileInputRef.current?.click()}
           >
@@ -354,11 +402,16 @@ export function ProfileTab() {
               type="button"
               variant="ghost"
               size="sm"
+              disabled={isRemovingAvatar || isUploadingAvatar}
               className="h-11 sm:h-9 text-xs text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg gap-1"
               onClick={handleRemoveAvatar}
             >
-              <X className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
-              <span>Hapus</span>
+              {isRemovingAvatar ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
+              ) : (
+                <X className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+              )}
+              <span>{isRemovingAvatar ? "Menghapus..." : "Hapus"}</span>
             </Button>
           )}
         </div>

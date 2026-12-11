@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useId } from "react";
 import {
   Dialog,
   DialogContent,
@@ -26,6 +26,7 @@ import { toast } from "sonner";
 import { FileCheck, UploadCloud, CheckCircle2, Check, Clock } from "lucide-react";
 import { formatIDR } from "@/lib/utils";
 import { generateNextDocNumber } from "@/lib/doc-number-utils";
+import { getTodayWibDateKey } from "@/lib/wib-date";
 import { uploadFileToApi } from "@/lib/upload-client";
 
 interface GoodsHandoverDialogProps {
@@ -43,12 +44,14 @@ export function GoodsHandoverDialog({
 }: GoodsHandoverDialogProps) {
   const { recordGoodsHandover, goodsHandovers, userProfile, suppliers } = useAppState();
 
+  const formId = useId();
+  const prevOpenRef = useRef(false);
+  const prevTargetKeyRef = useRef("");
+
   const [handoverNumber, setHandoverNumber] = useState(
     `BAST-2026-00${20 + goodsHandovers.length}`
   );
-  const [handoverDate, setHandoverDate] = useState(
-    new Date().toISOString().split("T")[0]
-  );
+  const [handoverDate, setHandoverDate] = useState(() => getTodayWibDateKey());
   const [receiverName, setReceiverName] = useState(
     userProfile?.fullName || ""
   );
@@ -64,21 +67,39 @@ export function GoodsHandoverDialog({
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
-    if (open) {
-      setHandoverNumber(
-        generateNextDocNumber("BAST", goodsHandovers.map((h) => h.handoverNumber))
-      );
-      setHandoverDate(new Date().toISOString().split("T")[0]);
-      setReceiverName(userProfile?.fullName || "");
-      setReceiverJabatan(userProfile?.role || "");
-      setGiverCompany(po.supplierName);
-
-      const sup = suppliers.find((s) => s.id === po.supplierId || s.name === po.supplierName);
-      setGiverName(sup?.contactPerson || "");
-      setNotes("");
-      setAttachmentName("");
+    if (!open) {
+      prevOpenRef.current = false;
+      prevTargetKeyRef.current = "";
+      return;
     }
-  }, [open, goodsHandovers, userProfile?.fullName, userProfile?.role, po, suppliers]);
+
+    const targetKey = `${project.id}:${po.id}`;
+    if (prevOpenRef.current && prevTargetKeyRef.current === targetKey) {
+      return;
+    }
+
+    prevOpenRef.current = true;
+    prevTargetKeyRef.current = targetKey;
+
+    setHandoverNumber(
+      generateNextDocNumber("BAST", goodsHandovers.map((h) => h.handoverNumber))
+    );
+    setHandoverDate(getTodayWibDateKey());
+    setReceiverName(userProfile?.fullName || "");
+    setReceiverJabatan(userProfile?.role || "");
+    setGiverCompany(po.supplierName);
+
+    const sup = suppliers.find((s) => s.id === po.supplierId || s.name === po.supplierName);
+    setGiverName(sup?.contactPerson || "");
+    setStatus("COMPLETED");
+    setNotes("");
+    setAttachmentName("");
+  }, [open, project.id, goodsHandovers, userProfile?.fullName, userProfile?.role, po, suppliers]);
+
+  const handleDialogOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen && (isSubmitting || uploadingAttachment)) return;
+    onOpenChange(nextOpen);
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -96,7 +117,7 @@ export function GoodsHandoverDialog({
         result.data.webViewLink ||
           (result.data.fileId ? `/api/files/${result.data.fileId}/download` : result.data.fileName)
       );
-      toast.success(`Berkas "${result.data.fileName}" berhasil diunggah ke Google Drive.`);
+      toast.success(`Berkas "${result.data.fileName}" sudah diunggah ke penyimpanan proyek.`);
     } finally {
       setUploadingAttachment(false);
       e.target.value = "";
@@ -104,6 +125,7 @@ export function GoodsHandoverDialog({
   };
 
   const handleSubmit = async () => {
+    if (isSubmitting || uploadingAttachment) return;
     if (!handoverNumber.trim()) {
       toast.error("Isi nomor BAST terlebih dahulu.");
       return;
@@ -153,7 +175,7 @@ export function GoodsHandoverDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent scrollable className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base font-semibold">
@@ -184,37 +206,39 @@ export function GoodsHandoverDialog({
           {/* Grid 3 Kolom: Nomor BAST, Tanggal & Status */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-handover-number`} className="font-semibold text-ink-primary block">
                 Nomor dokumen BAST <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-handover-number`}
                 value={handoverNumber}
                 onChange={(e) => setHandoverNumber(e.target.value)}
-                className="h-9 text-xs font-mono font-bold text-brand-subtle-text"
+                className="h-9 text-xs font-mono tabular-nums font-bold text-brand-subtle-text"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-handover-date`} className="font-semibold text-ink-primary block">
                 Tanggal serah terima <span className="text-status-danger-text">*</span>
               </label>
               <Input
+                id={`${formId}-handover-date`}
                 type="date"
                 value={handoverDate}
                 onChange={(e) => setHandoverDate(e.target.value)}
-                className="h-9 text-xs font-mono"
+                className="h-9 text-xs font-mono tabular-nums"
               />
             </div>
 
             <div className="space-y-1">
-              <label className="font-semibold text-ink-primary block">
+              <label htmlFor={`${formId}-status`} className="font-semibold text-ink-primary block">
                 Status serah terima <span className="text-status-danger-text">*</span>
               </label>
               <Select
                 value={status}
                 onValueChange={(val: GoodsHandoverStatus) => setStatus(val)}
               >
-                <SelectTrigger className="h-9 text-xs font-semibold">
+                <SelectTrigger id={`${formId}-status`} className="h-9 text-xs font-semibold">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -244,10 +268,11 @@ export function GoodsHandoverDialog({
               </div>
               <div className="space-y-2">
                 <div>
-                  <label className="text-[11px] font-medium text-ink-secondary block mb-0.5">
+                  <label htmlFor={`${formId}-giver-name`} className="text-[11px] font-medium text-ink-secondary block mb-0.5">
                     Nama penanggung jawab <span className="text-status-danger-text">*</span>
                   </label>
                   <Input
+                    id={`${formId}-giver-name`}
                     value={giverName}
                     onChange={(e) => setGiverName(e.target.value)}
                     placeholder="Contoh: Budi Santoso"
@@ -255,10 +280,11 @@ export function GoodsHandoverDialog({
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-ink-secondary block mb-0.5">
+                  <label htmlFor={`${formId}-giver-company`} className="text-[11px] font-medium text-ink-secondary block mb-0.5">
                     Perusahaan atau ekspedisi
                   </label>
                   <Input
+                    id={`${formId}-giver-company`}
                     value={giverCompany}
                     onChange={(e) => setGiverCompany(e.target.value)}
                     className="h-8 text-xs bg-surface"
@@ -274,20 +300,22 @@ export function GoodsHandoverDialog({
               </div>
               <div className="space-y-2">
                 <div>
-                  <label className="text-[11px] font-medium text-ink-secondary block mb-0.5">
+                  <label htmlFor={`${formId}-receiver-name`} className="text-[11px] font-medium text-ink-secondary block mb-0.5">
                     Nama penerima <span className="text-status-danger-text">*</span>
                   </label>
                   <Input
+                    id={`${formId}-receiver-name`}
                     value={receiverName}
                     onChange={(e) => setReceiverName(e.target.value)}
                     className="h-8 text-xs bg-surface"
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] font-medium text-ink-secondary block mb-0.5">
+                  <label htmlFor={`${formId}-receiver-jabatan`} className="text-[11px] font-medium text-ink-secondary block mb-0.5">
                     Jabatan penerima
                   </label>
                   <Input
+                    id={`${formId}-receiver-jabatan`}
                     value={receiverJabatan}
                     onChange={(e) => setReceiverJabatan(e.target.value)}
                     className="h-8 text-xs bg-surface"
@@ -299,10 +327,11 @@ export function GoodsHandoverDialog({
 
           {/* Catatan Pengujian & Pemeriksaan */}
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">
+            <label htmlFor={`${formId}-notes`} className="font-semibold text-ink-primary block">
               Catatan kondisi barang dan hasil uji lapangan <span className="text-status-danger-text">*</span>
             </label>
             <Textarea
+              id={`${formId}-notes`}
               rows={2}
               placeholder="Contoh: Barang bebas cacat, kemasan utuh, dan lolos uji fungsi"
               value={notes}
@@ -313,25 +342,27 @@ export function GoodsHandoverDialog({
 
           {/* Berkas Scan Dokumen BAST */}
           <div className="space-y-1">
-            <label className="font-semibold text-ink-primary block">
+            <label htmlFor={`${formId}-attachment`} className="font-semibold text-ink-primary block">
               Lampiran dokumen BAST bertanda tangan (opsional)
             </label>
             <div className="flex gap-2">
               <Input
-                placeholder="Contoh: https://drive.google.com/... atau nama berkas"
+                id={`${formId}-attachment`}
+                placeholder="Tautan berkas BAST atau unggah ke penyimpanan proyek"
                 value={attachmentName}
                 onChange={(e) => setAttachmentName(e.target.value)}
                 className="h-8 text-xs font-mono"
               />
-              <label className="h-8 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
+              <label htmlFor={`${formId}-attachment-file`} className="h-8 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
                 <UploadCloud className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
                 <span>{uploadingAttachment ? "Mengunggah berkas..." : "Unggah"}</span>
                 <input
+                  id={`${formId}-attachment-file`}
                   type="file"
                   className="sr-only"
                   accept="image/*,application/pdf"
                   onChange={handleFileUpload}
-                  disabled={uploadingAttachment}
+                  disabled={uploadingAttachment || isSubmitting}
                 />
               </label>
             </div>
@@ -342,8 +373,8 @@ export function GoodsHandoverDialog({
           <Button
             variant="outline"
             size="sm"
-            onClick={() => onOpenChange(false)}
-            disabled={isSubmitting}
+            onClick={() => handleDialogOpenChange(false)}
+            disabled={isSubmitting || uploadingAttachment}
             className="text-xs"
           >
             Batal
@@ -351,6 +382,7 @@ export function GoodsHandoverDialog({
           <Button
             size="sm"
             onClick={handleSubmit}
+            isLoading={isSubmitting}
             disabled={isSubmitting || uploadingAttachment}
             className="text-xs gap-1"
           >
