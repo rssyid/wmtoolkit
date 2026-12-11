@@ -1,11 +1,12 @@
 "use server";
 
 import { db } from "@/server/db";
+import { canAccessCompany } from "@/lib/access-control";
 import {
-  requireCompanyAccess,
   requireProjectManageAccess,
   requireProjectReadAccess,
   requireRole,
+  type SessionUser,
 } from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
 import { formatActionError } from "@/server/errors";
@@ -27,6 +28,139 @@ import {
   toProjectStatusEnum,
 } from "@/server/actions/projects/shared";
 
+function extractExistingLocationIds(project: {
+  locationId: string | null;
+  locationIds: unknown;
+}): string[] {
+  const ids: string[] = [];
+  if (typeof project.locationId === "string" && project.locationId.trim()) {
+    ids.push(project.locationId.trim());
+  }
+  if (Array.isArray(project.locationIds)) {
+    for (const item of project.locationIds) {
+      if (typeof item === "string" && item.trim()) {
+        ids.push(item.trim());
+      }
+    }
+  }
+  return Array.from(new Set(ids));
+}
+
+async function resolveAndValidateProjectCompanyAndLocations(params: {
+  user: SessionUser;
+  explicitCompanyId?: string | null;
+  fallbackCompanyId?: string | null;
+  locationIds: string[];
+}): Promise<{ ok: true; companyId: string | null } | { ok: false; error: string }> {
+  const { user, explicitCompanyId, fallbackCompanyId, locationIds } = params;
+
+  const trimmedLocationIds: string[] = [];
+  for (const rawId of locationIds) {
+    const trimmed = rawId.trim();
+    if (!trimmed) {
+      return {
+        ok: false,
+        error: "Daftar lokasi kebun memuat ID lokasi kosong. Pilih ulang lokasi kebun yang valid lalu coba lagi.",
+      };
+    }
+    trimmedLocationIds.push(trimmed);
+  }
+  const uniqueLocationIds = Array.from(new Set(trimmedLocationIds));
+
+  let resolvedCompanyId =
+    explicitCompanyId !== undefined
+      ? explicitCompanyId?.trim() || null
+      : fallbackCompanyId?.trim() || null;
+
+  if (uniqueLocationIds.length > 0) {
+    const locations = await db.estateLocation.findMany({
+      where: { id: { in: uniqueLocationIds } },
+      select: { id: true, companyId: true },
+    });
+
+    if (locations.length !== uniqueLocationIds.length) {
+      return {
+        ok: false,
+        error:
+          "Sebagian lokasi kebun yang dipilih tidak ditemukan. Pilih ulang lokasi kebun yang tersedia lalu coba lagi.",
+      };
+    }
+
+    const locationCompanyIds = Array.from(
+      new Set(locations.map((loc) => loc.companyId.trim()).filter(Boolean))
+    );
+    if (locationCompanyIds.length !== 1) {
+      return {
+        ok: false,
+        error:
+          "Semua lokasi kebun pada satu proyek harus berada dalam satu perusahaan (PT) yang sama. Sesuaikan pilihan lokasi lalu coba lagi.",
+      };
+    }
+
+    const locationsCompanyId = locationCompanyIds[0];
+    if (resolvedCompanyId && resolvedCompanyId !== locationsCompanyId) {
+      return {
+        ok: false,
+        error:
+          "Lokasi kebun yang dipilih tidak sesuai dengan perusahaan (PT) proyek. Pilih lokasi yang berada pada perusahaan yang sama.",
+      };
+    }
+
+    if (!resolvedCompanyId) {
+      resolvedCompanyId = locationsCompanyId;
+    }
+
+    for (const loc of locations) {
+      if (!canAccessCompany(user, loc.companyId)) {
+        return {
+          ok: false,
+          error:
+            "Akun Anda belum memiliki akses ke perusahaan (PT) dari lokasi kebun yang dipilih. Hubungi Admin untuk meminta penambahan akses.",
+        };
+      }
+    }
+  }
+
+  if (!canAccessCompany(user, resolvedCompanyId)) {
+    return {
+      ok: false,
+      error:
+        "Akun Anda belum memiliki akses ke perusahaan (PT) proyek ini. Hubungi Admin untuk meminta penambahan akses.",
+    };
+  }
+
+  return { ok: true, companyId: resolvedCompanyId };
+}
+
+async function validateTargetPicUser(
+  picId: string,
+  companyId: string | null
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const targetPic = await db.user.findUnique({
+    where: { id: picId },
+    select: {
+      id: true,
+      role: true,
+      isActive: true,
+      assignedCompanyIds: true,
+    },
+  });
+  if (!targetPic || !targetPic.isActive) {
+    return {
+      ok: false,
+      error: "Pengguna target PIC tidak ditemukan atau sedang nonaktif. Pilih PIC aktif lalu coba lagi.",
+    };
+  }
+  if (!canAccessCompany(targetPic, companyId)) {
+    return {
+      ok: false,
+      error:
+        "Pengguna target PIC belum memiliki akses ke perusahaan (PT) proyek ini. Tambahkan akses perusahaan terlebih dahulu atau pilih PIC lain.",
+    };
+  }
+  return { ok: true };
+}
+
 export async function createProjectAction(rawInput: unknown) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
@@ -40,11 +174,40 @@ export async function createProjectAction(rawInput: unknown) {
       };
     }
 
-    const locIds = parsed.locationIds?.length
-      ? parsed.locationIds
-      : parsed.locationId
-      ? [parsed.locationId]
-      : [];
+    const requestedLocationId = parsed.locationId?.trim() || undefined;
+    const rawLocIds =
+      parsed.locationIds !== undefined
+        ? parsed.locationIds
+        : requestedLocationId
+        ? [requestedLocationId]
+        : [];
+    const allLocIdsToValidate = [
+      ...rawLocIds,
+      ...(requestedLocationId ? [requestedLocationId] : []),
+    ];
+
+    const companyValidation = await resolveAndValidateProjectCompanyAndLocations({
+      user,
+      explicitCompanyId: parsed.companyId !== undefined ? parsed.companyId : undefined,
+      fallbackCompanyId: null,
+      locationIds: allLocIdsToValidate,
+    });
+    if (!companyValidation.ok) {
+      return { success: false, error: companyValidation.error };
+    }
+
+    const locIds = Array.from(new Set(rawLocIds.map((id) => id.trim()).filter(Boolean)));
+    const resolvedCompanyId = companyValidation.companyId;
+    const resolvedPicId =
+      user.role === "ADMIN" ? parsed.picId?.trim() || user.id : user.id;
+
+    if (user.role === "ADMIN" && resolvedPicId !== user.id) {
+      const picValidation = await validateTargetPicUser(resolvedPicId, resolvedCompanyId);
+      if (!picValidation.ok) {
+        return { success: false, error: picValidation.error };
+      }
+    }
+
     const locNames = parsed.locationNames?.length
       ? parsed.locationNames
       : parsed.locationName
@@ -60,16 +223,6 @@ export async function createProjectAction(rawInput: unknown) {
       : parsed.blockCode
       ? [parsed.blockCode]
       : [];
-
-    let resolvedCompanyId = parsed.companyId?.trim() || null;
-    if (!resolvedCompanyId && locIds.length > 0) {
-      const firstLoc = await db.estateLocation.findUnique({
-        where: { id: locIds[0] },
-        select: { companyId: true },
-      });
-      resolvedCompanyId = firstLoc?.companyId || null;
-    }
-    requireCompanyAccess(user, resolvedCompanyId);
 
     const afceVal = parsed.afceValue || 250000000;
     const afceNum =
@@ -98,17 +251,17 @@ export async function createProjectAction(rawInput: unknown) {
           projectCode: parsed.code,
           name: parsed.name,
           description: parsed.description,
-          picId: user.role === "ADMIN" ? parsed.picId || user.id : user.id,
+          picId: resolvedPicId,
           status: toProjectStatusEnum(parsed.status),
           projectType: parsed.projectType,
           procurementType: parsed.procurementType,
-          locationId: parsed.locationId || locIds[0],
+          locationId: requestedLocationId || locIds[0],
           locationName: parsed.locationName || locNames[0],
           locationIds: locIds.length > 0 ? (locIds as never) : undefined,
           locationNames: locNames.length > 0 ? (locNames as never) : undefined,
           regionId: parsed.regionId,
           regionName: parsed.regionName,
-          companyId: resolvedCompanyId ?? parsed.companyId,
+          companyId: resolvedCompanyId,
           companyName: parsed.companyName,
           blockId: parsed.blockId || blkIds[0],
           blockCode: parsed.blockCode || blkCodes[0],
@@ -313,21 +466,6 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
       };
     }
 
-    if (parsed.companyId !== undefined) {
-      requireCompanyAccess(user, parsed.companyId);
-    } else if (parsed.locationId || (parsed.locationIds && parsed.locationIds.length > 0)) {
-      const targetLocId = parsed.locationId || parsed.locationIds?.[0];
-      if (targetLocId) {
-        const loc = await db.estateLocation.findUnique({
-          where: { id: targetLocId },
-          select: { companyId: true },
-        });
-        if (loc) {
-          requireCompanyAccess(user, loc.companyId);
-        }
-      }
-    }
-
     const existing = await db.project.findUnique({
       where: { id: projectId },
       include: { workItems: true, boqItems: true },
@@ -338,6 +476,64 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
         error:
           "Proyek tidak ditemukan atau sudah berada di Recycle Bin. Pulihkan proyek terlebih dahulu.",
       };
+    }
+
+    const hasCompanyOrLocationUpdate =
+      parsed.companyId !== undefined ||
+      parsed.locationId !== undefined ||
+      parsed.locationIds !== undefined;
+
+    let effectiveCompanyId =
+      projectAccess.resolvedCompanyId || existing.companyId?.trim() || null;
+
+    if (hasCompanyOrLocationUpdate) {
+      const requestedLocationId =
+        parsed.locationId !== undefined ? parsed.locationId.trim() : undefined;
+      const locationsToValidate =
+        parsed.locationIds !== undefined
+          ? [
+              ...parsed.locationIds,
+              ...(requestedLocationId ? [requestedLocationId] : []),
+            ]
+          : requestedLocationId !== undefined
+          ? [
+              ...(requestedLocationId ? [requestedLocationId] : []),
+              ...extractExistingLocationIds(existing),
+            ]
+          : extractExistingLocationIds(existing);
+
+      const companyValidation = await resolveAndValidateProjectCompanyAndLocations({
+        user,
+        explicitCompanyId: parsed.companyId !== undefined ? parsed.companyId : undefined,
+        fallbackCompanyId: effectiveCompanyId,
+        locationIds: locationsToValidate,
+      });
+      if (!companyValidation.ok) {
+        return { success: false, error: companyValidation.error };
+      }
+      effectiveCompanyId = companyValidation.companyId;
+    }
+
+    let nextPicId: string | null | undefined = undefined;
+    if (parsed.picId !== undefined) {
+      const currentPicId = existing.picId?.trim() || null;
+      const requestedPicId = parsed.picId.trim() || null;
+      if (requestedPicId !== currentPicId) {
+        if (user.role !== "ADMIN") {
+          return {
+            success: false,
+            error:
+              "Hanya Admin yang dapat mengubah PIC proyek. Hubungi Admin jika perlu pengalihan PIC.",
+          };
+        }
+        if (requestedPicId !== null) {
+          const picValidation = await validateTargetPicUser(requestedPicId, effectiveCompanyId);
+          if (!picValidation.ok) {
+            return { success: false, error: picValidation.error };
+          }
+        }
+        nextPicId = requestedPicId;
+      }
     }
 
     const result = await db.$transaction(async (tx) => {
@@ -368,7 +564,10 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
             )
           : undefined;
 
-      const locIds = parsed.locationIds;
+      const locIds =
+        parsed.locationIds !== undefined
+          ? Array.from(new Set(parsed.locationIds.map((id) => id.trim()).filter(Boolean)))
+          : undefined;
       const locNames = parsed.locationNames;
       const blkIds = parsed.blockIds;
       const blkCodes = parsed.blockCodes;
@@ -379,17 +578,17 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
           projectCode: parsed.code,
           name: parsed.name,
           description: parsed.description,
-          picId: parsed.picId !== undefined ? parsed.picId || null : undefined,
+          picId: nextPicId,
           status: parsed.status ? toProjectStatusEnum(parsed.status) : undefined,
           projectType: parsed.projectType,
           procurementType: parsed.procurementType,
-          locationId: parsed.locationId ?? locIds?.[0],
+          locationId: (parsed.locationId?.trim() || undefined) ?? locIds?.[0],
           locationName: parsed.locationName ?? locNames?.[0],
           locationIds: locIds !== undefined ? (locIds as never) : undefined,
           locationNames: locNames !== undefined ? (locNames as never) : undefined,
           regionId: parsed.regionId,
           regionName: parsed.regionName,
-          companyId: parsed.companyId,
+          companyId: parsed.companyId !== undefined ? effectiveCompanyId : undefined,
           companyName: parsed.companyName,
           blockId: parsed.blockId ?? blkIds?.[0],
           blockCode: parsed.blockCode ?? blkCodes?.[0],
@@ -403,7 +602,6 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
           durationDays: computedDuration,
           scheduleVarianceDays:
             parsed.baselineEndDate || parsed.targetEndDate ? computedVariance : undefined,
-          progressPercent: parsed.progress,
           ewsStatus: parsed.ewsStatus,
           scheduleMatrix: parsed.scheduleMatrix as never,
           unitCount: parsed.unitCount !== undefined ? parsed.unitCount : undefined,
@@ -576,9 +774,9 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
         }
       }
 
-      if (parsed.picId && parsed.picId !== existing.picId && parsed.picId !== user.id) {
+      if (nextPicId && nextPicId !== existing.picId && nextPicId !== user.id) {
         await createTargetedNotificationsTx(tx, {
-          userIds: [parsed.picId],
+          userIds: [nextPicId],
           type: "NEW_TASK",
           title: `Penugasan PIC proyek ${updated.projectCode}`,
           message: `Anda ditugaskan sebagai PIC Proyek "${updated.name}" oleh ${user.name}.`,

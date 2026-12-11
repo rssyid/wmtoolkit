@@ -62,6 +62,7 @@ import {
   HardDeleteProjectDialog,
   SoftDeleteProjectDialog,
 } from "@/components/workspace/workspace-recycle-bin-dialogs";
+import { selectPrimaryAfceForProject } from "@/lib/afce-selection";
 
 const UnifiedGantt = dynamic(
   () =>
@@ -80,7 +81,11 @@ const UnifiedGantt = dynamic(
     ),
   }
 );
-import { useAppState } from "@/context/app-state-context";
+import {
+  useMasterDataState,
+  useProjectsWorkflowState,
+  useUserUiState,
+} from "@/context/app-state-context";
 import { formatIDDate, formatIDR, isProjectDelayed, cn } from "@/lib/utils";
 import { Project, ProjectStatus } from "@/types";
 
@@ -109,28 +114,34 @@ function WorkspaceContent() {
   const {
     isLoading,
     loadError,
-    refreshFromDatabase,
+    tableDensity,
+    canEditProjects,
+    canManageSystem,
+    canManageProject,
+    hasCompanyAccess,
+    userProfile,
+  } = useUserUiState();
+  const {
     projects,
     afces,
     prs,
     pos,
     dailyProgress,
     weeklyProgress,
-    regions,
-    companies,
-    locations,
-    users,
-    tableDensity,
     deleteProject,
     restoreProject,
     hardDeleteProject,
     emptyRecycleBin,
-    canEditProjects,
-    canManageSystem,
-    canManageProject,
-    hasCompanyAccess,
-    userProfile,
-  } = useAppState();
+    refreshProjectsSlice,
+  } = useProjectsWorkflowState();
+  const { regions, companies, locations, users, refreshMasterDataSlice } = useMasterDataState();
+
+  const handleRetryLoad = () => {
+    void Promise.all([
+      refreshProjectsSlice({ broadcast: false }),
+      refreshMasterDataSlice({ broadcast: false }),
+    ]);
+  };
 
   const initialTabParam = searchParams?.get("tab");
   const initialViewParam = searchParams?.get("view");
@@ -503,9 +514,9 @@ function WorkspaceContent() {
 
   const previewAfceDoc = useMemo(() => {
     if (!previewProject) return undefined;
-    return afces.find(
-      (a) => a.afceNumber === previewProject.afceNumber || a.projectId === previewProject.id
-    );
+    return selectPrimaryAfceForProject(afces, previewProject.id, {
+      allowArchivedFallback: Boolean(previewProject.deletedAt),
+    });
   }, [previewProject, afces]);
 
   const recycleColumns: CompactColumn<Project>[] = [
@@ -1387,7 +1398,7 @@ function WorkspaceContent() {
                     setStartDateFrom("");
                     setEndDateTo("");
                   }}
-                  className="ml-1 text-[11px] font-medium text-brand hover:underline"
+                  className="ml-1 rounded-xs px-1 text-[11px] font-medium text-brand hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                 >
                   Hapus semua
                 </button>
@@ -1432,7 +1443,7 @@ function WorkspaceContent() {
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => refreshFromDatabase()}
+                onClick={handleRetryLoad}
                 className="gap-1.5"
               >
                 <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
@@ -1459,25 +1470,19 @@ function WorkspaceContent() {
             <UnifiedGantt projects={filteredProjects} />
           ) : filteredProjects.length === 0 ? (
             activeProjects.length === 0 ? (
-              <div className="mx-auto flex w-full max-w-lg flex-col items-center justify-center rounded-lg border border-dashed border-line bg-surface p-8 text-center">
-                <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-brand-subtle text-brand-subtle-text">
-                  <Layers className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-                </div>
-                <h2 className="mb-1 text-sm font-semibold text-ink-primary">
-                  Belum ada proyek yang tercatat
-                </h2>
-                <p className="mb-4 max-w-sm text-xs leading-relaxed text-ink-secondary">
-                  Belum ada proyek di daftar ini. Mulai pencatatan dengan membuat proyek baru.
-                </p>
-                {canEditProjects && hasCompanyAccess && (
-                  <Button asChild size="sm">
-                    <Link href="/workspace/new">
-                      <PlusCircle className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                      <span>Buat proyek baru</span>
-                    </Link>
-                  </Button>
-                )}
-              </div>
+              <EmptyState
+                icon={<Layers className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />}
+                title="Belum ada proyek tercatat"
+                description="Mulai pencatatan dengan membuat proyek baru di portofolio ini."
+                actionLabel={
+                  canEditProjects && hasCompanyAccess ? "Buat proyek baru" : undefined
+                }
+                onAction={
+                  canEditProjects && hasCompanyAccess
+                    ? () => router.push("/workspace/new")
+                    : undefined
+                }
+              />
             ) : (
               <EmptyState
                 title="Tidak ada proyek yang cocok"

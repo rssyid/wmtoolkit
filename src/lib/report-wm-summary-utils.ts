@@ -15,6 +15,11 @@ import {
   toCalendarDateKey,
   type PortfolioReportFilter,
 } from "@/lib/report-portfolio-utils";
+import {
+  getTodayWibDateKey,
+  getWibDateParts,
+  toWibDateKey,
+} from "@/lib/wib-date";
 
 export type WmDeadlineSource =
   | "manual"
@@ -190,49 +195,31 @@ export function formatQuantityBreakdown(entries: WmQuantityEntry[]): string {
 }
 
 /**
- * Memformat tanggal YYYY-MM-DD / ISO menjadi format ringkas "dd/MM" (contoh: "07/04").
+ * Memformat tanggal YYYY-MM-DD / ISO menjadi format ringkas "dd/MM" (contoh: "07/04")
+ * berbasis kalender WIB agar konsisten pada pukul 00:00-06:59 WIB.
  */
 export function formatShortDayMonth(dateStr?: string | null): string {
   if (!dateStr) return "-";
-  const trimmed = dateStr.trim();
-  if (!trimmed) return "-";
-  const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (isoMatch) {
-    return `${isoMatch[3]}/${isoMatch[2]}`;
-  }
-  const parsed = new Date(trimmed);
-  if (Number.isNaN(parsed.getTime())) return "-";
-  const dd = String(parsed.getDate()).padStart(2, "0");
-  const mm = String(parsed.getMonth() + 1).padStart(2, "0");
+  const parts = getWibDateParts(dateStr);
+  if (!parts) return "-";
+  const dd = String(parts.day).padStart(2, "0");
+  const mm = String(parts.month).padStart(2, "0");
   return `${dd}/${mm}`;
 }
 
 /**
- * Memformat tanggal menjadi label "DD MMMM" Bahasa Indonesia (contoh: "30 November").
+ * Memformat tanggal menjadi label "DD MMMM" Bahasa Indonesia (contoh: "30 November")
+ * berbasis kalender WIB.
  */
 export function formatLastUpdateLabel(dateStr?: string | null): string {
   const trimmed = (dateStr || "").trim();
-  const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (isoMatch) {
-    const monthIdx = Number(isoMatch[2]) - 1;
-    const dayNum = Number(isoMatch[3]);
-    if (monthIdx >= 0 && monthIdx < 12 && dayNum >= 1 && dayNum <= 31) {
-      return `${dayNum} ${ID_MONTHS_FULL[monthIdx]}`;
-    }
-  }
-  const parsed = trimmed ? new Date(trimmed) : new Date();
-  const safeDate = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
-  return `${safeDate.getDate()} ${ID_MONTHS_FULL[safeDate.getMonth()]}`;
+  const parts = (trimmed ? getWibDateParts(trimmed) : null) || getWibDateParts(new Date());
+  if (!parts) return "-";
+  return `${parts.day} ${ID_MONTHS_FULL[parts.month - 1]}`;
 }
 
 function normalizeDateKey(val?: string | null): string {
-  if (!val) return "";
-  const trimmed = val.trim();
-  const match = trimmed.match(/^(\d{4}-\d{2}-\d{2})/);
-  if (match) return match[1];
-  const parsed = new Date(trimmed);
-  if (Number.isNaN(parsed.getTime())) return "";
-  return parsed.toISOString().slice(0, 10);
+  return toWibDateKey(val) || "";
 }
 
 function pickEarliestDate(candidates: string[]): string | null {
@@ -372,7 +359,7 @@ export function buildWmSummaryReport(
     weeklyProgress,
   } = input;
 
-  const todayIso = normalizeDateKey(referenceDate) || new Date().toISOString().slice(0, 10);
+  const todayIso = normalizeDateKey(referenceDate) || getTodayWibDateKey();
   const query = filters.search.trim().toLowerCase();
   const fromKey = toCalendarDateKey(filters.dateFrom);
   const toKey = toCalendarDateKey(filters.dateTo);
@@ -726,7 +713,7 @@ export function buildWmSummaryReport(
           wi,
           p,
           materialOnsitePercent,
-          poMatDeadlineDate || wiEndDate,
+          materialDeadlineDate,
           todayIso
         );
         const riskStatus = isRiskManual ? wi.monthlyRiskStatus! : autoRiskStatus;

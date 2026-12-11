@@ -17,12 +17,35 @@ export interface RateLimiterStore {
   size(): number;
 }
 
+export interface AsyncRateLimiterStore {
+  check(key: string, config: RateLimitConfig, nowMs?: number): Promise<RateLimitResult>;
+  reset(key: string): Promise<void>;
+  clear(): Promise<void>;
+}
+
 interface BucketEntry {
   count: number;
   resetAt: number;
 }
 
+interface PostgresBucketRow {
+  count: number | bigint | string;
+  resetAt: Date | string;
+}
+
+export interface PostgresRateLimitExecutor {
+  upsertBucket(params: {
+    key: string;
+    limit: number;
+    now: Date;
+    nextResetAt: Date;
+  }): Promise<PostgresBucketRow | null>;
+  deleteBucket(key: string): Promise<void>;
+  deleteExpiredBuckets?(now: Date): Promise<void>;
+}
+
 const DEFAULT_MAX_ENTRIES = 5000;
+const CLEANUP_INTERVAL_MS = 5 * 60 * 1000;
 
 export class InMemoryRateLimiterStore implements RateLimiterStore {
   private readonly buckets = new Map<string, BucketEntry>();
@@ -94,37 +117,224 @@ export class InMemoryRateLimiterStore implements RateLimiterStore {
   }
 }
 
+async function createPrismaRateLimitExecutor(): Promise<PostgresRateLimitExecutor | null> {
+  if (!process.env.DATABASE_URL) return null;
+  const { db } = await import("@/server/db");
+
+  return {
+    async upsertBucket({ key, limit, now, nextResetAt }) {
+      const capCount = Math.max(1, Math.floor(limit)) + 1;
+      const rows = await db.$queryRaw<PostgresBucketRow[]>`
+        INSERT INTO "rate_limit_buckets" ("key", "count", "resetAt", "updatedAt")
+        VALUES (${key}, 1, ${nextResetAt}, ${now})
+        ON CONFLICT ("key") DO UPDATE SET
+          "count" = CASE
+            WHEN "rate_limit_buckets"."resetAt" <= ${now} THEN 1
+            ELSE LEAST("rate_limit_buckets"."count" + 1, ${capCount}::integer)
+          END,
+          "resetAt" = CASE
+            WHEN "rate_limit_buckets"."resetAt" <= ${now} THEN ${nextResetAt}
+            ELSE "rate_limit_buckets"."resetAt"
+          END,
+          "updatedAt" = ${now}
+        RETURNING "count", "resetAt"
+      `;
+      return rows[0] ?? null;
+    },
+    async deleteBucket(key) {
+      await db.rateLimitBucket.deleteMany({ where: { key } });
+    },
+    async deleteExpiredBuckets(now) {
+      await db.rateLimitBucket.deleteMany({
+        where: { resetAt: { lte: now } },
+      });
+    },
+  };
+}
+
+export class PostgresRateLimiterStore implements AsyncRateLimiterStore {
+  private readonly fallback: InMemoryRateLimiterStore;
+  private readonly customExecutor?: PostgresRateLimitExecutor;
+  private lastCleanupMs = 0;
+  private hasLoggedFallbackWarning = false;
+
+  constructor(options?: {
+    fallback?: InMemoryRateLimiterStore;
+    executor?: PostgresRateLimitExecutor;
+  }) {
+    this.fallback = options?.fallback ?? new InMemoryRateLimiterStore(DEFAULT_MAX_ENTRIES);
+    this.customExecutor = options?.executor;
+  }
+
+  private async resolveExecutor(): Promise<PostgresRateLimitExecutor | null> {
+    if (this.customExecutor) return this.customExecutor;
+    if (process.env.NODE_ENV === "test" || !process.env.DATABASE_URL) {
+      return null;
+    }
+    return createPrismaRateLimitExecutor();
+  }
+
+  private warnFallbackOnce(error: unknown): void {
+    if (this.hasLoggedFallbackWarning) return;
+    this.hasLoggedFallbackWarning = true;
+    console.warn(
+      "Rate-limiter PostgreSQL tidak tersedia, beralih sementara ke penyimpanan memori:",
+      error instanceof Error ? error.message : String(error)
+    );
+  }
+
+  private scheduleOpportunisticCleanup(
+    executor: PostgresRateLimitExecutor,
+    nowMs: number,
+    now: Date
+  ): void {
+    if (!executor.deleteExpiredBuckets) return;
+    if (nowMs - this.lastCleanupMs < CLEANUP_INTERVAL_MS) return;
+    this.lastCleanupMs = nowMs;
+    void executor.deleteExpiredBuckets(now).catch(() => {
+      // Abaikan kegagalan pembersihan berkala agar tidak mengganggu permintaan utama.
+    });
+  }
+
+  async check(
+    key: string,
+    config: RateLimitConfig,
+    nowMs = Date.now()
+  ): Promise<RateLimitResult> {
+    const safeLimit = Math.max(1, Math.floor(config.limit));
+    const safeWindowMs = Math.max(1000, Math.floor(config.windowMs));
+    const normalizedConfig: RateLimitConfig = {
+      limit: safeLimit,
+      windowMs: safeWindowMs,
+    };
+
+    try {
+      const executor = await this.resolveExecutor();
+      if (!executor) {
+        return this.fallback.check(key, normalizedConfig, nowMs);
+      }
+
+      const now = new Date(nowMs);
+      const nextResetAt = new Date(nowMs + safeWindowMs);
+      const row = await executor.upsertBucket({
+        key,
+        limit: safeLimit,
+        now,
+        nextResetAt,
+      });
+
+      if (!row) {
+        return this.fallback.check(key, normalizedConfig, nowMs);
+      }
+
+      this.scheduleOpportunisticCleanup(executor, nowMs, now);
+
+      const count = Number(row.count);
+      const resetAtMs =
+        row.resetAt instanceof Date
+          ? row.resetAt.getTime()
+          : new Date(row.resetAt).getTime();
+      const effectiveResetAt = Number.isFinite(resetAtMs)
+        ? resetAtMs
+        : nowMs + safeWindowMs;
+      const retryAfterSeconds = Math.max(
+        1,
+        Math.ceil(Math.max(0, effectiveResetAt - nowMs) / 1000)
+      );
+      const allowed = count <= safeLimit;
+
+      return {
+        allowed,
+        remaining: allowed ? Math.max(0, safeLimit - count) : 0,
+        retryAfterSeconds,
+        resetAt: effectiveResetAt,
+      };
+    } catch (error: unknown) {
+      this.warnFallbackOnce(error);
+      return this.fallback.check(key, normalizedConfig, nowMs);
+    }
+  }
+
+  async reset(key: string): Promise<void> {
+    this.fallback.reset(key);
+    try {
+      const executor = await this.resolveExecutor();
+      if (executor) {
+        await executor.deleteBucket(key);
+      }
+    } catch (error: unknown) {
+      this.warnFallbackOnce(error);
+    }
+  }
+
+  async clear(): Promise<void> {
+    this.fallback.clear();
+  }
+}
+
 const globalForRateLimit = globalThis as unknown as {
-  rateLimiterStore?: RateLimiterStore;
+  rateLimiterMemoryStore?: InMemoryRateLimiterStore;
+  rateLimiterStore?: AsyncRateLimiterStore;
+  rateLimitForceMemoryForTest?: boolean;
 };
 
-const defaultStore: RateLimiterStore =
-  globalForRateLimit.rateLimiterStore ?? new InMemoryRateLimiterStore(DEFAULT_MAX_ENTRIES);
+const defaultMemoryStore: InMemoryRateLimiterStore =
+  globalForRateLimit.rateLimiterMemoryStore ??
+  new InMemoryRateLimiterStore(DEFAULT_MAX_ENTRIES);
+globalForRateLimit.rateLimiterMemoryStore = defaultMemoryStore;
+
+const defaultStore: AsyncRateLimiterStore =
+  globalForRateLimit.rateLimiterStore ??
+  new PostgresRateLimiterStore({ fallback: defaultMemoryStore });
 globalForRateLimit.rateLimiterStore = defaultStore;
 
-export function checkRateLimit(
+export async function checkRateLimit(
   key: string,
   config: RateLimitConfig,
   nowMs?: number
-): RateLimitResult {
+): Promise<RateLimitResult> {
+  if (globalForRateLimit.rateLimitForceMemoryForTest) {
+    return defaultMemoryStore.check(key, config, nowMs);
+  }
   return defaultStore.check(key, config, nowMs);
 }
 
-export function resetRateLimit(key: string): void {
-  defaultStore.reset(key);
+export async function resetRateLimit(key: string): Promise<void> {
+  if (globalForRateLimit.rateLimitForceMemoryForTest) {
+    defaultMemoryStore.reset(key);
+    return;
+  }
+  await defaultStore.reset(key);
 }
 
 export function clearAllRateLimitsForTest(): void {
-  defaultStore.clear();
+  globalForRateLimit.rateLimitForceMemoryForTest = true;
+  defaultMemoryStore.clear();
 }
 
-export function extractClientIp(req: Request): string {
-  const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const first = forwarded.split(",")[0]?.trim();
-    if (first) return first;
-  }
-  const realIp = req.headers.get("x-real-ip")?.trim();
+export function restoreRateLimitStoreAfterTest(): void {
+  globalForRateLimit.rateLimitForceMemoryForTest = false;
+  defaultMemoryStore.clear();
+}
+
+function firstForwardedIp(value: string | null): string | null {
+  if (!value) return null;
+  const first = value.split(",")[0]?.trim();
+  return first || null;
+}
+
+export function extractClientIp(req: Request | { headers: Headers }): string {
+  const vercelForwarded = firstForwardedIp(req.headers.get("x-vercel-forwarded-for"));
+  if (vercelForwarded) return vercelForwarded;
+
+  const cfConnectingIp = firstForwardedIp(req.headers.get("cf-connecting-ip"));
+  if (cfConnectingIp) return cfConnectingIp;
+
+  const realIp = firstForwardedIp(req.headers.get("x-real-ip"));
   if (realIp) return realIp;
+
+  const forwarded = firstForwardedIp(req.headers.get("x-forwarded-for"));
+  if (forwarded) return forwarded;
+
   return "unknown";
 }

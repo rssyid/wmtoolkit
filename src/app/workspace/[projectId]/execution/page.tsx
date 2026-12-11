@@ -75,7 +75,10 @@ import {
 import { ScheduleGanttMatrix } from "@/components/workspace/schedule-gantt-matrix";
 import { ScheduleRevisionDialog } from "@/components/workspace/schedule-revision-dialog";
 
-import { useAppState } from "@/context/app-state-context";
+import {
+  useProjectsWorkflowState,
+  useUserUiState,
+} from "@/context/app-state-context";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { formatIDDate, formatIDR, calculateDaysBetween, cn } from "@/lib/utils";
 import {
@@ -115,7 +118,11 @@ function UnifiedExecutionHubContent() {
   const {
     isLoading,
     loadError,
-    refreshFromDatabase,
+    tableDensity,
+    canManageProject,
+    userProfile,
+  } = useUserUiState();
+  const {
     projects,
     updateProject,
     dailyProgress,
@@ -125,7 +132,6 @@ function UnifiedExecutionHubContent() {
     goodsHandovers,
     uspks,
     spkContracts,
-    tableDensity,
     addDailyProgress,
     updateProgressLog,
     deleteProgressLog,
@@ -135,9 +141,8 @@ function UnifiedExecutionHubContent() {
     addBoqItem,
     updateBoqItem,
     deleteBoqItem,
-    canManageProject,
-    userProfile,
-  } = useAppState();
+    refreshProjectsSlice,
+  } = useProjectsWorkflowState();
 
   const project = projects.find((p) => p.id === projectId);
   const canEditProjects = canManageProject(project);
@@ -1000,7 +1005,7 @@ function UnifiedExecutionHubContent() {
                 setWbsPeriodTab("DAILY");
               }}
               className={cn(
-                "px-2 py-0.5 rounded border text-[11px] font-mono tabular-nums transition-colors duration-150",
+                "px-2 py-0.5 rounded border text-[11px] font-mono tabular-nums transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
                 isSelectedFilter && wbsPeriodTab === "DAILY"
                   ? "bg-brand text-ink-on-accent border-brand-border"
                   : "bg-sidebar hover:bg-surface-hover text-ink-primary border-line-subtle"
@@ -1016,7 +1021,7 @@ function UnifiedExecutionHubContent() {
                 setWbsPeriodTab("WEEKLY");
               }}
               className={cn(
-                "px-2 py-0.5 rounded border text-[11px] font-mono tabular-nums transition-colors duration-150",
+                "px-2 py-0.5 rounded border text-[11px] font-mono tabular-nums transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
                 isSelectedFilter && wbsPeriodTab === "WEEKLY"
                   ? "bg-brand text-ink-on-accent border-brand-border"
                   : "bg-sidebar hover:bg-surface-hover text-ink-primary border-line-subtle"
@@ -1923,7 +1928,7 @@ function UnifiedExecutionHubContent() {
                       type="button"
                       aria-label="Hapus pencarian log progres"
                       onClick={() => setWbsLogSearch("")}
-                      className="absolute right-2.5 top-2.5 text-ink-muted hover:text-ink-primary"
+                      className="absolute right-2.5 top-2.5 rounded text-ink-muted hover:text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
                     >
                       <X className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
                     </button>
@@ -1977,7 +1982,7 @@ function UnifiedExecutionHubContent() {
               tableDensity={tableDensity}
               isLoading={isLoading}
               loadError={loadError}
-              onRetryLoad={refreshFromDatabase}
+              onRetryLoad={() => void refreshProjectsSlice({ broadcast: false })}
               hasActiveFilters={wbsLogWorkItemFilter !== "ALL" || Boolean(wbsLogSearch.trim())}
               onResetFilters={() => {
                 setWbsLogWorkItemFilter("ALL");

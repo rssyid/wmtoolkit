@@ -41,7 +41,15 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
       if (parsed.prId && parsed.prUpdates) {
         const existingPr = await tx.purchaseRequisition.findFirst({
           where: { id: parsed.prId, projectId: parsed.projectId, deletedAt: null },
-          select: { id: true },
+          select: {
+            id: true,
+            prNumber: true,
+            status: true,
+            purchaseOrders: {
+              where: { deletedAt: null },
+              select: { id: true, status: true },
+            },
+          },
         });
         if (!existingPr) {
           throw new UserFacingError(
@@ -50,6 +58,20 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
         }
 
         const prStatus = parsed.prUpdates.status?.toUpperCase();
+        if (prStatus === "CLOSED" && existingPr.status !== "CLOSED") {
+          if (existingPr.purchaseOrders.length === 0) {
+            throw new UserFacingError(
+              `Status PR ${existingPr.prNumber} belum bisa diubah menjadi Closed karena belum memiliki Purchase Order (PO) aktif. Buat PO dan selesaikan penerimaan barang terlebih dahulu.`
+            );
+          }
+          const hasUnclosedPo = existingPr.purchaseOrders.some((po) => po.status !== "CLOSED");
+          if (hasUnclosedPo) {
+            throw new UserFacingError(
+              `Status PR ${existingPr.prNumber} belum bisa diubah menjadi Closed karena masih ada PO terkait yang belum selesai. Selesaikan penerimaan barang (GR) dan BAST Barang terlebih dahulu.`
+            );
+          }
+        }
+
         await tx.purchaseRequisition.update({
           where: { id: parsed.prId },
           data: {
@@ -75,7 +97,21 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
       if (parsed.poId && parsed.poUpdates) {
         const existingPo = await tx.purchaseOrder.findFirst({
           where: { id: parsed.poId, projectId: parsed.projectId, deletedAt: null },
-          select: { id: true },
+          select: {
+            id: true,
+            poNumber: true,
+            poValue: true,
+            status: true,
+            _count: {
+              select: {
+                items: true,
+                goodsReceipts: true,
+              },
+            },
+            goodsHandovers: {
+              select: { status: true },
+            },
+          },
         });
         if (!existingPo) {
           throw new UserFacingError(
@@ -83,7 +119,34 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
           );
         }
 
+        const hasDetailedItems = existingPo._count.items > 0;
+        if (
+          hasDetailedItems &&
+          parsed.poUpdates.poValue !== undefined &&
+          Math.abs(parsed.poUpdates.poValue - Number(existingPo.poValue)) > 0.01
+        ) {
+          throw new UserFacingError(
+            `Nilai PO ${existingPo.poNumber} tidak bisa diubah langsung karena dihitung otomatis dari ${existingPo._count.items} rincian item PO. Perbarui nilai melalui rincian item pada halaman Pengadaan Barang.`
+          );
+        }
+
         const poStatus = parsed.poUpdates.status?.toUpperCase();
+        if (poStatus === "CLOSED" && existingPo.status !== "CLOSED") {
+          if (existingPo._count.goodsReceipts === 0) {
+            throw new UserFacingError(
+              `Status PO ${existingPo.poNumber} belum bisa diubah menjadi Closed karena belum memiliki catatan penerimaan barang (GR). Catat GR dan BAST Barang terlebih dahulu.`
+            );
+          }
+          const hasCompletedHandover = existingPo.goodsHandovers.some(
+            (h) => h.status === "COMPLETED"
+          );
+          if (!hasCompletedHandover) {
+            throw new UserFacingError(
+              `Status PO ${existingPo.poNumber} belum bisa diubah menjadi Closed sebelum BAST Barang berstatus Selesai. Selesaikan BAST Barang pada modul Pengadaan Barang terlebih dahulu.`
+            );
+          }
+        }
+
         await tx.purchaseOrder.update({
           where: { id: parsed.poId },
           data: {
@@ -99,7 +162,7 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
             ...(parsed.poUpdates.materialDeadlineDate !== undefined
               ? { materialDeadlineDate: toNullableDate(parsed.poUpdates.materialDeadlineDate) }
               : {}),
-            ...(parsed.poUpdates.poValue !== undefined
+            ...(!hasDetailedItems && parsed.poUpdates.poValue !== undefined
               ? { poValue: parsed.poUpdates.poValue }
               : {}),
             ...(parsed.poUpdates.supplierName !== undefined

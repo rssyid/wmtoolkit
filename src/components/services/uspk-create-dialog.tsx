@@ -21,7 +21,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { useAppState } from "@/context/app-state-context";
+import {
+  useMasterDataState,
+  useProjectsWorkflowState,
+  useUserUiState,
+} from "@/context/app-state-context";
+import { selectPrimaryAfceForProject } from "@/lib/afce-selection";
 import { filterWorkItemsForUspk } from "@/lib/work-item-progress-utils";
 import { Project, USPKStatus } from "@/types";
 import { toast } from "sonner";
@@ -44,7 +49,9 @@ export function USPKCreateDialog({
   onOpenChange,
   project,
 }: USPKCreateDialogProps) {
-  const { createUspk, uspks, afces, pos, spkContracts, suppliers, userProfile } = useAppState();
+  const { createUspk, uspks, afces, pos, spkContracts } = useProjectsWorkflowState();
+  const { suppliers } = useMasterDataState();
+  const { userProfile } = useUserUiState();
 
   const eligibleWorkItems = useMemo(
     () => filterWorkItemsForUspk(project.workItems),
@@ -188,7 +195,7 @@ export function USPKCreateDialog({
       return;
     }
 
-    const projectAfce = afces.find((a) => a.projectId === project.id && !a.deletedAt);
+    const projectAfce = selectPrimaryAfceForProject(afces, project.id);
 
     setIsSubmitting(true);
     try {
@@ -490,7 +497,7 @@ export function USPKCreateDialog({
                   placeholder="Contoh: https://drive.google.com/... atau nama berkas"
                   className="h-9 text-xs"
                 />
-                <label className="h-9 px-2.5 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
+                <label className="h-9 px-2.5 rounded-md border border-line-strong bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
                   {uploadingAttachment ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
                   ) : (
@@ -529,7 +536,7 @@ export function USPKCreateDialog({
                   type="checkbox"
                   checked={overBudgetConfirmed}
                   onChange={(e) => setOverBudgetConfirmed(e.target.checked)}
-                  className="rounded border-line"
+                  className="rounded border-line-strong accent-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                 />
                 <span>Saya tetap membuat USPK meski melebihi sisa anggaran AFCE</span>
               </label>

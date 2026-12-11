@@ -23,6 +23,7 @@ import { StatusPill } from "@/components/shared/status-pill";
 import { PriorityFlag } from "@/components/shared/priority-flag";
 import { CompactTable, type CompactColumn } from "@/components/shared/compact-table";
 import { CurrencyText } from "@/components/shared/currency-text";
+import { EmptyState } from "@/components/shared/empty-state";
 import { useAppState } from "@/context/app-state-context";
 import { formatIDDate, formatWibTime, isProjectDelayed } from "@/lib/utils";
 import { AFCEDocument, AuditLog, Project } from "@/types";
@@ -345,9 +346,13 @@ export function DashboardWidgets({
 
           <CardContent className="space-y-3 p-4">
             {recentWeekly.length === 0 ? (
-              <div className="rounded-md border border-dashed border-line bg-sidebar/50 py-6 text-center text-xs text-ink-secondary">
-                Belum ada catatan progres mingguan pada proyek ini.
-              </div>
+              <EmptyState
+                compact
+                title="Belum ada catatan progres mingguan"
+                description="Catat progres mingguan di halaman Pelaksanaan proyek agar realisasi Kurva-S tampil di sini."
+                icon={<TrendingUp className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
+                className="bg-sidebar/50"
+              />
             ) : (
               <div className="space-y-2.5">
                 {recentWeekly.map((w) => (
@@ -471,9 +476,13 @@ export function DashboardWidgets({
                   </div>
 
                   {releasedPrs.length === 0 ? (
-                    <div className="rounded-md border border-dashed border-line bg-sidebar/40 px-3 py-4 text-center text-xs text-ink-secondary">
-                      Belum ada PR yang berstatus dirilis.
-                    </div>
+                    <EmptyState
+                      compact
+                      title="Belum ada PR yang dirilis"
+                      description="Catat dan rilis dokumen PR di modul Pengadaan proyek untuk memantaunya di sini."
+                      icon={<FileSpreadsheet className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
+                      className="bg-sidebar/40"
+                    />
                   ) : (
                     releasedPrs.slice(0, 2).map((pr) => (
                       <div
@@ -513,9 +522,13 @@ export function DashboardWidgets({
                   </div>
 
                   {activePos.length === 0 ? (
-                    <div className="rounded-md border border-dashed border-line bg-sidebar/40 px-3 py-4 text-center text-xs text-ink-secondary">
-                      Belum ada PO yang aktif.
-                    </div>
+                    <EmptyState
+                      compact
+                      title="Belum ada PO yang aktif"
+                      description="Terbitkan PO pada jalur pengadaan barang agar status kedatangan material muncul di sini."
+                      icon={<Boxes className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
+                      className="bg-sidebar/40"
+                    />
                   ) : (
                     activePos.slice(0, 2).map((po) => (
                       <div
@@ -575,9 +588,13 @@ export function DashboardWidgets({
                   </div>
 
                   {activeSpks.length === 0 ? (
-                    <div className="rounded-md border border-dashed border-line bg-sidebar/40 px-3 py-4 text-center text-xs text-ink-secondary">
-                      Belum ada kontrak SPK aktif pada proyek yang difilter.
-                    </div>
+                    <EmptyState
+                      compact
+                      title="Belum ada kontrak SPK aktif"
+                      description="Catat kontrak SPK pada jalur pengadaan jasa atau ubah filter dasbor untuk melihat proyek lain."
+                      icon={<Hammer className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
+                      className="bg-sidebar/40"
+                    />
                   ) : (
                     activeSpks.slice(0, 2).map((spk) => (
                       <div
@@ -677,9 +694,13 @@ export function DashboardWidgets({
 
           <CardContent className="p-4">
             {recentLogs.length === 0 ? (
-              <div className="rounded-md border border-dashed border-line bg-sidebar/40 py-6 text-center text-xs text-ink-secondary">
-                Belum ada catatan aktivitas audit pada cakupan proyek ini.
-              </div>
+              <EmptyState
+                compact
+                title="Belum ada catatan aktivitas audit"
+                description="Aktivitas pencatatan proyek dan pengadaan pada cakupan ini akan tampil otomatis di sini."
+                icon={<ShieldCheck className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
+                className="bg-sidebar/40"
+              />
             ) : (
               <div className="space-y-3">
                 {recentLogs.map((log) => (

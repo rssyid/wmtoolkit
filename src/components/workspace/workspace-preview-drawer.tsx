@@ -16,6 +16,7 @@ import { PriorityFlag, type PriorityLevel } from "@/components/shared/priority-f
 import { AvatarGroup, type AvatarGroupItem } from "@/components/shared/avatar-group";
 import { SlideOverDrawer } from "@/components/shared/slide-over-drawer";
 import { CurrencyText } from "@/components/shared/currency-text";
+import { EmptyState } from "@/components/shared/empty-state";
 import { ApprovalSheetDownloadButton } from "@/components/workspace/approval-sheet-download-button";
 import { cn, formatIDDate } from "@/lib/utils";
 import type { AFCEDocument, AppUser, Project, WorkItem } from "@/types";
@@ -234,20 +235,25 @@ export function ProjectPreviewDrawer({
           </div>
 
           {workItems.length === 0 ? (
-            <div className="space-y-2 rounded-lg border border-dashed border-line bg-sidebar/50 p-5 text-center">
-              <p className="text-xs text-ink-secondary">
-                Belum ada item pekerjaan (WBS) pada proyek ini.
-              </p>
-              <Button asChild size="xs" variant="outline">
-                <Link href={`/workspace/${project.id}/execution?tab=work-items`}>
-                  Tambah item pekerjaan
-                </Link>
-              </Button>
-            </div>
+            <EmptyState
+              compact
+              title="Belum ada item pekerjaan (WBS)"
+              description="Tambahkan item pekerjaan agar progres fisik dan pengadaan proyek bisa dipantau."
+              icon={<ListTodo className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
+              actionLabel="Tambah item pekerjaan"
+              actionHref={`/workspace/${project.id}/execution?tab=work-items`}
+              className="bg-sidebar/50"
+            />
           ) : filteredWorkItems.length === 0 ? (
-            <div className="rounded-lg border border-dashed border-line bg-sidebar/50 p-4 text-center text-xs text-ink-secondary">
-              Semua item pekerjaan sudah selesai (100%). Matikan opsi sembunyikan untuk melihat seluruh daftar.
-            </div>
+            <EmptyState
+              compact
+              title="Semua item pekerjaan sudah selesai"
+              description="Seluruh item pekerjaan sudah mencapai 100%. Matikan opsi sembunyikan selesai untuk melihat daftar lengkap."
+              icon={<ListTodo className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
+              actionLabel="Tampilkan semua item"
+              onAction={() => setHideCompleted(false)}
+              className="bg-sidebar/50"
+            />
           ) : (
             <div className="space-y-2">
               {filteredWorkItems.map((wi: WorkItem) => (

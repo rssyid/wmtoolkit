@@ -62,6 +62,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
         assignedCompanyIds: normalizeAssignedCompanyIds(testUser.assignedCompanyIds),
       };
     }
+    return null;
   }
 
   const session = await auth();

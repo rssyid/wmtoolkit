@@ -703,7 +703,11 @@ export default function AddProjectWizard() {
   };
 
   // Update work item field
-  const handleUpdateWorkItem = (id: string, field: keyof WorkItem, value: any) => {
+  const handleUpdateWorkItem = <K extends keyof WorkItem>(
+    id: string,
+    field: K,
+    value: WorkItem[K]
+  ) => {
     setWorkItems((prev) =>
       prev.map((it) => (it.id === id ? { ...it, [field]: value } : it))
     );
@@ -1212,9 +1216,12 @@ export default function AddProjectWizard() {
                           type="button"
                           variant="outline"
                           role="combobox"
+                          aria-expanded={estatePopoverOpen}
+                          aria-controls="estate-multiselect-listbox"
+                          aria-label="Pilih kebun proyek"
                           disabled={!companyId || availableEstates.length === 0}
                           className={cn(
-                            "flex h-9 w-full items-center justify-between rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-normal hover:bg-surface-hover",
+                            "flex h-9 w-full items-center justify-between rounded-md border border-line-strong bg-surface px-2.5 py-1 text-xs font-normal hover:bg-surface-hover",
                             errors.location && "border-status-danger-border",
                             (selectedLocationIds.length === 0 || !companyId) && "text-ink-muted"
                           )}
@@ -1242,7 +1249,11 @@ export default function AddProjectWizard() {
                           </div>
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-80 p-0 border-line bg-surface-elevated shadow-elevated" align="start">
+                      <PopoverContent
+                        id="estate-multiselect-listbox"
+                        className="w-80 max-w-[calc(100vw-2rem)] p-0 border-line bg-surface-elevated shadow-elevated"
+                        align="start"
+                      >
                         <div className="p-2.5 border-b border-line-subtle bg-sidebar flex items-center justify-between text-xs">
                           <span className="font-semibold text-ink-primary tabular-nums">
                             Pilih kebun ({selectedLocationIds.length}/{availableEstates.length})
@@ -1251,7 +1262,7 @@ export default function AddProjectWizard() {
                             <button
                               type="button"
                               onClick={() => setSelectedLocationIds(availableEstates.map((l) => l.id))}
-                              className="text-[11px] text-brand-subtle-text hover:underline font-medium cursor-pointer"
+                              className="rounded-xs text-[11px] text-brand-subtle-text hover:underline font-medium cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                             >
                               Pilih semua
                             </button>
@@ -1261,7 +1272,7 @@ export default function AddProjectWizard() {
                               onClick={() => {
                                 if (availableEstates.length > 0) setSelectedLocationIds([availableEstates[0].id]);
                               }}
-                              className="text-[11px] text-ink-muted hover:text-ink-primary hover:underline cursor-pointer"
+                              className="rounded-xs text-[11px] text-ink-muted hover:text-ink-primary hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                             >
                               Reset
                             </button>
@@ -1290,7 +1301,7 @@ export default function AddProjectWizard() {
                                       type="checkbox"
                                       checked={isChecked}
                                       onChange={() => handleToggleEstate(loc.id)}
-                                      className="rounded border-line accent-[var(--accent-primary)] h-3.5 w-3.5 shrink-0"
+                                      className="rounded border-line-strong accent-[var(--accent-primary)] h-3.5 w-3.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                                     />
                                     <div className="truncate">
                                       <span className="truncate block font-semibold">{loc.code} - {loc.name}</span>
@@ -1336,8 +1347,11 @@ export default function AddProjectWizard() {
                           type="button"
                           variant="outline"
                           role="combobox"
+                          aria-expanded={blockPopoverOpen}
+                          aria-controls="block-multiselect-listbox"
+                          aria-label="Pilih blok tanam proyek"
                           disabled={selectedLocationIds.length === 0}
-                          className="flex h-9 w-full items-center justify-between rounded-md border border-line bg-surface px-2.5 py-1 text-xs font-normal hover:bg-surface-hover"
+                          className="flex h-9 w-full items-center justify-between rounded-md border border-line-strong bg-surface px-2.5 py-1 text-xs font-normal hover:bg-surface-hover"
                         >
                           <span className="truncate">
                             {selectedLocationIds.length === 0
@@ -1358,13 +1372,17 @@ export default function AddProjectWizard() {
                           </div>
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent className="w-80 p-0 border-line bg-surface-elevated shadow-elevated" align="start">
+                      <PopoverContent
+                        id="block-multiselect-listbox"
+                        className="w-80 max-w-[calc(100vw-2rem)] p-0 border-line bg-surface-elevated shadow-elevated"
+                        align="start"
+                      >
                         <div className="p-2.5 border-b border-line-subtle bg-sidebar flex items-center justify-between text-xs">
                           <span className="font-semibold text-ink-primary">Pilih blok tanam</span>
                           <button
                             type="button"
                             onClick={() => setSelectedBlockIds(["all"])}
-                            className="text-[11px] text-brand-subtle-text hover:underline font-medium cursor-pointer"
+                            className="rounded-xs text-[11px] text-brand-subtle-text hover:underline font-medium cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                           >
                             Seluruh areal
                           </button>
@@ -1383,7 +1401,7 @@ export default function AddProjectWizard() {
                                 type="checkbox"
                                 checked={selectedBlockIds.includes("all")}
                                 onChange={() => setSelectedBlockIds(["all"])}
-                                className="rounded border-line accent-[var(--accent-primary)] h-3.5 w-3.5 shrink-0"
+                                className="rounded border-line-strong accent-[var(--accent-primary)] h-3.5 w-3.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                               />
                               <span>Seluruh areal kebun terpilih</span>
                             </div>
@@ -1424,7 +1442,7 @@ export default function AddProjectWizard() {
                                         }
                                         setSelectedBlockIds(next);
                                       }}
-                                      className="rounded border-line accent-[var(--accent-primary)] h-3.5 w-3.5 shrink-0"
+                                      className="rounded border-line-strong accent-[var(--accent-primary)] h-3.5 w-3.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                                     />
                                     <div className="truncate">
                                       <span className="truncate block font-semibold">{blk.code} - {blk.afdeling}</span>
@@ -1639,7 +1657,9 @@ export default function AddProjectWizard() {
                       </label>
                       <Select
                         value={newAfceStatus}
-                        onValueChange={(val: any) => setNewAfceStatus(val)}
+                        onValueChange={(val) =>
+                          setNewAfceStatus(val as "Pending Approval" | "Draft")
+                        }
                       >
                         <SelectTrigger className="h-8 text-xs">
                           <SelectValue />
@@ -1948,7 +1968,9 @@ export default function AddProjectWizard() {
                         </label>
                         <Select
                           value={wi.type}
-                          onValueChange={(val) => handleUpdateWorkItem(wi.id, "type", val)}
+                          onValueChange={(val) =>
+                            handleUpdateWorkItem(wi.id, "type", val as WorkItem["type"])
+                          }
                         >
                           <SelectTrigger className="h-9 text-xs">
                             <SelectValue />
@@ -2034,7 +2056,9 @@ export default function AddProjectWizard() {
                         </label>
                         <Select
                           value={wi.phase}
-                          onValueChange={(val: any) => handleUpdateWorkItem(wi.id, "phase", val)}
+                          onValueChange={(val) =>
+                            handleUpdateWorkItem(wi.id, "phase", val as WorkItem["phase"])
+                          }
                         >
                           <SelectTrigger className="h-9 text-xs">
                             <SelectValue />

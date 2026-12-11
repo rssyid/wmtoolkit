@@ -6,7 +6,12 @@ import { recordServerAuditLog } from "@/server/audit";
 import { formatActionError } from "@/server/errors";
 import { AddAttachmentSchema } from "@/server/schemas";
 import { deleteFileFromStorage } from "@/server/storage";
-import { isRegisteredDriveFile } from "@/server/document-attachments";
+import {
+  assertStorageAttachmentOwnershipForProject,
+  bindUnassignedStorageObjectToProject,
+  checkPhysicalStorageDeletionEligibility,
+  findLegacyStorageFileReferences,
+} from "@/server/document-attachments";
 
 export async function addAttachmentAction(rawInput: unknown) {
   try {
@@ -21,6 +26,31 @@ export async function addAttachmentAction(rawInput: unknown) {
       };
     }
 
+    if (parsed.commentId) {
+      const comment = await db.projectComment.findFirst({
+        where: {
+          id: parsed.commentId,
+          projectId: parsed.projectId,
+        },
+        select: { id: true },
+      });
+      if (!comment) {
+        return {
+          success: false,
+          error: "Komentar tidak ditemukan pada proyek ini. Muat ulang halaman lalu coba lagi.",
+        };
+      }
+    }
+
+    const { resolvedFileId } = await assertStorageAttachmentOwnershipForProject({
+      projectId: parsed.projectId,
+      user,
+      source: parsed.source,
+      fileUrl: parsed.fileUrl,
+      fileName: parsed.fileName,
+      googleDriveFileId: parsed.googleDriveFileId,
+    });
+
     const attachment = await db.projectAttachment.create({
       data: {
         projectId: parsed.projectId,
@@ -32,11 +62,15 @@ export async function addAttachmentAction(rawInput: unknown) {
         mimeType: parsed.mimeType,
         category: parsed.category || "Dokumen Proyek",
         docNumber: parsed.docNumber,
-        googleDriveFileId: parsed.googleDriveFileId,
+        googleDriveFileId: resolvedFileId ?? parsed.googleDriveFileId,
         uploadedById: user.id,
         uploadedBy: user.name,
       },
     });
+
+    if (resolvedFileId) {
+      await bindUnassignedStorageObjectToProject(resolvedFileId, parsed.projectId);
+    }
 
     await recordServerAuditLog({
       action: "CREATE",
@@ -94,14 +128,27 @@ export async function deleteAttachmentAction(attachmentId: string) {
       };
     }
 
+    const physicalDeletion = await checkPhysicalStorageDeletionEligibility({
+      projectId: existing.projectId,
+      user,
+      source: existing.source,
+      fileUrl: existing.fileUrl,
+      googleDriveFileId: existing.googleDriveFileId,
+    });
+
     await db.projectAttachment.delete({
       where: { id: attachmentId },
     });
 
-    if (existing.source === "UPLOAD" && existing.googleDriveFileId) {
-      const stillReferenced = await isRegisteredDriveFile(existing.googleDriveFileId);
-      if (!stillReferenced) {
-        await deleteFileFromStorage(existing.googleDriveFileId);
+    if (physicalDeletion.eligible && physicalDeletion.cleanId) {
+      const remainingRefs = await findLegacyStorageFileReferences(physicalDeletion.cleanId);
+      if (remainingRefs.projectIds.length === 0) {
+        await deleteFileFromStorage(physicalDeletion.cleanId);
+        if (physicalDeletion.hasRegistryRecord) {
+          await db.storageObject.deleteMany({
+            where: { fileId: physicalDeletion.cleanId },
+          });
+        }
       }
     }
 

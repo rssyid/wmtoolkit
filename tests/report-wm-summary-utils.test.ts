@@ -269,7 +269,8 @@ describe("report-wm-summary-utils", () => {
     assert.equal(rows[0].poSpkDate, "2026-08-26");
     assert.equal(rows[0].materialOnsitePercent, 47);
     assert.equal(rows[0].unitDisplay, "85 btg");
-    assert.equal(rows[0].riskStatus, "WIP");
+    assert.equal(rows[0].materialDeadlineDate, "2026-10-31");
+    assert.equal(rows[0].riskStatus, "Delay");
     assert.equal(rows[0].remarks, "Material pipa siphon 20 inci");
 
     assert.equal(rows[1].rowKey, "pr:pr-2");
@@ -1022,5 +1023,161 @@ describe("report-wm-summary-utils", () => {
     assert.equal(rowA.remarksSource, "gr");
     assert.equal(rowB.remarks, "Catatan progres WBS 25/11");
     assert.equal(rowB.remarksSource, "progress");
+  });
+
+  it("memakai tanggal kalender WIB pada rentang 00:00-06:59 WIB tanpa bergeser mundur ke hari UTC sebelumnya", () => {
+    // 2026-11-25T17:30:00.000Z = 2026-11-26 00:30 WIB
+    assert.equal(formatShortDayMonth("2026-11-25T17:30:00.000Z"), "26/11");
+    assert.equal(formatLastUpdateLabel("2026-11-25T17:30:00.000Z"), "26 November");
+
+    const wi = makeWorkItem({
+      id: "wi-wib",
+      endDate: "2026-11-25",
+      status: "In Progress",
+    });
+    const project = makeProject({
+      id: "prj-wib",
+      targetEndDate: "2026-11-25",
+      lastUpdated: "2026-11-25T18:00:00.000Z", // 2026-11-26 01:00 WIB
+      workItems: [wi],
+    });
+
+    const report = buildWmSummaryReport(
+      emptyInput({ projects: [project] }),
+      DEFAULT_PORTFOLIO_FILTER,
+      "2026-11-25T18:00:00.000Z" // 2026-11-26 01:00 WIB -> target 2026-11-25 sudah lewat (Delay)
+    );
+
+    assert.equal(report.lastUpdateDate, "2026-11-26");
+    assert.equal(report.lastUpdateLabel, "26 November");
+    const row = report.groups[0].rows[0];
+    assert.equal(row.riskStatus, "Delay");
+  });
+
+  it("memicu status Delay otomatis pada baris PO saat tenggat material manual atau proyek sudah terlewat", () => {
+    const wiManualDeadline = makeWorkItem({
+      id: "wi-mat-manual",
+      projectId: "prj-delay-1",
+      name: "Pipa HDPE 16 Inci",
+      endDate: "2026-12-31",
+      materialDeadlineDate: "2026-11-15",
+      status: "In Progress",
+    });
+    const projectManual = makeProject({
+      id: "prj-delay-1",
+      code: "PRJ-D1",
+      workItems: [wiManualDeadline],
+    });
+
+    const wiProjectFallback = makeWorkItem({
+      id: "wi-mat-proj",
+      projectId: "prj-delay-2",
+      name: "Flap Gate Baja",
+      endDate: "",
+      materialDeadlineDate: null,
+      status: "In Progress",
+    });
+    const projectFallback = makeProject({
+      id: "prj-delay-2",
+      code: "PRJ-D2",
+      materialDeadlineDate: "2026-11-10",
+      workItems: [wiProjectFallback],
+    });
+
+    const wiOnSchedule = makeWorkItem({
+      id: "wi-mat-ok",
+      projectId: "prj-ok",
+      name: "Pompa Air 10 Inci",
+      endDate: "2026-12-31",
+      materialDeadlineDate: "2026-12-15",
+      status: "In Progress",
+    });
+    const projectOk = makeProject({
+      id: "prj-ok",
+      code: "PRJ-OK",
+      workItems: [wiOnSchedule],
+    });
+
+    const pos: PurchaseOrder[] = [
+      {
+        id: "po-manual",
+        poNumber: "PO-MAN-01",
+        relatedPrId: "",
+        relatedPrNumber: "",
+        projectId: "prj-delay-1",
+        projectCode: "PRJ-D1",
+        workItemId: "wi-mat-manual",
+        supplierId: "sup-1",
+        supplierName: "PT Pipa",
+        poDate: "2026-10-01",
+        releaseDate: "2026-10-01",
+        poValue: 25_000_000,
+        status: "Released",
+        receiptProgressPercent: 50,
+        items: [],
+      },
+      {
+        id: "po-proj",
+        poNumber: "PO-PRJ-01",
+        relatedPrId: "",
+        relatedPrNumber: "",
+        projectId: "prj-delay-2",
+        projectCode: "PRJ-D2",
+        workItemId: "wi-mat-proj",
+        supplierId: "sup-1",
+        supplierName: "PT Baja",
+        poDate: "2026-10-01",
+        releaseDate: "2026-10-01",
+        poValue: 30_000_000,
+        status: "Released",
+        receiptProgressPercent: 25,
+        items: [],
+      },
+      {
+        id: "po-ok",
+        poNumber: "PO-OK-01",
+        relatedPrId: "",
+        relatedPrNumber: "",
+        projectId: "prj-ok",
+        projectCode: "PRJ-OK",
+        workItemId: "wi-mat-ok",
+        supplierId: "sup-1",
+        supplierName: "PT Pompa",
+        poDate: "2026-10-01",
+        releaseDate: "2026-10-01",
+        poValue: 40_000_000,
+        status: "Released",
+        receiptProgressPercent: 60,
+        items: [],
+      },
+    ];
+
+    const report = buildWmSummaryReport(
+      emptyInput({
+        projects: [projectManual, projectFallback, projectOk],
+        pos,
+      }),
+      DEFAULT_PORTFOLIO_FILTER,
+      "2026-11-30"
+    );
+
+    const allRows = report.groups.flatMap((g) => g.rows);
+    const manualRow = allRows.find((r) => r.poId === "po-manual")!;
+    const fallbackRow = allRows.find((r) => r.poId === "po-proj")!;
+    const okRow = allRows.find((r) => r.poId === "po-ok")!;
+
+    assert.equal(manualRow.materialDeadlineDate, "2026-11-15");
+    assert.equal(manualRow.materialDeadlineSource, "manual");
+    assert.equal(manualRow.autoRiskStatus, "Delay");
+    assert.equal(manualRow.riskStatus, "Delay");
+
+    assert.equal(fallbackRow.materialDeadlineDate, "2026-11-10");
+    assert.equal(fallbackRow.materialDeadlineSource, "project");
+    assert.equal(fallbackRow.autoRiskStatus, "Delay");
+    assert.equal(fallbackRow.riskStatus, "Delay");
+
+    assert.equal(okRow.materialDeadlineDate, "2026-12-15");
+    assert.equal(okRow.autoRiskStatus, "WIP");
+    assert.equal(okRow.riskStatus, "WIP");
   });
 });

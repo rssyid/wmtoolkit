@@ -17,6 +17,7 @@ import {
   type PortfolioReportFilter,
 } from "@/lib/report-portfolio-utils";
 import { resolveWorkItemVolumeTarget } from "@/lib/work-item-progress-utils";
+import { getTodayWibDateKey } from "@/lib/wib-date";
 
 export type WeeklyDocFlag = "done" | "wip" | "none";
 export type WeeklyExecutionStatus = "Done" | "WIP" | "Not Yet" | "Hold";
@@ -231,9 +232,13 @@ export function extractWeeklyOutlookYears(projects: Project[]): string[] {
   const years = new Set<string>();
   for (const p of projects) {
     if (p.deletedAt) continue;
-    const key = toCalendarDateKey(p.targetEndDate || p.baselineEndDate);
-    if (key) {
-      years.add(key.slice(0, 4));
+    const targetKey = toCalendarDateKey(p.targetEndDate);
+    const baselineKey = toCalendarDateKey(p.baselineEndDate);
+    if (targetKey) {
+      years.add(targetKey.slice(0, 4));
+    }
+    if (baselineKey) {
+      years.add(baselineKey.slice(0, 4));
     }
   }
   return Array.from(years).sort((a, b) => b.localeCompare(a));
@@ -603,9 +608,7 @@ export function buildWeeklyOutlookReport(
   options: WeeklyOutlookOptions
 ): WeeklyOutlookReport {
   const todayIso =
-    toCalendarDateKey(options.referenceToday) ||
-    toCalendarDateKey(new Date()) ||
-    new Date().toISOString().slice(0, 10);
+    toCalendarDateKey(options.referenceToday) || getTodayWibDateKey();
   const cutOffDate = toCalendarDateKey(options.cutOffDate) || todayIso;
   const lastWeekDate = shiftCalendarDays(cutOffDate, -7);
   const isThisWeekCurrent = cutOffDate >= todayIso;
@@ -682,8 +685,11 @@ export function buildWeeklyOutlookReport(
     if (p.status === "Cancelled" && filters.status !== "Cancelled") continue;
 
     const targetEndKey = toCalendarDateKey(p.targetEndDate || p.baselineEndDate);
+    const baselineEndKey = toCalendarDateKey(p.baselineEndDate);
     if (targetYear !== "all") {
-      if (!targetEndKey || targetEndKey.slice(0, 4) !== targetYear) continue;
+      const targetEndYear = targetEndKey ? targetEndKey.slice(0, 4) : null;
+      const baselineEndYear = baselineEndKey ? baselineEndKey.slice(0, 4) : null;
+      if (targetEndYear !== targetYear && baselineEndYear !== targetYear) continue;
     }
 
     if (p.companyName?.trim()) {

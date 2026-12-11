@@ -13,18 +13,25 @@ export function findMatchingApprovalTier(
 ): ApprovalMatrixRule | undefined {
   if (!matrix || matrix.length === 0) return undefined;
 
-  const activeTiers = matrix.filter((t) => t.active);
-  const matchedActive = activeTiers.find(
+  const sortByMinValueAsc = (tiers: ApprovalMatrixRule[]) =>
+    [...tiers].sort((a, b) => a.minValue - b.minValue || a.maxValue - b.maxValue);
+
+  const activeTiers = sortByMinValueAsc(matrix.filter((t) => t.active));
+  const candidates = activeTiers.length > 0 ? activeTiers : sortByMinValueAsc(matrix);
+
+  const matched = candidates.find(
     (t) => value >= t.minValue && value <= t.maxValue
   );
-  if (matchedActive) return matchedActive;
+  if (matched) return matched;
 
-  const matchedAny = matrix.find(
-    (t) => value >= t.minValue && value <= t.maxValue
-  );
-  if (matchedAny) return matchedAny;
+  const lowestTier = candidates[0];
+  if (value < lowestTier.minValue) {
+    return lowestTier;
+  }
 
-  return matrix[0];
+  // Jika nominal melampaui maxValue tier tertinggi (atau berada di celah atas),
+  // kembalikan tier tertinggi agar selaras dengan validasi server.
+  return candidates[candidates.length - 1];
 }
 
 export function getActiveLevelsFromTier(tier?: ApprovalMatrixRule): ApprovalLevel[] {

@@ -166,7 +166,7 @@ export function AFCEActionDialog({
             Catat hasil persetujuan SAP
           </DialogTitle>
           <DialogDescription className="text-xs">
-            {afce.afceNumber} | Proyek: {afce.projectName}
+            <span className="font-mono tabular-nums">{afce.afceNumber}</span> | Proyek: {afce.projectName}
           </DialogDescription>
         </DialogHeader>
 

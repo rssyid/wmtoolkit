@@ -7,7 +7,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { SessionProvider } from "@/components/session-provider";
 import { AppStateProvider } from "@/context/app-state-context";
 import { AppLayoutShell } from "@/components/layout/app-layout-shell";
-import { Toaster } from "sonner";
+import { ThemedToaster } from "@/components/shared/themed-toaster";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -62,7 +62,7 @@ export default async function RootLayout({
           >
             <AppStateProvider initialState={initialState}>
               <AppLayoutShell>{children}</AppLayoutShell>
-              <Toaster richColors position="top-right" closeButton />
+              <ThemedToaster />
             </AppStateProvider>
           </ThemeProvider>
         </SessionProvider>

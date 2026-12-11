@@ -26,11 +26,30 @@ import type { WeeklyOutlookStatus } from "@/types";
 export interface RenderedWeeklySlide {
   spec: WeeklySlideSpec;
   canvas: HTMLCanvasElement;
-  dataUrl: string;
+  dataUrl?: string;
   /** Lebar logis slide (1920px). Resolusi fisik kanvas adalah 3840px (skala 2x). */
   width: number;
   /** Tinggi logis slide (1080px). Resolusi fisik kanvas adalah 2160px (skala 2x). */
   height: number;
+}
+
+/**
+ * Menghitung tinggi minimum (px logis) grup kategori pada tabel detail Slide 16:9
+ * agar teks kategori multi-baris dan label jumlah proyek tidak meluap vertikal.
+ */
+export function computeMinCategoryGroupHeight(catLineCount: number): number {
+  return Math.max(1, catLineCount) * 15 + 28;
+}
+
+/**
+ * Membebaskan backing store GPU/RAM dari sebuah kanvas sementara.
+ */
+export function releaseSlideCanvas(
+  canvas: HTMLCanvasElement | null | undefined
+): void {
+  if (!canvas) return;
+  canvas.width = 0;
+  canvas.height = 0;
 }
 
 const SLIDE_PIXEL_SCALE = 2;
@@ -371,6 +390,7 @@ interface PreparedDetailRow {
 
 interface PreparedDetailGroup {
   categoryName: string;
+  catLines: string[];
   projectCount: number;
   totalHeight: number;
   rows: PreparedDetailRow[];
@@ -1050,11 +1070,10 @@ function drawDetailTableSection(
     ctx.textBaseline = "middle";
     ctx.fillStyle = CORP_EMERALD_DARK;
     ctx.font = `700 11.5px ${FONT_FAMILY}`;
-    const catLines = wrapTextLines(
-      ctx,
-      group.categoryName,
-      DETAIL_COLUMNS[1].width - 14
-    );
+    const catLines =
+      group.catLines.length > 0
+        ? group.catLines
+        : wrapTextLines(ctx, group.categoryName, DETAIL_COLUMNS[1].width - 14);
     const catStartY = catCenterY - (catLines.length * 15 + 16) / 2 + 7;
     catLines.forEach((line, i) => {
       ctx.fillText(line, catColX + DETAIL_COLUMNS[1].width / 2, catStartY + i * 15);
@@ -1318,9 +1337,28 @@ function renderSingleSlideCanvas(
       groupH += rowH;
       pRows.push({ raw: row, projLines, remLines, height: rowH });
     }
+
+    measureCtx.font = `700 11.5px ${FONT_FAMILY}`;
+    const catLines = wrapTextLines(
+      measureCtx,
+      group.categoryName,
+      DETAIL_COLUMNS[1].width - 14
+    );
+    const minGroupH = computeMinCategoryGroupHeight(catLines.length);
+    if (pRows.length > 0 && groupH < minGroupH) {
+      const extra = minGroupH - groupH;
+      const perRowExtra = Math.floor(extra / pRows.length);
+      const remainder = extra - perRowExtra * pRows.length;
+      for (let i = 0; i < pRows.length; i++) {
+        pRows[i].height += perRowExtra + (i === pRows.length - 1 ? remainder : 0);
+      }
+      groupH = minGroupH;
+    }
+
     detailBodyHeight += groupH;
     preparedGroups.push({
       categoryName: group.categoryName,
+      catLines,
       projectCount: group.projectCount,
       totalHeight: groupH,
       rows: pRows,
@@ -1489,13 +1527,10 @@ function resolveSlideFileMeta(
   return { yearSegment, stamp };
 }
 
-/**
- * Merender seluruh slide 16:9 (1920x1080 logis, 3840x2160 pixel fisik) ke Canvas 2D.
- */
-export async function renderWeeklySlidesToCanvases(
-  report: WeeklyOutlookReport,
-  meta: WeeklyCapturePngMeta
-): Promise<RenderedWeeklySlide[]> {
+async function prepareSlideMeasureContext(): Promise<{
+  measureCanvas: HTMLCanvasElement;
+  measureCtx: CanvasRenderingContext2D;
+}> {
   if (typeof document === "undefined") {
     throw new Error("Fitur capture slide 16:9 hanya tersedia di browser.");
   }
@@ -1508,18 +1543,68 @@ export async function renderWeeklySlidesToCanvases(
   if (!measureCtx) {
     throw new Error("Context Canvas 2D tidak tersedia.");
   }
+  return { measureCanvas, measureCtx };
+}
 
-  const plan = buildWeeklySlideDeckPlan(report);
-  return plan.map((spec) => {
+/**
+ * Merender satu slide 16:9 spesifik (1920x1080 logis, 3840x2160 pixel fisik)
+ * tanpa mengalokasikan kanvas untuk slide lain di dalam deck.
+ */
+export async function renderWeeklySlideToCanvas(
+  report: WeeklyOutlookReport,
+  meta: WeeklyCapturePngMeta,
+  slideIndex = 0,
+  options?: { prebuiltPlan?: WeeklySlideSpec[]; includeDataUrl?: boolean }
+): Promise<RenderedWeeklySlide> {
+  const { measureCanvas, measureCtx } = await prepareSlideMeasureContext();
+  try {
+    const plan = options?.prebuiltPlan ?? buildWeeklySlideDeckPlan(report);
+    const clampedIdx = Math.max(
+      0,
+      Math.min(plan.length - 1, Math.floor(slideIndex))
+    );
+    const spec = plan[clampedIdx];
     const canvas = renderSingleSlideCanvas(report, spec, meta, measureCtx);
     return {
       spec,
       canvas,
-      dataUrl: canvas.toDataURL("image/png"),
+      ...(options?.includeDataUrl
+        ? { dataUrl: canvas.toDataURL("image/png") }
+        : {}),
       width: SLIDE_WIDTH,
       height: SLIDE_HEIGHT,
     };
-  });
+  } finally {
+    releaseSlideCanvas(measureCanvas);
+  }
+}
+
+/**
+ * Merender seluruh slide 16:9 (1920x1080 logis, 3840x2160 pixel fisik) ke Canvas 2D.
+ */
+export async function renderWeeklySlidesToCanvases(
+  report: WeeklyOutlookReport,
+  meta: WeeklyCapturePngMeta,
+  options?: { includeDataUrl?: boolean }
+): Promise<RenderedWeeklySlide[]> {
+  const { measureCanvas, measureCtx } = await prepareSlideMeasureContext();
+  try {
+    const plan = buildWeeklySlideDeckPlan(report);
+    return plan.map((spec) => {
+      const canvas = renderSingleSlideCanvas(report, spec, meta, measureCtx);
+      return {
+        spec,
+        canvas,
+        ...(options?.includeDataUrl
+          ? { dataUrl: canvas.toDataURL("image/png") }
+          : {}),
+        width: SLIDE_WIDTH,
+        height: SLIDE_HEIGHT,
+      };
+    });
+  } finally {
+    releaseSlideCanvas(measureCanvas);
+  }
 }
 
 /**
@@ -1531,39 +1616,48 @@ export async function downloadWeeklySlidePng(
   meta: WeeklyCapturePngMeta,
   slideIndex = 0
 ): Promise<string> {
-  const rendered = await renderWeeklySlidesToCanvases(report, meta);
-  const clampedIdx = Math.max(
-    0,
-    Math.min(rendered.length - 1, Math.floor(slideIndex))
-  );
-  const target = rendered[clampedIdx];
-  const blob = await canvasToPngBlob(target.canvas);
-  const { yearSegment, stamp } = resolveSlideFileMeta(report, meta);
-  const fileName = `weekly-outlook-slides-${yearSegment}-${stamp}-slide-${target.spec.index}.png`;
-  triggerBlobDownload(blob, fileName);
-  return fileName;
+  const target = await renderWeeklySlideToCanvas(report, meta, slideIndex);
+  try {
+    const blob = await canvasToPngBlob(target.canvas);
+    const { yearSegment, stamp } = resolveSlideFileMeta(report, meta);
+    const fileName = `weekly-outlook-slides-${yearSegment}-${stamp}-slide-${target.spec.index}.png`;
+    triggerBlobDownload(blob, fileName);
+    return fileName;
+  } finally {
+    releaseSlideCanvas(target.canvas);
+  }
 }
 
 /**
- * Mengunduh seluruh slide 16:9 sebagai berkas PNG individual.
+ * Mengunduh seluruh slide 16:9 sebagai berkas PNG individual secara bertahap (per slide).
  */
 export async function downloadAllWeeklySlidesPng(
   report: WeeklyOutlookReport,
   meta: WeeklyCapturePngMeta
 ): Promise<string[]> {
-  const rendered = await renderWeeklySlidesToCanvases(report, meta);
+  const { measureCanvas, measureCtx } = await prepareSlideMeasureContext();
+  const plan = buildWeeklySlideDeckPlan(report);
   const { yearSegment, stamp } = resolveSlideFileMeta(report, meta);
   const fileNames: string[] = [];
 
-  for (let i = 0; i < rendered.length; i++) {
-    const item = rendered[i];
-    const blob = await canvasToPngBlob(item.canvas);
-    const fileName = `weekly-outlook-slides-${yearSegment}-${stamp}-slide-${item.spec.index}-dari-${item.spec.total}.png`;
-    triggerBlobDownload(blob, fileName);
-    fileNames.push(fileName);
-    if (i < rendered.length - 1) {
-      await new Promise((resolve) => setTimeout(resolve, 120));
+  try {
+    for (let i = 0; i < plan.length; i++) {
+      const spec = plan[i];
+      const canvas = renderSingleSlideCanvas(report, spec, meta, measureCtx);
+      try {
+        const blob = await canvasToPngBlob(canvas);
+        const fileName = `weekly-outlook-slides-${yearSegment}-${stamp}-slide-${spec.index}-dari-${spec.total}.png`;
+        triggerBlobDownload(blob, fileName);
+        fileNames.push(fileName);
+      } finally {
+        releaseSlideCanvas(canvas);
+      }
+      if (i < plan.length - 1) {
+        await new Promise((resolve) => setTimeout(resolve, 120));
+      }
     }
+  } finally {
+    releaseSlideCanvas(measureCanvas);
   }
 
   return fileNames;
@@ -1578,13 +1672,13 @@ export async function copyWeeklySlidePngToClipboard(
   meta: WeeklyCapturePngMeta,
   slideIndex = 0
 ): Promise<{ copied: boolean; fallbackReason?: string }> {
-  const rendered = await renderWeeklySlidesToCanvases(report, meta);
-  const clampedIdx = Math.max(
-    0,
-    Math.min(rendered.length - 1, Math.floor(slideIndex))
-  );
-  const target = rendered[clampedIdx];
-  const blob = await canvasToPngBlob(target.canvas);
+  const target = await renderWeeklySlideToCanvas(report, meta, slideIndex);
+  let blob: Blob;
+  try {
+    blob = await canvasToPngBlob(target.canvas);
+  } finally {
+    releaseSlideCanvas(target.canvas);
+  }
 
   if (
     typeof navigator === "undefined" ||
@@ -1613,15 +1707,19 @@ export async function copyWeeklySlidePngToClipboard(
 }
 
 /**
- * Mengekspor seluruh slide 16:9 ke dalam dokumen PDF widescreen 16:9 (338.67 x 190.5 mm).
+ * Mengekspor seluruh slide 16:9 ke dalam dokumen PDF widescreen 16:9 (338.67 x 190.5 mm)
+ * secara streaming per slide agar tidak menumpuk buffer kanvas/base64 di memori.
  */
 export async function downloadWeeklySlidesPdf16x9(
   report: WeeklyOutlookReport,
   meta: WeeklyCapturePngMeta
 ): Promise<string> {
-  const rendered = await renderWeeklySlidesToCanvases(report, meta);
-  const { jsPDF } = await import("jspdf");
+  const [{ measureCanvas, measureCtx }, { jsPDF }] = await Promise.all([
+    prepareSlideMeasureContext(),
+    import("jspdf"),
+  ]);
 
+  const plan = buildWeeklySlideDeckPlan(report);
   const pageFormat: [number, number] = [338.67, 190.5];
   const doc = new jsPDF({
     orientation: "landscape",
@@ -1630,21 +1728,32 @@ export async function downloadWeeklySlidesPdf16x9(
     compress: true,
   });
 
-  rendered.forEach((slide, idx) => {
-    if (idx > 0) {
-      doc.addPage(pageFormat, "landscape");
+  try {
+    for (let idx = 0; idx < plan.length; idx++) {
+      const spec = plan[idx];
+      const canvas = renderSingleSlideCanvas(report, spec, meta, measureCtx);
+      try {
+        if (idx > 0) {
+          doc.addPage(pageFormat, "landscape");
+        }
+        const dataUrl = canvas.toDataURL("image/png");
+        doc.addImage(
+          dataUrl,
+          "PNG",
+          0,
+          0,
+          pageFormat[0],
+          pageFormat[1],
+          undefined,
+          "FAST"
+        );
+      } finally {
+        releaseSlideCanvas(canvas);
+      }
     }
-    doc.addImage(
-      slide.dataUrl,
-      "PNG",
-      0,
-      0,
-      pageFormat[0],
-      pageFormat[1],
-      undefined,
-      "FAST"
-    );
-  });
+  } finally {
+    releaseSlideCanvas(measureCanvas);
+  }
 
   const { yearSegment, stamp } = resolveSlideFileMeta(report, meta);
   const fileName = `weekly-outlook-slides-${yearSegment}-${stamp}.pdf`;

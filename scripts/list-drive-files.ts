@@ -25,8 +25,9 @@ async function main() {
       console.log(`   - Tipe: ${f.mimeType}`);
       console.log(`   - Waktu Buat: ${f.createdTime}`);
     });
-  } catch (err: any) {
-    console.error("Gagal memeriksa berkas Drive:", err.message);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("Gagal memeriksa berkas Drive:", message);
   }
 }
 

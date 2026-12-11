@@ -107,6 +107,7 @@ import type {
 import { useMasterDataState } from "@/context/domains/master-data-context";
 import { useUserUiState } from "@/context/domains/user-ui-context";
 import {
+  computeSpkProgressSummary,
   formatErrorMessage,
   getTodayDateString,
   type InitialAppStatePayload,
@@ -1264,12 +1265,16 @@ export function ProjectsWorkflowProvider({
           sapEvidenceUrl: sapEvidenceUrl || currentLevels[currentIdx].sapEvidenceUrl,
         };
       }
-      const remainingUnapproved = currentLevels.findIndex((l) => l.status !== "Approved");
-      if (remainingUnapproved === -1 || currentIdx >= currentLevels.length - 1) {
+      const remainingUnapproved = currentLevels.findIndex(
+        (l) => l.isRequired !== false && l.status !== "Approved"
+      );
+      const allApproved = remainingUnapproved === -1;
+      if (allApproved) {
         nextStatus = "Approved";
-        nextRole = approverRole;
+        nextLevel = currentLevels.length;
+        nextRole = currentLevels[currentLevels.length - 1]?.label || approverRole;
       } else {
-        nextLevel = remainingUnapproved + 1;
+        nextLevel = currentLevels[remainingUnapproved].level || remainingUnapproved + 1;
         nextStatus = "Pending Approval";
         currentLevels[remainingUnapproved] = {
           ...currentLevels[remainingUnapproved],
@@ -1986,24 +1991,14 @@ export function ProjectsWorkflowProvider({
   // Progres Fisik
   // =========================================================================
 
-  const getSpkProgressSummary = (spkId: string) => {
-    const spk = spkContracts.find((s) => s.id === spkId);
-    const logs = [...dailyProgress, ...weeklyProgress].filter((dp) => dp.spkId === spkId);
-    const targetVolume = spk?.targetVolume || 0;
-    const unit = spk?.unit || "Unit";
-    const realizedVolume = logs.reduce((sum, log) => sum + (log.actualVolume || 0), 0);
-    const remainingVolume = Math.max(0, targetVolume - realizedVolume);
-    const percentComplete =
-      targetVolume > 0 ? Math.min(100, Math.round((realizedVolume / targetVolume) * 100)) : 0;
-    return {
-      spk,
-      targetVolume,
-      realizedVolume,
-      remainingVolume,
-      percentComplete,
-      unit,
-    };
-  };
+  const getSpkProgressSummary = (spkId: string) =>
+    computeSpkProgressSummary({
+      spkId,
+      spkContracts,
+      projects,
+      dailyProgress,
+      weeklyProgress,
+    });
 
   const addDailyProgress = async (
     record: Omit<DailyProgressRecord, "id" | "recordedAt">

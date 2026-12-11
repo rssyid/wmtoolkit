@@ -60,9 +60,10 @@ export async function createUspkAction(rawInput: unknown) {
       };
     }
 
-    if (parsed.workItemId) {
+    const normalizedWorkItemId = parsed.workItemId?.trim() || undefined;
+    if (normalizedWorkItemId) {
       const workItem = await db.workItem.findFirst({
-        where: { id: parsed.workItemId, projectId: parsed.projectId },
+        where: { id: normalizedWorkItemId, projectId: parsed.projectId },
         select: { id: true },
       });
       if (!workItem) {
@@ -78,7 +79,7 @@ export async function createUspkAction(rawInput: unknown) {
         data: {
           afceId: afce?.id,
           projectId: parsed.projectId,
-          workItemId: parsed.workItemId || undefined,
+          workItemId: normalizedWorkItemId,
           uspkNumber: parsed.uspkNumber,
           vendorName: parsed.vendorName,
           vendorId: parsed.vendorId || undefined,
@@ -169,6 +170,22 @@ export async function updateUspkAction(uspkId: string, rawInput: unknown) {
       };
     }
 
+    const normalizedWorkItemId =
+      parsed.workItemId !== undefined ? parsed.workItemId?.trim() || null : undefined;
+    if (normalizedWorkItemId) {
+      const workItem = await db.workItem.findFirst({
+        where: { id: normalizedWorkItemId, projectId: existing.projectId },
+        select: { id: true },
+      });
+      if (!workItem) {
+        return {
+          success: false,
+          error:
+            "Item pekerjaan (WBS) rujukan tidak ditemukan pada proyek ini. Pilih ulang item WBS lalu coba lagi.",
+        };
+      }
+    }
+
     const updated = await db.$transaction(async (tx) => {
       const next = await tx.uspk.update({
         where: { id: uspkId },
@@ -176,7 +193,7 @@ export async function updateUspkAction(uspkId: string, rawInput: unknown) {
           ...(parsed.uspkNumber !== undefined ? { uspkNumber: parsed.uspkNumber } : {}),
           ...(parsed.vendorName !== undefined ? { vendorName: parsed.vendorName } : {}),
           ...(parsed.vendorId !== undefined ? { vendorId: parsed.vendorId || null } : {}),
-          ...(parsed.workItemId !== undefined ? { workItemId: parsed.workItemId || null } : {}),
+          ...(normalizedWorkItemId !== undefined ? { workItemId: normalizedWorkItemId } : {}),
           ...(parsed.scope !== undefined ? { scope: parsed.scope } : {}),
           ...(parsed.value !== undefined ? { value: parsed.value } : {}),
           ...(parsed.targetVolume !== undefined ? { targetVolume: parsed.targetVolume } : {}),
@@ -265,7 +282,18 @@ export async function updateUspkStatusAction(uspkId: string, status: string, dec
       };
     }
 
-    await requireProjectManageAccess(user, existing.projectId);
+    await requireProjectApproveAccess(user, existing.projectId);
+
+    const activeSpk = await db.spk.findFirst({
+      where: { uspkId: parsed.uspkId, deletedAt: null },
+      select: { spkNumber: true },
+    });
+    if (activeSpk && parsed.status !== existing.status) {
+      return {
+        success: false,
+        error: `Status USPK ${existing.uspkNumber} tidak bisa diubah karena sudah menjadi dasar SPK aktif (${activeSpk.spkNumber}). Arsipkan SPK tersebut terlebih dahulu bila status USPK memang perlu diubah.`,
+      };
+    }
 
     if (parsed.status === "APPROVED") {
       const latestEval = existing.technicalEvaluations[0];
@@ -433,7 +461,7 @@ export async function recordTechnicalEvaluationAction(rawInput: unknown) {
       const created = await tx.technicalEvaluation.create({
         data: {
           uspkId: parsed.uspkId,
-          projectId: parsed.projectId || uspk.projectId,
+          projectId: uspk.projectId,
           evaluatorId: user.id,
           evaluatorName: parsed.evaluatorName,
           evaluatorJabatan: parsed.evaluatorJabatan,
@@ -455,7 +483,7 @@ export async function recordTechnicalEvaluationAction(rawInput: unknown) {
       });
 
       await syncDocumentAttachmentTx(tx, {
-        projectId: parsed.projectId || uspk.projectId,
+        projectId: uspk.projectId,
         attachmentValue: parsed.attachmentName,
         category: "Evaluasi Teknis Jasa",
         docNumber: uspk.uspkNumber,
@@ -506,21 +534,12 @@ export async function createSpkAction(rawInput: unknown) {
         technicalEvaluations: {
           orderBy: [{ evaluationDate: "desc" }, { createdAt: "desc" }],
         },
-        spks: true,
       },
     });
     if (!uspk || uspk.deletedAt || uspk.projectId !== parsed.projectId) {
       return {
         success: false,
         error: "USPK rujukan tidak ditemukan atau tidak sesuai dengan proyek ini. Pilih ulang USPK lalu coba lagi.",
-      };
-    }
-
-    const activeSpk = uspk.spks.find((s) => !s.deletedAt);
-    if (activeSpk) {
-      return {
-        success: false,
-        error: `USPK ${uspk.uspkNumber} sudah memiliki kontrak SPK (${activeSpk.spkNumber}) karena aturan 1 USPK untuk 1 SPK.`,
       };
     }
 
@@ -535,12 +554,50 @@ export async function createSpkAction(rawInput: unknown) {
       };
     }
 
+    const normalizedWorkItemId = parsed.workItemId?.trim() || undefined;
+    if (normalizedWorkItemId) {
+      const workItem = await db.workItem.findFirst({
+        where: { id: normalizedWorkItemId, projectId: parsed.projectId },
+        select: { id: true },
+      });
+      if (!workItem) {
+        return {
+          success: false,
+          error:
+            "Item pekerjaan (WBS) rujukan tidak ditemukan pada proyek ini. Pilih ulang item WBS lalu coba lagi.",
+        };
+      }
+    }
+
     const spk = await db.$transaction(async (tx) => {
+      // Kunci baris USPK induk agar aturan 1 USPK untuk 1 SPK tetap terjaga saat ada permintaan paralel.
+      await tx.$queryRaw`SELECT id FROM uspk WHERE id = ${parsed.uspkId} FOR UPDATE`;
+
+      const lockedUspk = await tx.uspk.findUnique({
+        where: { id: parsed.uspkId },
+        select: { deletedAt: true, status: true },
+      });
+      if (!lockedUspk || lockedUspk.deletedAt || lockedUspk.status !== "APPROVED") {
+        throw new UserFacingError(
+          "USPK rujukan sudah diarsipkan atau statusnya berubah. Muat ulang halaman lalu periksa status USPK."
+        );
+      }
+
+      const activeSpk = await tx.spk.findFirst({
+        where: { uspkId: parsed.uspkId, deletedAt: null },
+        select: { spkNumber: true },
+      });
+      if (activeSpk) {
+        throw new UserFacingError(
+          `USPK ${uspk.uspkNumber} sudah memiliki kontrak SPK (${activeSpk.spkNumber}) karena aturan 1 USPK untuk 1 SPK.`
+        );
+      }
+
       const created = await tx.spk.create({
         data: {
           uspkId: parsed.uspkId,
           projectId: parsed.projectId,
-          workItemId: parsed.workItemId || undefined,
+          workItemId: normalizedWorkItemId,
           spkNumber: parsed.spkNumber,
           vendorName: parsed.vendorName,
           vendorId: parsed.vendorId || undefined,
@@ -616,12 +673,12 @@ export async function updateSpkAction(spkId: string, rawInput: unknown) {
 
     const existing = await db.spk.findUnique({
       where: { id: spkId },
-      include: { project: { select: { id: true, name: true } } },
+      include: { project: { select: { id: true, name: true, deletedAt: true } } },
     });
-    if (!existing || existing.deletedAt) {
+    if (!existing || existing.deletedAt || existing.project.deletedAt) {
       return {
         success: false,
-        error: "Dokumen SPK tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+        error: "Dokumen SPK atau proyek induk tidak ditemukan atau sudah diarsipkan. Pulihkan proyek dari Recycle Bin bila perlu, lalu coba lagi.",
       };
     }
     await requireProjectManageAccess(user, existing.projectId);
@@ -666,14 +723,24 @@ export async function updateSpkAction(spkId: string, rawInput: unknown) {
 
       if (next.workItemId && parsed.status === "CLOSED") {
         const [wi, logCount] = await Promise.all([
-          tx.workItem.findUnique({
-            where: { id: next.workItemId },
-            select: { progress: true },
+          tx.workItem.findFirst({
+            where: { id: next.workItemId, projectId: next.projectId },
+            select: { id: true, progress: true },
           }),
-          tx.progressLog.count({ where: { workItemId: next.workItemId } }),
+          tx.progressLog.count({
+            where: { workItemId: next.workItemId, projectId: next.projectId },
+          }),
         ]);
         if (wi && wi.progress === 0 && logCount === 0) {
-          await syncWorkItemAndProjectProgressTx(tx, next.projectId, next.workItemId, 100);
+          const updatedWorkItem = await tx.workItem.updateMany({
+            where: { id: wi.id, projectId: next.projectId },
+            data: { progress: 100, status: "COMPLETED" },
+          });
+          if (updatedWorkItem.count > 0) {
+            await syncWorkItemAndProjectProgressTx(tx, next.projectId, wi.id, 100, {
+              skipWorkItemUpdate: true,
+            });
+          }
         }
       }
 
@@ -728,21 +795,26 @@ export async function updateSpkStatusAction(spkId: string, status: string) {
         data: { status: parsed.status as never },
       });
 
-      if (spkUpdated.workItemId) {
+      if (spkUpdated.workItemId && parsed.status === "CLOSED") {
         const [wi, logCount] = await Promise.all([
-          tx.workItem.findUnique({
-            where: { id: spkUpdated.workItemId },
-            select: { progress: true },
+          tx.workItem.findFirst({
+            where: { id: spkUpdated.workItemId, projectId: spkUpdated.projectId },
+            select: { id: true, progress: true },
           }),
-          tx.progressLog.count({ where: { workItemId: spkUpdated.workItemId } }),
+          tx.progressLog.count({
+            where: { workItemId: spkUpdated.workItemId, projectId: spkUpdated.projectId },
+          }),
         ]);
-        if (wi && parsed.status === "CLOSED" && wi.progress === 0 && logCount === 0) {
-          await syncWorkItemAndProjectProgressTx(
-            tx,
-            spkUpdated.projectId,
-            spkUpdated.workItemId,
-            100
-          );
+        if (wi && wi.progress === 0 && logCount === 0) {
+          const updatedWorkItem = await tx.workItem.updateMany({
+            where: { id: wi.id, projectId: spkUpdated.projectId },
+            data: { progress: 100, status: "COMPLETED" },
+          });
+          if (updatedWorkItem.count > 0) {
+            await syncWorkItemAndProjectProgressTx(tx, spkUpdated.projectId, wi.id, 100, {
+              skipWorkItemUpdate: true,
+            });
+          }
         }
       }
 
@@ -930,6 +1002,9 @@ export async function recordServiceHandoverAction(rawInput: unknown) {
     }
 
     const handover = await db.$transaction(async (tx) => {
+      // Kunci baris SPK induk agar dua BAST Jasa dengan jenis yang sama tidak tercatat bersamaan.
+      await tx.$queryRaw`SELECT id FROM spk WHERE id = ${parsed.spkId} FOR UPDATE`;
+
       const existingSameType = await tx.serviceHandover.findFirst({
         where: {
           spkId: parsed.spkId,
@@ -1032,6 +1107,25 @@ export async function updateServiceHandoverAction(handoverId: string, rawInput: 
     await requireProjectManageAccess(user, existing.projectId);
 
     const updated = await db.$transaction(async (tx) => {
+      if (parsed.handoverType !== undefined && parsed.handoverType !== existing.handoverType) {
+        // Kunci baris SPK induk sebelum memeriksa jenis BAST ganda (PHO/FHO).
+        await tx.$queryRaw`SELECT id FROM spk WHERE id = ${existing.spkId} FOR UPDATE`;
+
+        const duplicateType = await tx.serviceHandover.findFirst({
+          where: {
+            spkId: existing.spkId,
+            handoverType: parsed.handoverType,
+            id: { not: handoverId },
+          },
+          select: { handoverNumber: true },
+        });
+        if (duplicateType) {
+          throw new UserFacingError(
+            `Jenis BAST tidak bisa diubah menjadi ${parsed.handoverType} karena SPK ini sudah memiliki dokumen ${parsed.handoverType} (${duplicateType.handoverNumber}).`
+          );
+        }
+      }
+
       const next = await tx.serviceHandover.update({
         where: { id: handoverId },
         data: {

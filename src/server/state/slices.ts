@@ -1,4 +1,5 @@
 import { Prisma } from "@/generated/prisma/client";
+import { Role } from "@/generated/prisma/enums";
 import { db } from "@/server/db";
 import { formatActionError } from "@/server/errors";
 import { requireProjectReadAccess, requireRole } from "@/server/auth-guard";
@@ -194,7 +195,7 @@ export async function queryScopedProjectPayload(
           'projects', coalesce((SELECT json_agg(p ORDER BY p."projectCode" ASC) FROM projects p), '[]'::json),
           'workItems', coalesce((SELECT json_agg(w) FROM work_items w), '[]'::json),
           'revisions', coalesce((SELECT json_agg(r ORDER BY r."revisionNumber" ASC) FROM schedule_revisions r), '[]'::json),
-          'afces', coalesce((SELECT json_agg(a ORDER BY a."afceNumber" ASC) FROM afce a), '[]'::json),
+          'afces', coalesce((SELECT json_agg(a ORDER BY (CASE WHEN a."deletedAt" IS NULL AND a.status::text <> 'REJECTED' THEN 0 WHEN a."deletedAt" IS NULL THEN 1 ELSE 2 END) ASC, a."createdAt" DESC, a."afceNumber" DESC) FROM afce a), '[]'::json),
           'afceLevels', coalesce((SELECT json_agg(l ORDER BY l.level ASC) FROM afce_approval_levels l), '[]'::json),
           'afceRecords', coalesce((SELECT json_agg(ar ORDER BY ar.timestamp ASC) FROM afce_approval_records ar), '[]'::json),
           'prs', coalesce((SELECT json_agg(pr ORDER BY pr."prNumber" ASC) FROM purchase_requisitions pr), '[]'::json),
@@ -235,7 +236,7 @@ export async function queryScopedProjectPayload(
         'projects', coalesce((SELECT json_agg(p ORDER BY p."projectCode" ASC) FROM projects p WHERE p.id = ANY(${visibleProjectIds}::text[])), '[]'::json),
         'workItems', coalesce((SELECT json_agg(w) FROM work_items w WHERE w."projectId" = ANY(${visibleProjectIds}::text[])), '[]'::json),
         'revisions', coalesce((SELECT json_agg(r ORDER BY r."revisionNumber" ASC) FROM schedule_revisions r WHERE r."projectId" = ANY(${visibleProjectIds}::text[])), '[]'::json),
-        'afces', coalesce((SELECT json_agg(a ORDER BY a."afceNumber" ASC) FROM afce a WHERE a."projectId" = ANY(${visibleProjectIds}::text[])), '[]'::json),
+        'afces', coalesce((SELECT json_agg(a ORDER BY (CASE WHEN a."deletedAt" IS NULL AND a.status::text <> 'REJECTED' THEN 0 WHEN a."deletedAt" IS NULL THEN 1 ELSE 2 END) ASC, a."createdAt" DESC, a."afceNumber" DESC) FROM afce a WHERE a."projectId" = ANY(${visibleProjectIds}::text[])), '[]'::json),
         'afceLevels', coalesce((SELECT json_agg(l ORDER BY l.level ASC) FROM afce_approval_levels l WHERE l."afceId" IN (SELECT id FROM afce WHERE "projectId" = ANY(${visibleProjectIds}::text[]))), '[]'::json),
         'afceRecords', coalesce((SELECT json_agg(ar ORDER BY ar.timestamp ASC) FROM afce_approval_records ar WHERE ar."afceId" IN (SELECT id FROM afce WHERE "projectId" = ANY(${visibleProjectIds}::text[]))), '[]'::json),
         'prs', coalesce((SELECT json_agg(pr ORDER BY pr."prNumber" ASC) FROM purchase_requisitions pr WHERE pr."projectId" = ANY(${visibleProjectIds}::text[])), '[]'::json),
@@ -417,7 +418,18 @@ export async function loadNotificationsSlice(
     if (!userId) {
       return {
         success: false,
-        error: "UNAUTHORIZED: Sesi Anda telah berakhir. Silakan login kembali.",
+        error: "UNAUTHORIZED: Sesi Anda sudah berakhir. Masuk kembali untuk melanjutkan.",
+      };
+    }
+
+    const activeUser = await db.user.findUnique({
+      where: { id: userId },
+      select: { id: true, isActive: true },
+    });
+    if (!activeUser || !activeUser.isActive) {
+      return {
+        success: false,
+        error: "UNAUTHORIZED: Sesi Anda sudah berakhir atau akun sedang nonaktif. Masuk kembali untuk melanjutkan.",
       };
     }
 
@@ -479,9 +491,9 @@ export async function loadProjectCollaborationSlice(
     const access = await requireProjectReadAccess(
       {
         id: scoping.userId,
-        name: scoping.activeUser.name,
-        email: scoping.activeUser.email,
-        role: scoping.activeUser.role,
+        name: String(scoping.activeUser.name || ""),
+        email: String(scoping.activeUser.email || ""),
+        role: scoping.role as Role,
         assignedCompanyIds: scoping.assignedCompanyIds,
       },
       projectId

@@ -47,7 +47,7 @@ startxref
   }
 
   const chunks: Buffer[] = [];
-  for await (const chunk of downloadRes.stream as any) {
+  for await (const chunk of downloadRes.stream as AsyncIterable<Uint8Array | string>) {
     chunks.push(Buffer.from(chunk));
   }
   const downloadedBuf = Buffer.concat(chunks);

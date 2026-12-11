@@ -37,7 +37,11 @@ import { AFCEActionDialog } from "@/components/afce/afce-action-dialog";
 import { AFCECreateDialog } from "@/components/afce/afce-create-dialog";
 import { AFCEEditDialog } from "@/components/afce/afce-edit-dialog";
 import { AFCEStepper } from "@/components/afce/afce-stepper";
-import { useAppState } from "@/context/app-state-context";
+import {
+  useMasterDataState,
+  useProjectsWorkflowState,
+  useUserUiState,
+} from "@/context/app-state-context";
 import {
   AFCEApprovalLevelItem,
   AFCEApprovalRecord,
@@ -46,6 +50,7 @@ import {
   ApprovalMatrixRule,
 } from "@/types";
 import { formatIDDate, formatIDR } from "@/lib/utils";
+import { selectPrimaryAfce } from "@/lib/afce-selection";
 import {
   generateMatrixLevelsFromTier,
   findMatchingApprovalTier,
@@ -63,16 +68,15 @@ export default function AFCEApprovalTab() {
     syncAfceWithMatrix,
     softDeleteAfce,
     restoreAfce,
-    approvalMatrix,
-    canManageProject,
-    canApproveProject,
-  } = useAppState();
+  } = useProjectsWorkflowState();
+  const { approvalMatrix } = useMasterDataState();
+  const { canManageProject, canApproveProject } = useUserUiState();
 
   const project = projects.find((p) => p.id === projectId);
   const canEditProjects = canManageProject(project);
   const canApproveAfce = canApproveProject(project);
   const projectAfces = afces.filter((a) => a.projectId === projectId);
-  const activeAfce = projectAfces.find((a) => !a.deletedAt);
+  const activeAfce = selectPrimaryAfce(projectAfces);
   const archivedAfces = projectAfces.filter((a) => !!a.deletedAt);
 
   const [showArchived, setShowArchived] = useState(false);
@@ -239,7 +243,9 @@ export default function AFCEApprovalTab() {
       key: "applicable",
       header: "Status berlaku",
       accessor: (tier) => {
-        const isApplicable = afce.value >= tier.minValue && afce.value <= tier.maxValue;
+        const isApplicable = matchedTier
+          ? tier.id === matchedTier.id
+          : afce.value >= tier.minValue && afce.value <= tier.maxValue;
         return isApplicable ? (
           <StatusPill status="Matriks berlaku" tone="success" size="sm" />
         ) : (
@@ -693,9 +699,12 @@ export default function AFCEApprovalTab() {
                 />
               </div>
             ) : (
-              <div className="rounded-lg border border-dashed border-line p-4 text-center text-xs text-ink-secondary">
-                Belum ada bukti persetujuan SAP. Tambahkan lewat tombol Ubah dokumen AFCE atau saat mencatat persetujuan.
-              </div>
+              <EmptyState
+                compact
+                title="Belum ada bukti persetujuan SAP"
+                description="Unggah lampiran bukti melalui tombol Ubah dokumen AFCE atau saat mencatat persetujuan."
+                icon={<FileText className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
+              />
             )}
 
             {archivedAfces.length > 0 && canEditProjects && (

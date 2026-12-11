@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { AlertTriangle, Check, CheckCircle2, Pencil, RotateCcw, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/shared/empty-state";
 import { StatusPill } from "@/components/shared/status-pill";
 import { cn, type StatusTone } from "@/lib/utils";
 import {
@@ -41,7 +42,7 @@ const OUTLOOK_TONE: Record<WeeklyOutlookStatus, StatusTone> = {
 function DocFlagCell({ flag, label }: { flag: WeeklyDocFlag; label: string }) {
   if (flag === "done") {
     return (
-      <span className="relative inline-flex items-center justify-center text-status-success-text" title={`${label}: Selesai / Rilis`}>
+      <span className="relative inline-flex items-center justify-center text-status-success-text" title={`${label}: selesai atau rilis`}>
         <Check className="h-3.5 w-3.5" strokeWidth={2.25} aria-hidden="true" />
         <span className="sr-only">Selesai</span>
       </span>
@@ -51,7 +52,7 @@ function DocFlagCell({ flag, label }: { flag: WeeklyDocFlag; label: string }) {
     return (
       <span
         className="inline-flex items-center rounded-xs border border-status-warning-border bg-status-warning-bg px-1.5 py-0.5 text-[10px] font-semibold leading-none text-status-warning-text"
-        title={`${label}: Dalam Proses (WIP)`}
+        title={`${label}: sedang diproses (WIP)`}
       >
         WIP
       </span>
@@ -114,17 +115,21 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
 }: WeeklyOutlookTableProps) {
   const yearBadge =
     report.targetYearLabel === "Semua Tahun" ? "" : ` ${report.targetYearLabel}`;
+  const displayTitle = report.reportTitle.replace(
+    /^Laporan outlook proyek WM\b/i,
+    "Laporan mingguan proyek WM"
+  );
 
   return (
     <section
-      aria-label="Tabel detail outlook proyek Water Management"
+      aria-label="Tabel detail laporan mingguan proyek Water Management"
       className="overflow-hidden rounded-lg border border-line bg-surface print:border-0 print:rounded-none"
     >
       {/* Header Panel */}
       <div className="flex flex-col gap-2 border-b border-line bg-sidebar px-4 py-3 sm:flex-row sm:items-center sm:justify-between print:hidden">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold text-ink-primary">
-            Detail outlook proyek Water Management{yearBadge}
+            Detail laporan mingguan proyek Water Management{yearBadge}
           </h3>
           <p className="mt-0.5 text-xs text-ink-secondary tabular-nums">
             Menampilkan {report.totalFilteredRows} dari {report.summary.totalProjects} proyek dalam{" "}
@@ -135,7 +140,7 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
         {outlookFilter !== "all" && (
           <div className="flex items-center gap-2">
             <span className="rounded-xs border border-brand-border bg-brand-subtle px-2 py-1 text-[11px] font-medium text-brand-subtle-text">
-              Filter Outlook: {outlookFilter}
+              Filter status: {outlookFilter}
             </span>
             <Button
               type="button"
@@ -152,23 +157,15 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
       </div>
 
       {report.totalFilteredRows === 0 ? (
-        <div className="p-8 text-center print:hidden">
-          <p className="text-sm font-semibold text-ink-primary">
-            Tidak ada proyek dengan outlook {outlookFilter}
-          </p>
-          <p className="mt-1 text-xs text-ink-secondary">
-            Pilih status outlook lain atau reset filter kartu untuk melihat seluruh proyek.
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onResetOutlookFilter}
-            className="mt-3 h-9 gap-1.5 text-xs sm:h-8"
-          >
-            <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>Tampilkan semua outlook</span>
-          </Button>
+        <div className="p-4 print:hidden">
+          <EmptyState
+            title={`Tidak ada proyek berstatus ${outlookFilter}`}
+            description="Pilih status lain pada kartu ringkasan atau tampilkan semua proyek."
+            icon={<RotateCcw className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />}
+            actionLabel="Tampilkan semua proyek"
+            onAction={onResetOutlookFilter}
+            className="my-0"
+          />
         </div>
       ) : (
         <>
@@ -176,7 +173,7 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
           <div className="relative hidden overflow-x-auto md:block print:hidden">
             <table className="w-full border-collapse text-left text-xs">
               <caption className="sr-only">
-                Detail Outlook Project Water Management{yearBadge} per {report.lastUpdateLabel}
+                Detail laporan mingguan proyek Water Management{yearBadge} per {report.lastUpdateLabel}
               </caption>
               <thead>
                 <tr className="border-b border-line bg-sidebar text-[11px] font-semibold text-ink-primary">
@@ -295,7 +292,7 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
                         </td>
 
                         <td className="border-r border-line-subtle px-2 py-2 text-center">
-                          <DocFlagCell flag={row.arStatus} label="Release AR" />
+                          <DocFlagCell flag={row.arStatus} label="Rilis AR" />
                         </td>
 
                         <td className="border-r border-line-subtle px-2 py-2 text-center">
@@ -348,7 +345,8 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
                                 size="icon-sm"
                                 onClick={() => onEditRow(row)}
                                 aria-label={`Sunting laporan mingguan ${row.projectName}`}
-                                title="Sunting satuan, item kerja, outlook, kendala, dan tindakan perbaikan"
+                                title="Sunting satuan, item kerja, status proyeksi, kendala, dan tindakan perbaikan"
+                                className="min-h-11 min-w-11 focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:min-h-0 sm:min-w-0 sm:h-7 sm:w-7"
                               >
                                 <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                               </Button>
@@ -397,7 +395,7 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
                           </div>
                           <Link
                             href={`/workspace/${row.projectId}`}
-                            className="mt-0.5 block text-sm font-semibold text-ink-primary hover:text-brand"
+                            className="mt-0.5 block rounded-xs text-sm font-semibold text-ink-primary hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                           >
                             {row.projectName}
                           </Link>
@@ -427,7 +425,7 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
                           Target: <strong className="font-mono text-ink-primary">{row.targetCompletionLabel}</strong>
                         </span>
                         <span className="inline-flex items-center gap-1">
-                          AR: <DocFlagCell flag={row.arStatus} label="Release AR" />
+                          AR: <DocFlagCell flag={row.arStatus} label="Rilis AR" />
                         </span>
                         <span className="inline-flex items-center gap-1">
                           PO: <DocFlagCell flag={row.poStatus} label="PO" />
@@ -465,7 +463,7 @@ export const WeeklyOutlookTable = React.memo(function WeeklyOutlookTable({
           {/* Blok Khusus Cetak A4 Landscape */}
           <div className="hidden print:block space-y-3">
             <div className="print-weekly-banner flex items-center justify-between px-3 py-2">
-              <span className="text-sm font-bold">{report.reportTitle}</span>
+              <span className="text-sm font-bold">{displayTitle}</span>
               <span className="text-xs tabular-nums">Pembaruan terakhir: {report.lastUpdateLabel}</span>
             </div>
 

@@ -1,5 +1,12 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import {
+  getTodayWibDateKey,
+  getWibDateParts,
+  toWibCalendarUtcMidnight,
+  toWibDateKey,
+  WIB_TIMEZONE,
+} from "@/lib/wib-date";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -37,59 +44,27 @@ const ID_MONTHS_FULL = [
  */
 export function formatIDDate(dateInput: string | Date | undefined | null, fullMonth = false): string {
   if (!dateInput) return "-";
+  if (typeof dateInput === "string" && !dateInput.trim()) return "-";
   try {
     const monthNames = fullMonth ? ID_MONTHS_FULL : ID_MONTHS;
-    if (typeof dateInput === "string") {
-      const trimmed = dateInput.trim();
-      if (!trimmed) return "-";
-      const naiveMatch = trimmed.match(
-        /^(\d{4})-(\d{2})-(\d{2})(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)?$/
-      );
-      if (naiveMatch) {
-        const year = Number(naiveMatch[1]);
-        const monthIdx = Number(naiveMatch[2]) - 1;
-        const day = Number(naiveMatch[3]);
-        if (monthIdx >= 0 && monthIdx < 12 && day >= 1 && day <= 31) {
-          return `${day} ${monthNames[monthIdx]} ${year}`;
-        }
-      }
-    }
-
-    const d = new Date(dateInput);
-    if (isNaN(d.getTime())) return String(dateInput);
-    const wibDate = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Jakarta",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(d);
-    const parts = wibDate.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (parts) {
-      const year = Number(parts[1]);
-      const monthIdx = Number(parts[2]) - 1;
-      const day = Number(parts[3]);
-      if (monthIdx >= 0 && monthIdx < 12) {
-        return `${day} ${monthNames[monthIdx]} ${year}`;
-      }
-    }
-    const day = d.getDate();
-    const month = monthNames[d.getMonth()];
-    const year = d.getFullYear();
-    return `${day} ${month} ${year}`;
+    const parts = getWibDateParts(dateInput);
+    if (!parts) return String(dateInput);
+    return `${parts.day} ${monthNames[parts.month - 1]} ${parts.year}`;
   } catch {
     return String(dateInput);
   }
 }
 
 /**
- * Calculate difference in calendar days between two dates.
+ * Calculate difference in calendar days between two dates (WIB calendar).
  */
 export function calculateDaysBetween(startDate: string | Date, endDate: string | Date): number {
   try {
-    const start = new Date(startDate).getTime();
-    const end = new Date(endDate).getTime();
-    const diffTime = end - start;
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const startUtc = toWibCalendarUtcMidnight(startDate);
+    const endUtc = toWibCalendarUtcMidnight(endDate);
+    if (!startUtc || !endUtc) return 0;
+    const diffTime = endUtc.getTime() - startUtc.getTime();
+    const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
     return diffDays >= 0 ? diffDays : 0;
   } catch {
     return 0;
@@ -122,15 +97,10 @@ export function isProjectDelayed(
 
   let isOverdue = false;
   if (project.targetEndDate) {
-    const parsedTarget = new Date(project.targetEndDate);
-    if (!Number.isNaN(parsedTarget.getTime())) {
-      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const targetMidnight = new Date(
-        parsedTarget.getFullYear(),
-        parsedTarget.getMonth(),
-        parsedTarget.getDate()
-      );
-      isOverdue = targetMidnight.getTime() < todayMidnight.getTime();
+    const targetKey = toWibDateKey(project.targetEndDate);
+    if (targetKey) {
+      const todayKey = getTodayWibDateKey(now);
+      isOverdue = targetKey < todayKey;
     }
   }
 
@@ -154,7 +124,7 @@ export function formatWibTime(
     const d = new Date(dateInput);
     if (isNaN(d.getTime())) return "-";
     return new Intl.DateTimeFormat("id-ID", {
-      timeZone: "Asia/Jakarta",
+      timeZone: WIB_TIMEZONE,
       hour: "2-digit",
       minute: "2-digit",
       ...(withSeconds ? { second: "2-digit" } : {}),
@@ -171,20 +141,8 @@ export function formatWibTime(
  * Format date into WIB YYYYMMDD stamp for filenames.
  */
 export function formatWibDateStamp(dateInput: Date | string = new Date()): string {
-  try {
-    const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
-    const target = isNaN(d.getTime()) ? new Date() : d;
-    return new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Jakarta",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    })
-      .format(target)
-      .replace(/-/g, "");
-  } catch {
-    return new Date().toISOString().slice(0, 10).replace(/-/g, "");
-  }
+  const key = toWibDateKey(dateInput) || getTodayWibDateKey();
+  return key.replace(/-/g, "");
 }
 
 /**

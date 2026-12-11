@@ -51,7 +51,47 @@ describe("approval-matrix-utils", () => {
     assert.equal(findMatchingApprovalTier(250_000_000, inactiveOnly)?.id, "tier-2-inactive");
 
     const outOfRange = findMatchingApprovalTier(999_999_999, TIERS);
-    assert.equal(outOfRange?.id, "tier-1");
+    assert.equal(outOfRange?.id, "tier-2-active");
+  });
+
+  it("mengurutkan tier berdasarkan minValue ASC serta fallback ke tier tertinggi saat melampaui batas atas dan terendah saat di bawah batas bawah", () => {
+    const unsortedTiers: ApprovalMatrixRule[] = [
+      {
+        id: "tier-high",
+        tierName: "Tier 3 Besar",
+        minValue: 500_000_001,
+        maxValue: 2_000_000_000,
+        levels: ["WM", "EM", "RH", "CFO", "COO", null, null, null, null],
+        active: true,
+        updatedAt: "2026-01-01",
+      },
+      {
+        id: "tier-low",
+        tierName: "Tier 1 Kecil",
+        minValue: 10_000_000,
+        maxValue: 100_000_000,
+        levels: ["WM", "EM", null, null, null, null, null, null, null],
+        active: true,
+        updatedAt: "2026-01-01",
+      },
+      {
+        id: "tier-mid-inactive",
+        tierName: "Tier 2 Nonaktif",
+        minValue: 100_000_001,
+        maxValue: 500_000_000,
+        levels: ["WM", "EM", "GEM", null, null, null, null, null, null],
+        active: false,
+        updatedAt: "2026-01-01",
+      },
+    ];
+
+    assert.equal(findMatchingApprovalTier(5_000_000_000, unsortedTiers)?.id, "tier-high");
+    assert.equal(findMatchingApprovalTier(5_000_000, unsortedTiers)?.id, "tier-low");
+    assert.equal(findMatchingApprovalTier(50_000_000, unsortedTiers)?.id, "tier-low");
+    assert.equal(findMatchingApprovalTier(1_000_000_000, unsortedTiers)?.id, "tier-high");
+    // Nilai pada celah atas (di antara tier-low dan tier-high, sementara tier-mid nonaktif)
+    // memakai fallback konservatif ke tier aktif tertinggi, bukan tier nonaktif.
+    assert.equal(findMatchingApprovalTier(250_000_000, unsortedTiers)?.id, "tier-high");
   });
 
   it("mengambil level aktif dan men-fallback ke WM jika kosong", () => {

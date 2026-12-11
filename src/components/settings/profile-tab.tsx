@@ -435,7 +435,7 @@ export function ProfileTab() {
             >
               ID pengguna (sistem)
             </label>
-            <div className="flex items-center rounded-md border border-line bg-sidebar h-11 sm:h-9 overflow-hidden">
+            <div className="flex items-center rounded-md border border-line-strong bg-sidebar h-11 sm:h-9 overflow-hidden focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 focus-within:ring-offset-surface">
               <span className="px-2.5 text-xs text-ink-muted select-none border-r border-line h-full inline-flex items-center">
                 @
               </span>
@@ -445,7 +445,7 @@ export function ProfileTab() {
                 value={username}
                 readOnly
                 aria-readonly="true"
-                className="w-full min-w-0 bg-transparent px-2.5 text-xs font-mono text-ink-muted focus:outline-none cursor-default"
+                className="w-full min-w-0 bg-transparent px-2.5 text-xs font-mono text-ink-muted focus-visible:outline-none cursor-default"
               />
               <Button
                 type="button"

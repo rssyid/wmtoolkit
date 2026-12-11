@@ -55,6 +55,23 @@ describe("utils", () => {
       false
     );
     assert.equal(isProjectDelayed({ scheduleVarianceDays: 7, ewsStatus: "Normal", targetEndDate: "2026-10-20" }, fixedNow), false);
+
+    // 2026-10-15T18:00:00.000Z = 2026-10-16 01:00 WIB -> target 2026-10-15 sudah overdue menurut WIB
+    const earlyMorningWib = new Date("2026-10-15T18:00:00.000Z");
+    assert.equal(
+      isProjectDelayed(
+        { scheduleVarianceDays: 0, ewsStatus: "Normal", targetEndDate: "2026-10-15", status: "In Progress" },
+        earlyMorningWib
+      ),
+      true
+    );
+    assert.equal(
+      isProjectDelayed(
+        { scheduleVarianceDays: 0, ewsStatus: "Normal", targetEndDate: "2026-10-16", status: "In Progress" },
+        earlyMorningWib
+      ),
+      false
+    );
   });
 
   it("memetakan label dan tone semantik status tanpa salah klasifikasi", () => {

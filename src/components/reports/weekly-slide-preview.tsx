@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   Camera,
@@ -14,16 +14,19 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/shared/empty-state";
 import { cn } from "@/lib/utils";
 import type { WeeklyOutlookReport } from "@/lib/report-weekly-outlook-utils";
 import type { WeeklyCapturePngMeta } from "@/lib/report-weekly-image-capture";
 import {
   SLIDE_HEIGHT,
   SLIDE_WIDTH,
+  buildWeeklySlideDeckPlan,
   type WeeklySlideKind,
 } from "@/lib/report-weekly-slide-utils";
 import {
-  renderWeeklySlidesToCanvases,
+  releaseSlideCanvas,
+  renderWeeklySlideToCanvas,
   type RenderedWeeklySlide,
 } from "@/lib/report-weekly-slide-capture";
 
@@ -48,10 +51,10 @@ export interface WeeklySlidePreviewProps {
 }
 
 const SLIDE_KIND_LABEL: Record<WeeklySlideKind, string> = {
-  "executive-one-pager": "Ringkasan Eksekutif",
-  "summary-and-detail": "Ringkasan & Detail",
-  "detail-continuation": "Detail Lanjutan",
-  attention: "Perhatian Khusus",
+  "executive-one-pager": "Ringkasan eksekutif",
+  "summary-and-detail": "Ringkasan dan detail",
+  "detail-continuation": "Detail lanjutan",
+  attention: "Perhatian khusus",
 };
 
 export function WeeklySlidePreview({
@@ -74,7 +77,8 @@ export function WeeklySlidePreview({
   onResetYearFilter,
 }: WeeklySlidePreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const [renderedSlides, setRenderedSlides] = useState<RenderedWeeklySlide[]>([]);
+  const activeSlideRef = useRef<RenderedWeeklySlide | null>(null);
+  const [activeSlide, setActiveSlide] = useState<RenderedWeeklySlide | null>(null);
   const [isRendering, setIsRendering] = useState<boolean>(false);
   const [renderError, setRenderError] = useState<string | null>(null);
   const [retryCounter, setRetryCounter] = useState<number>(0);
@@ -88,9 +92,24 @@ export function WeeklySlidePreview({
       isDownloadingPdf16x9
   );
 
-  // Render ulang seluruh slide ke Canvas 2D saat data laporan atau filter berubah
+  const slideSpecs = useMemo(() => buildWeeklySlideDeckPlan(report), [report]);
+  const totalSlides = slideSpecs.length;
+  const safeIndex =
+    totalSlides > 0
+      ? Math.min(Math.max(0, activeSlideIndex), totalSlides - 1)
+      : 0;
+  const activeSpec = totalSlides > 0 ? slideSpecs[safeIndex] : null;
+
+  // Pastikan indeks aktif tetap berada dalam rentang slide yang tersedia
   useEffect(() => {
-    if (isLoading || isEmpty || error) {
+    if (totalSlides > 0 && activeSlideIndex !== safeIndex) {
+      onActiveSlideChange(safeIndex);
+    }
+  }, [activeSlideIndex, safeIndex, totalSlides, onActiveSlideChange]);
+
+  // Render hanya 1 slide aktif ke Canvas 2D saat data laporan, filter, atau slide aktif berubah
+  useEffect(() => {
+    if (isLoading || isEmpty || error || totalSlides === 0) {
       return;
     }
 
@@ -98,16 +117,26 @@ export function WeeklySlidePreview({
     setIsRendering(true);
     setRenderError(null);
 
-    renderWeeklySlidesToCanvases(report, meta)
-      .then((slides) => {
-        if (cancelled) return;
-        setRenderedSlides(slides);
+    renderWeeklySlideToCanvas(report, meta, safeIndex, {
+      prebuiltPlan: slideSpecs,
+    })
+      .then((slide) => {
+        if (cancelled) {
+          releaseSlideCanvas(slide.canvas);
+          return;
+        }
+        const prev = activeSlideRef.current;
+        activeSlideRef.current = slide;
+        setActiveSlide(slide);
+        if (prev && prev.canvas !== slide.canvas) {
+          releaseSlideCanvas(prev.canvas);
+        }
       })
       .catch((err) => {
         if (cancelled) return;
-        console.error("Gagal merender pratinjau Slide 16:9:", err);
+        console.error("Gagal merender pratinjau slide 16:9:", err);
         setRenderError(
-          "Gagal merender pratinjau Slide 16:9. Silakan coba lagi."
+          "Pratinjau slide 16:9 belum bisa dimuat. Coba muat ulang."
         );
       })
       .finally(() => {
@@ -119,21 +148,27 @@ export function WeeklySlidePreview({
     return () => {
       cancelled = true;
     };
-  }, [report, meta, isLoading, isEmpty, error, retryCounter]);
+  }, [
+    report,
+    meta,
+    safeIndex,
+    slideSpecs,
+    totalSlides,
+    isLoading,
+    isEmpty,
+    error,
+    retryCounter,
+  ]);
 
-  const totalSlides = renderedSlides.length;
-  const safeIndex =
-    totalSlides > 0
-      ? Math.min(Math.max(0, activeSlideIndex), totalSlides - 1)
-      : 0;
-  const activeSlide = totalSlides > 0 ? renderedSlides[safeIndex] : null;
-
-  // Pastikan indeks aktif tetap berada dalam rentang slide yang tersedia
+  // Bebaskan buffer kanvas saat komponen pratinjau di-unmount
   useEffect(() => {
-    if (totalSlides > 0 && activeSlideIndex !== safeIndex) {
-      onActiveSlideChange(safeIndex);
-    }
-  }, [activeSlideIndex, safeIndex, totalSlides, onActiveSlideChange]);
+    const stageCanvas = canvasRef.current;
+    return () => {
+      releaseSlideCanvas(activeSlideRef.current?.canvas);
+      activeSlideRef.current = null;
+      releaseSlideCanvas(stageCanvas);
+    };
+  }, []);
 
   // Salin buffer Canvas hasil renderer 1:1 ke elemen <canvas> panggung pratinjau
   useEffect(() => {
@@ -141,6 +176,8 @@ export function WeeklySlidePreview({
     if (!targetCanvas || !activeSlide) return;
 
     const sourceCanvas = activeSlide.canvas;
+    if (sourceCanvas.width === 0 || sourceCanvas.height === 0) return;
+
     targetCanvas.width = sourceCanvas.width || SLIDE_WIDTH;
     targetCanvas.height = sourceCanvas.height || SLIDE_HEIGHT;
 
@@ -194,16 +231,16 @@ export function WeeklySlidePreview({
     onRetry?.();
   };
 
-  if (isLoading || (isRendering && renderedSlides.length === 0 && !isEmpty && !error)) {
+  if (isLoading || (isRendering && !activeSlide && !isEmpty && !error)) {
     return (
       <section
-        aria-label="Memuat pratinjau Slide 16:9"
+        aria-label="Memuat pratinjau slide 16:9"
         className="overflow-hidden rounded-lg border border-line bg-surface print:hidden"
       >
         <div className="flex items-center justify-between border-b border-line bg-sidebar px-4 py-3">
           <div className="flex items-center gap-2 text-xs font-semibold text-ink-primary">
             <Presentation className="h-4 w-4 text-brand" strokeWidth={1.75} aria-hidden="true" />
-            <span>Pratinjau Slide 16:9</span>
+            <span>Pratinjau slide 16:9</span>
           </div>
           <span className="font-mono text-xs text-ink-muted tabular-nums">
             1920x1080
@@ -222,7 +259,7 @@ export function WeeklySlidePreview({
           />
           <div className="space-y-1">
             <p className="text-sm font-semibold text-ink-primary">
-              Menyiapkan pratinjau Slide 16:9...
+              Menyiapkan pratinjau slide 16:9...
             </p>
             <p className="text-xs text-ink-secondary">
               Menyusun tata letak presentasi beresolusi tinggi dari data laporan mingguan.
@@ -238,7 +275,7 @@ export function WeeklySlidePreview({
     return (
       <section
         role="alert"
-        aria-label="Kesalahan pratinjau Slide 16:9"
+        aria-label="Kesalahan pratinjau slide 16:9"
         className="space-y-3 rounded-lg border border-status-danger-border bg-status-danger-bg p-5 text-status-danger-text print:hidden"
       >
         <div className="flex items-start gap-3">
@@ -249,7 +286,7 @@ export function WeeklySlidePreview({
           />
           <div className="space-y-1">
             <h3 className="text-sm font-semibold">
-              Gagal memuat pratinjau Slide 16:9
+              Gagal memuat pratinjau slide 16:9
             </h3>
             <p className="text-xs">{combinedError}</p>
           </div>
@@ -271,36 +308,24 @@ export function WeeklySlidePreview({
   if (isEmpty) {
     return (
       <section
-        aria-label="Pratinjau Slide 16:9 kosong"
-        className="flex flex-col items-center justify-center rounded-lg border border-dashed border-line bg-surface p-8 text-center print:hidden"
+        aria-label="Pratinjau slide 16:9 kosong"
+        className="print:hidden"
       >
-        <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-line-subtle bg-sidebar text-ink-muted">
-          <Presentation className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-        </div>
-        <h3 className="text-sm font-semibold tracking-tight text-ink-primary">
-          Belum ada proyek untuk pratinjau Slide 16:9
-        </h3>
-        <p className="mt-1 max-w-md text-xs leading-relaxed text-ink-secondary">
-          Filter PT, status outlook, atau tahun target yang dipilih menghasilkan 0 proyek. Ubah kriteria filter untuk menampilkan deck presentasi mingguan.
-        </p>
-        {onResetYearFilter && (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onResetYearFilter}
-            className="mt-4 min-h-[44px] gap-1.5 sm:min-h-0 sm:h-8"
-          >
-            <span>Tampilkan semua tahun</span>
-          </Button>
-        )}
+        <EmptyState
+          title="Belum ada proyek untuk pratinjau slide 16:9"
+          description="Filter PT, status, atau tahun target yang dipilih belum menampilkan proyek. Ubah kriteria filter untuk membuka presentasi laporan mingguan."
+          icon={<Presentation className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />}
+          actionLabel={onResetYearFilter ? "Tampilkan semua tahun" : undefined}
+          onAction={onResetYearFilter}
+          className="my-0"
+        />
       </section>
     );
   }
 
   return (
     <section
-      aria-label="Pratinjau interaktif Slide 16:9 Weekly Outlook"
+      aria-label="Pratinjau interaktif slide 16:9 laporan mingguan"
       tabIndex={0}
       onKeyDown={handleStageKeyDown}
       className="overflow-hidden rounded-lg border border-line bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] print:hidden"
@@ -315,20 +340,20 @@ export function WeeklySlidePreview({
               aria-hidden="true"
             />
             <h3 className="text-sm font-semibold text-ink-primary">
-              {activeSlide?.spec.title || "Pratinjau Slide 16:9"}
+              {activeSpec?.title || "Pratinjau slide 16:9"}
             </h3>
             <span className="rounded-xs border border-brand-border bg-brand-subtle px-2 py-0.5 font-mono text-[11px] font-semibold text-brand-subtle-text tabular-nums">
               Slide {safeIndex + 1} dari {totalSlides}
             </span>
-            {activeSlide && (
+            {activeSpec && (
               <span className="rounded-xs border border-line bg-surface px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
-                {SLIDE_KIND_LABEL[activeSlide.spec.kind]}
+                {SLIDE_KIND_LABEL[activeSpec.kind]}
               </span>
             )}
           </div>
           <p className="text-xs text-ink-secondary tabular-nums">
-            {activeSlide?.spec.subtitle ||
-              "Gunakan tombol navigasi atau tombol panah kiri/kanan pada keyboard untuk berpindah slide."}
+            {activeSpec?.subtitle ||
+              "Gunakan tombol navigasi atau panah kiri dan kanan pada papan ketik untuk berpindah slide."}
           </p>
         </div>
 
@@ -382,8 +407,8 @@ export function WeeklySlidePreview({
               width={SLIDE_WIDTH}
               height={SLIDE_HEIGHT}
               role="img"
-              aria-label={`Pratinjau Slide ${safeIndex + 1} dari ${totalSlides}: ${
-                activeSlide?.spec.title || "Laporan Mingguan"
+              aria-label={`Pratinjau slide ${safeIndex + 1} dari ${totalSlides}: ${
+                activeSpec?.title || "Laporan mingguan"
               }`}
               className={cn(
                 "block h-full w-full transition-opacity duration-150",
@@ -401,15 +426,15 @@ export function WeeklySlidePreview({
           aria-label="Pemilih slide presentasi"
           className="flex flex-wrap items-center gap-1.5"
         >
-          {renderedSlides.map((slide, idx) => {
+          {slideSpecs.map((spec, idx) => {
             const isActive = idx === safeIndex;
             return (
               <button
-                key={`slide-pill-${slide.spec.index}-${slide.spec.kind}`}
+                key={`slide-pill-${spec.index}-${spec.kind}`}
                 type="button"
                 onClick={() => onActiveSlideChange(idx)}
                 aria-current={isActive ? "true" : undefined}
-                aria-label={`Pilih Slide ${slide.spec.index} dari ${totalSlides}: ${slide.spec.title}`}
+                aria-label={`Pilih Slide ${spec.index} dari ${totalSlides}: ${spec.title}`}
                 className={cn(
                   "inline-flex min-h-[44px] items-center gap-1.5 rounded-md border px-2.5 text-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] tabular-nums sm:min-h-0 sm:h-8",
                   isActive
@@ -417,9 +442,9 @@ export function WeeklySlidePreview({
                     : "border-line bg-surface font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
                 )}
               >
-                <span className="font-mono">{slide.spec.index}</span>
+                <span className="font-mono">{spec.index}</span>
                 <span className="hidden sm:inline">
-                  {SLIDE_KIND_LABEL[slide.spec.kind]}
+                  {SLIDE_KIND_LABEL[spec.kind]}
                 </span>
               </button>
             );
@@ -438,7 +463,7 @@ export function WeeklySlidePreview({
             className="min-h-[44px] gap-1.5 sm:min-h-0 sm:h-8"
           >
             <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-            <span>{isCopyingSlide ? "Menyalin..." : "Salin Slide"}</span>
+            <span>{isCopyingSlide ? "Menyalin..." : "Salin slide"}</span>
           </Button>
 
           <Button
@@ -454,7 +479,7 @@ export function WeeklySlidePreview({
             <span>
               {isDownloadingSlidePng
                 ? "Merender..."
-                : `Unduh PNG (Slide ${safeIndex + 1})`}
+                : `Unduh PNG (slide ${safeIndex + 1})`}
             </span>
           </Button>
 
@@ -470,7 +495,7 @@ export function WeeklySlidePreview({
             >
               <Layers className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>
-                {isDownloadingAllPng ? "Mengunduh..." : "Unduh Semua PNG"}
+                {isDownloadingAllPng ? "Mengunduh..." : "Unduh semua PNG"}
               </span>
             </Button>
           )}
@@ -487,7 +512,7 @@ export function WeeklySlidePreview({
             <span>
               {isDownloadingPdf16x9
                 ? "Menyiapkan PDF..."
-                : "Unduh PDF Slides 16:9"}
+                : "Unduh PDF slide 16:9"}
             </span>
           </Button>
         </div>

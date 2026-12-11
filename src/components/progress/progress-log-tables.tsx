@@ -236,7 +236,12 @@ export function ProgressLogTables({
           </div>
           {(log.spkNumber || log.contractorName) && (
             <div className="max-w-[200px] truncate text-[11px] text-ink-muted">
-              {log.spkNumber ? `${log.spkNumber} / ` : ""}
+              {log.spkNumber ? (
+                <>
+                  <span className="font-mono tabular-nums">{log.spkNumber}</span>
+                  {" / "}
+                </>
+              ) : null}
               {log.contractorName || ""}
             </div>
           )}
@@ -447,7 +452,12 @@ export function ProgressLogTables({
           </div>
           {(wp.spkNumber || wp.contractorName) && (
             <div className="max-w-[200px] truncate text-[11px] text-ink-muted">
-              {wp.spkNumber ? `${wp.spkNumber} / ` : ""}
+              {wp.spkNumber ? (
+                <>
+                  <span className="font-mono tabular-nums">{wp.spkNumber}</span>
+                  {" / "}
+                </>
+              ) : null}
               {wp.contractorName || ""}
             </div>
           )}

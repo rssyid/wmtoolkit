@@ -86,9 +86,13 @@ import {
   type InitialAppStatePayload,
 } from "@/context/domains/shared-helpers";
 import {
+  accumulateSyncScope,
   broadcastStateSync,
+  createPendingSyncBatch,
+  resolveSyncFlushPlan,
   SYNC_CHANNEL_NAME,
   SYNC_STORAGE_KEY,
+  type PendingSyncBatch,
   type StateSyncMessage,
   type SyncScope,
 } from "@/context/domains/sync-channel";
@@ -476,6 +480,7 @@ function AppStateCoordinator({
   const inFlightFetchRef = useRef(false);
   const refreshSeqRef = useRef(0);
   const pendingRemoteRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingSyncBatchRef = useRef<PendingSyncBatch>(createPendingSyncBatch());
   const loadedCollabRef = useRef(collab.loadedCollaborationProjects);
   loadedCollabRef.current = collab.loadedCollaborationProjects;
 
@@ -564,28 +569,34 @@ function AppStateCoordinator({
     }
 
     const handleSyncScope = (scope: SyncScope, projectId?: string) => {
+      accumulateSyncScope(pendingSyncBatchRef.current, scope, projectId);
       if (pendingRemoteRefreshTimerRef.current) {
         clearTimeout(pendingRemoteRefreshTimerRef.current);
       }
       pendingRemoteRefreshTimerRef.current = setTimeout(() => {
         pendingRemoteRefreshTimerRef.current = null;
-        if (scope === "PROJECTS") {
-          void refreshProjectsSlice({ broadcast: false });
-        } else if (scope === "MASTER_DATA") {
-          void refreshMasterDataSlice({ broadcast: false });
-        } else if (scope === "NOTIFICATIONS") {
-          void refreshNotificationsSlice({ broadcast: false });
-        } else if (scope === "COLLAB" && projectId) {
-          if (loadedCollabRef.current[projectId]) {
-            void ensureProjectCollaborationLoaded(projectId, {
-              force: true,
-              broadcast: false,
-            });
-          } else {
+        const batch = pendingSyncBatchRef.current;
+        pendingSyncBatchRef.current = createPendingSyncBatch();
+
+        const plan = resolveSyncFlushPlan(batch, loadedCollabRef.current);
+        if (plan.fullRefresh) {
+          void refreshFromDatabaseInternal({ broadcast: false });
+        } else {
+          if (plan.refreshProjects) {
             void refreshProjectsSlice({ broadcast: false });
           }
-        } else {
-          void refreshFromDatabaseInternal({ broadcast: false });
+          if (plan.refreshMasterData) {
+            void refreshMasterDataSlice({ broadcast: false });
+          }
+          if (plan.refreshNotifications) {
+            void refreshNotificationsSlice({ broadcast: false });
+          }
+        }
+        for (const pid of plan.collabProjectIdsToRefresh) {
+          void ensureProjectCollaborationLoaded(pid, {
+            force: true,
+            broadcast: false,
+          });
         }
       }, 300);
     };
@@ -623,6 +634,7 @@ function AppStateCoordinator({
         clearTimeout(pendingRemoteRefreshTimerRef.current);
         pendingRemoteRefreshTimerRef.current = null;
       }
+      pendingSyncBatchRef.current = createPendingSyncBatch();
       if (channel) {
         channel.close();
       }

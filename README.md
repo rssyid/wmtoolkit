@@ -1,204 +1,204 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/readme-hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/assets/readme-hero-light.svg">
-  <img alt="WM-Toolkit - Aplikasi Pencatatan dan Monitoring Proyek Teknis Perkebunan" src="docs/assets/readme-hero-light.svg" width="100%">
+  <img alt="WM-Toolkit - Aplikasi pencatatan dan monitoring proyek teknis perkebunan" src="docs/assets/readme-hero-light.svg" width="100%">
 </picture>
 
 <div align="center">
 
 [![CI Quality & Build](https://github.com/rssyid/wmtoolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/rssyid/wmtoolkit/actions/workflows/ci.yml)
-![Next.js 15.1](https://img.shields.io/badge/Next.js-15.1-111827?style=flat-square)
+![Next.js 15.5.29](https://img.shields.io/badge/Next.js-15.5.29-111827?style=flat-square)
 ![React 19](https://img.shields.io/badge/React-19-1D4ED8?style=flat-square)
-![Prisma 7](https://img.shields.io/badge/Prisma-7-0F7653?style=flat-square)
+![Prisma 7.10.1](https://img.shields.io/badge/Prisma-7.10.1-0F7653?style=flat-square)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Neon-0F7653?style=flat-square)
 ![Cloudflare R2](https://img.shields.io/badge/Storage-Cloudflare_R2_%2B_GDrive-0B5E42?style=flat-square)
 ![Node 24.x](https://img.shields.io/badge/Node.js-24.x-334155?style=flat-square)
 ![pnpm 12](https://img.shields.io/badge/pnpm-12-9A3412?style=flat-square)
 
-[Konsep & Alur](#konsep--alur-dual-track) | [Eksplorator Peran](#eksplorator-peran-rbac) | [Etalase Fitur](#etalase-fitur-modular) | [Arsitektur & Graphify](#arsitektur-sistem--peta-kode-graphify) | [Setup Lokal](#setup-lokal--troubleshooting) | [Referensi Developer](#referensi-cepat-developer) | [Checklist Uji E2E](#checklist-uji-operasional-end-to-end)
+[Konsep dan alur](#konsep-dan-alur-dual-track) | [Peran RBAC](#eksplorator-peran-rbac) | [Etalase fitur](#etalase-fitur-modular) | [Arsitektur dan Graphify](#arsitektur-sistem-dan-peta-kode-graphify) | [Setup lokal](#setup-lokal-dan-troubleshooting) | [Referensi developer](#referensi-cepat-developer) | [Checklist uji E2E](#checklist-uji-operasional-end-to-end)
 
 </div>
 
 ---
 
 > [!IMPORTANT]
-> **Aplikasi Pencatatan (Bukan Approval Otomatis):** WM-Toolkit mendokumentasikan proyek teknis perkebunan kelapa sawit (infrastruktur air, tanggul, drainase, jembatan, jalan, dan pengadaan) secara tertib dari inisiasi hingga penutupan. Persetujuan resmi AFCE tetap diproses di SAP perusahaan, lalu realisasi tiap level dicatat manual disertai nomor dokumen dan bukti SAP.
+> Aplikasi pencatatan (bukan approval otomatis): WM-Toolkit mendokumentasikan proyek teknis perkebunan kelapa sawit (infrastruktur air, tanggul, drainase, jembatan, jalan, serta pengadaan barang dan jasa) dari inisiasi sampai penutupan. Persetujuan resmi AFCE tetap berjalan di SAP perusahaan, lalu tim mencatat realisasi tiap level secara manual lengkap dengan nomor dokumen dan bukti SAP.
 
 ---
 
-## Konsep & Alur Dual-Track
+## Konsep dan alur dual-track
 
-Setelah dokumen **AFCE** berstatus `Approved`, satu proyek dapat menjalankan dua cabang pengadaan secara paralel: **Jalur Barang** dan **Jalur Jasa**. Diagram di bawah dapat di-zoom dan digeser langsung di GitHub.
+Setelah dokumen AFCE berstatus `Approved`, satu proyek dapat menjalankan dua cabang pengadaan secara paralel: Jalur barang dan Jalur jasa.
 
 ```mermaid
 flowchart LR
-    Init["1. Inisiasi Proyek\nWizard 4 Langkah (/workspace/new)\nMulti-Lokasi & WBS 100%"] --> Afce["2. Otorisasi AFCE\nMatriks 9 Level Manual SAP\n(/workspace/[id]/afce)"]
+    Init["1. Inisiasi proyek\nWizard 4 langkah (/workspace/new)\nMulti-lokasi dan WBS 100%"] --> Afce["2. Otorisasi AFCE\nMatriks 9 level manual SAP\n(/workspace/[id]/afce)"]
     Afce --> Gate{"Status AFCE\nApproved?"}
 
-    Gate -->|Cabang Barang| PR["PR SAP\n(+ poDeadlineDate)"]
-    PR --> EvalV["Evaluasi Vendor\n(Guardrail RECOMMENDED)"]
-    EvalV --> PO["PO Multi-Item\n(1 PR : N PO + materialDeadlineDate)"]
-    PO --> GR["Goods Receipt (GR)\n& BAST Barang"]
+    Gate -->|Cabang barang| PR["PR SAP\n(+ poDeadlineDate)"]
+    PR --> EvalV["Evaluasi vendor\n(Guardrail RECOMMENDED)"]
+    EvalV --> PO["PO multi-item\n(1 PR : N PO + materialDeadlineDate)"]
+    PO --> GR["Goods Receipt (GR)\ndan BAST barang"]
 
-    Gate -->|Cabang Jasa| USPK["USPK Fisik\n(Kontraktor / Swakelola)"]
-    USPK --> EvalT["Evaluasi Teknis\n(Guardrail RECOMMENDED)"]
+    Gate -->|Cabang jasa| USPK["USPK fisik\n(Kontraktor atau Swakelola)"]
+    USPK --> EvalT["Evaluasi teknis\n(Guardrail RECOMMENDED)"]
     EvalT --> SPK["Kontrak SPK\n(1 USPK : 1 SPK)"]
-    SPK --> Exec["Pelaksanaan Fisik\nKolam Volume Harian & Mingguan\n+ Kurva-S & Adendum"]
-    Exec --> BASTJ["BAST Jasa\n(PHO / FHO)"]
+    SPK --> Exec["Pelaksanaan fisik\nKolam volume harian dan mingguan\n+ Kurva-S dan Adendum"]
+    Exec --> BASTJ["BAST jasa\n(PHO dan FHO)"]
 
-    GR --> Close["Penutupan Proyek\n(ProjectClosingDialog)"]
+    GR --> Close["Penutupan proyek\n(ProjectClosingDialog)"]
     BASTJ --> Close
-    Close --> Reports["Laporan 3 Tab (/reports)\nPortofolio | Summary WM | Weekly"]
+    Close --> Reports["Laporan 3 tab (/reports)\nPortofolio | Ringkasan proyek WM | Laporan mingguan"]
 ```
 
-### Perbandingan Cepat Dua Cabang Pengadaan
+### Perbandingan cepat dua cabang pengadaan
 
-| Aspek Operasional | Jalur Barang (`?track=barang`) | Jalur Jasa (`?track=jasa`) |
+| Aspek operasional | Jalur barang (`?track=barang`) | Jalur jasa (`?track=jasa`) |
 |---|---|---|
-| Filter Item WBS | Non-`Physical Execution` (`Material` / `Supporting Materials`) | Khusus item fisik (`Physical` / `Physical Execution`) |
-| Pelaksana / Rekanan | Vendor / Supplier dari master data | Kontraktor master atau **`Swakelola (Tim Internal Kebun)`** |
-| Guardrail Kontrak | PO mewajibkan PR `Released` + Evaluasi Vendor `RECOMMENDED` | SPK (1:1 per USPK) mewajibkan USPK `APPROVED` atau Eval Teknis `RECOMMENDED` |
-| Kalkulasi Progres | Dihitung otomatis dari realisasi PO/GR/BAST | Diinput Harian/Mingguan dalam satu kolam volume bersumber target SPK/USPK |
-| Dokumen Serah Terima | `GoodsReceipt` (parsial/penuh) + `GoodsHandover` (BAST Barang) | `ServiceHandover` tahapan **`PHO`** dan **`FHO`** |
+| Filter item WBS | Non-`Physical Execution` (`Material` atau `Supporting Materials`) | Khusus item fisik (`Physical` atau `Physical Execution`) |
+| Pelaksana atau rekanan | Vendor atau supplier dari master data | Kontraktor master atau `Swakelola (Tim Internal Kebun)` |
+| Guardrail kontrak | PO mewajibkan PR `Released` dan Evaluasi vendor `RECOMMENDED` | SPK (1:1 per USPK) mewajibkan USPK `APPROVED` atau Evaluasi teknis `RECOMMENDED` |
+| Perhitungan progres | Dihitung otomatis dari realisasi PO, GR, dan BAST | Diinput harian atau mingguan pada satu kolam volume bersumber target SPK atau USPK |
+| Dokumen serah terima | `GoodsReceipt` (parsial atau penuh) dan `GoodsHandover` (BAST barang) | `ServiceHandover` tahapan `PHO` dan `FHO` |
 
 <details>
-<summary><strong>Pratinjau Identitas Visual & Sistem Desain (Klik untuk membuka)</strong></summary>
+<summary><strong>Pratinjau identitas visual dan sistem desain (klik untuk membuka)</strong></summary>
 
-Antarmuka WM-Toolkit mengikuti spesifikasi tunggal di [docs/DESIGN.md](docs/DESIGN.md) dengan dial `ENERGY 1 / RHYTHM 2 / MOTION 1`: kepadatan baris tabel `38px`, batas tipis `1px`, angka `tabular-nums` (`Plus Jakarta Sans` + `IBM Plex Mono`), serta dukungan penuh Light Mode dan Dark Mode sesuai standar kontras WCAG AA.
+Antarmuka WM-Toolkit mengacu pada spesifikasi tunggal di [docs/DESIGN.md](docs/DESIGN.md) dengan kepadatan baris tabel `38px`, batas tipis `1px`, angka `tabular-nums` (`Plus Jakarta Sans` dan `IBM Plex Mono`), serta dukungan penuh Light Mode dan Dark Mode sesuai standar kontras WCAG AA.
 
-| Halaman Login (Editorial Lahan Gambut) | Panduan Sistem Desain |
+| Halaman login (editorial lahan gambut) | Panduan sistem desain |
 |---|---|
-| <img src="public/images/login-peatland-illustration.webp" alt="Ilustrasi Lahan Gambut Halaman Login WM-Toolkit" width="380" /> | Lihat seluruh token warna, tipografi, dan spesifikasi komponen shared pada [docs/DESIGN.md](docs/DESIGN.md) serta aturan kualitas pada [AGENTS.md](AGENTS.md). |
+| <img src="public/images/login-peatland-illustration.webp" alt="Ilustrasi lahan gambut halaman login WM-Toolkit" width="380" /> | Lihat seluruh token warna, tipografi, dan spesifikasi komponen pada [docs/DESIGN.md](docs/DESIGN.md) serta aturan kualitas pada [AGENTS.md](AGENTS.md). |
 
 </details>
 
 ---
 
-## Eksplorator Peran RBAC
+## Eksplorator peran RBAC
 
-WM-Toolkit menerapkan kontrol akses berbasis **4 peran RBAC** dengan isolasi akses **fail-closed per PT/Perusahaan** (`User.assignedCompanyIds`). Klik peran Anda di bawah untuk melihat cakupan akses dan tugas harian.
+WM-Toolkit menerapkan kontrol akses 4 peran RBAC dengan isolasi perusahaan secara fail-closed (`User.assignedCompanyIds`). Buka rincian tiap peran untuk melihat batasan akses dan tugas hariannya.
 
-| Peran | Cakupan Perusahaan (PT) | Mutasi Dokumen & Proyek | Approval / Evaluasi | Audit Log Sistem |
+| Peran | Cakupan perusahaan (PT) | Mutasi dokumen dan proyek | Approval atau evaluasi | Audit log sistem |
 |---|---|---|---|---|
 | `ADMIN` | Semua PT | Penuh (termasuk Recycle Bin permanen) | Penuh | Akses penuh (JSON Diff) |
-| `PIC` | Terbatas `assignedCompanyIds` | Proyek miliknya (`picId` / `createdById`) | Input/ajukan dokumen proyek | Ringkasan aktivitas proyek |
-| `APPROVER` | Terbatas `assignedCompanyIds` | Baca proyek dalam PT | Catat approval AFCE, Vendor, Teknis | Ringkasan aktivitas proyek |
-| `VIEWER` | Terbatas `assignedCompanyIds` | Baca + komentar (`@mention` maks 20) | Tidak tersedia | Tidak tersedia |
+| `PIC` | Terbatas `assignedCompanyIds` | Proyek miliknya (`picId` atau `createdById`) | Input dan ajukan dokumen proyek | Ringkasan aktivitas proyek |
+| `APPROVER` | Terbatas `assignedCompanyIds` | Baca proyek dalam PT | Catat approval AFCE, Vendor, dan Teknis | Ringkasan aktivitas proyek |
+| `VIEWER` | Terbatas `assignedCompanyIds` | Baca dan komentar (`@mention` dan `#dokumen`) | Tidak tersedia | Tidak tersedia |
 
 <details>
-<summary><strong>Peran ADMIN - Tata Kelola Sistem, Master Data, & Audit Log Penuh</strong></summary>
+<summary><strong>Peran ADMIN - Tata kelola sistem, master data, dan Audit Log penuh</strong></summary>
 
-- **Akses Perusahaan:** Melihat dan mengelola seluruh proyek lintas PT tanpa batasan `assignedCompanyIds`.
-- **Pengelolaan Master Data (`/master-data/*`):** Mengelola 9 sub-modul tata kelola: Lokasi 4 tab (Wilayah, PT, Kebun, Blok), Material SAP, Supplier, Kategori Proyek, Tipe Proyek, Tipe Pengadaan, Matriks Approval 9 Level, Matriks RBAC (`/master-data/rbac`), dan Manajemen Pengguna (termasuk penugasan `assignedCompanyIds` dan reset kata sandi).
-- **Pemeliharaan & Audit:** Mengakses tab *Audit Log* lengkap beserta *JSON Diff Inspector*, memicu Cron EWS manual di `/notifications`, memulihkan atau menghapus permanen item Recycle Bin, serta menjalankan utilitas *Pemeliharaan Sistem* di `/settings?tab=maintenance` (ekspor backup JSON, seed 8 proyek demo, hapus data demo, reset produksi kosong, reset onboarding).
+- Akses perusahaan: melihat dan mengelola seluruh proyek lintas PT tanpa batasan `assignedCompanyIds`.
+- Pengelolaan master data (`/master-data/*`): mengelola 9 sub-modul tata kelola, yaitu Lokasi 4 tab (Wilayah, PT, Kebun, dan Blok), Material SAP, Supplier, Kategori proyek, Tipe proyek, Tipe pengadaan, Matriks approval 9 level, Matriks RBAC (`/master-data/rbac`), serta Manajemen pengguna (penugasan `assignedCompanyIds` dan reset kata sandi).
+- Pemeliharaan dan audit: membuka tab `Audit Log` lengkap beserta JSON Diff Inspector, memicu cron EWS manual di `/notifications`, memulihkan atau menghapus permanen item Recycle Bin, serta menjalankan utilitas `Pemeliharaan sistem` di `/settings?tab=maintenance` (ekspor backup JSON, seed 8 proyek demo, hapus data demo dengan konfirmasi frasa `"HAPUS DATA DEMO"` dan pengaman `ALLOW_PROD_DEMO_RESET`, reset produksi kosong, dan reset onboarding).
 
 </details>
 
 <details>
-<summary><strong>Peran PIC - Eksekutor Proyek Teknis Kebun</strong></summary>
+<summary><strong>Peran PIC - Eksekutor proyek teknis kebun</strong></summary>
 
-- **Isolasi Kepemilikan:** Dapat melihat proyek dalam PT pada `assignedCompanyIds`, namun mutasi proyek, AFCE, PR/PO/GR/BAST, USPK/SPK/PHO-FHO, progres fisik, serta arsip/penutupan proyek hanya diizinkan untuk proyek miliknya (`picId` / fallback `createdById`). Proyek PIC lain dalam PT yang sama berstatus baca dan komentar.
-- **Alur Harian Utama:**
+- Isolasi kepemilikan: PIC dapat melihat proyek dalam PT pada `assignedCompanyIds`, tetapi mutasi proyek, AFCE, PR, PO, GR, BAST, USPK, SPK, PHO atau FHO, progres fisik, serta arsip dan penutupan proyek hanya berlaku bagi proyek miliknya (`picId` atau fallback `createdById`). Proyek PIC lain di PT yang sama bersifat baca dan komentar.
+- Alur harian utama:
   1. Membuat proyek baru lewat Wizard 4 langkah (`/workspace/new`) dengan total bobot WBS tepat `100%`.
   2. Mengajukan AFCE (`/workspace/[projectId]/afce`) dan melampirkan bukti SAP.
-  3. Menjalankan pengadaan Barang dan/atau Jasa pada `/workspace/[projectId]/procurement`.
-  4. Mencatat realisasi volume fisik harian/mingguan pada `/workspace/[projectId]/execution` serta mengisi *Summary Project WM* dan *Weekly Report* di `/reports`.
+  3. Menjalankan pengadaan barang dan jasa pada `/workspace/[projectId]/procurement`.
+  4. Mencatat realisasi volume fisik harian atau mingguan di `/workspace/[projectId]/execution` serta memperbarui `Ringkasan proyek WM` dan `Laporan mingguan` di `/reports`.
 
 </details>
 
 <details>
-<summary><strong>Peran APPROVER - Verifikator AFCE & Evaluasi Pengadaan</strong></summary>
+<summary><strong>Peran APPROVER - Verifikator AFCE dan evaluasi pengadaan</strong></summary>
 
-- **Isolasi Perusahaan:** Dibatasi fail-closed pada proyek yang berada di daftar `assignedCompanyIds`.
-- **Wewenang Pencatatan Verifikasi:**
-  - Mencatat keputusan manual tiap level matriks AFCE (`Approve`, `Revise` -> `NEED_REVISION`, atau `Reject`) disertai nomor dokumen SAP dan lampiran bukti.
-  - Mencatat hasil **Evaluasi Vendor** (`RECOMMENDED` / `NOT_RECOMMENDED`) pada Jalur Barang dan **Evaluasi Teknis** pada Jalur Jasa.
-  - Memantau kepatuhan tenggat dan deviasi jadwal melalui `/dashboard` dan `/reports`.
+- Isolasi perusahaan: terbatas secara fail-closed pada proyek dalam daftar `assignedCompanyIds`.
+- Wewenang pencatatan verifikasi:
+  - Mencatat keputusan manual tiap level matriks AFCE (`Approve`, `Revise` menuju `NEED_REVISION`, atau `Reject`) lengkap dengan nomor dokumen SAP dan lampiran bukti.
+  - Mencatat hasil Evaluasi vendor (`RECOMMENDED` atau `NOT_RECOMMENDED`) di Jalur barang dan Evaluasi teknis di Jalur jasa.
+  - Memantau kepatuhan tenggat serta deviasi jadwal melalui `/dashboard` dan `/reports`.
 
 </details>
 
 <details>
-<summary><strong>Peran VIEWER - Pemantau Portofolio & Kolaborasi Komentar</strong></summary>
+<summary><strong>Peran VIEWER - Pemantau portofolio dan kolaborasi komentar</strong></summary>
 
-- **Akses Baca Terbatas PT:** Dapat memantau daftar proyek, KPI dashboard, Kurva-S, serta laporan portofolio/mingguan untuk PT yang ditugaskan.
-- **Kolaborasi Terkendali:** Dapat menulis komentar dan `@mention` rekan tim (maksimal `20` mention per komentar) pada `CollaborationDrawer` maupun `/workspace/[projectId]/comments`.
-- **Pembatasan Keamanan:** Tidak dapat membuat/mengubah proyek maupun mengunggah berkas ke server (`/api/upload/presign` dan `/api/upload` menolak `VIEWER` dengan `403`).
+- Akses baca terbatas PT: memantau daftar proyek, KPI dashboard, Kurva-S, serta laporan portofolio dan mingguan pada PT yang ditugaskan.
+- Kolaborasi terkendali: menulis komentar Tiptap, menyebut hingga 20 rekan tim dengan `@mention`, serta menautkan nomor dokumen `#` di `CollaborationDrawer` maupun `/workspace/[projectId]/comments`.
+- Pembatasan keamanan: tidak dapat mengubah proyek maupun mengunggah berkas ke server (`/api/upload/presign` dan `/api/upload` menolak `VIEWER` dengan kode `403`).
 
 </details>
 
 ---
 
-## Etalase Fitur Modular
+## Etalase fitur modular
 
-Klik setiap panel untuk menelusuri rincian modul yang sudah tersedia di aplikasi.
+Buka setiap panel berikut untuk melihat rincian modul yang tersedia di aplikasi.
 
 <details>
-<summary><strong>1. Workspace Proyek Terpadu (4 Primary Hubs + Collaboration Drawer)</strong></summary>
+<summary><strong>1. Workspace proyek terpadu (4 primary hubs dan Collaboration Drawer)</strong></summary>
 
-Seluruh aktivitas detail proyek (`/workspace/[projectId]`) dikonsolidasikan ke dalam **4 Primary Integrated Tabs** (dengan 10 sub-rute kompatibilitas lama tetap aktif sebagai Server Component `redirect()`):
+Seluruh aktivitas detail proyek (`/workspace/[projectId]`) tergabung ke dalam 4 primary integrated tabs (dengan 10 sub-rute lama tetap aktif sebagai Server Component `redirect()`):
 
-1. **Ringkasan Proyek (`/workspace/[projectId]`):** *Smart Action Stepper* kontekstual, metrik anggaran dan durasi, log harian terbaru, `ProjectClosingDialog` untuk penutupan resmi, serta `ApprovalSheetDownloadButton` untuk mengunduh **Lembar Persetujuan Proyek** dalam format **PDF (`jsPDF`)** atau **Word (`.docx`)**.
-2. **Otorisasi AFCE (`/workspace/[projectId]/afce`):** Matriks wewenang 9 level (`WM -> EM -> GEM -> RH -> PH -> MCA -> CFO -> COO -> Chairman`), vertical milestone timeline scrollable (`AFCEStepper`) dengan tombol **Salin Gambar** PNG ke clipboard, dan modal pencatatan SAP.
-3. **Hub Pengadaan & Kontrak (`/workspace/[projectId]/procurement`):**
-   - `?track=barang`: PR (`poDeadlineDate`), Evaluasi Vendor, PO multi-item (`materialDeadlineDate`), Goods Receipt (GR parsial/penuh), dan BAST Barang.
-   - `?track=jasa`: USPK (vendor master atau `Swakelola`), Evaluasi Teknis, Kontrak SPK (`1:1`), dan BAST Jasa **`PHO` / `FHO`** (`ServiceHandoverDialog`).
-4. **Hub Pelaksanaan & Progres (`/workspace/[projectId]/execution`):** Grafik Kurva-S otomatis (`SCurveChart`), input progres fisik Harian/Mingguan dalam satu kolam volume terpadu bersumber target SPK/USPK, penguncian transaksi (`SELECT ... FOR UPDATE`), pengelolaan WBS (`?tab=wbs`), Matriks Gantt & Adendum (`?tab=schedule`), serta BOQ (`?tab=boq`).
-5. **Universal Collaboration Drawer (`Sheet`):** Komentar `@mention`, repositori berkas hybrid **Cloudflare R2** + **Google Drive API/Link**, dan jejak audit tingkat proyek.
+1. Ringkasan proyek (`/workspace/[projectId]`): menampilkan Smart Action Stepper kontekstual, metrik anggaran dan durasi, log harian terbaru, `ProjectClosingDialog` untuk penutupan resmi, serta `ApprovalSheetDownloadButton` untuk mengunduh Lembar Persetujuan Proyek dalam format PDF (`jsPDF`) atau Word (`.docx`).
+2. Otorisasi AFCE (`/workspace/[projectId]/afce`): menyediakan matriks wewenang 9 level (`WM -> EM -> GEM -> RH -> PH -> MCA -> CFO -> COO -> Chairman`), timeline vertikal scrollable (`AFCEStepper`) dengan tombol `Salin Gambar` PNG ke clipboard, serta dialog pencatatan SAP.
+3. Hub pengadaan dan kontrak (`/workspace/[projectId]/procurement`):
+   - `?track=barang`: PR (`poDeadlineDate`), Evaluasi vendor, PO multi-item (`materialDeadlineDate`), Goods Receipt (GR parsial atau penuh), dan BAST barang.
+   - `?track=jasa`: USPK (vendor master atau `Swakelola`), Evaluasi teknis, Kontrak SPK (`1:1`), serta BAST jasa `PHO` dan `FHO` (`ServiceHandoverDialog`).
+4. Hub pelaksanaan dan progres (`/workspace/[projectId]/execution`): memuat grafik Kurva-S otomatis (`SCurveChart`), input progres fisik harian dan mingguan dalam satu kolam volume terpadu bersumber target SPK atau USPK, penguncian transaksi (`SELECT ... FOR UPDATE`), pengelolaan WBS (`?tab=wbs`), Matriks Gantt dan Adendum (`?tab=schedule`), serta BOQ (`?tab=boq`).
+5. Universal Collaboration Drawer (`Sheet`): menggabungkan editor komentar Tiptap (`@mention`, pemilih referensi nomor dokumen `#`, dan chip navigasi), repositori berkas hybrid Cloudflare R2 dan Google Drive, serta jejak audit tingkat proyek.
 
 </details>
 
 <details>
-<summary><strong>2. Dashboard 3 Tab & Laporan 3 Tab (/dashboard & /reports)</strong></summary>
+<summary><strong>2. Dashboard 3 tab dan laporan 3 tab termasuk slide 16:9 (/dashboard dan /reports)</strong></summary>
 
-- **Pusat Komando (`/dashboard`):**
-  - Tab `Ringkasan`: 4 Hero KPI, filter wilayah/fokus, *Dual-Track Pipeline Status Bar*, `UnifiedGantt` multi-proyek (Weekly/Monthly/Quarterly), antrean AFCE, peringatan EWS (`Normal`, `Warning`, `Critical`), Kurva-S, dan Live Audit Feed.
-  - Tab `Linimasa Gantt`: Tampilan Gantt multi-proyek lebar penuh dengan garis penanda hari ini.
-  - Tab `Audit Log`: Konsol filter multi-kriteria, ekspor CSV ber-BOM UTF-8, dan *JSON Diff Inspector*.
-- **Hub Pelaporan (`/reports` - Terintegrasi Submenu Lipat Sidebar):**
+- Pusat komando (`/dashboard`):
+  - Tab `Ringkasan`: 4 Hero KPI, filter wilayah dan fokus, Dual-Track Pipeline Status Bar, `UnifiedGantt` multi-proyek (mingguan, bulanan, dan kuartalan), antrean AFCE, peringatan EWS (`Normal`, `Warning`, dan `Critical`), Kurva-S, serta Live Audit Feed.
+  - Tab `Linimasa Gantt`: tampilan Gantt multi-proyek lebar penuh dengan garis penanda hari ini.
+  - Tab `Audit Log`: konsol filter multi-kriteria, ekspor CSV ber-BOM UTF-8, dan JSON Diff Inspector.
+- Hub pelaporan (`/reports` - terhubung submenu lipat sidebar):
 
-| Tab Laporan | Fokus Data & Filter | Format Ekspor |
+| Tab laporan | Fokus data dan filter | Format ekspor |
 |---|---|---|
-| **Portofolio & Anggaran** (`?tab=portfolio`) | Rekap multi-proyek, breakdown kebun, grafik Recharts, filter Multi-PT, kebun, status, EWS, tanggal | Excel (`.xlsx`), CSV, Cetak |
-| **Summary Project WM** (`?tab=wm-summary`) | Rincian per item pekerjaan & nomor PO, tenggat PR/PO, status risiko bulanan, drawer edit (`WmSummaryEditDrawer`) | Excel (`.xlsx`), Unduh/Salin PNG, **PDF Capture (`jsPDF`)** |
-| **Weekly Report** (`?tab=weekly-outlook`) | Capaian mingguan proyek, grafik outlook (`WeeklyOutlookCharts`), tabel perhatian khusus, kendala & tindakan korektif | Excel (`.xlsx`), Unduh/Salin PNG, **PDF Capture (`jsPDF`)** |
+| Portofolio dan anggaran (`?tab=portfolio`) | Rekap multi-proyek, rincian kebun, grafik Recharts, filter multi-PT, kebun, status, EWS, dan tanggal | Excel (`.xlsx`), CSV, Cetak |
+| Ringkasan proyek WM (`?tab=wm-summary`) | Rincian per item pekerjaan dan nomor PO, tenggat PR serta PO, status risiko bulanan, drawer edit (`WmSummaryEditDrawer`) | Excel (`.xlsx`), Unduh atau salin PNG, PDF capture (`jsPDF`) |
+| Laporan mingguan (`?tab=weekly-outlook`) | Capaian mingguan proyek, grafik outlook (`WeeklyOutlookCharts`), tabel perhatian khusus, kendala dan tindakan korektif, serta pratinjau deck slide 16:9 (`WeeklySlidePreview`) | Excel (`.xlsx`), Unduh atau salin PNG per slide maupun semua slide, PDF 16:9 (`jsPDF`) |
 
 </details>
 
 <details>
-<summary><strong>3. Pengaturan 5 Sub-Tab, Master Data 9 Sub-Modul, Notifikasi EWS, & Panduan PIC</strong></summary>
+<summary><strong>3. Pengaturan 5 sub-tab, master data 9 sub-modul, notifikasi EWS, dan panduan PIC</strong></summary>
 
-- **Pengaturan (`/settings`):**
-  - `Profil Pengguna` (`?tab=profile`): Nama, jabatan, unit kebun, bio, zona waktu, avatar picker.
-  - `Keamanan & Akses` (`?tab=security`): Ganti kata sandi aman dan ringkasan hak akses PT.
-  - `Tampilan & Antarmuka` (`?tab=appearance`): Light/Dark Mode, kepadatan tabel, format tampilan.
-  - `Notifikasi & Peringatan` (`?tab=notifications`): Sakelar per tipe (`LATE_PROJECT`, `PENDING_APPROVAL`, `NEW_TASK`, `DEADLINE_REMINDER`).
-  - `Pemeliharaan Sistem` (`?tab=maintenance`, khusus `ADMIN`): Ekspor snapshot JSON lengkap, seed 8 proyek demo, hapus transaksi demo, reset produksi kosong, dan reset status onboarding pengguna.
-- **Master Data (`/master-data/*`, khusus `ADMIN`):** Hub ringkasan + 9 sub-modul (`locations` 4 tab Region/Company/Estate/Block, `materials`, `suppliers`, `project-categories`, `project-types`, `procurement-types`, `approval-matrix`, `rbac`, `users`).
-- **Notifikasi (`/notifications`) & Panduan (`/guide`):** Pusat alarm EWS terhubung Vercel Cron harian (`0 1 * * *`) serta panduan onboarding interaktif 7 tahap dengan peta alur cabang pengadaan.
+- Pengaturan (`/settings`):
+  - `Profil pengguna` (`?tab=profile`): nama, jabatan, unit kebun, bio, zona waktu, dan pemilih avatar.
+  - `Keamanan dan akses` (`?tab=security`): ganti kata sandi aman dan ringkasan hak akses PT.
+  - `Tampilan dan antarmuka` (`?tab=appearance`): Light atau Dark Mode, kepadatan tabel, dan format tampilan.
+  - `Notifikasi dan peringatan` (`?tab=notifications`): sakelar per jenis (`LATE_PROJECT`, `PENDING_APPROVAL`, `NEW_TASK`, dan `DEADLINE_REMINDER`).
+  - `Pemeliharaan sistem` (`?tab=maintenance`, khusus `ADMIN`): ekspor snapshot JSON lengkap, seed 8 proyek demo, hapus data demo dengan konfirmasi frasa `"HAPUS DATA DEMO"` dan pengaman produksi `ALLOW_PROD_DEMO_RESET`, reset produksi kosong, serta reset status onboarding pengguna.
+- Master data (`/master-data/*`, khusus `ADMIN`): hub ringkasan ditambah 9 sub-modul (`locations` 4 tab Region, Company, Estate, dan Block, `materials`, `suppliers`, `project-categories`, `project-types`, `procurement-types`, `approval-matrix`, `rbac`, dan `users`).
+- Notifikasi (`/notifications`) dan Panduan (`/guide`): pusat peringatan EWS yang terhubung ke Vercel Cron harian (`0 1 * * *`), komponen `NotificationCenter` di Topbar, serta panduan onboarding interaktif 7 tahap dengan peta alur cabang pengadaan.
 
 </details>
 
 <details>
-<summary><strong>4. Keamanan, Penyimpanan Hybrid, & Optimasi Performa</strong></summary>
+<summary><strong>4. Keamanan, penyimpanan hybrid, dan optimasi performa</strong></summary>
 
-- **Autentikasi & Perlindungan API:** NextAuth v5 (Credentials + `bcryptjs`, sesi JWT `8` jam), `middleware.ts` memproteksi rute privat dan `/api/*`, serta rate limiter in-memory (`10` percobaan login/`15` menit per email; `30` unggahan/`5` menit per user).
-- **Security Headers & Sanitasi (`next.config.ts`):** Menerapkan `Strict-Transport-Security`, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, dan `Content-Security-Policy` (termasuk `connect-src` Cloudflare R2); sanitasi formula injection CSV dan kontrol karakter XML pada `.xlsx`.
-- **Penyimpanan Berkas Hybrid:** Prioritas **Cloudflare R2** via presigned PUT URL (`/api/upload/presign`, maks `15 MB`, berlaku 5 menit), unduhan HTTP `307` redirect ke Presigned GET URL (`60` detik), pratinjau inline dengan `ETag` + `304 Not Modified`, serta fallback/kompatibilitas **Google Drive API** (`/api/upload`, batas serverless `4,5 MB`) disertai validasi MIME, ekstensi, dan magic bytes.
-- **Performa Klien & Server:** Pemecahan `AppStateProvider` menjadi 5 domain context (`src/context/domains/`), sinkronisasi multi-tab (`BroadcastChannel`), dynamic import (`PortfolioCharts`, `WeeklyOutlookCharts`, `SCurveChart`, `UnifiedGantt`), indeks database non-destruktif, serta header `Server-Timing` (`src/server/perf-logger.ts`).
+- Autentikasi dan rate limiting persisten: NextAuth v5 (Credentials dan `bcryptjs`, sesi JWT `8` jam), `middleware.ts` melindungi rute privat dan `/api/*`, serta rate limiter berbasis tabel `RateLimitBucket` di PostgreSQL (`10` percobaan login per `15` menit per email dan `30` unggahan per `5` menit per pengguna) dengan fallback in-memory saat pengujian lokal.
+- Security Headers dan sanitasi (`next.config.ts`): menerapkan `Strict-Transport-Security`, `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`, dan `Content-Security-Policy` (termasuk `connect-src` Cloudflare R2), proteksi CSV Formula Injection, serta pembersihan karakter kontrol XML pada `.xlsx`.
+- Penyimpanan berkas hybrid dan `StorageObject`: Cloudflare R2 menjadi pilihan utama lewat presigned PUT URL (`/api/upload/presign`, batas `15 MB`, berlaku 5 menit), validasi magic bytes objek R2 sebelum pendaftaran lampiran, registri `StorageObject` untuk otorisasi berkas eksak per proyek dan PT (bebas celah substring IDOR), unduhan HTTP `307` ke Presigned GET URL (`60` detik), pratinjau inline dengan `ETag` dan `304 Not Modified`, serta alternatif Google Drive API (`/api/upload`, batas serverless `4,5 MB`).
+- Performa klien dan server: pemecahan `AppStateProvider` ke 5 domain context (`src/context/domains/`), sinkronisasi multi-tab (`BroadcastChannel`), dynamic import (`PortfolioCharts`, `WeeklyOutlookCharts`, `SCurveChart`, dan `UnifiedGantt`), indeks database non-destruktif, batas koneksi `PG_POOL_MAX`, serta header `Server-Timing` (`src/server/perf-logger.ts`).
 
 </details>
 
 ---
 
-## Arsitektur Sistem & Peta Kode Graphify
+## Arsitektur sistem dan peta kode Graphify
 
 ```mermaid
 flowchart TB
-    Browser["Browser Klien\n(5 Domain Contexts + BroadcastChannel + Dynamic Charts)"]
-    NextApp["Next.js 15 App Router (Vercel sin1)\nServer Components + Server Actions (Zod/RBAC) + 7 API Routes"]
-    DB["PostgreSQL (Neon)\nPrisma 7 (@prisma/adapter-pg) | 34 Model | 11 Enum"]
-    R2["Cloudflare R2 (Default)\nPresigned PUT/GET (<= 15 MB) + ETag Preview"]
-    GDrive["Google Drive API (Hybrid)\nFallback Upload (< 4,5 MB) & Tautan URL"]
+    Browser["Browser klien\n(5 Domain Contexts + BroadcastChannel + Dynamic Charts + Tiptap)"]
+    NextApp["Next.js 15.5.29 App Router (Vercel sin1)\nServer Components + Server Actions (Zod/RBAC) + 7 API Routes"]
+    DB["PostgreSQL (Neon)\nPrisma 7.10.1 (@prisma/adapter-pg) | 36 Model | 11 Enum"]
+    R2["Cloudflare R2 (Utama)\nPresigned PUT/GET (<= 15 MB) + Magic Bytes + StorageObject"]
+    GDrive["Google Drive API (Hybrid)\nAlternatif upload (< 4,5 MB) dan tautan URL"]
     Cron["Vercel Cron (0 1 * * *)\n/api/cron/check-deadlines + CRON_SECRET"]
 
     Browser <--> NextApp
@@ -206,28 +206,28 @@ flowchart TB
     Browser -.->|Presigned PUT/GET| R2
     NextApp <--> R2
     NextApp <--> GDrive
-    Cron -->|Batch EWS & Reminder 24h Dedup| NextApp
+    Cron -->|Batch EWS dan pengingat deduplikasi 24 jam| NextApp
 ```
 
-### Grafik Arsitektur Kode (Graphify)
+### Grafik arsitektur kode (Graphify)
 
-Peta keterhubungan modul, komponen UI, Server Actions, utilitas, dan dokumentasi WM-Toolkit dibuat menggunakan [Graphify](https://github.com/Graphify-Labs/graphify) (`graphifyy`) berbasis ekstraksi AST lokal (`tree-sitter`) dan pengelompokan komunitas Leiden tanpa ketergantungan LLM eksternal.
+Peta keterhubungan modul, komponen UI, Server Actions, utilitas, dan dokumentasi dibuat memakai [Graphify](https://github.com/Graphify-Labs/graphify) (`graphifyy`) berbasis ekstraksi AST lokal (`tree-sitter`) dan pengelompokan komunitas Leiden tanpa LLM eksternal.
 
-![Pratinjau Grafik Arsitektur Kode WM-Toolkit (Graphify)](docs/assets/wm-toolkit-graphify.png)
-*(Pratinjau gambar statis di atas adalah ilustrasi struktur awal; grafik interaktif dan metrik di bawah telah diperbarui pada 10 Desember 2026 di `graphify-out/`.)*
+![Pratinjau grafik arsitektur kode WM-Toolkit (Graphify)](docs/assets/wm-toolkit-graphify.png)
+*(Gambar statis di atas adalah ilustrasi struktur; laporan metrik terbaru tersimpan di `graphify-out/GRAPH_REPORT.md`, sedangkan berkas lokal besar `graphify-out/graph.html` dan `graphify-out/graph.json` dikecualikan dari Git melalui `.gitignore`.)*
 
-| Metrik Graphify (10 Desember 2026) | Hasil Pemindaian |
+| Metrik Graphify (10 Desember 2026) | Hasil pemindaian |
 |---|---|
-| Cakupan Berkas | `329` berkas kode & dokumentasi (`~318.062` kata, mengecualikan `.agents/`, `node_modules`, `.next`, `.venv-graphify`, dan `src/generated/prisma`) |
-| Total Node & Relasi (`Edge`) | `2.512` node, `10.141` relasi (`edge`), `108` komunitas modul (`74` utama ditampilkan di laporan) |
-| Akurasi Ekstraksi | `99% EXTRACTED`, `1% INFERRED` (`116` relasi inferensi, rata-rata *confidence* `0.91`), `0% AMBIGUOUS` |
-| Siklus Impor (`Import Cycles`) | Tidak ada (`0` siklus terdeteksi) |
+| Cakupan berkas | `329` berkas kode dan dokumentasi (`~318.062` kata, mengecualikan `.agents/`, `node_modules`, `.next`, `.venv-graphify`, dan `src/generated/prisma`) |
+| Total node dan relasi (`Edge`) | `2.512` node, `10.141` relasi (`edge`), `108` komunitas modul (`74` utama tampil di laporan) |
+| Akurasi ekstraksi | `99% EXTRACTED`, `1% INFERRED` (`116` relasi inferensi, rata-rata confidence `0.91`), `0% AMBIGUOUS` |
+| Siklus impor (`Import Cycles`) | Tidak ada (`0` siklus terdeteksi) |
 
-- **Grafik Interaktif:** Buka [graphify-out/graph.html](graphify-out/graph.html) di browser untuk menelusuri node, mencari simbol, dan menyaring tiap komunitas secara interaktif (Light/Dark).
-- **Laporan Lengkap:** Lihat [graphify-out/GRAPH_REPORT.md](graphify-out/GRAPH_REPORT.md) dan data mentah [graphify-out/graph.json](graphify-out/graph.json).
+- Laporan lengkap: buka [graphify-out/GRAPH_REPORT.md](graphify-out/GRAPH_REPORT.md).
+- Grafik interaktif lokal: jalankan perintah rebuild Graphify di bawah untuk menghasilkan `graphify-out/graph.html` dan `graphify-out/graph.json` di mesin lokal Anda.
 
 <details>
-<summary><strong>10 Abstraksi Paling Terhubung (God Nodes), Komunitas Utama, & Perintah Rebuild Graphify</strong></summary>
+<summary><strong>10 abstraksi paling terhubung (God Nodes), komunitas utama, dan perintah rebuild Graphify</strong></summary>
 
 1. `cn()` (`214` relasi) - Utilitas penggabungan kelas Tailwind UI
 2. `Button` (`179` relasi) - Komponen tombol standar `src/components/ui/button.tsx`
@@ -236,11 +236,11 @@ Peta keterhubungan modul, komponen UI, Server Actions, utilitas, dan dokumentasi
 5. `recordServerAuditLog()` (`117` relasi) - Pencatat log audit transaksi server
 6. `requireRole()` (`116` relasi) - Penjaga otorisasi peran pada Server Actions
 7. `lucide-react` (`110` relasi) - Ikon SVG resmi aplikasi
-8. `Input` (`106` relasi) - Komponen input standar beserta gaya fokus aksesibel
+8. `Input` (`106` relasi) - Komponen input standar dengan gaya fokus aksesibel
 9. `useAppState()` (`104` relasi) - Hook utama konteks state aplikasi
 10. `StatusPill()` (`96` relasi) - Komponen lencana status semantik `src/components/shared/status-pill.tsx`
 
-**Komunitas Modul Utama:** `DialogContent`, `formatErrorMessage`, `app-state-context.tsx`, `rbac/page.tsx`, `slices.ts`, `StatusPill`, `reports/page.tsx`, `actions/master-data.ts`, `google-drive.ts`, `auth-guard.ts`, `gantt-matrix-utils.ts`, `afce-stepper.tsx`, `unified-gantt.tsx`, `cloudflare-r2.ts`, dan `check-deadlines/route.ts`.
+Komunitas modul utama: `DialogContent`, `formatErrorMessage`, `app-state-context.tsx`, `rbac/page.tsx`, `slices.ts`, `StatusPill`, `reports/page.tsx`, `actions/master-data.ts`, `google-drive.ts`, `auth-guard.ts`, `gantt-matrix-utils.ts`, `afce-stepper.tsx`, `unified-gantt.tsx`, `cloudflare-r2.ts`, dan `check-deadlines/route.ts`.
 
 ```powershell
 # 1. Buat virtual environment terisolasi (sekali di awal, pada Python 3.12)
@@ -255,9 +255,9 @@ py -3.12 -m venv .venv-graphify
 
 ---
 
-## Setup Lokal & Troubleshooting
+## Setup lokal dan troubleshooting
 
-### Quick Start
+### Quick start
 
 ```powershell
 pnpm install
@@ -267,52 +267,53 @@ pnpm run dev                  # Buka http://localhost:3000
 ```
 
 <details>
-<summary><strong>Langkah 1: Prasyarat & Daftar Variabel Lingkungan (.env)</strong></summary>
+<summary><strong>Langkah 1: Prasyarat dan daftar variabel lingkungan (.env)</strong></summary>
 
-**Prasyarat:** Node.js `24.x`, `pnpm` versi `12`, dan akses database PostgreSQL (disarankan Neon).
+Prasyarat: Node.js `24.x`, `pnpm` versi `12`, dan akses database PostgreSQL (disarankan Neon).
 
 | Grup | Variabel | Keterangan |
 |---|---|---|
-| Database | `DATABASE_URL`, `DIRECT_URL` | Connection string PostgreSQL pooled (`-pooler`) dan direct untuk `prisma db push` |
-| Autentikasi | `AUTH_SECRET`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL` | Secret acak minimal 32 karakter dan URL domain aplikasi (`http://localhost:3000` di lokal) |
-| Cloudflare R2 (Utama) | `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME` | Mengaktifkan presigned upload hingga `15 MB` ([docs/CLOUDFLARE-R2-SETUP.md](docs/CLOUDFLARE-R2-SETUP.md)) |
-| Google Drive (Opsional) | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` / Service Account + `GOOGLE_DRIVE_FOLDER_ID` | Alternatif unggah `< 4,5 MB` atau tautan URL Drive ([docs/GOOGLE-DRIVE-SETUP.md](docs/GOOGLE-DRIVE-SETUP.md)) |
-| Cron & Operasional | `CRON_SECRET`, `DEFAULT_USER_PASSWORD`, `PERF_WARN_THRESHOLD_MS` | Pelindung `/api/cron/check-deadlines`, password awal user baru, dan ambang batas warning `perf-logger.ts` (default `500` ms) |
+| Database | `DATABASE_URL`, `PG_POOL_MAX` | Connection string PostgreSQL utama (dibaca langsung oleh `prisma7.config.ts`) dan batas koneksi pool (`1` sampai `20`) |
+| Autentikasi | `AUTH_SECRET`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL` | Kunci acak minimal 32 karakter dan URL domain aplikasi (`http://localhost:3000` di lokal) |
+| Cloudflare R2 (utama) | `STORAGE_PROVIDER`, `R2_ACCOUNT_ID`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME` | Mengaktifkan presigned upload hingga `15 MB` ([docs/CLOUDFLARE-R2-SETUP.md](docs/CLOUDFLARE-R2-SETUP.md)) |
+| Google Drive (opsional) | `GOOGLE_DRIVE_AUTH_MODE`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN` atau Service Account, dan `GOOGLE_DRIVE_FOLDER_ID` | Jalur alternatif unggah `< 4,5 MB` atau tautan URL Drive ([docs/GOOGLE-DRIVE-SETUP.md](docs/GOOGLE-DRIVE-SETUP.md)) |
+| Cron dan operasional | `CRON_SECRET`, `DEFAULT_USER_PASSWORD`, `PERF_WARN_THRESHOLD_MS`, `ALLOW_PROD_DEMO_RESET` | Pelindung `/api/cron/check-deadlines`, kata sandi awal akun baru, ambang batas `perf-logger.ts` (default `500` ms), dan pengaman reset demo produksi |
 
 </details>
 
 <details>
-<summary><strong>Langkah 2: Sinkronisasi Database, Seed Induk, & Seed Demo</strong></summary>
+<summary><strong>Langkah 2: Sinkronisasi database, seed induk, dan seed demo</strong></summary>
 
 ```powershell
-# Sinkronkan skema Prisma 7 (34 model, 11 enum) ke PostgreSQL
+# Sinkronkan skema Prisma 7.10.1 (36 model, 11 enum) ke PostgreSQL
 pnpm run db:push
 
-# Isi akun Administrator dan data induk awal
+# Isi akun Administrator dan data induk awal (seed dikonfigurasi di prisma7.config.ts)
 pnpm run db:seed
 
-# (Opsional khusus lokal/staging, JANGAN jalankan di produksi aktif) Isi 8 proyek demo
+# (Opsional khusus lokal atau staging, jangan jalankan di produksi aktif) Isi 8 proyek demo
 pnpm run db:seed:demo
 ```
 
 </details>
 
 <details>
-<summary><strong>Langkah 3: Pengujian, Typecheck, Lint, & Menjalankan Build Produksi Lokal</strong></summary>
+<summary><strong>Langkah 3: Pengujian, typecheck, lint, dan build produksi lokal</strong></summary>
 
 ```powershell
-# Verifikasi TypeScript strict & ESLint
+# Verifikasi TypeScript strict (aplikasi, pengujian, dan skrip) serta ESLint CLI Flat Config
 pnpm run typecheck
+pnpm run typecheck:scripts
 pnpm run lint
 
-# Jalankan seluruh 24 suite (118 unit test) di tests/*.test.ts
+# Jalankan seluruh berkas pengujian di tests/*.test.ts (34 berkas pengujian, 54 suite, 210 test case)
 pnpm run test
 
 # Build produksi Next.js (prisma generate && next build)
 pnpm run build
 ```
 
-Jika `.env` mengarahkan `NEXTAUTH_URL` / `AUTH_URL` ke domain produksi (misalnya Vercel) dan Anda ingin menguji `pnpm run start` secara lokal di `http://localhost:3000`:
+Jika `.env` mengarahkan `NEXTAUTH_URL` atau `AUTH_URL` ke domain produksi (seperti Vercel) dan Anda ingin menguji `pnpm run start` secara lokal di `http://localhost:3000`:
 
 ```powershell
 $env:AUTH_TRUST_HOST="true"; $env:AUTH_URL="http://localhost:3000"; $env:NEXTAUTH_URL="http://localhost:3000"; pnpm run start
@@ -321,51 +322,52 @@ $env:AUTH_TRUST_HOST="true"; $env:AUTH_URL="http://localhost:3000"; $env:NEXTAUT
 </details>
 
 <details>
-<summary><strong>Langkah 4: Troubleshooting Umum</strong></summary>
+<summary><strong>Langkah 4: Troubleshooting umum</strong></summary>
 
-| Gejala / Masalah | Penyebab Utama | Solusi Cepat |
+| Gejala atau masalah | Penyebab utama | Solusi cepat |
 |---|---|---|
 | Gagal login pada `pnpm run start` lokal | `NEXTAUTH_URL` di `.env` masih menunjuk URL produksi | Jalankan dengan override `$env:AUTH_TRUST_HOST="true"` dan `http://localhost:3000` |
-| Unggah R2 > 4 MB gagal di browser | Kebijakan CORS bucket R2 belum menyertakan origin lokal/Vercel | Tambahkan `AllowedOrigins` (`http://localhost:3000`, `https://*.vercel.app`) dan `PUT`/`GET`/`HEAD` di R2 CORS Policy |
-| HTTP `413 FUNCTION_PAYLOAD_TOO_LARGE` di Vercel | Memakai fallback server `/api/upload` untuk berkas > `4,5 MB` | Aktifkan Cloudflare R2 presigned upload (`R2_*`) agar mendukung hingga `15 MB` |
-| Galat `invalid_grant` Google Drive | OAuth Refresh Token masih berstatus *Testing* (kedaluwarsa 7 hari) | Ubah status OAuth Consent Screen ke **In production** atau beralih ke Cloudflare R2 |
+| Unggah R2 lebih dari 4 MB gagal di browser | Kebijakan CORS bucket R2 belum menyertakan origin lokal atau Vercel | Tambahkan `AllowedOrigins` (`http://localhost:3000`, `https://*.vercel.app`) dan metode `PUT`, `GET`, `HEAD` di R2 CORS Policy |
+| HTTP `413 FUNCTION_PAYLOAD_TOO_LARGE` di Vercel | Memakai jalur proxy `/api/upload` untuk berkas lebih dari `4,5 MB` | Aktifkan Cloudflare R2 presigned upload (`R2_*`) agar mendukung hingga `15 MB` |
+| Galat `invalid_grant` Google Drive | OAuth Refresh Token masih berstatus Testing (kedaluwarsa 7 hari) | Ubah status OAuth Consent Screen ke `In production` atau beralih ke Cloudflare R2 |
 
 </details>
 
 ---
 
-## Referensi Cepat Developer
+## Referensi cepat developer
 
 <details>
-<summary><strong>Katalog 7 API Routes (src/app/api/)</strong></summary>
+<summary><strong>Katalog 7 API routes (src/app/api/)</strong></summary>
 
-| Endpoint | Metode | Proteksi & Fungsi |
+| Endpoint | Metode | Proteksi dan fungsi |
 |---|---|---|
-| `/api/auth/[...nextauth]` | `GET`, `POST` | Handler NextAuth v5 Credentials (`bcryptjs`) + sesi JWT 8 jam; login dibatasi 10x/15 menit per email |
+| `/api/auth/[...nextauth]` | `GET`, `POST` | Handler NextAuth v5 Credentials (`bcryptjs`) dan sesi JWT 8 jam; login dibatasi 10 kali per 15 menit per email melalui `RateLimitBucket` |
 | `/api/health` | `GET` | Ping database (`SELECT 1`), mengembalikan `{"status":"sehat"}` beserta header `Server-Timing` |
-| `/api/cron/check-deadlines` | `GET`, `POST` | Cron harian `0 1 * * *` (cek terlambat, AFCE tertunda, deadline PR/PO, sinkronisasi `ewsStatus`, deduplikasi 24 jam); proteksi `CRON_SECRET` (`timingSafeEqual`) atau sesi `ADMIN` |
-| `/api/upload/presign` | `POST` | Menghasilkan Presigned PUT URL Cloudflare R2 (maks `15 MB`, berlaku 5 menit), rate limit 30x/5 menit per user, validasi MIME/ekstensi & akses PT |
-| `/api/upload` | `POST` | Proxy server fallback (Google Drive / R2) dengan validasi magic bytes (`validateUploadMagicBytes`) dan batas serverless Vercel `4,5 MB` |
-| `/api/files/[fileId]/preview` | `GET` | Pratinjau inline aman (`PDF`, `PNG`, `JPEG`, `WEBP`, `TXT`), otorisasi PT proyek, mendukung `ETag` + `304 Not Modified` dan `Server-Timing` |
-| `/api/files/[fileId]/download` | `GET` | Otorisasi PT proyek; objek R2 diarahkan via HTTP `307` ke Presigned GET URL 60 detik, berkas Google Drive dialirkan lewat stream proxy |
+| `/api/cron/check-deadlines` | `GET`, `POST` | Cron harian `0 1 * * *` (cek terlambat, AFCE tertunda, tenggat PR dan PO, sinkronisasi `ewsStatus`, deduplikasi 24 jam); proteksi `CRON_SECRET` (`timingSafeEqual`) atau sesi `ADMIN` |
+| `/api/upload/presign` | `POST` | Membuat Presigned PUT URL Cloudflare R2 (maksimal `15 MB`, berlaku 5 menit), rate limit 30 kali per 5 menit lewat `RateLimitBucket`, validasi MIME dan ekstensi, akses PT, serta pencatatan `StorageObject` |
+| `/api/upload` | `POST` | Proxy server cadangan (Google Drive atau R2) dengan validasi magic bytes (`validateUploadMagicBytes`), pencatatan `StorageObject`, dan batas serverless Vercel `4,5 MB` |
+| `/api/files/[fileId]/preview` | `GET` | Pratinjau inline aman (`PDF`, `PNG`, `JPEG`, `WEBP`, dan `TXT`), otorisasi berkas eksak melalui `StorageObject` dan PT proyek, mendukung `ETag`, `304 Not Modified`, dan `Server-Timing` |
+| `/api/files/[fileId]/download` | `GET` | Otorisasi berkas eksak melalui `StorageObject` dan PT proyek; objek R2 diarahkan via HTTP `307` ke Presigned GET URL 60 detik, sedangkan berkas Google Drive dialirkan lewat stream proxy |
 
 </details>
 
 <details>
-<summary><strong>Ringkasan Skema Database (34 Model Prisma & 11 Enum)</strong></summary>
+<summary><strong>Ringkasan skema database (36 model Prisma dan 11 enum)</strong></summary>
 
-Skema lengkap didefinisikan pada `prisma/schema.prisma` dan didokumentasikan rinci di [docs/DATA-MODEL.md](docs/DATA-MODEL.md):
-- **24 Model Transaksional & Sistem:** `User`, `Project`, `WorkItem`, `BoqItem`, `ScheduleRevision`, `Afce`, `AfceApprovalLevel`, `AfceApprovalRecord`, `PurchaseRequisition`, `VendorEvaluation`, `PurchaseOrder`, `PoItem`, `GoodsReceipt`, `GoodsHandover`, `Uspk`, `TechnicalEvaluation`, `Spk`, `ServiceHandover`, `ProgressLog`, `ProjectComment`, `ProjectAttachment`, `Notification`, `NotificationSetting`, `AuditLog`.
-- **10 Model Master Data:** `Region`, `Company`, `EstateLocation`, `EstateBlock`, `MaterialCatalogItem`, `Supplier`, `ApprovalMatrixRule`, `ProjectCategoryItem`, `ProjectTypeItem`, `ProcurementTypeItem`.
-- **11 Enum:** `Role` (`ADMIN`, `PIC`, `APPROVER`, `VIEWER`), `ProjectStatus`, `AfceStatus` (`DRAFT`, `PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `NEED_REVISION`), `PrStatus`, `PoStatus`, `UspkStatus`, `SpkStatus`, `GoodsHandoverStatus`, `ServiceHandoverType` (`PHO`, `FHO`), `AuditLogAction`, `AuditEntityType`.
+Skema lengkap didefinisikan pada `prisma/schema.prisma` dan dijelaskan rinci di [docs/DATA-MODEL.md](docs/DATA-MODEL.md):
+
+- 26 model transaksional dan sistem: `User`, `Project`, `WorkItem`, `BoqItem`, `ScheduleRevision`, `Afce`, `AfceApprovalLevel`, `AfceApprovalRecord`, `PurchaseRequisition`, `VendorEvaluation`, `PurchaseOrder`, `PoItem`, `GoodsReceipt`, `GoodsHandover`, `Uspk`, `TechnicalEvaluation`, `Spk`, `ServiceHandover`, `ProgressLog`, `ProjectComment`, `ProjectAttachment`, `Notification`, `NotificationSetting`, `AuditLog`, `StorageObject`, `RateLimitBucket`.
+- 10 model master data: `Region`, `Company`, `EstateLocation`, `EstateBlock`, `MaterialCatalogItem`, `Supplier`, `ApprovalMatrixRule`, `ProjectCategoryItem`, `ProjectTypeItem`, `ProcurementTypeItem`.
+- 11 enum: `Role` (`ADMIN`, `PIC`, `APPROVER`, `VIEWER`), `ProjectStatus`, `AfceStatus` (`DRAFT`, `PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `NEED_REVISION`), `PrStatus`, `PoStatus`, `UspkStatus`, `SpkStatus`, `GoodsHandoverStatus`, `ServiceHandoverType` (`PHO`, `FHO`), `AuditLogAction`, `AuditEntityType`.
 
 </details>
 
 <details>
-<summary><strong>Struktur Folder, 5 Domain Context, & Indeks Dokumentasi (14 Berkas)</strong></summary>
+<summary><strong>Struktur folder, 5 domain context, dan indeks dokumentasi (14 berkas)</strong></summary>
 
-- **Struktur Kode:** `src/app/` (`36` halaman + `3` error/404 boundary + `5` loading skeleton + `7` API routes), `src/components/`, `src/context/domains/` (`master-data`, `user-ui`, `projects-workflow`, `notifications`, `project-collaboration` + `sync-channel.ts`), `src/lib/`, `src/server/` (`actions/projects/*`, `state/*`, `rate-limit.ts`, `perf-logger.ts`), `prisma/`, `scripts/`, `tests/` (`24` berkas pengujian), `.github/workflows/ci.yml`.
-- **Indeks Dokumentasi Proyek:**
+- Struktur kode: `src/app/` (`36` halaman, `3` error/404 boundary, `5` loading skeleton, dan `7` API routes), `src/components/`, `src/context/domains/` (`master-data`, `user-ui`, `projects-workflow`, `notifications`, `project-collaboration`, dan `sync-channel.ts`), `src/lib/`, `src/server/` (`actions/projects/*`, `api-handlers/*`, `state/*`, `document-attachments.ts`, `rate-limit.ts`, dan `perf-logger.ts`), `prisma/`, `prisma7.config.ts`, `eslint.config.mjs`, `tsconfig.scripts.json`, `scripts/`, `tests/` (`34` berkas pengujian, `54` suite, `210` test case), dan `.github/workflows/ci.yml`.
+- Indeks dokumentasi proyek:
   - Root: [README.md](README.md), [CONTEXT.md](CONTEXT.md), [AGENTS.md](AGENTS.md), [FLOW-MAPPING.md](FLOW-MAPPING.md), [AUDIT.md](AUDIT.md)
   - `docs/`: [docs/PRD.md](docs/PRD.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATA-MODEL.md](docs/DATA-MODEL.md), [docs/WORKFLOW.md](docs/WORKFLOW.md), [docs/MVP-SCOPE.md](docs/MVP-SCOPE.md), [docs/DESIGN.md](docs/DESIGN.md), [docs/DEPLOYMENT-VERCEL.md](docs/DEPLOYMENT-VERCEL.md), [docs/CLOUDFLARE-R2-SETUP.md](docs/CLOUDFLARE-R2-SETUP.md), [docs/GOOGLE-DRIVE-SETUP.md](docs/GOOGLE-DRIVE-SETUP.md)
 
@@ -373,12 +375,12 @@ Skema lengkap didefinisikan pada `prisma/schema.prisma` dan didokumentasikan rin
 
 ---
 
-## Checklist Uji Operasional End-to-End
+## Checklist uji operasional end-to-end
 
-Gunakan daftar periksa interaktif di bawah ini saat melakukan uji alur operasional lengkap atau *onboarding* tim baru:
+Gunakan daftar periksa ini saat menguji alur operasional lengkap atau membimbing anggota tim baru:
 
-- [ ] **1. Inisiasi Proyek (`/workspace/new`):** Isi identitas proyek, multi-lokasi kebun, jadwal baseline dengan pemilih kalender, serta item WBS fisik (`Physical Execution`) dan/atau material (`Supporting Materials`) dengan total bobot tepat `100%`.
-- [ ] **2. Otorisasi AFCE (`/afce`):** Ajukan AFCE dan catat persetujuan manual SAP tiap level wajib hingga status menjadi `Approved`, uji tombol `Salin Gambar` pada timeline vertikal, serta unduh **Lembar Persetujuan** (PDF/DOCX).
-- [ ] **3. Jalur Barang (`/procurement?track=barang`):** Catat PR, lengkapi Evaluasi Vendor (`RECOMMENDED`), terbitkan PO multi-item, lalu catat `GR` parsial/penuh serta `BAST Barang` hingga progres item Material terhitung otomatis.
-- [ ] **4. Jalur Jasa (`/procurement?track=jasa`):** Buat USPK untuk item pekerjaan fisik (pilih kontraktor master atau `Swakelola (Tim Internal Kebun)`), catat Evaluasi Teknis, aktifkan kontrak SPK (`1:1`), lalu catat serah terima **`PHO` / `FHO`**.
-- [ ] **5. Pelaksanaan, Kurva-S, & Laporan (`/execution` & `/reports`):** Catat realisasi volume fisik lewat Input Harian Cepat / Dialog Harian / Dialog Mingguan, verifikasi Kurva-S otomatis, lalu uji filter Multi-PT dan ekspor pada 3 tab `/reports` (`Portofolio & Anggaran`, `Summary Project WM`, dan `Weekly Report`).
+- [ ] 1. Inisiasi proyek (`/workspace/new`): isi identitas proyek, multi-lokasi kebun, jadwal baseline dengan pemilih kalender, serta item WBS fisik (`Physical Execution`) dan material (`Supporting Materials`) dengan total bobot tepat `100%`.
+- [ ] 2. Otorisasi AFCE (`/afce`): ajukan AFCE dan catat persetujuan manual SAP tiap level wajib sampai status menjadi `Approved`, uji tombol `Salin Gambar` pada timeline vertikal, lalu unduh Lembar Persetujuan (PDF dan DOCX).
+- [ ] 3. Jalur barang (`/procurement?track=barang`): catat PR, lengkapi Evaluasi vendor (`RECOMMENDED`), terbitkan PO multi-item, lalu catat `GR` parsial atau penuh serta `BAST barang` sampai progres item material terhitung otomatis.
+- [ ] 4. Jalur jasa (`/procurement?track=jasa`): buat USPK untuk item pekerjaan fisik (pilih kontraktor master atau `Swakelola (Tim Internal Kebun)`), catat Evaluasi teknis, aktifkan kontrak SPK (`1:1`), lalu catat serah terima `PHO` dan `FHO`.
+- [ ] 5. Pelaksanaan, diskusi, dan laporan (`/execution`, `/comments`, dan `/reports`): catat realisasi volume fisik lewat input harian atau mingguan, verifikasi Kurva-S otomatis, uji komentar Tiptap dengan `@mention` serta referensi dokumen `#`, lalu uji filter multi-PT, pratinjau slide 16:9, dan ekspor di 3 tab `/reports` (`Portofolio dan anggaran`, `Ringkasan proyek WM`, dan `Laporan mingguan`).

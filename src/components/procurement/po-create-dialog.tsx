@@ -221,11 +221,15 @@ export function POCreateDialog({
     setItems((prev) => prev.filter((it) => it.id !== id));
   };
 
-  const handleUpdateItem = (id: string, field: keyof POMaterialItem, value: any) => {
+  const handleUpdateItem = (
+    id: string,
+    field: keyof POMaterialItem,
+    value: string | number
+  ) => {
     setItems((prev) =>
       prev.map((it) => {
         if (it.id !== id) return it;
-        const updated = { ...it, [field]: value };
+        const updated = { ...it, [field]: value } as POMaterialItem;
         if (field === "volume" || field === "unitPrice") {
           const vol = field === "volume" ? Number(value) || 0 : it.volume;
           const price = field === "unitPrice" ? Number(value) || 0 : it.unitPrice;
@@ -546,7 +550,7 @@ export function POCreateDialog({
                   type="checkbox"
                   checked={overBudgetConfirmed}
                   onChange={(e) => setOverBudgetConfirmed(e.target.checked)}
-                  className="rounded border-line"
+                  className="rounded border-line-strong accent-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                 />
                 <span>Saya tetap menerbitkan PO meski melebihi anggaran AFCE</span>
               </label>
@@ -572,7 +576,7 @@ export function POCreateDialog({
                 placeholder="Contoh: https://drive.google.com/... atau nama berkas PDF"
                 className="h-9 text-xs"
               />
-              <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1.5 text-ink-primary">
+              <label className="h-9 px-3 rounded-md border border-line-strong bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1.5 text-ink-primary">
                 {uploadingAttachment ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
                 ) : (

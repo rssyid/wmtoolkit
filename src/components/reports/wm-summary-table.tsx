@@ -70,10 +70,14 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
   };
 
   const colSpanAll = canEdit ? 13 : 12;
+  const displayTitle = report.reportTitle.replace(
+    /^Summary Project WM\b/,
+    "Ringkasan proyek WM"
+  );
 
   return (
     <section
-      aria-label="Tabel Summary Project WM"
+      aria-label="Tabel ringkasan proyek WM"
       className="overflow-hidden rounded-lg border border-line bg-surface"
     >
       {/* Header Panel Layar */}
@@ -81,7 +85,7 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
         <div className="min-w-0">
           <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
             <h2 className="text-sm font-semibold text-ink-primary">
-              {report.reportTitle}
+              {displayTitle}
             </h2>
             <span className="text-xs text-ink-secondary tabular-nums">
               (Pembaruan terakhir {report.lastUpdateLabel})
@@ -129,7 +133,7 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
       <div className="relative overflow-x-auto print:hidden">
         <table className="w-full border-collapse text-left text-xs">
           <caption className="sr-only">
-            {report.reportTitle} (Pembaruan terakhir {report.lastUpdateLabel})
+            {displayTitle} (Pembaruan terakhir {report.lastUpdateLabel})
           </caption>
           <thead>
             <tr className="border-b border-line bg-sidebar text-[11px] font-semibold text-ink-primary">
@@ -396,9 +400,9 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
                                   variant="ghost"
                                   size="icon-sm"
                                   onClick={() => onEditRow(row)}
-                                  aria-label={`Edit ringkasan pembelian ${row.itemName}`}
-                                  title="Sunting jumlah/satuan, tenggat, status risiko, dan keterangan"
-                                  className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-7 sm:w-7"
+                                  aria-label={`Sunting ringkasan pembelian ${row.itemName}`}
+                                  title="Sunting jumlah, satuan, tenggat, status risiko, dan keterangan"
+                                  className="min-h-11 min-w-11 focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:min-h-0 sm:min-w-0 sm:h-7 sm:w-7"
                                 >
                                   <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                                 </Button>
@@ -426,7 +430,7 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
       <div className="hidden print:block">
         <div className="mb-2 flex items-baseline gap-2">
           <h3 className="text-sm font-bold text-ink-primary">
-            {report.reportTitle}
+            {displayTitle}
           </h3>
           <span className="text-xs text-ink-secondary tabular-nums">
             (Pembaruan terakhir {report.lastUpdateLabel})
@@ -476,24 +480,36 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
                       <td className="px-2 py-1">
                         <div className="font-medium">{row.itemName}</div>
                         <div className="text-[9px] text-ink-secondary">
-                          {row.poNumber
-                            ? `${row.poNumber} | `
-                            : row.rowKind === "pr" && row.prNumber
-                            ? `${row.prNumber} (Pra-PO) | `
-                            : ""}
-                          {row.projectCode} - {row.workItemName || row.projectName}
+                          {row.poNumber ? (
+                            <>
+                              <span className="font-mono tabular-nums">{row.poNumber}</span>
+                              <span> | </span>
+                            </>
+                          ) : row.rowKind === "pr" && row.prNumber ? (
+                            <>
+                              <span className="font-mono tabular-nums">{row.prNumber}</span>
+                              <span> (Pra-PO) | </span>
+                            </>
+                          ) : null}
+                          <span className="font-mono tabular-nums">{row.projectCode}</span>
+                          <span> - {row.workItemName || row.projectName}</span>
                         </div>
                       </td>
                       <td className="px-1.5 py-1 text-center tabular-nums">
                         {row.unitDisplay}
                       </td>
-                      <td className="px-1.5 py-1 text-center tabular-nums whitespace-nowrap">
+                      <td className="px-1.5 py-1 text-center font-mono tabular-nums whitespace-nowrap">
                         {formatShortDayMonth(row.afceReleaseDate)}
                       </td>
-                      <td className="px-1.5 py-1 text-center tabular-nums whitespace-nowrap">
-                        {formatShortDayMonth(row.prCreateDate)}
+                      <td className="px-1.5 py-1 text-center font-mono tabular-nums whitespace-nowrap">
+                        <span>{formatShortDayMonth(row.prCreateDate)}</span>
+                        {row.prNumber && (
+                          <span className="block text-[8px] font-mono tabular-nums text-ink-muted">
+                            {row.prNumber}
+                          </span>
+                        )}
                       </td>
-                      <td className="px-1.5 py-1 text-center tabular-nums whitespace-nowrap">
+                      <td className="px-1.5 py-1 text-center font-mono tabular-nums whitespace-nowrap">
                         {formatShortDayMonth(row.poSpkDate)}
                       </td>
                       <td
@@ -506,13 +522,13 @@ export const WmSummaryTable = React.memo(function WmSummaryTable({
                           ? `${row.materialOnsitePercent}%`
                           : "-"}
                       </td>
-                      <td className="px-1.5 py-1 text-center tabular-nums whitespace-nowrap">
+                      <td className="px-1.5 py-1 text-center font-mono tabular-nums whitespace-nowrap">
                         {formatShortDayMonth(row.poDeadlineDate)}
                       </td>
-                      <td className="px-1.5 py-1 text-center tabular-nums whitespace-nowrap">
+                      <td className="px-1.5 py-1 text-center font-mono tabular-nums whitespace-nowrap">
                         {formatShortDayMonth(row.materialDeadlineDate)}
                       </td>
-                      <td className="px-1.5 py-1 text-center tabular-nums whitespace-nowrap">
+                      <td className="px-1.5 py-1 text-center font-mono tabular-nums whitespace-nowrap">
                         {formatShortDayMonth(row.targetEndDate)}
                       </td>
                       <td

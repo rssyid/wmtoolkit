@@ -840,8 +840,8 @@ export interface AuditLog {
   entityTitle?: string;
   projectId?: string;
   projectName?: string;
-  beforeData: Record<string, any> | null;
-  afterData: Record<string, any> | null;
+  beforeData: Record<string, unknown> | null;
+  afterData: Record<string, unknown> | null;
   ipAddress: string;
   userAgent?: string;
   createdAt: string; // ISO 8601

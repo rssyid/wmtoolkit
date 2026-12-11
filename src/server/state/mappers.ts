@@ -1,10 +1,14 @@
 import { normalizeAssignedCompanyIds, resolveProjectCompanyId } from "@/lib/access-control";
 import { normalizeOnboardingState } from "@/lib/onboarding-guide";
+import { buildPrimaryAfceByProject } from "@/lib/afce-selection";
 import type {
   AFCEDocument,
+  AFCEApprovalLevelItem,
+  AFCEApprovalRecord,
   AppUser,
   ApprovalMatrixRule,
   AuditLog,
+  BOQItem,
   Company,
   DailyProgressRecord,
   EstateBlock,
@@ -14,6 +18,7 @@ import type {
   MaterialCatalogItem,
   NotificationItem,
   NotificationSetting,
+  POMaterialItem,
   ProcurementTypeItem,
   Project,
   ProjectAttachment,
@@ -23,6 +28,7 @@ import type {
   PurchaseOrder,
   PurchaseRequisition,
   Region,
+  ScheduleRevision,
   ServiceHandover,
   SPKContract,
   Supplier,
@@ -31,9 +37,63 @@ import type {
   USPKItem,
   VendorEvaluation,
   WeeklyProgressRecord,
+  WorkItem,
 } from "@/types";
 
-export type RawRow = Record<string, any>;
+export type RawRow = Record<string, unknown>;
+
+function str(val: unknown, fallback = ""): string {
+  if (typeof val === "string") return val;
+  if (val === null || val === undefined) return fallback;
+  return String(val);
+}
+
+function optStr(val: unknown): string | undefined {
+  if (typeof val === "string") return val || undefined;
+  if (val === null || val === undefined) return undefined;
+  const s = String(val);
+  return s || undefined;
+}
+
+function nullStr(val: unknown): string | null {
+  if (typeof val === "string") return val;
+  return val === null || val === undefined ? null : String(val);
+}
+
+function num(val: unknown, fallback = 0): number {
+  if (typeof val === "number") return val;
+  if (val === null || val === undefined || val === "") return fallback;
+  const parsed = Number(val);
+  return Number.isNaN(parsed) ? fallback : parsed;
+}
+
+function optNum(val: unknown): number | undefined {
+  if (val === null || val === undefined) return undefined;
+  const parsed = Number(val);
+  return Number.isNaN(parsed) ? undefined : parsed;
+}
+
+function bool(val: unknown, fallback = false): boolean {
+  if (typeof val === "boolean") return val;
+  if (val === null || val === undefined) return fallback;
+  return Boolean(val);
+}
+
+function dateVal(val: unknown): string | Date | null | undefined {
+  if (val instanceof Date || typeof val === "string") return val;
+  return null;
+}
+
+function strArray(val: unknown): string[] {
+  return Array.isArray(val) ? val.filter((item): item is string => typeof item === "string") : [];
+}
+
+function recOrNull(val: unknown): Record<string, unknown> | null {
+  if (val && typeof val === "object" && !Array.isArray(val)) {
+    return val as Record<string, unknown>;
+  }
+  return null;
+}
 
 export function toDateStr(val: string | Date | null | undefined): string {
   if (!val) return "";
@@ -92,19 +152,19 @@ export const PR_PO_STATUS_MAP: Record<string, string> = {
 
 export function mapAttachment(att: RawRow): ProjectAttachment {
   return {
-    id: att.id,
-    projectId: att.projectId,
-    commentId: att.commentId || undefined,
-    source: att.source,
-    fileName: att.fileName,
-    fileUrl: att.fileUrl,
-    fileSize: att.fileSize || "",
-    mimeType: att.mimeType || undefined,
-    category: att.category || undefined,
-    docNumber: att.docNumber || undefined,
-    googleDriveFileId: att.googleDriveFileId || undefined,
-    uploadedBy: att.uploadedBy,
-    uploadedAt: toIsoUtc(att.uploadedAt),
+    id: str(att.id),
+    projectId: str(att.projectId),
+    commentId: optStr(att.commentId),
+    source: str(att.source) as ProjectAttachment["source"],
+    fileName: str(att.fileName),
+    fileUrl: str(att.fileUrl),
+    fileSize: str(att.fileSize),
+    mimeType: optStr(att.mimeType),
+    category: optStr(att.category) as ProjectAttachment["category"],
+    docNumber: optStr(att.docNumber),
+    googleDriveFileId: optStr(att.googleDriveFileId),
+    uploadedBy: str(att.uploadedBy),
+    uploadedAt: toIsoUtc(dateVal(att.uploadedAt)),
   };
 }
 
@@ -112,65 +172,66 @@ export function mapComment(
   c: RawRow,
   attachmentsByComment: Map<string, RawRow[]>
 ): ProjectComment {
+  const commentId = str(c.id);
   return {
-    id: c.id,
-    projectId: c.projectId,
-    userId: c.userId,
-    userName: c.userName,
-    userRole: c.userRole || undefined,
-    userAvatar: c.userAvatar || undefined,
-    content: c.content,
-    mentionedUserIds: c.mentionedUserIds || [],
-    attachments: (attachmentsByComment.get(c.id) || []).map(mapAttachment),
-    createdAt: toIsoUtc(c.createdAt),
+    id: commentId,
+    projectId: str(c.projectId),
+    userId: str(c.userId),
+    userName: str(c.userName),
+    userRole: optStr(c.userRole),
+    userAvatar: optStr(c.userAvatar),
+    content: str(c.content),
+    mentionedUserIds: strArray(c.mentionedUserIds),
+    attachments: (attachmentsByComment.get(commentId) || []).map(mapAttachment),
+    createdAt: toIsoUtc(dateVal(c.createdAt)),
   };
 }
 
 export function mapAuditLog(al: RawRow): AuditLog {
   return {
-    id: al.id,
-    userId: al.userId || "",
-    userName: al.userName,
-    userRole: al.userRole || undefined,
-    userJabatan: al.userJabatan || undefined,
-    action: al.action,
-    entityType: al.entityType,
-    entityId: al.entityId,
-    entityTitle: al.entityTitle || undefined,
-    projectId: al.projectId || undefined,
-    projectName: al.projectName || undefined,
-    beforeData: al.beforeData || null,
-    afterData: al.afterData || null,
-    ipAddress: al.ipAddress,
-    userAgent: al.userAgent || undefined,
-    createdAt: toIsoUtc(al.createdAt),
-    notes: al.notes || undefined,
+    id: str(al.id),
+    userId: str(al.userId),
+    userName: str(al.userName),
+    userRole: optStr(al.userRole),
+    userJabatan: optStr(al.userJabatan),
+    action: str(al.action) as AuditLog["action"],
+    entityType: str(al.entityType) as AuditLog["entityType"],
+    entityId: str(al.entityId),
+    entityTitle: optStr(al.entityTitle),
+    projectId: optStr(al.projectId),
+    projectName: optStr(al.projectName),
+    beforeData: recOrNull(al.beforeData),
+    afterData: recOrNull(al.afterData),
+    ipAddress: str(al.ipAddress),
+    userAgent: optStr(al.userAgent),
+    createdAt: toIsoUtc(dateVal(al.createdAt)),
+    notes: optStr(al.notes),
   };
 }
 
 export function mapNotification(n: RawRow): NotificationItem {
   return {
-    id: n.id,
-    userId: n.userId,
-    type: n.type,
-    title: n.title,
-    message: n.message,
-    isRead: n.isRead,
-    createdAt: toIsoUtc(n.createdAt),
-    linkUrl: n.linkUrl || undefined,
-    projectId: n.projectId || undefined,
-    projectCode: n.projectCode || undefined,
-    projectName: n.projectName || undefined,
-    priority: n.priority || "normal",
+    id: str(n.id),
+    userId: str(n.userId),
+    type: str(n.type) as NotificationItem["type"],
+    title: str(n.title),
+    message: str(n.message),
+    isRead: bool(n.isRead),
+    createdAt: toIsoUtc(dateVal(n.createdAt)),
+    linkUrl: optStr(n.linkUrl),
+    projectId: optStr(n.projectId),
+    projectCode: optStr(n.projectCode),
+    projectName: optStr(n.projectName),
+    priority: (optStr(n.priority) || "normal") as NotificationItem["priority"],
   };
 }
 
 export function mapNotificationSetting(ns: RawRow): NotificationSetting {
   return {
-    id: ns.id,
-    userId: ns.userId,
-    notificationType: ns.notificationType,
-    isEnabled: ns.isEnabled,
+    id: str(ns.id),
+    userId: str(ns.userId),
+    notificationType: str(ns.notificationType) as NotificationSetting["notificationType"],
+    isEnabled: bool(ns.isEnabled),
   };
 }
 
@@ -179,16 +240,16 @@ export function mapActiveUserProfile(activeUserRecord: RawRow): UserProfile {
     activeUserRecord.assignedCompanyIds
   );
   return {
-    fullName: activeUserRecord.name,
-    email: activeUserRecord.email,
-    username: activeUserRecord.id,
-    role: activeUserRecord.jabatan || "",
-    systemRole: activeUserRecord.role,
-    timeZone: (activeUserRecord.timeZone as "WIB" | "WITA" | "WIT") || "WIB",
-    selectedLocation: activeUserRecord.estateName || "",
+    fullName: str(activeUserRecord.name),
+    email: str(activeUserRecord.email),
+    username: str(activeUserRecord.id),
+    role: str(activeUserRecord.jabatan),
+    systemRole: str(activeUserRecord.role) as UserProfile["systemRole"],
+    timeZone: (optStr(activeUserRecord.timeZone) as "WIB" | "WITA" | "WIT") || "WIB",
+    selectedLocation: str(activeUserRecord.estateName),
     assignedCompanyIds: activeAssignedCompanyIds,
-    bio: activeUserRecord.bio || "",
-    avatarUrl: activeUserRecord.avatarUrl || undefined,
+    bio: str(activeUserRecord.bio),
+    avatarUrl: optStr(activeUserRecord.avatarUrl),
     onboardingState: activeUserRecord.onboardingState
       ? normalizeOnboardingState(activeUserRecord.onboardingState)
       : null,
@@ -235,146 +296,167 @@ export function mapProjectsAndWorkflowData(raw: ProjectsWorkflowRawInput): {
 } {
   const userNameById = new Map<string, string>();
   for (const u of raw.users) {
-    userNameById.set(u.id, u.name);
+    const uid = str(u.id);
+    if (uid) userNameById.set(uid, str(u.name));
   }
 
   const workItemById = new Map<string, RawRow>();
   for (const wi of raw.workItems) {
-    workItemById.set(wi.id, wi);
+    const wiId = str(wi.id);
+    if (wiId) workItemById.set(wiId, wi);
   }
 
-  const workItemsByProject = groupBy(raw.workItems, (w) => w.projectId);
-  const boqItemsByProject = groupBy(raw.boqItems, (b) => b.projectId);
-  const revisionsByProject = groupBy(raw.revisions, (r) => r.projectId);
-  const afceLevelsByAfce = groupBy(raw.afceLevels, (l) => l.afceId);
-  const afceRecordsByAfce = groupBy(raw.afceRecords, (ar) => ar.afceId);
-  const poItemsByPo = groupBy(raw.poItems, (pi) => pi.poId);
+  const workItemsByProject = groupBy(raw.workItems, (w) => optStr(w.projectId));
+  const boqItemsByProject = groupBy(raw.boqItems, (b) => optStr(b.projectId));
+  const revisionsByProject = groupBy(raw.revisions, (r) => optStr(r.projectId));
+  const afceLevelsByAfce = groupBy(raw.afceLevels, (l) => optStr(l.afceId));
+  const afceRecordsByAfce = groupBy(raw.afceRecords, (ar) => optStr(ar.afceId));
+  const poItemsByPo = groupBy(raw.poItems, (pi) => optStr(pi.poId));
 
   const projects: Project[] = raw.projects.map((p) => {
+    const projectId = str(p.id);
+    const pLocationId = optStr(p.locationId);
+    const pLocationName = optStr(p.locationName);
+    const pBlockId = optStr(p.blockId);
+    const pBlockCode = optStr(p.blockCode);
     const locIds = Array.isArray(p.locationIds)
-      ? (p.locationIds as string[])
-      : p.locationId
-      ? [p.locationId]
+      ? strArray(p.locationIds)
+      : pLocationId
+      ? [pLocationId]
       : [];
     const locNames = Array.isArray(p.locationNames)
-      ? (p.locationNames as string[])
-      : p.locationName
-      ? [p.locationName]
+      ? strArray(p.locationNames)
+      : pLocationName
+      ? [pLocationName]
       : [];
     const blkIds = Array.isArray(p.blockIds)
-      ? (p.blockIds as string[])
-      : p.blockId
-      ? [p.blockId]
+      ? strArray(p.blockIds)
+      : pBlockId
+      ? [pBlockId]
       : [];
     const blkCodes = Array.isArray(p.blockCodes)
-      ? (p.blockCodes as string[])
-      : p.blockCode
-      ? [p.blockCode]
+      ? strArray(p.blockCodes)
+      : pBlockCode
+      ? [pBlockCode]
       : [];
 
-    const pWorkItems = workItemsByProject.get(p.id) || [];
-    const pBoqItems = boqItemsByProject.get(p.id) || [];
-    const pRevisions = revisionsByProject.get(p.id) || [];
+    const pWorkItems = workItemsByProject.get(projectId) || [];
+    const pBoqItems = boqItemsByProject.get(projectId) || [];
+    const pRevisions = revisionsByProject.get(projectId) || [];
+    const pPicId = optStr(p.picId);
+    const pCompanyId = optStr(p.companyId);
 
     return {
-      id: p.id,
-      code: p.projectCode,
-      name: p.name,
-      description: p.description || "",
-      picId: p.picId || undefined,
-      picName: p.picId ? userNameById.get(p.picId) : undefined,
-      createdById: p.createdById || undefined,
+      id: projectId,
+      code: str(p.projectCode),
+      name: str(p.name),
+      description: str(p.description),
+      picId: pPicId,
+      picName: pPicId ? userNameById.get(pPicId) : undefined,
+      createdById: optStr(p.createdById),
       afceNumber: "",
       afceValue: 0,
       afceStatus: "Draft",
       approvalStatus: "",
-      locationId: p.locationId || locIds[0] || "",
-      locationName: p.locationName || locNames[0] || "",
+      locationId: pLocationId || locIds[0] || "",
+      locationName: pLocationName || locNames[0] || "",
       locationIds: locIds,
       locationNames: locNames,
-      companyId: p.companyId || resolveProjectCompanyId(p, raw.locationCompanyById) || "",
-      companyName: p.companyName || "",
-      regionId: p.regionId || "",
-      regionName: p.regionName || "",
-      blockId: p.blockId || blkIds[0] || "",
-      blockCode: p.blockCode || blkCodes[0] || "",
+      companyId:
+        pCompanyId ||
+        resolveProjectCompanyId(
+          {
+            companyId: nullStr(p.companyId),
+            locationId: nullStr(p.locationId),
+            locationIds: p.locationIds,
+          },
+          raw.locationCompanyById
+        ) ||
+        "",
+      companyName: str(p.companyName),
+      regionId: str(p.regionId),
+      regionName: str(p.regionName),
+      blockId: pBlockId || blkIds[0] || "",
+      blockCode: pBlockCode || blkCodes[0] || "",
       blockIds: blkIds,
       blockCodes: blkCodes,
-      projectCategoryId: p.projectCategoryId || "",
-      projectCategoryName: p.projectCategoryName || "",
-      projectType: p.projectType,
-      procurementType: p.procurementType,
-      status: (STATUS_MAP[p.status] || "Planned") as Project["status"],
-      progress: p.progressPercent,
-      baselineStartDate: toDateStr(p.baselineStartDate),
-      baselineEndDate: toDateStr(p.baselineEndDate),
-      targetEndDate: toDateStr(p.targetEndDate),
-      actualStartDate: p.actualStartDate ? toDateStr(p.actualStartDate) : undefined,
-      actualEndDate: p.actualEndDate ? toDateStr(p.actualEndDate) : undefined,
-      durationDays: p.durationDays,
-      scheduleVarianceDays: p.scheduleVarianceDays,
-      ewsStatus: (p.ewsStatus || "Normal") as Project["ewsStatus"],
-      lastUpdated: toDateStr(p.updatedAt),
-      scheduleMatrix: p.scheduleMatrix || undefined,
+      projectCategoryId: str(p.projectCategoryId),
+      projectCategoryName: str(p.projectCategoryName),
+      projectType: str(p.projectType) as Project["projectType"],
+      procurementType: str(p.procurementType) as Project["procurementType"],
+      status: (STATUS_MAP[str(p.status)] || "Planned") as Project["status"],
+      progress: num(p.progressPercent),
+      baselineStartDate: toDateStr(dateVal(p.baselineStartDate)),
+      baselineEndDate: toDateStr(dateVal(p.baselineEndDate)),
+      targetEndDate: toDateStr(dateVal(p.targetEndDate)),
+      actualStartDate: p.actualStartDate ? toDateStr(dateVal(p.actualStartDate)) : undefined,
+      actualEndDate: p.actualEndDate ? toDateStr(dateVal(p.actualEndDate)) : undefined,
+      durationDays: num(p.durationDays),
+      scheduleVarianceDays: num(p.scheduleVarianceDays),
+      ewsStatus: (optStr(p.ewsStatus) || "Normal") as Project["ewsStatus"],
+      lastUpdated: toDateStr(dateVal(p.updatedAt)),
+      scheduleMatrix: (p.scheduleMatrix as Project["scheduleMatrix"]) || undefined,
       unitCount: typeof p.unitCount === "number" ? p.unitCount : null,
-      poDeadlineDate: p.poDeadlineDate ? toDateStr(p.poDeadlineDate) : null,
-      materialDeadlineDate: p.materialDeadlineDate ? toDateStr(p.materialDeadlineDate) : null,
-      monthlyRiskStatus: (p.monthlyRiskStatus || null) as Project["monthlyRiskStatus"],
-      reportNotes: p.reportNotes ?? null,
-      weeklyOutlook: (p.weeklyOutlook || null) as Project["weeklyOutlook"],
-      reportUom: p.reportUom ?? null,
+      poDeadlineDate: p.poDeadlineDate ? toDateStr(dateVal(p.poDeadlineDate)) : null,
+      materialDeadlineDate: p.materialDeadlineDate
+        ? toDateStr(dateVal(p.materialDeadlineDate))
+        : null,
+      monthlyRiskStatus: (optStr(p.monthlyRiskStatus) || null) as Project["monthlyRiskStatus"],
+      reportNotes: nullStr(p.reportNotes),
+      weeklyOutlook: (optStr(p.weeklyOutlook) || null) as Project["weeklyOutlook"],
+      reportUom: nullStr(p.reportUom),
       reportVolume: typeof p.reportVolume === "number" ? p.reportVolume : null,
       needsAttention: Boolean(p.needsAttention),
-      weeklyIssue: p.weeklyIssue ?? null,
-      correctiveAction: p.correctiveAction ?? null,
-      deletedAt: p.deletedAt ? toIsoUtc(p.deletedAt) : null,
+      weeklyIssue: nullStr(p.weeklyIssue),
+      correctiveAction: nullStr(p.correctiveAction),
+      deletedAt: p.deletedAt ? toIsoUtc(dateVal(p.deletedAt)) : null,
       workItems: pWorkItems.map((wi) => ({
-        id: wi.id,
-        projectId: wi.projectId,
-        name: wi.name,
-        type: wi.type,
-        weight: wi.weight,
-        startDate: toDateStr(wi.startDate),
-        endDate: toDateStr(wi.endDate),
-        procurementType: wi.procurementType,
-        progressMode: wi.progressMode,
-        progress: wi.progress,
-        status: (STATUS_MAP[wi.status] || "Planned") as Project["status"],
-        phase: wi.phase,
-        notes: wi.notes || undefined,
+        id: str(wi.id),
+        projectId: str(wi.projectId),
+        name: str(wi.name),
+        type: str(wi.type) as WorkItem["type"],
+        weight: num(wi.weight),
+        startDate: toDateStr(dateVal(wi.startDate)),
+        endDate: toDateStr(dateVal(wi.endDate)),
+        procurementType: str(wi.procurementType) as WorkItem["procurementType"],
+        progressMode: str(wi.progressMode) as WorkItem["progressMode"],
+        progress: num(wi.progress),
+        status: (STATUS_MAP[str(wi.status)] || "Planned") as Project["status"],
+        phase: str(wi.phase) as WorkItem["phase"],
+        notes: optStr(wi.notes),
         unitCount: typeof wi.unitCount === "number" ? wi.unitCount : null,
-        unitLabel: wi.unitLabel ?? null,
-        poDeadlineDate: wi.poDeadlineDate ? toDateStr(wi.poDeadlineDate) : null,
+        unitLabel: nullStr(wi.unitLabel),
+        poDeadlineDate: wi.poDeadlineDate ? toDateStr(dateVal(wi.poDeadlineDate)) : null,
         materialDeadlineDate: wi.materialDeadlineDate
-          ? toDateStr(wi.materialDeadlineDate)
+          ? toDateStr(dateVal(wi.materialDeadlineDate))
           : null,
-        monthlyRiskStatus: (wi.monthlyRiskStatus || null) as Project["monthlyRiskStatus"],
-        reportNotes: wi.reportNotes ?? null,
+        monthlyRiskStatus: (optStr(wi.monthlyRiskStatus) || null) as Project["monthlyRiskStatus"],
+        reportNotes: nullStr(wi.reportNotes),
       })),
       surveyAndBoq: pBoqItems.map((b) => ({
-        id: b.id,
-        itemCode: b.itemCode,
-        name: b.name,
-        volume: b.volume,
-        unit: b.unit,
+        id: str(b.id),
+        itemCode: str(b.itemCode),
+        name: str(b.name),
+        volume: num(b.volume),
+        unit: str(b.unit),
         unitPrice: Number(b.unitPrice),
         totalPrice: Number(b.totalPrice),
-        weight: b.weight,
-        status: b.status,
+        weight: num(b.weight),
+        status: str(b.status) as BOQItem["status"],
       })),
       revisions: pRevisions.map((rev) => ({
-        id: rev.id,
-        revisionNumber: rev.revisionNumber,
-        previousEndDate: toDateStr(rev.previousEndDate),
-        newEndDate: toDateStr(rev.newEndDate),
-        extendedWeeks: rev.extendedWeeks,
-        reason: rev.reason,
-        revisedAt: toDateStr(rev.revisedAt),
-        approvalDate: rev.approvalDate ? toDateStr(rev.approvalDate) : undefined,
-        approvedBy: rev.approvedBy || undefined,
-        revisedBy: rev.revisedBy,
-        approvalStatus: rev.approvalStatus,
-        attachmentName: rev.attachmentName || undefined,
+        id: str(rev.id),
+        revisionNumber: num(rev.revisionNumber),
+        previousEndDate: toDateStr(dateVal(rev.previousEndDate)),
+        newEndDate: toDateStr(dateVal(rev.newEndDate)),
+        extendedWeeks: num(rev.extendedWeeks),
+        reason: str(rev.reason),
+        revisedAt: toDateStr(dateVal(rev.revisedAt)),
+        approvalDate: rev.approvalDate ? toDateStr(dateVal(rev.approvalDate)) : undefined,
+        approvedBy: optStr(rev.approvedBy),
+        revisedBy: str(rev.revisedBy),
+        approvalStatus: str(rev.approvalStatus) as ScheduleRevision["approvalStatus"],
+        attachmentName: optStr(rev.attachmentName),
       })),
     };
   });
@@ -385,73 +467,90 @@ export function mapProjectsAndWorkflowData(raw: ProjectsWorkflowRawInput): {
   }
 
   const afces: AFCEDocument[] = raw.afces.map((a) => {
-    const project = projectById.get(a.projectId);
-    const levels = afceLevelsByAfce.get(a.id) || [];
-    const records = afceRecordsByAfce.get(a.id) || [];
+    const afceId = str(a.id);
+    const afceNumber = str(a.afceNumber);
+    const projectId = str(a.projectId);
+    const project = projectById.get(projectId);
+    const levels = afceLevelsByAfce.get(afceId) || [];
+    const records = afceRecordsByAfce.get(afceId) || [];
     return {
-      id: a.id,
-      afceNumber: a.afceNumber,
-      projectId: a.projectId,
+      id: afceId,
+      afceNumber,
+      projectId,
       projectCode: project?.code || "",
       projectName: project?.name || "",
       value: Number(a.amount),
-      status: (AFCE_STATUS_MAP[a.status] || "Draft") as AFCEDocument["status"],
-      currentLevel: a.currentLevel,
-      requiredLevels: a.requiredLevels,
-      currentApproverRole: a.currentApproverRole || "Water Management",
-      submittedAt: a.submittedAt ? toDateStr(a.submittedAt) : undefined,
-      approvedAt: a.approvedAt ? toDateStr(a.approvedAt) : undefined,
-      sapDocNumber: a.sapDocNumber || "",
-      sapScreenshotPlaceholder: a.sapScreenshotUrl || undefined,
+      status: (AFCE_STATUS_MAP[str(a.status)] || "Draft") as AFCEDocument["status"],
+      currentLevel: num(a.currentLevel),
+      requiredLevels: num(a.requiredLevels),
+      currentApproverRole: optStr(a.currentApproverRole) || "Water Management",
+      submittedAt: a.submittedAt ? toDateStr(dateVal(a.submittedAt)) : undefined,
+      approvedAt: a.approvedAt ? toDateStr(dateVal(a.approvedAt)) : undefined,
+      sapDocNumber: str(a.sapDocNumber),
+      sapScreenshotPlaceholder: optStr(a.sapScreenshotUrl),
       approvalMatrixLevels: levels.map((lvl) => ({
-        id: lvl.id,
-        level: lvl.level,
-        code: lvl.code,
-        label: lvl.label,
-        isRequired: lvl.isRequired,
-        status: lvl.status,
-        approverName: lvl.approverName || undefined,
-        approverJabatan: lvl.approverJabatan || undefined,
-        decidedAt: lvl.decidedAt ? toDateStr(lvl.decidedAt) : undefined,
-        note: lvl.note || undefined,
-        sapDocNumber: lvl.sapDocNumber || undefined,
-        sapEvidenceUrl: lvl.sapEvidenceUrl || undefined,
+        id: str(lvl.id),
+        level: num(lvl.level),
+        code: str(lvl.code),
+        label: str(lvl.label),
+        isRequired: bool(lvl.isRequired),
+        status: str(lvl.status) as AFCEApprovalLevelItem["status"],
+        approverName: optStr(lvl.approverName),
+        approverJabatan: optStr(lvl.approverJabatan),
+        decidedAt: lvl.decidedAt ? toDateStr(dateVal(lvl.decidedAt)) : undefined,
+        note: optStr(lvl.note),
+        sapDocNumber: optStr(lvl.sapDocNumber),
+        sapEvidenceUrl: optStr(lvl.sapEvidenceUrl),
       })),
-      history: records.map((h) => ({
-        id: h.id,
-        afceNumber: a.afceNumber,
-        matrixLevelId: h.matrixLevelId || undefined,
-        approverName: h.approverName,
-        approverRole: h.approverRole,
-        approverJabatan: h.approverJabatan || undefined,
-        action: h.action,
-        timestamp: toIsoUtc(h.timestamp),
-        approvalDate: h.approvalDate ? toDateStr(h.approvalDate) : undefined,
-        note: h.note || "",
-        previousStatus: (AFCE_STATUS_MAP[h.previousStatus] || h.previousStatus) as AFCEDocument["status"],
-        newStatus: (AFCE_STATUS_MAP[h.newStatus] || h.newStatus) as AFCEDocument["status"],
-        sapDocNumber: h.sapDocNumber || undefined,
-        sapEvidenceUrl: h.sapEvidenceUrl || undefined,
-      })),
-      deletedAt: a.deletedAt ? toIsoUtc(a.deletedAt) : null,
+      history: records.map((h) => {
+        const prevKey = str(h.previousStatus);
+        const nextKey = str(h.newStatus);
+        return {
+          id: str(h.id),
+          afceNumber,
+          matrixLevelId: optStr(h.matrixLevelId),
+          approverName: str(h.approverName),
+          approverRole: str(h.approverRole),
+          approverJabatan: optStr(h.approverJabatan),
+          action: str(h.action) as AFCEApprovalRecord["action"],
+          timestamp: toIsoUtc(dateVal(h.timestamp)),
+          approvalDate: h.approvalDate ? toDateStr(dateVal(h.approvalDate)) : undefined,
+          note: str(h.note),
+          previousStatus: (AFCE_STATUS_MAP[prevKey] || prevKey) as AFCEDocument["status"],
+          newStatus: (AFCE_STATUS_MAP[nextKey] || nextKey) as AFCEDocument["status"],
+          sapDocNumber: optStr(h.sapDocNumber),
+          sapEvidenceUrl: optStr(h.sapEvidenceUrl),
+        };
+      }),
+      deletedAt: a.deletedAt ? toIsoUtc(dateVal(a.deletedAt)) : null,
     };
   });
 
-  const activeAfceByProject = new Map<string, AFCEDocument>();
-  const archivedFallbackAfceByProject = new Map<string, AFCEDocument>();
-  for (const a of afces) {
-    if (!a.deletedAt && !activeAfceByProject.has(a.projectId)) {
-      activeAfceByProject.set(a.projectId, a);
-    }
-    if (!archivedFallbackAfceByProject.has(a.projectId)) {
-      archivedFallbackAfceByProject.set(a.projectId, a);
-    }
+  // Pilih AFCE utama per proyek: AFCE aktif non-Rejected terbaru lebih dulu,
+  // lalu AFCE Rejected terbaru, lalu (khusus proyek terhapus) AFCE arsip terbaru.
+  // Seleksi memakai baris mentah agar `createdAt` dan enum status DB ikut terbaca.
+  const afceDocById = new Map<string, AFCEDocument>();
+  for (const doc of afces) {
+    afceDocById.set(doc.id, doc);
   }
+  const afceSelectionRows = raw.afces.map((a) => ({
+    id: str(a.id),
+    projectId: str(a.projectId),
+    afceNumber: a.afceNumber ? str(a.afceNumber) : "",
+    status: a.status ? str(a.status) : null,
+    deletedAt: dateVal(a.deletedAt) ?? null,
+    createdAt: dateVal(a.createdAt) ?? null,
+  }));
+  const activeAfceByProject = buildPrimaryAfceByProject(afceSelectionRows);
+  const archivedFallbackAfceByProject = buildPrimaryAfceByProject(afceSelectionRows, {
+    allowArchivedFallback: true,
+  });
 
   for (const p of projects) {
-    const projectAfce =
+    const selectedRow =
       activeAfceByProject.get(p.id) ||
       (p.deletedAt ? archivedFallbackAfceByProject.get(p.id) : undefined);
+    const projectAfce = selectedRow ? afceDocById.get(selectedRow.id) : undefined;
     if (projectAfce) {
       p.afceNumber = projectAfce.afceNumber;
       p.afceValue = projectAfce.value;
@@ -471,31 +570,35 @@ export function mapProjectsAndWorkflowData(raw: ProjectsWorkflowRawInput): {
 
   const poCountByPr = new Map<string, number>();
   for (const po of raw.pos) {
-    if (po.prId && !po.deletedAt) {
-      poCountByPr.set(po.prId, (poCountByPr.get(po.prId) || 0) + 1);
+    const prId = optStr(po.prId);
+    if (prId && !po.deletedAt) {
+      poCountByPr.set(prId, (poCountByPr.get(prId) || 0) + 1);
     }
   }
 
   const prs: PurchaseRequisition[] = raw.prs.map((pr) => {
-    const project = projectById.get(pr.projectId);
-    const workItem = pr.workItemId ? workItemById.get(pr.workItemId) : undefined;
+    const prId = str(pr.id);
+    const projectId = str(pr.projectId);
+    const workItemId = optStr(pr.workItemId);
+    const project = projectById.get(projectId);
+    const workItem = workItemId ? workItemById.get(workItemId) : undefined;
     return {
-      id: pr.id,
-      prNumber: pr.prNumber,
-      projectId: pr.projectId,
+      id: prId,
+      prNumber: str(pr.prNumber),
+      projectId,
       projectCode: project?.code || "",
-      workItemId: pr.workItemId || "",
-      workItemName: workItem?.name || "",
-      releaseDate: pr.releaseDate ? toDateStr(pr.releaseDate) : "",
-      poDeadlineDate: pr.poDeadlineDate ? toDateStr(pr.poDeadlineDate) : null,
-      prType: pr.prType || "Material",
-      description: pr.description,
-      status: (PR_PO_STATUS_MAP[pr.status] || "Draft") as PurchaseRequisition["status"],
-      linkedPoCount: poCountByPr.get(pr.id) || 0,
-      sapPrNumber: pr.sapPrNumber || "",
-      attachmentName: pr.attachmentName || undefined,
-      deletedAt: pr.deletedAt ? toIsoUtc(pr.deletedAt) : null,
-      createdAt: toDateStr(pr.createdAt),
+      workItemId: workItemId || "",
+      workItemName: workItem ? str(workItem.name) : "",
+      releaseDate: pr.releaseDate ? toDateStr(dateVal(pr.releaseDate)) : "",
+      poDeadlineDate: pr.poDeadlineDate ? toDateStr(dateVal(pr.poDeadlineDate)) : null,
+      prType: (optStr(pr.prType) || "Material") as PurchaseRequisition["prType"],
+      description: str(pr.description),
+      status: (PR_PO_STATUS_MAP[str(pr.status)] || "Draft") as PurchaseRequisition["status"],
+      linkedPoCount: poCountByPr.get(prId) || 0,
+      sapPrNumber: str(pr.sapPrNumber),
+      attachmentName: optStr(pr.attachmentName),
+      deletedAt: pr.deletedAt ? toIsoUtc(dateVal(pr.deletedAt)) : null,
+      createdAt: toDateStr(dateVal(pr.createdAt)),
     };
   });
 
@@ -505,39 +608,44 @@ export function mapProjectsAndWorkflowData(raw: ProjectsWorkflowRawInput): {
   }
 
   const pos: PurchaseOrder[] = raw.pos.map((po) => {
-    const project = projectById.get(po.projectId);
-    const pr = po.prId ? prById.get(po.prId) : undefined;
-    const items = poItemsByPo.get(po.id) || [];
+    const poId = str(po.id);
+    const projectId = str(po.projectId);
+    const prId = optStr(po.prId);
+    const project = projectById.get(projectId);
+    const pr = prId ? prById.get(prId) : undefined;
+    const items = poItemsByPo.get(poId) || [];
     return {
-      id: po.id,
-      poNumber: po.poNumber,
-      relatedPrId: po.prId || "",
+      id: poId,
+      poNumber: str(po.poNumber),
+      relatedPrId: prId || "",
       relatedPrNumber: pr?.prNumber || "",
-      projectId: po.projectId,
+      projectId,
       projectCode: project?.code || "",
-      workItemId: po.workItemId || "",
-      supplierId: po.supplierId || "",
-      supplierName: po.supplierName,
-      poDate: toDateStr(po.poDate),
-      releaseDate: po.releaseDate ? toDateStr(po.releaseDate) : "",
-      materialDeadlineDate: po.materialDeadlineDate ? toDateStr(po.materialDeadlineDate) : null,
+      workItemId: str(po.workItemId),
+      supplierId: str(po.supplierId),
+      supplierName: str(po.supplierName),
+      poDate: toDateStr(dateVal(po.poDate)),
+      releaseDate: po.releaseDate ? toDateStr(dateVal(po.releaseDate)) : "",
+      materialDeadlineDate: po.materialDeadlineDate
+        ? toDateStr(dateVal(po.materialDeadlineDate))
+        : null,
       poValue: Number(po.poValue),
-      status: (PR_PO_STATUS_MAP[po.status] || "Draft") as PurchaseOrder["status"],
-      receiptProgressPercent: po.receiptProgressPercent,
-      attachmentName: po.attachmentName || undefined,
-      deletedAt: po.deletedAt ? toIsoUtc(po.deletedAt) : null,
+      status: (PR_PO_STATUS_MAP[str(po.status)] || "Draft") as PurchaseOrder["status"],
+      receiptProgressPercent: num(po.receiptProgressPercent),
+      attachmentName: optStr(po.attachmentName),
+      deletedAt: po.deletedAt ? toIsoUtc(dateVal(po.deletedAt)) : null,
       items: items.map((it) => ({
-        id: it.id,
-        poId: it.poId,
-        materialName: it.materialName,
-        sapMaterialCode: it.sapMaterialCode || "",
-        volume: it.volume,
-        unit: it.unit,
+        id: str(it.id),
+        poId: str(it.poId),
+        materialName: str(it.materialName),
+        sapMaterialCode: str(it.sapMaterialCode),
+        volume: num(it.volume),
+        unit: str(it.unit),
         unitPrice: Number(it.unitPrice),
         totalPrice: Number(it.totalPrice),
-        receivedVolume: it.receivedVolume,
-        remainingVolume: it.remainingVolume,
-        status: it.status,
+        receivedVolume: num(it.receivedVolume),
+        remainingVolume: num(it.remainingVolume),
+        status: str(it.status) as POMaterialItem["status"],
       })),
     };
   });
@@ -548,71 +656,75 @@ export function mapProjectsAndWorkflowData(raw: ProjectsWorkflowRawInput): {
   }
 
   const grs: GoodsReceipt[] = raw.grs.map((g) => {
-    const po = poById.get(g.poId);
+    const poId = str(g.poId);
+    const po = poById.get(poId);
     return {
-      id: g.id,
-      grNumber: g.grNumber,
-      poId: g.poId,
+      id: str(g.id),
+      grNumber: str(g.grNumber),
+      poId,
       poNumber: po?.poNumber || "",
-      receiptDate: toDateStr(g.receiptDate),
-      itemId: g.itemId || "",
-      materialName: g.materialName,
-      receivedVolume: g.receivedVolume,
-      unit: g.unit,
-      notes: g.notes || "",
-      attachmentName: g.attachmentName || undefined,
-      recordedBy: g.recordedByName,
+      receiptDate: toDateStr(dateVal(g.receiptDate)),
+      itemId: str(g.itemId),
+      materialName: str(g.materialName),
+      receivedVolume: num(g.receivedVolume),
+      unit: str(g.unit),
+      notes: str(g.notes),
+      attachmentName: optStr(g.attachmentName),
+      recordedBy: str(g.recordedByName),
     };
   });
 
   const goodsHandovers: GoodsHandover[] = raw.goodsHandovers.map((gh) => {
-    const po = poById.get(gh.poId);
+    const poId = str(gh.poId);
+    const po = poById.get(poId);
     return {
-      id: gh.id,
-      handoverNumber: gh.handoverNumber,
-      poId: gh.poId,
+      id: str(gh.id),
+      handoverNumber: str(gh.handoverNumber),
+      poId,
       poNumber: po?.poNumber || "",
-      projectId: gh.projectId,
-      supplierId: gh.supplierId || undefined,
-      supplierName: gh.supplierName,
-      handoverDate: toDateStr(gh.handoverDate),
-      receiverName: gh.receiverName,
-      receiverJabatan: gh.receiverJabatan || undefined,
-      giverName: gh.giverName,
-      giverCompany: gh.giverCompany || undefined,
-      notes: gh.notes || undefined,
-      status: gh.status,
-      attachmentName: gh.attachmentName || undefined,
-      createdAt: toDateStr(gh.createdAt),
+      projectId: str(gh.projectId),
+      supplierId: optStr(gh.supplierId),
+      supplierName: str(gh.supplierName),
+      handoverDate: toDateStr(dateVal(gh.handoverDate)),
+      receiverName: str(gh.receiverName),
+      receiverJabatan: optStr(gh.receiverJabatan),
+      giverName: str(gh.giverName),
+      giverCompany: optStr(gh.giverCompany),
+      notes: optStr(gh.notes),
+      status: str(gh.status) as GoodsHandover["status"],
+      attachmentName: optStr(gh.attachmentName),
+      createdAt: toDateStr(dateVal(gh.createdAt)),
     };
   });
 
   const uspks: USPKItem[] = raw.uspks.map((u) => {
-    const project = projectById.get(u.projectId);
-    const workItem = u.workItemId ? workItemById.get(u.workItemId) : undefined;
+    const projectId = str(u.projectId);
+    const workItemId = optStr(u.workItemId);
+    const project = projectById.get(projectId);
+    const workItem = workItemId ? workItemById.get(workItemId) : undefined;
     return {
-      id: u.id,
-      afceId: u.afceId || undefined,
-      projectId: u.projectId,
+      id: str(u.id),
+      afceId: optStr(u.afceId),
+      projectId,
       projectCode: project?.code || "",
-      workItemId: u.workItemId || undefined,
-      workItemName: workItem?.name || undefined,
-      uspkNumber: u.uspkNumber,
-      vendorName: u.vendorName,
-      vendorId: u.vendorId || undefined,
-      scope: u.scope,
+      workItemId,
+      workItemName: workItem ? optStr(workItem.name) : undefined,
+      uspkNumber: str(u.uspkNumber),
+      vendorName: str(u.vendorName),
+      vendorId: optStr(u.vendorId),
+      scope: str(u.scope),
       value: Number(u.value),
-      targetVolume: u.targetVolume ?? undefined,
-      unit: u.unit || undefined,
-      startDate: toDateStr(u.startDate),
-      endDate: toDateStr(u.endDate),
-      status: u.status,
-      submittedAt: u.submittedAt ? toDateStr(u.submittedAt) : undefined,
-      decidedAt: u.decidedAt ? toDateStr(u.decidedAt) : undefined,
-      createdBy: u.createdBy,
-      attachmentName: u.attachmentName || undefined,
-      deletedAt: u.deletedAt ? toIsoUtc(u.deletedAt) : null,
-      createdAt: toDateStr(u.createdAt),
+      targetVolume: optNum(u.targetVolume),
+      unit: optStr(u.unit),
+      startDate: toDateStr(dateVal(u.startDate)),
+      endDate: toDateStr(dateVal(u.endDate)),
+      status: str(u.status) as USPKItem["status"],
+      submittedAt: u.submittedAt ? toDateStr(dateVal(u.submittedAt)) : undefined,
+      decidedAt: u.decidedAt ? toDateStr(dateVal(u.decidedAt)) : undefined,
+      createdBy: str(u.createdBy),
+      attachmentName: optStr(u.attachmentName),
+      deletedAt: u.deletedAt ? toIsoUtc(dateVal(u.deletedAt)) : null,
+      createdAt: toDateStr(dateVal(u.createdAt)),
     };
   });
 
@@ -622,32 +734,35 @@ export function mapProjectsAndWorkflowData(raw: ProjectsWorkflowRawInput): {
   }
 
   const spkContracts: SPKContract[] = raw.spks.map((spk) => {
-    const uspk = uspkById.get(spk.uspkId);
-    const project = projectById.get(spk.projectId);
-    const workItem = spk.workItemId ? workItemById.get(spk.workItemId) : undefined;
+    const uspkId = str(spk.uspkId);
+    const projectId = str(spk.projectId);
+    const workItemId = optStr(spk.workItemId);
+    const uspk = uspkById.get(uspkId);
+    const project = projectById.get(projectId);
+    const workItem = workItemId ? workItemById.get(workItemId) : undefined;
     return {
-      id: spk.id,
-      uspkId: spk.uspkId,
+      id: str(spk.id),
+      uspkId,
       uspkNumber: uspk?.uspkNumber || "",
-      projectId: spk.projectId,
+      projectId,
       projectCode: project?.code || "",
-      workItemId: spk.workItemId || undefined,
-      workItemName: workItem?.name || undefined,
-      spkNumber: spk.spkNumber,
-      vendorName: spk.vendorName,
-      vendorId: spk.vendorId || undefined,
+      workItemId,
+      workItemName: workItem ? optStr(workItem.name) : undefined,
+      spkNumber: str(spk.spkNumber),
+      vendorName: str(spk.vendorName),
+      vendorId: optStr(spk.vendorId),
       value: Number(spk.value),
-      targetVolume: spk.targetVolume ?? undefined,
-      unit: spk.unit || undefined,
-      startDate: toDateStr(spk.startDate),
-      endDate: toDateStr(spk.endDate),
-      status: spk.status,
-      releasedAt: spk.releasedAt ? toDateStr(spk.releasedAt) : undefined,
-      attachmentName: spk.attachmentName || undefined,
-      notes: spk.notes || undefined,
-      createdBy: spk.createdBy,
-      deletedAt: spk.deletedAt ? toIsoUtc(spk.deletedAt) : null,
-      createdAt: toDateStr(spk.createdAt),
+      targetVolume: optNum(spk.targetVolume),
+      unit: optStr(spk.unit),
+      startDate: toDateStr(dateVal(spk.startDate)),
+      endDate: toDateStr(dateVal(spk.endDate)),
+      status: str(spk.status) as SPKContract["status"],
+      releasedAt: spk.releasedAt ? toDateStr(dateVal(spk.releasedAt)) : undefined,
+      attachmentName: optStr(spk.attachmentName),
+      notes: optStr(spk.notes),
+      createdBy: str(spk.createdBy),
+      deletedAt: spk.deletedAt ? toIsoUtc(dateVal(spk.deletedAt)) : null,
+      createdAt: toDateStr(dateVal(spk.createdAt)),
     };
   });
 
@@ -657,130 +772,137 @@ export function mapProjectsAndWorkflowData(raw: ProjectsWorkflowRawInput): {
   }
 
   const serviceHandovers: ServiceHandover[] = (raw.serviceHandovers || []).map((sh) => {
-    const spk = spkById.get(sh.spkId);
+    const spkId = str(sh.spkId);
+    const spk = spkById.get(spkId);
     return {
-      id: sh.id,
-      handoverNumber: sh.handoverNumber,
-      spkId: sh.spkId,
+      id: str(sh.id),
+      handoverNumber: str(sh.handoverNumber),
+      spkId,
       spkNumber: spk?.spkNumber || "",
-      projectId: sh.projectId,
-      handoverType: sh.handoverType,
-      handoverDate: toDateStr(sh.handoverDate),
-      retentionEndDate: sh.retentionEndDate ? toDateStr(sh.retentionEndDate) : undefined,
-      receiverName: sh.receiverName,
-      receiverJabatan: sh.receiverJabatan || undefined,
-      giverName: sh.giverName,
-      giverCompany: sh.giverCompany || undefined,
-      status: sh.status,
-      notes: sh.notes || undefined,
-      attachmentName: sh.attachmentName || undefined,
-      createdAt: toDateStr(sh.createdAt),
+      projectId: str(sh.projectId),
+      handoverType: str(sh.handoverType) as ServiceHandover["handoverType"],
+      handoverDate: toDateStr(dateVal(sh.handoverDate)),
+      retentionEndDate: sh.retentionEndDate ? toDateStr(dateVal(sh.retentionEndDate)) : undefined,
+      receiverName: str(sh.receiverName),
+      receiverJabatan: optStr(sh.receiverJabatan),
+      giverName: str(sh.giverName),
+      giverCompany: optStr(sh.giverCompany),
+      status: str(sh.status) as ServiceHandover["status"],
+      notes: optStr(sh.notes),
+      attachmentName: optStr(sh.attachmentName),
+      createdAt: toDateStr(dateVal(sh.createdAt)),
     };
   });
 
   const dailyProgress: DailyProgressRecord[] = [];
   const weeklyProgress: WeeklyProgressRecord[] = [];
   for (const log of raw.progressLogs) {
-    const wiName = workItemById.get(log.workItemId)?.name || "";
-    const spk = log.spkId ? spkById.get(log.spkId) : undefined;
-    const recorderName = log.createdById ? userNameById.get(log.createdById) : undefined;
+    const workItemId = str(log.workItemId);
+    const spkId = optStr(log.spkId);
+    const createdById = optStr(log.createdById);
+    const wiRow = workItemById.get(workItemId);
+    const wiName = wiRow ? str(wiRow.name) : "";
+    const spk = spkId ? spkById.get(spkId) : undefined;
+    const recorderName = createdById ? userNameById.get(createdById) : undefined;
     if (log.periodType === "DAILY") {
       dailyProgress.push({
-        id: log.id,
-        projectId: log.projectId,
-        workItemId: log.workItemId,
+        id: str(log.id),
+        projectId: str(log.projectId),
+        workItemId,
         workItemName: wiName,
         periodType: "DAILY",
-        spkId: log.spkId || undefined,
+        spkId,
         spkNumber: spk?.spkNumber || undefined,
         contractorName: spk?.vendorName || undefined,
-        date: toDateStr(log.logDate),
-        activity: log.activity || "",
-        targetVolume: log.targetVolume ?? undefined,
-        plannedVolume: log.plannedVolume ?? undefined,
-        actualVolume: log.actualVolume ?? undefined,
-        remainingVolume: log.remainingVolume ?? undefined,
-        cumulativeVolume: log.cumulativeVolume ?? undefined,
-        unit: log.unit || undefined,
-        progressPercent: log.progressPercent,
-        manpower: log.manpower ?? undefined,
-        weather: log.weather || "Cerah",
-        notes: log.notes || "",
-        photoName: log.photoName || undefined,
-        photoUrl: log.photoUrl || undefined,
+        date: toDateStr(dateVal(log.logDate)),
+        activity: str(log.activity),
+        targetVolume: optNum(log.targetVolume),
+        plannedVolume: optNum(log.plannedVolume),
+        actualVolume: optNum(log.actualVolume),
+        remainingVolume: optNum(log.remainingVolume),
+        cumulativeVolume: optNum(log.cumulativeVolume),
+        unit: optStr(log.unit),
+        progressPercent: num(log.progressPercent),
+        manpower: optNum(log.manpower),
+        weather: (optStr(log.weather) || "Cerah") as DailyProgressRecord["weather"],
+        notes: str(log.notes),
+        photoName: optStr(log.photoName),
+        photoUrl: optStr(log.photoUrl),
         createdBy: recorderName || undefined,
-        recordedAt: toIsoUtc(log.recordedAt),
+        recordedAt: toIsoUtc(dateVal(log.recordedAt)),
       });
     } else if (log.periodType === "WEEKLY") {
       weeklyProgress.push({
-        id: log.id,
-        projectId: log.projectId,
-        workItemId: log.workItemId,
+        id: str(log.id),
+        projectId: str(log.projectId),
+        workItemId,
         workItemName: wiName,
         periodType: "WEEKLY",
-        spkId: log.spkId || undefined,
+        spkId,
         spkNumber: spk?.spkNumber || undefined,
         contractorName: spk?.vendorName || undefined,
-        period: log.period || "",
-        startDate: log.startDate ? toDateStr(log.startDate) : "",
-        endDate: log.endDate ? toDateStr(log.endDate) : toDateStr(log.logDate),
-        targetVolume: log.targetVolume ?? undefined,
-        plannedVolume: log.plannedVolume ?? undefined,
-        actualVolume: log.actualVolume ?? undefined,
-        remainingVolume: log.remainingVolume ?? undefined,
-        cumulativeVolume: log.cumulativeVolume ?? undefined,
-        unit: log.unit || undefined,
-        plannedProgress: log.plannedProgress || 0,
-        actualProgress: log.actualProgress || 0,
-        variance: log.variance || 0,
-        achievement: log.achievement || 0,
-        notes: log.notes || "",
-        reportName: log.reportName || undefined,
-        photoUrl: log.photoUrl || undefined,
+        period: str(log.period),
+        startDate: log.startDate ? toDateStr(dateVal(log.startDate)) : "",
+        endDate: log.endDate ? toDateStr(dateVal(log.endDate)) : toDateStr(dateVal(log.logDate)),
+        targetVolume: optNum(log.targetVolume),
+        plannedVolume: optNum(log.plannedVolume),
+        actualVolume: optNum(log.actualVolume),
+        remainingVolume: optNum(log.remainingVolume),
+        cumulativeVolume: optNum(log.cumulativeVolume),
+        unit: optStr(log.unit),
+        plannedProgress: num(log.plannedProgress),
+        actualProgress: num(log.actualProgress),
+        variance: num(log.variance),
+        achievement: num(log.achievement),
+        notes: str(log.notes),
+        reportName: optStr(log.reportName),
+        photoUrl: optStr(log.photoUrl),
         createdBy: recorderName || undefined,
-        recordedAt: toIsoUtc(log.recordedAt),
+        recordedAt: toIsoUtc(dateVal(log.recordedAt)),
       });
     }
   }
 
   const vendorEvaluations: VendorEvaluation[] = raw.vendorEvals.map((v) => {
-    const pr = prById.get(v.prId);
+    const prId = str(v.prId);
+    const pr = prById.get(prId);
     return {
-      id: v.id,
-      prId: v.prId,
+      id: str(v.id),
+      prId,
       prNumber: pr?.prNumber || "",
-      projectId: v.projectId || pr?.projectId || "",
-      supplierId: v.supplierId || "",
-      supplierName: v.supplierName,
-      evaluatorId: v.evaluatorId || undefined,
-      evaluatorName: v.evaluatorName,
-      evaluatorJabatan: v.evaluatorJabatan || undefined,
-      evaluationDate: toDateStr(v.evaluationDate),
-      result: v.result,
-      notes: v.notes,
-      score: v.score ?? undefined,
-      attachmentName: v.attachmentName || undefined,
-      createdAt: toDateStr(v.createdAt),
+      projectId: optStr(v.projectId) || pr?.projectId || "",
+      supplierId: str(v.supplierId),
+      supplierName: str(v.supplierName),
+      evaluatorId: optStr(v.evaluatorId),
+      evaluatorName: str(v.evaluatorName),
+      evaluatorJabatan: optStr(v.evaluatorJabatan),
+      evaluationDate: toDateStr(dateVal(v.evaluationDate)),
+      result: str(v.result) as VendorEvaluation["result"],
+      notes: str(v.notes),
+      score: optNum(v.score),
+      attachmentName: optStr(v.attachmentName),
+      createdAt: toDateStr(dateVal(v.createdAt)),
     };
   });
 
   const technicalEvaluations: TechnicalEvaluation[] = raw.techEvals.map((te) => {
-    const uspk = uspkById.get(te.uspkId);
+    const uspkId = str(te.uspkId);
+    const uspk = uspkById.get(uspkId);
     return {
-      id: te.id,
-      uspkId: te.uspkId,
+      id: str(te.id),
+      uspkId,
       uspkNumber: uspk?.uspkNumber || "",
-      projectId: te.projectId || uspk?.projectId || "",
-      evaluatorId: te.evaluatorId || undefined,
-      evaluatorName: te.evaluatorName,
-      evaluatorJabatan: te.evaluatorJabatan || undefined,
-      evaluationDate: toDateStr(te.evaluationDate),
-      result: te.result,
-      rekomendasi: te.rekomendasi || undefined,
-      notes: te.notes,
-      score: te.score ?? undefined,
-      attachmentName: te.attachmentName || undefined,
-      createdAt: toDateStr(te.createdAt),
+      projectId: optStr(te.projectId) || uspk?.projectId || "",
+      evaluatorId: optStr(te.evaluatorId),
+      evaluatorName: str(te.evaluatorName),
+      evaluatorJabatan: optStr(te.evaluatorJabatan),
+      evaluationDate: toDateStr(dateVal(te.evaluationDate)),
+      result: str(te.result) as TechnicalEvaluation["result"],
+      rekomendasi: optStr(te.rekomendasi),
+      notes: str(te.notes),
+      score: optNum(te.score),
+      attachmentName: optStr(te.attachmentName),
+      createdAt: toDateStr(dateVal(te.createdAt)),
     };
   });
 
@@ -833,142 +955,145 @@ export function mapMasterDataPayload(raw: MasterDataRawInput): {
   procurementTypes: ProcurementTypeItem[];
 } {
   const regions: Region[] = raw.regions.map((r) => ({
-    id: r.id,
-    code: r.code,
-    name: r.name,
-    description: r.description || undefined,
-    status: r.status,
-    updatedAt: toDateStr(r.updatedAt),
+    id: str(r.id),
+    code: str(r.code),
+    name: str(r.name),
+    description: optStr(r.description),
+    status: str(r.status) as Region["status"],
+    updatedAt: toDateStr(dateVal(r.updatedAt)),
   }));
 
   const visibleCompanyRows = raw.isAdminUser
     ? raw.companies
-    : raw.companies.filter((c) => raw.assignedCompanySet.has(c.id));
+    : raw.companies.filter((c) => raw.assignedCompanySet.has(str(c.id)));
 
   const companies: Company[] = visibleCompanyRows.map((c) => ({
-    id: c.id,
-    code: c.code,
-    name: c.name,
-    npwp: c.npwp || undefined,
-    status: c.status,
-    updatedAt: toDateStr(c.updatedAt),
+    id: str(c.id),
+    code: str(c.code),
+    name: str(c.name),
+    npwp: optStr(c.npwp),
+    status: str(c.status) as Company["status"],
+    updatedAt: toDateStr(dateVal(c.updatedAt)),
   }));
 
   const visibleLocationRows = raw.isAdminUser
     ? raw.locations
-    : raw.locations.filter((l) => raw.assignedCompanySet.has(l.companyId));
+    : raw.locations.filter((l) => raw.assignedCompanySet.has(str(l.companyId)));
 
-  const visibleLocationIds = new Set<string>(visibleLocationRows.map((l) => l.id));
+  const visibleLocationIds = new Set<string>(visibleLocationRows.map((l) => str(l.id)));
 
   const locations: EstateLocation[] = visibleLocationRows.map((l) => ({
-    id: l.id,
-    code: l.code,
-    name: l.name,
-    regionId: l.regionId,
-    companyId: l.companyId,
-    district: l.district,
-    hectares: l.hectares,
-    status: l.status,
-    updatedAt: toDateStr(l.updatedAt),
+    id: str(l.id),
+    code: str(l.code),
+    name: str(l.name),
+    regionId: str(l.regionId),
+    companyId: str(l.companyId),
+    district: str(l.district),
+    hectares: num(l.hectares),
+    status: str(l.status) as EstateLocation["status"],
+    updatedAt: toDateStr(dateVal(l.updatedAt)),
   }));
 
   const visibleBlockRows = raw.isAdminUser
     ? raw.blocks
-    : raw.blocks.filter((b) => visibleLocationIds.has(b.estateId));
+    : raw.blocks.filter((b) => visibleLocationIds.has(str(b.estateId)));
 
   const blocks: EstateBlock[] = visibleBlockRows.map((b) => ({
-    id: b.id,
-    estateId: b.estateId,
-    code: b.code,
-    name: b.name,
-    afdeling: b.afdeling,
-    cropType: b.cropType,
-    plantingYear: b.plantingYear,
-    hectares: b.hectares,
-    status: b.status,
-    updatedAt: toDateStr(b.updatedAt),
+    id: str(b.id),
+    estateId: str(b.estateId),
+    code: str(b.code),
+    name: str(b.name),
+    afdeling: str(b.afdeling),
+    cropType: str(b.cropType) as EstateBlock["cropType"],
+    plantingYear: num(b.plantingYear),
+    hectares: num(b.hectares),
+    status: str(b.status) as EstateBlock["status"],
+    updatedAt: toDateStr(dateVal(b.updatedAt)),
   }));
 
   const materials: MaterialCatalogItem[] = raw.materials.map((m) => ({
-    id: m.id,
-    sapCode: m.sapCode,
-    name: m.name,
-    category: m.category,
-    unit: m.unit,
+    id: str(m.id),
+    sapCode: str(m.sapCode),
+    name: str(m.name),
+    category: str(m.category) as MaterialCatalogItem["category"],
+    unit: str(m.unit),
     standardPrice: Number(m.standardPrice),
-    status: m.status,
-    updatedAt: toDateStr(m.updatedAt),
+    status: str(m.status) as MaterialCatalogItem["status"],
+    updatedAt: toDateStr(dateVal(m.updatedAt)),
   }));
 
   const suppliers: Supplier[] = raw.suppliers.map((s) => ({
-    id: s.id,
-    code: s.code,
-    name: s.name,
-    category: s.category,
-    contactPerson: s.contactPerson,
-    phone: s.phone,
-    npwp: s.npwp,
-    rating: s.rating,
-    status: s.status,
-    updatedAt: toDateStr(s.updatedAt),
+    id: str(s.id),
+    code: str(s.code),
+    name: str(s.name),
+    category: str(s.category) as Supplier["category"],
+    contactPerson: str(s.contactPerson),
+    phone: str(s.phone),
+    npwp: str(s.npwp),
+    rating: num(s.rating),
+    status: str(s.status) as Supplier["status"],
+    updatedAt: toDateStr(dateVal(s.updatedAt)),
   }));
 
   const picSet = raw.referencedPicIds ?? new Set<string>();
   const users: AppUser[] = raw.users
-    .filter((u) => raw.isAdminUser || u.isActive || picSet.has(u.id))
-    .map((u) => ({
-      id: u.id,
-      name: u.name,
-      email: raw.isAdminUser || u.id === raw.activeUserId ? u.email : "",
-      role: u.role,
-      systemRole: u.role,
-      jabatan: u.jabatan || undefined,
-      estateName: u.estateName || undefined,
-      assignedCompanyIds: raw.isAdminUser
-        ? normalizeAssignedCompanyIds(u.assignedCompanyIds)
-        : undefined,
-      bio: raw.isAdminUser || u.id === raw.activeUserId ? u.bio || undefined : undefined,
-      timeZone: (u.timeZone as "WIB" | "WITA" | "WIT") || "WIB",
-      avatarUrl: u.avatarUrl || undefined,
-      status: u.isActive ? "Active" : "Inactive",
-      updatedAt: toDateStr(u.updatedAt),
-    }));
+    .filter((u) => raw.isAdminUser || Boolean(u.isActive) || picSet.has(str(u.id)))
+    .map((u) => {
+      const uid = str(u.id);
+      return {
+        id: uid,
+        name: str(u.name),
+        email: raw.isAdminUser || uid === raw.activeUserId ? str(u.email) : "",
+        role: str(u.role) as AppUser["role"],
+        systemRole: str(u.role) as AppUser["systemRole"],
+        jabatan: optStr(u.jabatan),
+        estateName: optStr(u.estateName),
+        assignedCompanyIds: raw.isAdminUser
+          ? normalizeAssignedCompanyIds(u.assignedCompanyIds)
+          : undefined,
+        bio: raw.isAdminUser || uid === raw.activeUserId ? optStr(u.bio) : undefined,
+        timeZone: (optStr(u.timeZone) as "WIB" | "WITA" | "WIT") || "WIB",
+        avatarUrl: optStr(u.avatarUrl),
+        status: u.isActive ? "Active" : "Inactive",
+        updatedAt: toDateStr(dateVal(u.updatedAt)),
+      };
+    });
 
   const approvalMatrix: ApprovalMatrixRule[] = raw.matrixRules.map((m) => ({
-    id: m.id,
-    tierName: m.tierName,
+    id: str(m.id),
+    tierName: str(m.tierName),
     minValue: Number(m.minValue),
     maxValue: Number(m.maxValue),
-    levels: m.levels || [],
-    active: m.active,
-    updatedAt: toDateStr(m.updatedAt),
+    levels: Array.isArray(m.levels) ? (m.levels as ApprovalMatrixRule["levels"]) : [],
+    active: bool(m.active),
+    updatedAt: toDateStr(dateVal(m.updatedAt)),
   }));
 
   const projectCategories: ProjectCategoryItem[] = raw.categories.map((c) => ({
-    id: c.id,
-    code: c.code,
-    name: c.name,
-    description: c.description || "",
-    status: c.status,
-    updatedAt: toDateStr(c.updatedAt),
+    id: str(c.id),
+    code: str(c.code),
+    name: str(c.name),
+    description: str(c.description),
+    status: str(c.status) as ProjectCategoryItem["status"],
+    updatedAt: toDateStr(dateVal(c.updatedAt)),
   }));
 
   const projectTypes: ProjectTypeItem[] = raw.projectTypes.map((pt) => ({
-    id: pt.id,
-    code: pt.code,
-    name: pt.name,
-    description: pt.description || "",
-    status: pt.status,
-    updatedAt: toDateStr(pt.updatedAt),
+    id: str(pt.id),
+    code: str(pt.code),
+    name: str(pt.name),
+    description: str(pt.description),
+    status: str(pt.status) as ProjectTypeItem["status"],
+    updatedAt: toDateStr(dateVal(pt.updatedAt)),
   }));
 
   const procurementTypes: ProcurementTypeItem[] = raw.procurementTypes.map((pct) => ({
-    id: pct.id,
-    code: pct.code,
-    name: pct.name,
-    description: pct.description || "",
-    status: pct.status,
-    updatedAt: toDateStr(pct.updatedAt),
+    id: str(pct.id),
+    code: str(pct.code),
+    name: str(pct.name),
+    description: str(pct.description),
+    status: str(pct.status) as ProcurementTypeItem["status"],
+    updatedAt: toDateStr(dateVal(pct.updatedAt)),
   }));
 
   return {

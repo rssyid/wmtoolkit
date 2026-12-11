@@ -50,7 +50,7 @@ export const WeeklyAttentionTable = React.memo(function WeeklyAttentionTable({
               Tidak ada proyek yang perlu perhatian khusus
             </p>
             <p className="text-xs text-ink-secondary">
-              Belum ada proyek berstatus Potensi Carry Forward atau ditandai khusus. Admin atau PIC proyek dapat menandai proyek dan mencatat kendala serta tindakan perbaikan lewat tombol Sunting di tabel detail.
+              Belum ada proyek berstatus Potensi Carry Forward atau ditandai khusus. Admin dan PIC dapat menandai proyek serta mencatat kendala melalui tombol Sunting di tabel detail.
             </p>
           </div>
         </div>
@@ -169,6 +169,7 @@ export const WeeklyAttentionTable = React.memo(function WeeklyAttentionTable({
                               onClick={() => onEditRow(row)}
                               aria-label={`Sunting kendala dan tindakan perbaikan ${row.projectName}`}
                               title="Sunting kendala dan tindakan perbaikan"
+                              className="min-h-11 min-w-11 focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:min-h-0 sm:min-w-0 sm:h-7 sm:w-7"
                             >
                               <Pencil className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
                             </Button>
@@ -197,7 +198,7 @@ export const WeeklyAttentionTable = React.memo(function WeeklyAttentionTable({
                       </span>
                       <Link
                         href={`/workspace/${row.projectId}`}
-                        className="block text-sm font-semibold text-ink-primary hover:text-brand"
+                        className="block rounded-xs text-sm font-semibold text-ink-primary hover:text-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                       >
                         {row.projectName}
                       </Link>

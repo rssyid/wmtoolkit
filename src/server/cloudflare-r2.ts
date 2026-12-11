@@ -464,6 +464,73 @@ export async function getR2ObjectHead(fileId: string): Promise<{
   }
 }
 
+export async function readR2ObjectHeadBytes(
+  fileId: string,
+  maxBytes = 512
+): Promise<Buffer | null> {
+  if (!isR2Configured()) return null;
+  const objectKey = decodeR2FileId(fileId);
+  if (!objectKey) return null;
+
+  const limit = Math.max(1, Math.min(4096, Math.floor(maxBytes)));
+
+  try {
+    const { client, bucketName } = createR2Client();
+    const res = await client.send(
+      new GetObjectCommand({
+        Bucket: bucketName,
+        Key: objectKey,
+        Range: `bytes=0-${limit - 1}`,
+      })
+    );
+
+    if (!res.Body) return Buffer.alloc(0);
+
+    if (typeof res.Body.transformToByteArray === "function") {
+      const bytes = await res.Body.transformToByteArray();
+      return Buffer.from(bytes.subarray(0, limit));
+    }
+
+    const chunks: Buffer[] = [];
+    let collected = 0;
+    const iterable =
+      res.Body instanceof Readable
+        ? res.Body
+        : (res.Body as unknown as AsyncIterable<Uint8Array>);
+
+    for await (const chunk of iterable) {
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      chunks.push(buf);
+      collected += buf.length;
+      if (collected >= limit) break;
+    }
+
+    return Buffer.concat(chunks).subarray(0, limit);
+  } catch (error: unknown) {
+    const details = extractR2ErrorDetails(error);
+    if (
+      details.statusCode === 416 ||
+      details.code === "InvalidRange" ||
+      details.name === "InvalidRange"
+    ) {
+      // Objek berukuran 0 byte menghasilkan HTTP 416 saat diminta byte range.
+      return Buffer.alloc(0);
+    }
+    if (
+      details.statusCode === 404 ||
+      details.code === "NoSuchKey" ||
+      details.name === "NoSuchKey"
+    ) {
+      return null;
+    }
+    throw new CloudflareR2Error(
+      formatR2Error(error, "membaca header berkas Cloudflare R2"),
+      classifyR2Status(error),
+      details.code
+    );
+  }
+}
+
 export async function downloadFileFromR2(fileId: string): Promise<{
   stream: NodeJS.ReadableStream;
   name: string;

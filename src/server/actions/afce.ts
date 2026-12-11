@@ -56,21 +56,6 @@ export async function createAfceAction(rawInput: unknown) {
       };
     }
 
-    const activeNonRejected = await db.afce.findFirst({
-      where: {
-        projectId: parsed.projectId,
-        deletedAt: null,
-        status: { not: "REJECTED" },
-      },
-      select: { id: true, afceNumber: true, status: true },
-    });
-    if (activeNonRejected) {
-      return {
-        success: false,
-        error: `Proyek masih memiliki dokumen AFCE aktif (${activeNonRejected.afceNumber} - ${activeNonRejected.status}). Arsipkan atau selesaikan dokumen itu terlebih dahulu.`,
-      };
-    }
-
     const afceStatusEnum = parsed.status === "Draft" ? "DRAFT" : "PENDING_APPROVAL";
     const now = new Date();
     const dbRules = await db.approvalMatrixRule.findMany({
@@ -101,6 +86,23 @@ export async function createAfceAction(rawInput: unknown) {
       APPROVAL_LEVEL_LABELS[activeCodes[0] as ApprovalLevel] || activeCodes[0] || "Water Management";
 
     const newAfce = await db.$transaction(async (tx) => {
+      // Kunci baris proyek induk agar dua permintaan paralel tidak membuat dua AFCE aktif.
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${parsed.projectId} FOR UPDATE`;
+
+      const activeNonRejected = await tx.afce.findFirst({
+        where: {
+          projectId: parsed.projectId,
+          deletedAt: null,
+          status: { not: "REJECTED" },
+        },
+        select: { id: true, afceNumber: true, status: true },
+      });
+      if (activeNonRejected) {
+        throw new UserFacingError(
+          `Proyek masih memiliki dokumen AFCE aktif (${activeNonRejected.afceNumber} - ${activeNonRejected.status}). Arsipkan atau selesaikan dokumen itu terlebih dahulu.`
+        );
+      }
+
       const created = await tx.afce.create({
         data: {
           projectId: parsed.projectId,

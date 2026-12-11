@@ -41,12 +41,15 @@ next-env.d.ts
 # python graphify venv
 /.venv-graphify/
 
-# graphify temporary cache & build state (pertahankan output laporan untuk README)
+# graphify temporary cache & build state (pertahankan laporan ringkas GRAPH_REPORT.md)
 /graphify-out/cache/
 /graphify-out/.graphify_build_state.json
 /graphify-out/.graphify_labels.pending.json
 /graphify-out/.graphify_partition_cache.json
+/graphify-out/graph.json
+/graphify-out/graph.html
 
-# local AI agent skills
+# local AI agent skills & design notes
 /.agents/
+/.impeccable/
 /skills-lock.json

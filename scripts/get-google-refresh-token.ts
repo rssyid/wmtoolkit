@@ -103,20 +103,22 @@ async function main() {
 
             server.close();
             process.exit(0);
-          } catch (tokenErr: any) {
+          } catch (tokenErr: unknown) {
+            const tokenMsg = tokenErr instanceof Error ? tokenErr.message : String(tokenErr);
             res.writeHead(500, { "Content-Type": "text/html; charset=utf-8" });
-            res.end(`<h1>Gagal Mendapatkan Token</h1><p>${tokenErr.message}</p>`);
-            console.error("[FAIL] Gagal menukar kode otorisasi:", tokenErr.message);
+            res.end(`<h1>Gagal Mendapatkan Token</h1><p>${tokenMsg}</p>`);
+            console.error("[FAIL] Gagal menukar kode otorisasi:", tokenMsg);
             console.error("[INFO] Pastikan Client Secret yang Anda masukkan benar!");
             server.close();
             process.exit(1);
           }
         }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const errMsg = err instanceof Error ? err.message : String(err);
       if (!res.headersSent) {
         res.writeHead(500, { "Content-Type": "text/plain" });
-        res.end("Internal error: " + err.message);
+        res.end("Internal error: " + errMsg);
       }
       console.error("Error processing callback:", err);
     }

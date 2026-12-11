@@ -14,6 +14,7 @@ import {
   Dialog,
   DialogContent,
   DialogHeader,
+  DialogBody,
   DialogTitle,
   DialogDescription,
   DialogFooter,
@@ -190,9 +191,9 @@ export function AvatarPickerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl p-0 overflow-hidden sm:rounded-lg">
+      <DialogContent scrollable className="max-w-2xl sm:rounded-lg">
         {/* Header */}
-        <DialogHeader className="p-5 pb-3 border-b border-line-subtle bg-sidebar">
+        <DialogHeader className="bg-sidebar">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-md bg-brand-subtle border border-brand-border text-brand-subtle-text flex items-center justify-center shrink-0">
               <Smile className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
@@ -208,7 +209,7 @@ export function AvatarPickerDialog({
           </div>
         </DialogHeader>
 
-        <div className="p-5 space-y-5 max-h-[72vh] overflow-y-auto">
+        <DialogBody className="p-5 space-y-5">
           {/* Style Selector Tabs */}
           <div>
             <div className="flex items-center justify-between mb-2">
@@ -411,10 +412,10 @@ export function AvatarPickerDialog({
               })}
             </div>
           </div>
-        </div>
+        </DialogBody>
 
         {/* Footer */}
-        <DialogFooter className="p-4 border-t border-line-subtle bg-sidebar gap-2 sm:gap-0">
+        <DialogFooter className="gap-2 sm:gap-0">
           <Button
             type="button"
             variant="outline"

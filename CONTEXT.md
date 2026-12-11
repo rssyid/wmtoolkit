@@ -1,35 +1,40 @@
-# CONTEXT.md - Konteks Proyek WM-Toolkit
+# CONTEXT.md - Konteks proyek WM-Toolkit
 
 ## Deskripsi
-WM-Toolkit: aplikasi web untuk MENCATAT dan memonitor proyek teknis perkebunan sawit. Setelah AFCE disetujui, alur bercabang menjadi dua jalur paralel:
 
-- **Jalur Barang**: PR -> Evaluasi Vendor -> PO -> Goods Receipt (GR) -> BAST Barang
-- **Jalur Jasa**: USPK (Kontraktor / Swakelola) -> Evaluasi Teknis -> SPK -> Pelaksanaan Proyek (progress) -> BAST Jasa (PHO / FHO)
+WM-Toolkit adalah aplikasi web untuk mencatat dan memantau proyek teknis perkebunan kelapa sawit. Setelah AFCE disetujui di SAP, alur kerja terbagi menjadi dua jalur paralel:
 
-Satu proyek bisa memiliki kedua jalur sekaligus.
+- Jalur barang: PR -> Evaluasi vendor -> PO -> Goods Receipt (GR) -> BAST barang.
+- Jalur jasa: USPK (kontraktor atau swakelola) -> Evaluasi teknis -> SPK -> Pelaksanaan proyek -> BAST jasa (PHO atau FHO).
 
-**Penting:** Approval AFCE dicatat MANUAL berdasarkan data SAP.
+Satu proyek dapat menjalankan kedua jalur secara bersamaan. Tim mencatat persetujuan AFCE secara manual berdasarkan dokumen dan bukti dari SAP.
 
-## Pengguna & Role
-- **Admin**: akses penuh semua PT/Perusahaan, kelola user & penugasan PT (`assignedCompanyIds`), master data 9 sub-modul, definisi matriks approval 9 level, pemeliharaan sistem, Recycle Bin permanen, dan Audit Log sistem.
-- **PIC**: dibatasi per PT/Perusahaan yang ditugaskan Admin (fail-closed); hanya dapat mengedit, mengarsipkan, menutup, serta memutasi dokumen pada proyek miliknya sendiri; dapat melihat proyek lain di PT yang sama dan berkomentar.
-- **Approver**: dibatasi per PT/Perusahaan yang ditugaskan Admin; dapat melihat proyek dalam PT-nya serta mencatat approval AFCE, Evaluasi Vendor, dan Evaluasi Teknis.
-- **Viewer**: dibatasi per PT/Perusahaan yang ditugaskan Admin; akses baca proyek dalam PT-nya dan dapat menulis komentar proyek beserta `@mention` (maksimal 20 mention). Tidak memiliki izin unggah berkas.
-- Audit Log bersifat immutable dan hanya dapat diakses penuh oleh Admin; mutasi kritis menggunakan penguncian baris transaksi (`SELECT ... FOR UPDATE`).
+## Pengguna dan peran
 
-## Skala
-- Pengguna aktif: < 20
-- Proyek aktif: 50-200
+Aplikasi menerapkan 4 peran RBAC dengan isolasi perusahaan secara fail-closed melalui `assignedCompanyIds`:
 
-## Keputusan Penting
-- Validasi: field wajib (*), error inline, konfirmasi hapus, soft delete + restore
-- Penyimpanan File: hybrid Cloudflare R2 (default terenkripsi via presigned URL `/api/upload/presign` hingga 15 MB, unduh 307 redirect, preview `ETag`/304 `/api/files/[fileId]/...`) dan Google Drive API/link (`/api/upload`)
-- Pelaporan & Ekspor: 3 tab `/reports` (`Portofolio & Anggaran`, `Summary Project WM`, `Weekly Report`) dengan filter Multi-PT, ekspor Excel (`.xlsx`), CSV, PNG (unduh/salin), PDF berbasis PNG capture (`jsPDF`), serta unduh Lembar Persetujuan Proyek (PDF & DOCX)
-- Keamanan & Observabilitas: rate limiting in-memory (login 10x/15m & upload 30x/5m), Security Headers + CSP di `next.config.ts`, `Server-Timing` melalui `perf-logger.ts`
-- Arsitektur State Klien: `AppStateProvider` dipecah ke 5 domain context (`src/context/domains/*`) + `onboarding-context.tsx`, sinkronisasi multi-tab `BroadcastChannel` + preferensi `wm_toolkit_prefs_v2`
-- Hosting & CI: Vercel (`sin1`) + GitHub Actions CI (Node `24.x`, `pnpm` 12: `typecheck`, `lint`, `test` 24 suite, `build`), Cron `/api/cron/check-deadlines` terproteksi `CRON_SECRET`
-- Notifikasi: proyek terlambat, belum approval, tugas baru, reminder deadline proyek/PR/PO; on/off per tipe
-- Pencarian: pencarian universal `Ctrl+K` (terbatas sesuai cakupan PT user); filter status/PIC/tanggal/Multi-PT; sorting; pagination
-- Bahasa: Indonesia operasional kebun sawit
-- Standar UI/UX: mengacu penuh pada `docs/DESIGN.md` (high-density operasional, Semantic Tokens Light/Dark Mode, bebas AI slop) dan `AGENTS.md`
-- Open source, tanpa monetisasi
+- Admin: mengakses seluruh perusahaan (PT), mengelola akun pengguna dan penugasan PT, mengatur 9 sub-modul master data, menyusun matriks approval 9 level, menjalankan pemeliharaan sistem, mengelola Recycle Bin permanen, serta membaca Audit Log penuh.
+- PIC: hanya melihat proyek pada PT yang ditugaskan Admin; hanya dapat mengubah, mengarsipkan, menutup, dan memperbarui dokumen proyek miliknya sendiri; dapat melihat proyek lain di PT yang sama dan menulis komentar.
+- Approver: melihat proyek dalam PT yang ditugaskan Admin; mencatat realisasi approval AFCE, Evaluasi vendor, dan Evaluasi teknis.
+- Viewer: membaca proyek dalam PT yang ditugaskan Admin; menulis komentar Tiptap beserta `@mention` (maksimal 20 mention) dan referensi nomor dokumen `#`. Viewer tidak memiliki izin mengunggah berkas.
+
+Audit Log bersifat tetap (immutable) dan hanya dapat dibuka penuh oleh Admin. Sistem menerapkan penguncian baris transaksi (`SELECT ... FOR UPDATE`) untuk seluruh mutasi penting.
+
+## Skala operasional
+
+- Pengguna aktif: kurang dari 20 orang.
+- Proyek aktif: 50 hingga 200 proyek.
+
+## Keputusan arsitektur dan operasional
+
+- Validasi data: formulir menandai kolom wajib dengan `*`, menampilkan pesan galat langsung di kolom terkait, meminta konfirmasi sebelum hapus, serta mendukung soft delete dan pemulihan di Recycle Bin.
+- Penyimpanan berkas hybrid: sistem memprioritaskan Cloudflare R2 melalui presigned URL (`/api/upload/presign`, batas 15 MB) dengan validasi magic bytes objek R2, registri `StorageObject` untuk otorisasi akses berkas eksak per proyek dan PT, unduhan redirect HTTP 307, serta pratinjau `ETag` atau 304 (`/api/files/[fileId]/preview`). Google Drive API dan tautan URL Drive (`/api/upload`) tetap tersedia sebagai jalur alternatif.
+- Kolaborasi komentar: editor rich-text berbasis Tiptap mendukung autokomplet `@mention` pengguna, pemilih referensi nomor dokumen `#` (AFCE, PR, PO, USPK, SPK, dan BAST), serta chip navigasi yang langsung menuju dokumen terkait.
+- Pelaporan dan ekspor: halaman `/reports` menyediakan 3 tab (`Portofolio dan anggaran`, `Ringkasan proyek WM`, dan `Laporan mingguan`) dengan filter multi-PT. Pengguna dapat mengekspor Excel (`.xlsx`), CSV, PNG (unduh atau salin), PDF berbasis PNG capture (`jsPDF`), pratinjau dan ekspor slide 16:9 pada `Laporan mingguan`, serta Lembar Persetujuan Proyek (PDF dan DOCX).
+- Keamanan dan observabilitas: rate limiter persisten berbasis tabel `RateLimitBucket` di PostgreSQL membatasi login (10 kali per 15 menit per email) dan unggah berkas (30 kali per 5 menit per pengguna). Aplikasi menerapkan Security Headers dan CSP di `next.config.ts`, konfirmasi frasa `"HAPUS DATA DEMO"` beserta pengaman `ALLOW_PROD_DEMO_RESET` untuk reset data demo, serta header `Server-Timing` lewat `perf-logger.ts`.
+- Arsitektur state klien: `AppStateProvider` membagi state ke dalam 5 domain context (`src/context/domains/*`) ditambah `onboarding-context.tsx`, dilengkapi sinkronisasi lintas tab lewat `BroadcastChannel` dan penyimpanan preferensi ringan `wm_toolkit_prefs_v2`.
+- Teknologi, hosting, dan CI: Next.js `15.5.29`, React 19, Prisma `7.10.1` (`36` model dan `11` enum, seed di `prisma7.config.ts`), Vercel region `sin1`, Cron `/api/cron/check-deadlines` terproteksi `CRON_SECRET`, serta GitHub Actions CI (Node `24.x`, `pnpm` 12: 1 kali `prisma generate` lewat `postinstall`, `typecheck`, `typecheck:scripts`, `lint` lewat ESLint CLI, `test` 34 berkas pengujian / 54 suite / 210 test case, dan `pnpm exec next build`).
+- Notifikasi: sistem memicu pengingat untuk proyek terlambat, AFCE menunggu approval, tugas baru, serta tenggat proyek, PR, dan PO, dengan pengaturan aktif atau nonaktif per jenis notifikasi.
+- Pencarian: pencarian global `Ctrl+K` mengikuti batas PT pengguna; halaman daftar mendukung filter status, PIC, tanggal, dan multi-PT, serta pengurutan dan paginasi.
+- Bahasa dan desain: antarmuka memakai Bahasa Indonesia operasional kebun sawit, mengacu pada `docs/DESIGN.md` (tampilan padat operasional dengan Semantic Tokens untuk Light Mode dan Dark Mode) serta aturan kualitas `AGENTS.md`.
+- Lisensi dan model: proyek bersifat open source tanpa monetisasi.

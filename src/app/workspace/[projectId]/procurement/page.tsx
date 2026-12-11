@@ -64,7 +64,10 @@ import { TechnicalEvaluationDialog } from "@/components/services/technical-evalu
 import { SPKCreateDialog } from "@/components/services/spk-create-dialog";
 import { ServiceHandoverDialog } from "@/components/services/service-handover-dialog";
 
-import { useAppState } from "@/context/app-state-context";
+import {
+  useProjectsWorkflowState,
+  useUserUiState,
+} from "@/context/app-state-context";
 import { formatIDDate, formatIDR, calculateDaysBetween, cn } from "@/lib/utils";
 import {
   GoodsHandover,
@@ -124,9 +127,8 @@ function UnifiedProcurementHubContent() {
     softDeleteSpk,
     restoreSpk,
     getSpkProgressSummary,
-    canManageProject,
-    canApproveProject,
-  } = useAppState();
+  } = useProjectsWorkflowState();
+  const { canManageProject, canApproveProject } = useUserUiState();
 
   const project = projects.find((p) => p.id === projectId);
   const canEditProjects = canManageProject(project);
@@ -2761,7 +2763,9 @@ function UnifiedProcurementHubContent() {
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold">Hapus catatan GR</DialogTitle>
             <DialogDescription className="text-xs pt-1">
-              Catatan penerimaan barang {deleteGrTarget?.grNumber} akan dihapus permanen. Sisa pesanan PO dan progres material akan dihitung ulang.
+              Catatan penerimaan barang{" "}
+              <span className="font-mono tabular-nums">{deleteGrTarget?.grNumber}</span>{" "}
+              akan dihapus permanen. Sisa pesanan PO dan progres material akan dihitung ulang.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">

@@ -95,8 +95,9 @@ async function uploadViaServerProxy(params: {
   try {
     const formData = new FormData();
     formData.append("file", params.file);
-    if (params.projectId) {
-      formData.append("projectId", params.projectId);
+    const trimmedProjectId = params.projectId?.trim();
+    if (trimmedProjectId) {
+      formData.append("projectId", trimmedProjectId);
     }
 
     const res = await fetch("/api/upload", {
@@ -141,7 +142,7 @@ export async function uploadFileToApi(params: {
         fileName: params.file.name,
         mimeType: canonicalMime,
         size: params.file.size,
-        projectId: params.projectId,
+        projectId: params.projectId?.trim() || undefined,
       }),
     });
 

@@ -44,8 +44,13 @@ import {
 import { PipelineStatusBar } from "@/components/dashboard/pipeline-status-bar";
 import { OnboardingChecklistBanner } from "@/components/onboarding/onboarding-checklist-banner";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/shared/empty-state";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { useAppState } from "@/context/app-state-context";
+import {
+  useMasterDataState,
+  useProjectsWorkflowState,
+  useUserUiState,
+} from "@/context/app-state-context";
 import { useOnboarding } from "@/context/onboarding-context";
 import { formatIDR, isProjectDelayed } from "@/lib/utils";
 
@@ -87,6 +92,11 @@ function DashboardContent() {
   const {
     isLoading,
     loadError,
+    canEditProjects,
+    canManageSystem,
+    hasCompanyAccess,
+  } = useUserUiState();
+  const {
     projects,
     afces,
     prs,
@@ -95,12 +105,9 @@ function DashboardContent() {
     spkContracts,
     uspks,
     technicalEvaluations,
-    locations,
     auditLogs,
-    canEditProjects,
-    canManageSystem,
-    hasCompanyAccess,
-  } = useAppState();
+  } = useProjectsWorkflowState();
+  const { locations } = useMasterDataState();
   const {
     hydrated: onboardingHydrated,
     completedCount: onboardingCompletedCount,
@@ -433,28 +440,20 @@ function DashboardContent() {
               dashboardWidgetHidden ||
               onboardingAllCompleted ||
               !showOnboardingBanner) && (
-              <div className="flex flex-col justify-between gap-3 rounded-lg border border-dashed border-brand-border bg-brand-subtle/40 p-4 sm:flex-row sm:items-center">
-                <div className="flex items-center gap-3">
-                  <div className="shrink-0 rounded-lg bg-brand-subtle p-2.5 text-brand-subtle-text">
-                    <FolderGit2 className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-                  </div>
-                  <div>
-                    <h2 className="text-sm font-semibold text-ink-primary">
-                      Belum ada proyek aktif
-                    </h2>
-                    <p className="mt-0.5 text-xs text-ink-secondary">
-                      Tambahkan proyek baru untuk mulai mencatat dan memantau progresnya di workspace ini.
-                    </p>
-                  </div>
-                </div>
-                {canEditProjects && hasCompanyAccess && (
-                  <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
-                    <Button asChild size="sm">
-                      <Link href="/workspace/new">Buat proyek</Link>
-                    </Button>
-                  </div>
-                )}
-              </div>
+              <EmptyState
+                compact
+                title="Belum ada proyek aktif"
+                description="Tambahkan proyek pertama untuk mulai mencatat dan memantau progresnya di ruang kerja ini."
+                icon={<FolderGit2 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
+                actionLabel={
+                  canEditProjects && hasCompanyAccess ? "Buat proyek" : undefined
+                }
+                actionHref={
+                  canEditProjects && hasCompanyAccess ? "/workspace/new" : undefined
+                }
+                actionVariant="default"
+                className="border-brand-border bg-brand-subtle/40"
+              />
             )}
 
           {/* Quick Filter Bar */}

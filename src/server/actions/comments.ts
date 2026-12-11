@@ -1,24 +1,81 @@
 "use server";
 
 import { db } from "@/server/db";
-import { requireAuth, requireProjectReadAccess } from "@/server/auth-guard";
+import {
+  requireAuth,
+  requireProjectApproveAccess,
+  requireProjectReadAccess,
+} from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
-import { UserFacingError, formatActionError } from "@/server/errors";
+import { formatActionError } from "@/server/errors";
 import { AddCommentSchema } from "@/server/schemas";
 import { createTargetedNotificationsTx } from "@/server/notifications";
 import { commentToPlainText } from "@/lib/comment-format-utils";
+import { canAccessCompany } from "@/lib/access-control";
+import {
+  assertStorageAttachmentOwnershipForProject,
+  bindUnassignedStorageObjectToProject,
+} from "@/server/document-attachments";
 
 export async function addCommentAction(rawInput: unknown) {
   try {
     const user = await requireAuth();
     const parsed = AddCommentSchema.parse(rawInput);
 
-    const project = await requireProjectReadAccess(user, parsed.projectId);
+    const hasAttachments = Boolean(parsed.attachments && parsed.attachments.length > 0);
+    const project = hasAttachments
+      ? await requireProjectApproveAccess(user, parsed.projectId)
+      : await requireProjectReadAccess(user, parsed.projectId);
+
     if (!project || project.deletedAt) {
       return {
         success: false,
         error: "Proyek tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu pilih proyek aktif.",
       };
+    }
+
+    const validatedAttachments: Array<{
+      att: NonNullable<typeof parsed.attachments>[number];
+      resolvedFileId: string | null;
+    }> = [];
+
+    if (hasAttachments && parsed.attachments) {
+      for (const att of parsed.attachments) {
+        const { resolvedFileId } = await assertStorageAttachmentOwnershipForProject({
+          projectId: parsed.projectId,
+          user,
+          source: att.source || "UPLOAD",
+          fileUrl: att.fileUrl,
+          fileName: att.fileName,
+          googleDriveFileId: att.googleDriveFileId,
+        });
+        validatedAttachments.push({ att, resolvedFileId });
+      }
+    }
+
+    // Filter mention hanya untuk pengguna aktif yang memiliki akses ke perusahaan (PT) proyek ini.
+    let authorizedMentionedUserIds: string[] = [];
+    if (parsed.mentionedUserIds && parsed.mentionedUserIds.length > 0) {
+      const uniqueMentionIds = Array.from(
+        new Set(parsed.mentionedUserIds.map((id) => id.trim()).filter(Boolean))
+      );
+      if (uniqueMentionIds.length > 0) {
+        const candidateUsers = await db.user.findMany({
+          where: {
+            id: { in: uniqueMentionIds },
+            isActive: true,
+          },
+          select: {
+            id: true,
+            role: true,
+            assignedCompanyIds: true,
+          },
+        });
+        const targetCompanyId = project.companyId || project.resolvedCompanyId;
+        authorizedMentionedUserIds = candidateUsers
+          .filter((candidate) => canAccessCompany(candidate, targetCompanyId))
+          .map((candidate) => candidate.id);
+      }
     }
 
     const result = await db.$transaction(async (tx) => {
@@ -29,58 +86,59 @@ export async function addCommentAction(rawInput: unknown) {
           userName: user.name,
           userRole: user.role,
           content: parsed.content,
-          mentionedUserIds: parsed.mentionedUserIds as never,
+          mentionedUserIds: authorizedMentionedUserIds as never,
         },
       });
 
       const createdAttachments = [];
-      if (parsed.attachments && parsed.attachments.length > 0) {
-        if (user.role === "VIEWER") {
-          throw new UserFacingError(
-            "Peran Viewer belum memiliki izin mengunggah lampiran pada komentar. Hubungi Admin jika Anda membutuhkan akses."
-          );
-        }
-        for (const att of parsed.attachments) {
-          const createdAtt = await tx.projectAttachment.create({
-            data: {
-              projectId: parsed.projectId,
-              commentId: comment.id,
-              source: att.source || "UPLOAD",
-              fileName: att.fileName,
-              fileUrl: att.fileUrl,
-              fileSize: att.fileSize || "",
-              mimeType: att.mimeType,
-              category: att.category || "Lampiran Diskusi",
-              docNumber: att.docNumber,
-              googleDriveFileId: att.googleDriveFileId,
-              uploadedById: user.id,
-              uploadedBy: user.name,
-            },
-          });
-          createdAttachments.push(createdAtt);
-        }
+      for (const { att, resolvedFileId } of validatedAttachments) {
+        const createdAtt = await tx.projectAttachment.create({
+          data: {
+            projectId: parsed.projectId,
+            commentId: comment.id,
+            source: att.source || "UPLOAD",
+            fileName: att.fileName,
+            fileUrl: att.fileUrl,
+            fileSize: att.fileSize || "",
+            mimeType: att.mimeType,
+            category: att.category || "Lampiran Diskusi",
+            docNumber: att.docNumber,
+            googleDriveFileId: resolvedFileId ?? att.googleDriveFileId,
+            uploadedById: user.id,
+            uploadedBy: user.name,
+          },
+        });
+        createdAttachments.push(createdAtt);
       }
 
-      if (parsed.mentionedUserIds && parsed.mentionedUserIds.length > 0) {
-        const recipients = parsed.mentionedUserIds.filter((id) => id !== user.id);
-        const plainPreview = commentToPlainText(parsed.content);
-        await createTargetedNotificationsTx(tx, {
-          userIds: recipients,
-          type: "NEW_TASK",
-          title: `Mention: diskusi proyek ${project.projectCode}`,
-          message: `${user.name} menyebut Anda: "${plainPreview.slice(0, 75)}${
-            plainPreview.length > 75 ? "..." : ""
-          }"`,
-          priority: "info",
-          linkUrl: `/workspace/${project.id}/comments`,
-          projectId: project.id,
-          projectCode: project.projectCode,
-          projectName: project.name,
-        });
+      if (authorizedMentionedUserIds.length > 0) {
+        const recipients = authorizedMentionedUserIds.filter((id) => id !== user.id);
+        if (recipients.length > 0) {
+          const plainPreview = commentToPlainText(parsed.content);
+          await createTargetedNotificationsTx(tx, {
+            userIds: recipients,
+            type: "NEW_TASK",
+            title: `Mention: diskusi proyek ${project.projectCode}`,
+            message: `${user.name} menyebut Anda: "${plainPreview.slice(0, 75)}${
+              plainPreview.length > 75 ? "..." : ""
+            }"`,
+            priority: "info",
+            linkUrl: `/workspace/${project.id}/comments`,
+            projectId: project.id,
+            projectCode: project.projectCode,
+            projectName: project.name,
+          });
+        }
       }
 
       return { comment, attachments: createdAttachments };
     });
+
+    for (const { resolvedFileId } of validatedAttachments) {
+      if (resolvedFileId) {
+        await bindUnassignedStorageObjectToProject(resolvedFileId, parsed.projectId);
+      }
+    }
 
     await recordServerAuditLog({
       action: "CREATE",

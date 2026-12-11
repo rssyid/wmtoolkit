@@ -208,7 +208,7 @@ export function WmSummaryEditDrawer({
               )}
               {row.supplierName && (
                 <span>
-                  Supplier:{" "}
+                  Vendor:{" "}
                   <strong className="font-semibold text-ink-primary">
                     {row.supplierName}
                   </strong>
@@ -219,7 +219,7 @@ export function WmSummaryEditDrawer({
           {row.poItemDetails.length > 0 && (
             <div className="pt-1 border-t border-line-subtle">
               <span className="block text-[11px] font-semibold text-ink-primary">
-                Rincian Item PO:
+                Rincian item PO:
               </span>
               <ul className="mt-0.5 list-disc pl-4 space-y-0.5 text-[11px] tabular-nums">
                 {row.poItemDetails.map((item, idx) => (
@@ -313,12 +313,12 @@ export function WmSummaryEditDrawer({
             </p>
           ) : isSplitWorkItem ? (
             <p className="text-[11px] text-ink-muted tabular-nums">
-              Item WBS ini memiliki {row.siblingRowCount} rincian PO/PR terpisah sehingga Qty / Satuan ditarik otomatis dari item masing-masing PO agar subtotal tidak terhitung ganda.{" "}
+              Item WBS ini memiliki {row.siblingRowCount} rincian PO atau PR terpisah. Jumlah dan satuan ditarik otomatis dari tiap PO agar subtotal tidak terhitung ganda.{" "}
               <Link
                 href={`/workspace/${row.projectId}/procurement`}
                 className="font-medium text-brand hover:underline"
               >
-                Kelola PO di Workspace
+                Kelola PO di ruang kerja
               </Link>
             </p>
           ) : (
@@ -349,7 +349,7 @@ export function WmSummaryEditDrawer({
               {row.prId && row.prNumber
                 ? `Tersimpan khusus ke PR ${row.prNumber}.`
                 : row.fallbackPoDeadlineDate
-                ? `Nilai otomatis (${row.poDeadlineSource === "pr" ? "dokumen PR" : "jadwal/WBS"}): ${formatShortDayMonth(row.fallbackPoDeadlineDate)}`
+                ? `Nilai otomatis (${row.poDeadlineSource === "pr" ? "dokumen PR" : "jadwal atau WBS"}): ${formatShortDayMonth(row.fallbackPoDeadlineDate)}`
                 : "Belum ada tenggat PO otomatis."}
             </p>
           </div>
@@ -372,7 +372,7 @@ export function WmSummaryEditDrawer({
               {row.poId && row.poNumber
                 ? `Tersimpan khusus ke PO ${row.poNumber}.`
                 : row.fallbackMaterialDeadlineDate
-                ? `Nilai otomatis (${row.materialDeadlineSource === "po" ? "dokumen PO" : "WBS item"}): ${formatShortDayMonth(row.fallbackMaterialDeadlineDate)}`
+                ? `Nilai otomatis (${row.materialDeadlineSource === "po" ? "dokumen PO" : "item WBS"}): ${formatShortDayMonth(row.fallbackMaterialDeadlineDate)}`
                 : "Belum ada tenggat material otomatis."}
             </p>
           </div>
@@ -391,7 +391,7 @@ export function WmSummaryEditDrawer({
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={AUTO_RISK_OPTION}>
-                Otomatis dari Status/Jadwal ({row.autoRiskStatus})
+                Otomatis dari status dan jadwal ({row.autoRiskStatus})
               </SelectItem>
               {MONTHLY_RISK_OPTIONS.map((opt) => (
                 <SelectItem key={opt} value={opt}>
@@ -425,7 +425,7 @@ export function WmSummaryEditDrawer({
             <span className="font-semibold text-ink-primary">
               Catatan otomatis saat ini:{" "}
             </span>
-            <span>{row.autoRemarks || "Belum ada catatan penerimaan/progres item."}</span>
+            <span>{row.autoRemarks || "Belum ada catatan penerimaan atau progres item."}</span>
           </div>
         </div>
       </form>

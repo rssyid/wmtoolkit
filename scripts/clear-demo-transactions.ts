@@ -93,8 +93,9 @@ async function clearDemoTransactions() {
     console.log(`   - Aturan Matriks Approval: ${ruleCount}`);
 
     console.log("\n[DONE] BASIS DATA BERSIH 100%! SIAP UNTUK PENGISIAN DATA & DOKUMEN ASLI.");
-  } catch (err: any) {
-    console.error("Gagal membersihkan data transaksi demo:", err.message);
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : String(err);
+    console.error("Gagal membersihkan data transaksi demo:", message);
   } finally {
     process.exit(0);
   }

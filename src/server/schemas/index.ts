@@ -181,7 +181,7 @@ export const CreateProjectSchema = z.object({
   correctiveAction: z.string().max(3000, "Tindakan perbaikan maksimal 3.000 karakter.").nullable().optional(),
 });
 
-export const UpdateProjectSchema = CreateProjectSchema.partial();
+export const UpdateProjectSchema = CreateProjectSchema.omit({ progress: true }).partial();
 
 export const CloseProjectSchema = z.object({
   actualEndDate: z.string().min(1, "Tanggal selesai aktual wajib diisi."),
@@ -196,7 +196,7 @@ export const CreateAfceSchema = z.object({
   status: z.enum(["Draft", "Pending Approval"]).default("Pending Approval"),
   sapDocNumber: z.string().optional().nullable(),
   sapReference: z.string().optional().nullable(),
-  sapScreenshotPlaceholder: z.string().optional().nullable(),
+  sapScreenshotPlaceholder: optionalSafeUrlSchema,
 });
 
 export const ProcessAfceActionSchema = z.object({
@@ -224,7 +224,7 @@ export const UpdateAfceSchema = z.object({
   sapDocNumber: z.string().optional().nullable(),
   sapReference: z.string().optional().nullable(),
   sapScreenshotUrl: optionalSafeUrlSchema,
-  sapScreenshotPlaceholder: z.string().optional().nullable(),
+  sapScreenshotPlaceholder: optionalSafeUrlSchema,
 });
 
 export const SyncAfceMatrixSchema = z.object({
@@ -568,7 +568,10 @@ export const AddCommentSchema = z.object({
   projectId: z.string().min(1),
   content: z.string().trim().min(1, "Isi komentar tidak boleh kosong.").max(5000),
   mentionedUserIds: z.array(z.string()).max(20, "Maksimal 20 mention per komentar.").default([]),
-  attachments: z.array(AddAttachmentSchema.omit({ projectId: true, commentId: true })).optional(),
+  attachments: z
+    .array(AddAttachmentSchema.omit({ projectId: true, commentId: true }))
+    .max(10, "Maksimal 10 lampiran per komentar.")
+    .optional(),
 });
 
 export const CreateRegionSchema = z.object({

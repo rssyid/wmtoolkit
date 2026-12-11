@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { usePathname, useParams, useRouter } from "next/navigation";
 import {
@@ -30,8 +31,12 @@ import {
 import { StatusPill } from "@/components/shared/status-pill";
 import { AvatarGroup } from "@/components/shared/avatar-group";
 import { EmptyState } from "@/components/shared/empty-state";
-import { useAppState } from "@/context/app-state-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectCollaborationState } from "@/context/domains/project-collaboration-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { formatIDDate, formatIDR, calculateDaysBetween, cn } from "@/lib/utils";
+import { selectPrimaryAfceForProject } from "@/lib/afce-selection";
 import {
   Dialog,
   DialogContent,
@@ -45,10 +50,41 @@ import { AFCEActionDialog } from "@/components/afce/afce-action-dialog";
 import { PRRecordDialog } from "@/components/procurement/pr-record-dialog";
 import { POCreateDialog } from "@/components/procurement/po-create-dialog";
 import { DailyProgressDialog } from "@/components/progress/daily-progress-dialog";
-import { CollaborationDrawer } from "@/components/workspace/collaboration-drawer";
 import { ApprovalSheetDownloadButton } from "@/components/workspace/approval-sheet-download-button";
 import { ProjectStatus, MonthlyRiskStatus } from "@/types";
 import { toast } from "sonner";
+
+const CollaborationDrawer = dynamic(
+  () =>
+    import("@/components/workspace/collaboration-drawer").then(
+      (m) => m.CollaborationDrawer
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        role="status"
+        aria-live="polite"
+        aria-label="Memuat panel berkas dan diskusi"
+        className="fixed inset-0 z-50 flex justify-end bg-canvas/60 backdrop-blur-[1px]"
+      >
+        <div className="flex h-full w-full sm:max-w-[680px] flex-col border-l border-line bg-surface-elevated shadow-drawer">
+          <div className="flex min-h-[52px] items-center justify-between border-b border-line-subtle bg-surface px-4 py-3">
+            <div className="space-y-1.5">
+              <div className="h-4 w-40 animate-pulse rounded-xs bg-surface-active" />
+              <div className="h-3 w-56 animate-pulse rounded-xs bg-surface-hover" />
+            </div>
+          </div>
+          <div className="flex-1 space-y-3 p-4">
+            <div className="h-9 w-full animate-pulse rounded-md bg-surface-hover" />
+            <div className="h-28 w-full animate-pulse rounded-lg border border-line bg-surface" />
+            <div className="h-24 w-full animate-pulse rounded-lg border border-line bg-surface" />
+          </div>
+        </div>
+      </div>
+    ),
+  }
+);
 
 export default function ProjectDetailLayout({
   children,
@@ -63,33 +99,39 @@ export default function ProjectDetailLayout({
   const {
     isLoading,
     loadError,
-    refreshFromDatabase,
-    projects,
-    afces,
-    prs,
-    vendorEvaluations,
-    locations,
-    users,
-    submitAfceApproval,
-    updateProject,
     canManageProject,
     canApproveProject,
     canManageSystem,
     isViewerOnly,
+    userProfile,
+  } = useUserUiState();
+
+  const {
+    projects,
+    afces,
+    prs,
+    vendorEvaluations,
+    submitAfceApproval,
+    updateProject,
     restoreProject,
     deleteProject,
     hardDeleteProject,
-    comments,
-    attachments,
+    refreshProjectsSlice,
+  } = useProjectsWorkflowState();
+
+  const { locations, users, refreshMasterDataSlice } = useMasterDataState();
+
+  const {
+    commentsByProject,
+    attachmentsByProject,
     commentCountsByProject,
     attachmentCountsByProject,
-    userProfile,
-  } = useAppState();
+  } = useProjectCollaborationState();
 
   const project = projects.find((p) => p.id === projectId);
   const canEditProjects = canManageProject(project);
   const canApproveAfce = canApproveProject(project);
-  const afce = afces.find((a) => a.projectId === projectId && !a.deletedAt);
+  const afce = selectPrimaryAfceForProject(afces, projectId);
 
   // Dialog states
   const [afceDialogOpen, setAfceDialogOpen] = useState(false);
@@ -97,6 +139,7 @@ export default function ProjectDetailLayout({
   const [poDialogOpen, setPoDialogOpen] = useState(false);
   const [progressDialogOpen, setProgressDialogOpen] = useState(false);
   const [collabDrawerOpen, setCollabDrawerOpen] = useState(false);
+  const [hasOpenedCollab, setHasOpenedCollab] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [hardDeleteDialogOpen, setHardDeleteDialogOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -122,8 +165,8 @@ export default function ProjectDetailLayout({
   const [editReportNotes, setEditReportNotes] = useState("");
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
-  const loadedCommentsCount = comments.filter((c) => c.projectId === projectId).length;
-  const loadedAttachmentsCount = attachments.filter((a) => a.projectId === projectId).length;
+  const loadedCommentsCount = (commentsByProject[projectId] ?? []).length;
+  const loadedAttachmentsCount = (attachmentsByProject[projectId] ?? []).length;
   const projectCommentsCount =
     commentCountsByProject[projectId] ?? loadedCommentsCount;
   const projectAttachmentsCount =
@@ -165,7 +208,10 @@ export default function ProjectDetailLayout({
                 if (isRefreshing) return;
                 setIsRefreshing(true);
                 try {
-                  await refreshFromDatabase();
+                  await Promise.all([
+                    refreshProjectsSlice(),
+                    refreshMasterDataSlice(),
+                  ]);
                 } finally {
                   setIsRefreshing(false);
                 }
@@ -664,7 +710,10 @@ export default function ProjectDetailLayout({
             <Button
               size="sm"
               variant="outline"
-              onClick={() => setCollabDrawerOpen(true)}
+              onClick={() => {
+                setHasOpenedCollab(true);
+                setCollabDrawerOpen(true);
+              }}
               className="h-9 text-xs gap-1.5 border-dashed border-line hover:border-brand-border hover:bg-brand-subtle"
             >
               <MessageSquare className="w-3.5 h-3.5 text-brand-subtle-text" strokeWidth={1.75} aria-hidden="true" />
@@ -808,7 +857,7 @@ export default function ProjectDetailLayout({
                         type="checkbox"
                         checked={checked}
                         onChange={() => handleToggleEditLocation(loc.id)}
-                        className="rounded border-line accent-[var(--accent-primary)]"
+                        className="rounded border-line-strong accent-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                       />
                       <span className="truncate">{loc.name}</span>
                     </label>
@@ -959,11 +1008,13 @@ export default function ProjectDetailLayout({
         </DialogContent>
       </Dialog>
 
-      <CollaborationDrawer
-        open={collabDrawerOpen}
-        onOpenChange={setCollabDrawerOpen}
-        project={project}
-      />
+      {hasOpenedCollab && (
+        <CollaborationDrawer
+          open={collabDrawerOpen}
+          onOpenChange={setCollabDrawerOpen}
+          project={project}
+        />
+      )}
 
       {afce && afceDialogOpen && (
         <AFCEActionDialog

@@ -66,6 +66,17 @@ import {
   deleteApprovalMatrixRuleAction,
 } from "../src/server/actions/master-data";
 
+function requireActionData<T>(
+  result: { success?: boolean; error?: string },
+  data: T | null | undefined,
+  label: string
+): T {
+  if (!result.success || data == null) {
+    throw new Error(`Aksi gagal untuk ${label}: ${result.error ?? "data tidak tersedia"}`);
+  }
+  return data;
+}
+
 async function runTestSuite() {
   console.log("==================================================================");
   console.log("PENGUJIAN VALIDASI PERSISTENSI CRUD KE BASIS DATA POSTGRESQL (NEON)");
@@ -116,7 +127,7 @@ async function runTestSuite() {
     standardPrice: 85000,
     status: "Active",
   });
-  const matId = createdMat.material.id;
+  const matId = requireActionData(createdMat, createdMat.material, "Material Catalog").id;
   const dbMat = await db.materialCatalogItem.findUnique({ where: { id: matId } });
   if (!dbMat || dbMat.sapCode !== testMatCode) throw new Error("Gagal verifikasi Material di DB.");
   console.log(`[OK] Material tersimpan di DB: ID=${dbMat.id}, Harga=${dbMat.standardPrice}`);
@@ -144,7 +155,7 @@ async function runTestSuite() {
     rating: 4.8,
     status: "Active",
   });
-  const supId = createdSup.supplier.id;
+  const supId = requireActionData(createdSup, createdSup.supplier, "Supplier").id;
   const dbSup = await db.supplier.findUnique({ where: { id: supId } });
   if (!dbSup || dbSup.code !== testSupCode) throw new Error("Gagal verifikasi Supplier di DB.");
   console.log(`[OK] Supplier tersimpan di DB: ID=${dbSup.id}, Nama=${dbSup.name}`);
@@ -164,7 +175,7 @@ async function runTestSuite() {
     description: "Kategori otomatis untuk pengujian CRUD",
     status: "Active",
   });
-  const catId = createdCat.category.id;
+  const catId = requireActionData(createdCat, createdCat.category, "Kategori Proyek").id;
   const dbCat = await db.projectCategoryItem.findUnique({ where: { id: catId } });
   if (!dbCat) throw new Error("Gagal verifikasi Kategori di DB.");
   console.log(`[OK] Kategori tersimpan di DB: ID=${dbCat.id}`);
@@ -181,7 +192,7 @@ async function runTestSuite() {
     description: "Tipe proyek uji",
     status: "Active",
   });
-  const typeId = createdType.projectType.id;
+  const typeId = requireActionData(createdType, createdType.projectType, "Tipe Proyek").id;
   const dbType = await db.projectTypeItem.findUnique({ where: { id: typeId } });
   if (!dbType) throw new Error("Gagal verifikasi Tipe Proyek di DB.");
   console.log(`[OK] Tipe Proyek tersimpan di DB: ID=${dbType.id}`);
@@ -198,7 +209,7 @@ async function runTestSuite() {
     description: "Metode tender untuk pengujian persistensi",
     status: "Active",
   });
-  const procId = createdProc.procurementType.id;
+  const procId = requireActionData(createdProc, createdProc.procurementType, "Tipe Pengadaan").id;
   const dbProc = await db.procurementTypeItem.findUnique({ where: { id: procId } });
   if (!dbProc) throw new Error("Gagal verifikasi Tipe Pengadaan di DB.");
   console.log(`[OK] Tipe Pengadaan tersimpan di DB: ID=${dbProc.id}`);
@@ -215,7 +226,7 @@ async function runTestSuite() {
     levels: ["WM", "EM", null, null, null, null, null, null, null],
     active: true,
   });
-  const ruleId = createdRule.rule.id;
+  const ruleId = requireActionData(createdRule, createdRule.rule, "Aturan Matriks Approval").id;
   const dbRule = await db.approvalMatrixRule.findUnique({ where: { id: ruleId } });
   if (!dbRule) throw new Error("Gagal verifikasi Aturan Matriks di DB.");
   console.log(`[OK] Matriks Approval tersimpan di DB: ID=${dbRule.id}, Nama=${dbRule.tierName}`);
@@ -283,7 +294,8 @@ async function runTestSuite() {
     ],
   });
 
-  console.log(`[OK] Proyek berhasil diinisiasi via Server Action: ID=${projectResult.project.id}`);
+  const createdProject = requireActionData(projectResult, projectResult.project, "Proyek");
+  console.log(`[OK] Proyek berhasil diinisiasi via Server Action: ID=${createdProject.id}`);
 
   // Verifikasi di DB
   const dbProject = await db.project.findUnique({
@@ -326,7 +338,7 @@ async function runTestSuite() {
     status: "Planned",
     phase: "Konstruksi Sipil",
   });
-  const extraWorkItemId = extraWorkItemRes.workItem.id;
+  const extraWorkItemId = requireActionData(extraWorkItemRes, extraWorkItemRes.workItem, "WorkItem").id;
   console.log(`[OK] WorkItem baru ditambahkan ke DB: ID=${extraWorkItemId}`);
 
   // Update WorkItem
@@ -346,7 +358,7 @@ async function runTestSuite() {
     weight: 15,
     status: "Approved",
   });
-  const extraBoqId = extraBoqRes.boqItem.id;
+  const extraBoqId = requireActionData(extraBoqRes, extraBoqRes.boqItem, "BOQ Item").id;
   console.log(`[OK] BOQ Item baru ditambahkan ke DB: ID=${extraBoqId}`);
 
   // ==============================================================================
@@ -394,7 +406,8 @@ async function runTestSuite() {
     status: "Released",
     sapPrNumber: `SAP-PR-${Date.now().toString().slice(-4)}`,
   });
-  const dbPr = await db.purchaseRequisition.findUnique({ where: { id: createdPr.pr.id } });
+  const createdPrData = requireActionData(createdPr, createdPr.pr, "Purchase Requisition");
+  const dbPr = await db.purchaseRequisition.findUnique({ where: { id: createdPrData.id } });
   if (!dbPr) throw new Error("Gagal verifikasi PR di database!");
   console.log(`[OK] PR tersimpan di DB: ID=${dbPr.id}, Nomor=${dbPr.prNumber}`);
 
@@ -411,7 +424,8 @@ async function runTestSuite() {
     notes: "Pemenang tender penawaran terendah dan kualifikasi teknis lengkap",
     score: 93,
   });
-  const dbVe = await db.vendorEvaluation.findUnique({ where: { id: createdVe.evaluation.id } });
+  const createdVeData = requireActionData(createdVe, createdVe.evaluation, "Vendor Evaluation");
+  const dbVe = await db.vendorEvaluation.findUnique({ where: { id: createdVeData.id } });
   if (!dbVe) throw new Error("Gagal verifikasi Evaluasi Vendor di database!");
   console.log(`[OK] Evaluasi Vendor tersimpan di DB: ID=${dbVe.id}, Rekanan=${dbVe.supplierName}`);
 
@@ -438,7 +452,8 @@ async function runTestSuite() {
       },
     ],
   });
-  const dbPo = await db.purchaseOrder.findUnique({ where: { id: createdPo.po.id } });
+  const createdPoData = requireActionData(createdPo, createdPo.po, "Purchase Order");
+  const dbPo = await db.purchaseOrder.findUnique({ where: { id: createdPoData.id } });
   if (!dbPo) throw new Error("Gagal verifikasi PO di database!");
   console.log(`[OK] PO tersimpan di DB: ID=${dbPo.id}, Nilai=Rp ${dbPo.poValue}`);
 
@@ -455,7 +470,8 @@ async function runTestSuite() {
     notes: "Barang diterima lengkap dan sesuai spesifikasi teknis",
     recordedBy: adminUser.name,
   });
-  const dbGr = await db.goodsReceipt.findUnique({ where: { id: createdGr.gr.id } });
+  const createdGrData = requireActionData(createdGr, createdGr.gr, "Goods Receipt");
+  const dbGr = await db.goodsReceipt.findUnique({ where: { id: createdGrData.id } });
   if (!dbGr) throw new Error("Gagal verifikasi Goods Receipt di database!");
   console.log(`[OK] GR tersimpan di DB: ID=${dbGr.id}, Volume Diterima=${dbGr.receivedVolume}`);
 
@@ -475,7 +491,8 @@ async function runTestSuite() {
     status: "COMPLETED",
     notes: "Serah terima material selesai 100% tanpa kerusakan",
   });
-  const dbGh = await db.goodsHandover.findUnique({ where: { id: createdGh.handover.id } });
+  const createdGhData = requireActionData(createdGh, createdGh.handover, "Goods Handover");
+  const dbGh = await db.goodsHandover.findUnique({ where: { id: createdGhData.id } });
   if (!dbGh) throw new Error("Gagal verifikasi BAST Barang di database!");
   console.log(`[OK] BAST Barang tersimpan di DB: ID=${dbGh.id}, Nomor=${dbGh.handoverNumber}`);
 
@@ -499,7 +516,8 @@ async function runTestSuite() {
     status: "APPROVED",
     createdBy: adminUser.name,
   });
-  const dbUspk = await db.uspk.findUnique({ where: { id: createdUspk.uspk.id } });
+  const createdUspkData = requireActionData(createdUspk, createdUspk.uspk, "USPK");
+  const dbUspk = await db.uspk.findUnique({ where: { id: createdUspkData.id } });
   if (!dbUspk) throw new Error("Gagal verifikasi USPK di database!");
   console.log(`[OK] USPK tersimpan di DB: ID=${dbUspk.id}, Estimasi=Rp ${dbUspk.value}`);
 
@@ -515,7 +533,8 @@ async function runTestSuite() {
     notes: "Kualifikasi alat berat excavator amfibi dan tenaga kerja berpengalaman",
     score: 92,
   });
-  const dbTe = await db.technicalEvaluation.findUnique({ where: { id: createdTe.evaluation.id } });
+  const createdTeData = requireActionData(createdTe, createdTe.evaluation, "Technical Evaluation");
+  const dbTe = await db.technicalEvaluation.findUnique({ where: { id: createdTeData.id } });
   if (!dbTe) throw new Error("Gagal verifikasi Evaluasi Teknis di database!");
   console.log(`[OK] Evaluasi Teknis tersimpan di DB: ID=${dbTe.id}, Rekomendasi=${dbTe.result}`);
 
@@ -535,7 +554,8 @@ async function runTestSuite() {
     notes: "Termin 1: 30%, Termin 2: 40%, Termin 3: 30% setelah BAST",
     createdBy: adminUser.name,
   });
-  const dbSpk = await db.spk.findUnique({ where: { id: createdSpk.spk.id } });
+  const createdSpkData = requireActionData(createdSpk, createdSpk.spk, "SPK");
+  const dbSpk = await db.spk.findUnique({ where: { id: createdSpkData.id } });
   if (!dbSpk) throw new Error("Gagal verifikasi SPK di database!");
   console.log(`[OK] SPK Kontrak tersimpan di DB: ID=${dbSpk.id}, Nilai Kontrak=Rp ${dbSpk.value}`);
 
@@ -557,7 +577,8 @@ async function runTestSuite() {
     weather: "Cerah",
     notes: "Produktivitas harian tercapai melampaui target",
   });
-  const dbDp = await db.progressLog.findUnique({ where: { id: createdDp.log.id } });
+  const createdDpData = requireActionData(createdDp, createdDp.log, "Progress Log Harian");
+  const dbDp = await db.progressLog.findUnique({ where: { id: createdDpData.id } });
   if (!dbDp) throw new Error("Gagal verifikasi Progress Log Harian di database!");
   console.log(`[OK] Laporan Harian tersimpan di DB: ID=${dbDp.id}, Progres=${dbDp.actualProgress}%`);
 
@@ -576,7 +597,8 @@ async function runTestSuite() {
     achievement: 118.75,
     notes: "Selesai mobilisasi alat berat dan penggalian 300 meter saluran primer",
   });
-  const dbWp = await db.progressLog.findUnique({ where: { id: createdWp.log.id } });
+  const createdWpData = requireActionData(createdWp, createdWp.log, "Progress Log Mingguan");
+  const dbWp = await db.progressLog.findUnique({ where: { id: createdWpData.id } });
   if (!dbWp) throw new Error("Gagal verifikasi Progress Log Mingguan di database!");
   console.log(`[OK] Laporan Mingguan tersimpan di DB: ID=${dbWp.id}, Deviasi=+${dbWp.variance}%`);
 
@@ -591,12 +613,13 @@ async function runTestSuite() {
     projectId: testPrjId,
     content: "Material precast telah tiba di lokasi dan siap dipasang esok hari.",
   });
-  const dbComm = await db.projectComment.findUnique({ where: { id: createdComm.comment.id } });
+  const createdCommData = requireActionData(createdComm, createdComm.comment, "Komentar Proyek");
+  const dbComm = await db.projectComment.findUnique({ where: { id: createdCommData.id } });
   if (!dbComm) throw new Error("Gagal verifikasi Komentar di database!");
   console.log(`[OK] Komentar tersimpan di DB: ID=${dbComm.id}`);
 
-  await deleteCommentAction(createdComm.comment.id);
-  const dbCommDeleted = await db.projectComment.findUnique({ where: { id: createdComm.comment.id } });
+  await deleteCommentAction(createdCommData.id);
+  const dbCommDeleted = await db.projectComment.findUnique({ where: { id: createdCommData.id } });
   if (dbCommDeleted) throw new Error("Gagal hapus komentar di database!");
   console.log("[OK] Komentar berhasil dihapus dari DB.");
 
@@ -611,12 +634,13 @@ async function runTestSuite() {
     fileSize: "4.0 MB",
     category: "Drawing / Gambar Kerja",
   });
-  const dbAtt = await db.projectAttachment.findUnique({ where: { id: createdAtt.attachment!.id } });
+  const createdAttData = requireActionData(createdAtt, createdAtt.attachment, "Lampiran Proyek");
+  const dbAtt = await db.projectAttachment.findUnique({ where: { id: createdAttData.id } });
   if (!dbAtt) throw new Error("Gagal verifikasi Lampiran Dokumen di database!");
   console.log(`[OK] Lampiran tersimpan di DB: ID=${dbAtt.id}, File=${dbAtt.fileName}`);
 
-  await deleteAttachmentAction(createdAtt.attachment!.id);
-  const dbAttDeleted = await db.projectAttachment.findUnique({ where: { id: createdAtt.attachment!.id } });
+  await deleteAttachmentAction(createdAttData.id);
+  const dbAttDeleted = await db.projectAttachment.findUnique({ where: { id: createdAttData.id } });
   if (dbAttDeleted) throw new Error("Gagal hapus lampiran di database!");
   console.log("[OK] Lampiran berhasil dihapus dari DB.");
 
@@ -682,24 +706,25 @@ async function runTestSuite() {
   } finally {
     // Fail-safe cleanup: jika terjadi error di tahap tengah, bersihkan proyek uji
     if (activeTestProjectId) {
-      const remainingProject = await db.project.findUnique({ where: { id: activeTestProjectId } });
+      const cleanupProjectId = activeTestProjectId;
+      const remainingProject = await db.project.findUnique({ where: { id: cleanupProjectId } });
       if (remainingProject) {
-        console.log(`\n[FAIL-SAFE CLEANUP] Membersihkan residu proyek uji: ${activeTestProjectId}`);
+        console.log(`\n[FAIL-SAFE CLEANUP] Membersihkan residu proyek uji: ${cleanupProjectId}`);
         try {
-          await hardDeleteProjectAction(activeTestProjectId);
+          await hardDeleteProjectAction(cleanupProjectId);
         } catch {
           await db.$transaction(async (tx) => {
-            await tx.progressLog.deleteMany({ where: { projectId: activeTestProjectId } });
-            await tx.purchaseOrder.deleteMany({ where: { projectId: activeTestProjectId } });
-            await tx.purchaseRequisition.deleteMany({ where: { projectId: activeTestProjectId } });
-            await tx.spk.deleteMany({ where: { projectId: activeTestProjectId } });
-            await tx.uspk.deleteMany({ where: { projectId: activeTestProjectId } });
-            await tx.afce.deleteMany({ where: { projectId: activeTestProjectId } });
-            await tx.projectAttachment.deleteMany({ where: { projectId: activeTestProjectId } });
-            await tx.projectComment.deleteMany({ where: { projectId: activeTestProjectId } });
-            await tx.workItem.deleteMany({ where: { projectId: activeTestProjectId } });
-            await tx.boqItem.deleteMany({ where: { projectId: activeTestProjectId } });
-            await tx.project.delete({ where: { id: activeTestProjectId } });
+            await tx.progressLog.deleteMany({ where: { projectId: cleanupProjectId } });
+            await tx.purchaseOrder.deleteMany({ where: { projectId: cleanupProjectId } });
+            await tx.purchaseRequisition.deleteMany({ where: { projectId: cleanupProjectId } });
+            await tx.spk.deleteMany({ where: { projectId: cleanupProjectId } });
+            await tx.uspk.deleteMany({ where: { projectId: cleanupProjectId } });
+            await tx.afce.deleteMany({ where: { projectId: cleanupProjectId } });
+            await tx.projectAttachment.deleteMany({ where: { projectId: cleanupProjectId } });
+            await tx.projectComment.deleteMany({ where: { projectId: cleanupProjectId } });
+            await tx.workItem.deleteMany({ where: { projectId: cleanupProjectId } });
+            await tx.boqItem.deleteMany({ where: { projectId: cleanupProjectId } });
+            await tx.project.delete({ where: { id: cleanupProjectId } });
           });
         }
       }
@@ -707,7 +732,7 @@ async function runTestSuite() {
       await db.auditLog.deleteMany({
         where: {
           OR: [
-            { projectId: activeTestProjectId },
+            { projectId: cleanupProjectId },
             { entityTitle: { contains: "PRJ-CRUD" } },
             { entityTitle: { contains: "Uji Persistensi" } },
             { notes: { contains: "PRJ-CRUD" } },

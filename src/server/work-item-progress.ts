@@ -1,6 +1,28 @@
-import { db } from "@/server/db";
+import type { db } from "@/server/db";
 
 type TxClient = Parameters<Parameters<typeof db.$transaction>[0]>[0];
+
+/**
+ * Menghitung progres agregat proyek (0-100) dari daftar WorkItem.
+ * Bila total bobot eksplisit <= 0, setiap WorkItem diberi bobot setara (1 / jumlah item)
+ * agar hasilnya selaras dengan Kurva-S dan Weekly Report.
+ */
+export function computeWeightedProjectProgress(
+  workItems: ReadonlyArray<{ progress: number; weight: number | null }>
+): number {
+  if (workItems.length === 0) return 0;
+
+  const totalWeight = workItems.reduce((acc, w) => acc + Math.max(0, w.weight || 0), 0);
+  const weightedProgress =
+    totalWeight > 0
+      ? workItems.reduce(
+          (acc, w) => acc + ((w.progress || 0) * Math.max(0, w.weight || 0)) / totalWeight,
+          0
+        )
+      : workItems.reduce((acc, w) => acc + (w.progress || 0), 0) / workItems.length;
+
+  return Math.max(0, Math.min(100, Math.round(weightedProgress)));
+}
 
 /**
  * Menghitung ulang progres agregat Proyek dari seluruh WorkItem tanpa mengubah progres individual WorkItem.
@@ -19,12 +41,7 @@ export async function recalculateProjectProgressTx(
     }),
   ]);
 
-  const totalWeight = allWorkItems.reduce((acc, w) => acc + (w.weight || 0), 0) || 100;
-  const weightedProgress = allWorkItems.reduce(
-    (acc, w) => acc + (w.progress * (w.weight || 0)) / totalWeight,
-    0
-  );
-  const overallProgress = Math.min(100, Math.round(weightedProgress));
+  const overallProgress = computeWeightedProjectProgress(allWorkItems);
 
   const hasAnyActiveItem = allWorkItems.some(
     (w) => w.status === "IN_PROGRESS" || w.status === "COMPLETED" || w.progress > 0

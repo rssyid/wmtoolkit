@@ -149,16 +149,26 @@ export async function deleteMasterDataLocationAction(id: string) {
     const [existing, blockCount, projectCount] = await Promise.all([
       db.estateLocation.findUnique({ where: { id } }),
       db.estateBlock.count({ where: { estateId: id } }),
-      db.project.count({ where: { locationId: id } }),
+      db.project.count({
+        where: {
+          OR: [
+            { locationId: id },
+            { locationIds: { array_contains: [id] } },
+          ],
+        },
+      }),
     ]);
 
     if (!existing) {
       return { success: false, error: "Data kebun tidak ditemukan. Muat ulang halaman lalu coba lagi." };
     }
     if (blockCount > 0 || projectCount > 0) {
+      const details: string[] = [];
+      if (blockCount > 0) details.push(`${blockCount} blok`);
+      if (projectCount > 0) details.push(`${projectCount} proyek`);
       return {
         success: false,
-        error: `Kebun belum bisa dihapus karena masih terhubung ke ${blockCount} blok dan ${projectCount} proyek. Hapus atau pindahkan data tersebut terlebih dahulu.`,
+        error: `Kebun belum bisa dihapus karena masih terhubung ke ${details.join(" dan ")}. Pindahkan atau hapus data tersebut terlebih dahulu.`,
       };
     }
 
@@ -273,9 +283,10 @@ export async function updateMasterDataCompanyAction(id: string, rawInput: unknow
 export async function deleteMasterDataCompanyAction(id: string) {
   try {
     const admin = await requireRole(["ADMIN"]);
-    const [existing, estateCount] = await Promise.all([
+    const [existing, estateCount, projectCount] = await Promise.all([
       db.company.findUnique({ where: { id } }),
       db.estateLocation.count({ where: { companyId: id } }),
+      db.project.count({ where: { companyId: id } }),
     ]);
 
     if (!existing) {
@@ -284,10 +295,13 @@ export async function deleteMasterDataCompanyAction(id: string) {
         error: "Data perusahaan tidak ditemukan. Muat ulang halaman lalu coba lagi.",
       };
     }
-    if (estateCount > 0) {
+    if (estateCount > 0 || projectCount > 0) {
+      const details: string[] = [];
+      if (estateCount > 0) details.push(`${estateCount} kebun`);
+      if (projectCount > 0) details.push(`${projectCount} proyek`);
       return {
         success: false,
-        error: `Perusahaan belum bisa dihapus karena masih menaungi ${estateCount} kebun. Pindahkan atau hapus kebun tersebut terlebih dahulu.`,
+        error: `Perusahaan belum bisa dihapus karena masih terhubung ke ${details.join(" dan ")}. Pindahkan atau hapus data tersebut terlebih dahulu.`,
       };
     }
 
@@ -869,8 +883,10 @@ export async function addMasterDataUserAction(data: unknown) {
     }
 
     const bcrypt = await import("bcryptjs");
-    const defaultPwd = process.env.DEFAULT_USER_PASSWORD || "wmtoolkit2026";
-    const passwordHash = await bcrypt.hash(parsed.password || defaultPwd, 10);
+    const { resolveProvisionedUserPassword } = await import("@/server/admin-maintenance");
+    const { password: resolvedPassword, isGenerated: isTemporaryPasswordGenerated } =
+      resolveProvisionedUserPassword(parsed.password, process.env.DEFAULT_USER_PASSWORD);
+    const passwordHash = await bcrypt.hash(resolvedPassword, 10);
     const targetRole = (parsed.role || parsed.systemRole || "PIC") as never;
 
     let validatedCompanyIds: string[] = [];
@@ -918,10 +934,16 @@ export async function addMasterDataUserAction(data: unknown) {
         role: createdUser.role,
         assignedCompanyIds: validatedCompanyIds,
       },
-      notes: `Akun pengguna "${createdUser.name}" (${createdUser.role}) dibuat oleh ${admin.name}`,
+      notes: `Akun pengguna "${createdUser.name}" (${createdUser.role}) dibuat oleh ${admin.name}${
+        isTemporaryPasswordGenerated ? " dengan kata sandi sementara acak" : ""
+      }`,
     });
 
-    return { success: true, user: createdUser };
+    return {
+      success: true as const,
+      user: createdUser,
+      generatedTemporaryPassword: isTemporaryPasswordGenerated ? resolvedPassword : undefined,
+    };
   } catch (err: unknown) {
     console.error("Gagal menambah pengguna:", err);
     return {
@@ -1074,6 +1096,7 @@ export async function deleteMasterDataUserAction(id: string) {
       db.uspk.count({ where: { createdById: id } }),
       db.technicalEvaluation.count({ where: { evaluatorId: id } }),
       db.spk.count({ where: { createdById: id } }),
+      db.serviceHandover.count({ where: { createdById: id } }),
       db.progressLog.count({ where: { createdById: id } }),
       db.projectComment.count({ where: { userId: id } }),
       db.projectAttachment.count({ where: { uploadedById: id } }),

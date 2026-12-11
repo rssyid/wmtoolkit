@@ -97,7 +97,7 @@ async function main() {
     },
   ];
 
-  const results: any[] = [];
+  const results: Array<Awaited<ReturnType<typeof uploadFileToGoogleDrive>>> = [];
 
   for (const f of files) {
     try {
@@ -109,8 +109,9 @@ async function main() {
       });
       console.log(`[PASS] Berhasil: ID=${res.fileId}`);
       results.push(res);
-    } catch (err: any) {
-      console.error(`[FAIL] Gagal mengunggah ${f.fileName}:`, err.message);
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : String(err);
+      console.error(`[FAIL] Gagal mengunggah ${f.fileName}:`, message);
     }
   }
 

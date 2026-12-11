@@ -58,7 +58,12 @@ export async function loadActiveUserAndScoping(
   const locations = Array.isArray(result.locations) ? result.locations : [];
   const locationCompanyById = new Map<string, string>();
   for (const loc of locations) {
-    if (loc.id && loc.companyId) {
+    if (
+      typeof loc.id === "string" &&
+      loc.id &&
+      typeof loc.companyId === "string" &&
+      loc.companyId
+    ) {
       locationCompanyById.set(loc.id, loc.companyId);
     }
   }
@@ -66,7 +71,7 @@ export async function loadActiveUserAndScoping(
   const assignedCompanyIds = normalizeAssignedCompanyIds(activeUser.assignedCompanyIds);
   return {
     activeUser,
-    userId: activeUser.id,
+    userId: String(activeUser.id || ""),
     role: String(activeUser.role || ""),
     isAdminUser: activeUser.role === "ADMIN",
     assignedCompanyIds,

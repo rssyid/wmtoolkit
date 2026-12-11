@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { BarChart3 } from "lucide-react";
 import {
   BarChart,
   Bar,
@@ -12,6 +13,7 @@ import {
   Legend,
   Cell,
 } from "recharts";
+import { EmptyState } from "@/components/shared/empty-state";
 import { formatIDR } from "@/lib/utils";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import {
@@ -75,9 +77,13 @@ export function PortfolioCharts({
         </div>
 
         {topLocations.length === 0 ? (
-          <div className="flex h-64 items-center justify-center rounded-md border border-dashed border-line bg-sidebar/50 text-xs text-ink-secondary">
-            Tidak ada data kebun untuk ditampilkan pada grafik.
-          </div>
+          <EmptyState
+            compact
+            title="Belum ada data kebun untuk grafik"
+            description="Ubah filter laporan atau tambahkan lokasi kebun pada proyek agar perbandingan anggaran tampil di sini."
+            icon={<BarChart3 className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />}
+            className="h-64 bg-sidebar/50"
+          />
         ) : (
           <div className="h-64 w-full">
             <ResponsiveContainer width="100%" height="100%">

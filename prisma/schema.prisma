@@ -141,6 +141,7 @@ model User {
   notifications        Notification[]         @relation("UserNotifications")
   notificationSettings NotificationSetting[]  @relation("UserNotificationSettings")
   auditLogs            AuditLog[]             @relation("UserAuditLogs")
+  storageObjects       StorageObject[]        @relation("StorageObjectUploader")
 
   @@map("users")
 }
@@ -209,6 +210,7 @@ model Project {
   progressLogs         ProgressLog[]
   comments             ProjectComment[]
   attachments          ProjectAttachment[]
+  storageObjects       StorageObject[]
 
   @@index([deletedAt, projectCode])
   @@index([companyId, deletedAt])
@@ -323,6 +325,7 @@ model Afce {
   uspks                Uspk[]
 
   @@index([projectId, deletedAt])
+  @@index([deletedAt, status])
   @@map("afce")
 }
 
@@ -401,6 +404,7 @@ model PurchaseRequisition {
   purchaseOrders       PurchaseOrder[]
 
   @@index([projectId, deletedAt])
+  @@index([deletedAt, status])
   @@index([afceId])
   @@index([workItemId])
   @@map("purchase_requisitions")
@@ -462,6 +466,7 @@ model PurchaseOrder {
   goodsHandovers       GoodsHandover[]
 
   @@index([projectId, deletedAt])
+  @@index([deletedAt, status])
   @@index([prId])
   @@index([workItemId])
   @@map("purchase_orders")
@@ -705,6 +710,7 @@ model ProgressLog {
   @@index([projectId, workItemId, periodType, logDate])
   @@index([projectId])
   @@index([workItemId])
+  @@index([spkId])
   @@map("progress_logs")
 }
 
@@ -809,6 +815,8 @@ model AuditLog {
 
   @@index([createdAt(sort: Desc)])
   @@index([projectId])
+  @@index([projectId, createdAt])
+  @@index([entityType, entityId])
   @@map("audit_logs")
 }
 
@@ -846,6 +854,9 @@ model EstateLocation {
   status    String   @default("Active")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+
+  @@index([regionId])
+  @@index([companyId])
   @@map("locations")
 }
 
@@ -861,6 +872,8 @@ model EstateBlock {
   status       String   @default("Active")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+
+  @@index([estateId])
   @@map("blocks")
 }
 
@@ -938,4 +951,35 @@ model ProcurementTypeItem {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
   @@map("procurement_types")
+}
+
+// 24. Storage Objects (Registri Kepemilikan Berkas Cloud)
+model StorageObject {
+  id           String   @id @default(uuid())
+  fileId       String   @unique
+  provider     String
+  objectKey    String?
+  projectId    String?
+  project      Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  uploadedById String?
+  uploadedBy   User?    @relation("StorageObjectUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  fileName     String
+  mimeType     String?
+  sizeBytes    Int?
+  createdAt    DateTime @default(now())
+
+  @@index([projectId])
+  @@index([uploadedById])
+  @@map("storage_objects")
+}
+
+// 25. Rate Limit Buckets (Pembatas Frekuensi Terdistribusi)
+model RateLimitBucket {
+  key       String   @id
+  count     Int      @default(0)
+  resetAt   DateTime
+  updatedAt DateTime @updatedAt
+
+  @@index([resetAt])
+  @@map("rate_limit_buckets")
 }

@@ -358,7 +358,7 @@ export async function recordVendorEvaluationAction(rawInput: unknown) {
       const created = await tx.vendorEvaluation.create({
         data: {
           prId: parsed.prId,
-          projectId: parsed.projectId || pr.projectId,
+          projectId: pr.projectId,
           supplierId: parsed.supplierId || undefined,
           supplierName: parsed.supplierName,
           evaluatorId: user.id,
@@ -666,6 +666,21 @@ export async function softDeletePoAction(poId: string) {
     await requireProjectManageAccess(user, existing.projectId);
 
     await db.$transaction(async (tx) => {
+      // Kunci baris PO agar GR atau BAST baru tidak masuk saat PO sedang diarsipkan.
+      await tx.$queryRaw`SELECT id FROM purchase_orders WHERE id = ${poId} FOR UPDATE`;
+
+      const [grCount, handoverCount] = await Promise.all([
+        tx.goodsReceipt.count({ where: { poId } }),
+        tx.goodsHandover.count({ where: { poId } }),
+      ]);
+      if (grCount > 0 || handoverCount > 0) {
+        throw new UserFacingError(
+          handoverCount > 0
+            ? `PO ${existing.poNumber} tidak bisa diarsipkan karena sudah memiliki BAST Barang. Dokumen serah terima itu menjadi jejak penerimaan barang yang sah.`
+            : `PO ${existing.poNumber} belum bisa diarsipkan karena masih memiliki ${grCount} catatan penerimaan barang (GR). Hapus catatan GR yang salah input terlebih dahulu, lalu coba lagi.`
+        );
+      }
+
       await tx.purchaseOrder.update({
         where: { id: poId },
         data: { deletedAt: new Date() },
@@ -1060,6 +1075,9 @@ export async function recordGoodsHandoverAction(rawInput: unknown) {
     }
 
     const handover = await db.$transaction(async (tx) => {
+      // Kunci baris PO induk agar aturan 1 PO untuk 1 BAST Barang tetap terjaga saat ada permintaan paralel.
+      await tx.$queryRaw`SELECT id FROM purchase_orders WHERE id = ${parsed.poId} FOR UPDATE`;
+
       const po = await tx.purchaseOrder.findFirst({
         where: { id: parsed.poId, projectId: parsed.projectId, deletedAt: null },
         select: { id: true, poNumber: true, status: true },

@@ -51,6 +51,10 @@ export function WeeklyOutlookSummary({
   onViewFormatChange,
 }: WeeklyOutlookSummaryProps) {
   const { summary } = report;
+  const displayTitle = report.reportTitle.replace(
+    /^Laporan outlook proyek WM\b/i,
+    "Laporan mingguan proyek WM"
+  );
 
   const kpiItems: Array<{
     status: WeeklyOutlookStatus;
@@ -103,15 +107,15 @@ export function WeeklyOutlookSummary({
 
   return (
     <section
-      aria-label="Ringkasan Weekly Outlook Proyek"
+      aria-label="Ringkasan laporan mingguan proyek"
       className="space-y-4 print:hidden"
     >
-      {/* Header Judul Laporan + Kontrol Tahun & Tanggal Cut-Off */}
+      {/* Header Judul Laporan + Kontrol Tahun & Tanggal Batas Data */}
       <div className="flex flex-col justify-between gap-3 rounded-lg border border-line bg-surface p-3.5 lg:flex-row lg:items-center">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-sm font-bold tracking-tight text-ink-primary">
-              {report.reportTitle}
+              {displayTitle}
             </h2>
             <span className="inline-flex items-center gap-1 rounded-xs border border-line bg-sidebar px-2 py-0.5 font-mono text-[11px] font-medium text-ink-secondary tabular-nums">
               <Calendar className="h-3 w-3 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
@@ -129,7 +133,7 @@ export function WeeklyOutlookSummary({
             </strong>
             .{" "}
             {viewFormat === "slide-16x9"
-              ? "Mode pratinjau presentasi Slide 16:9 aktif."
+              ? "Mode pratinjau presentasi slide 16:9 aktif."
               : "Klik kartu status untuk menyaring tabel detail."}
           </p>
         </div>
@@ -215,7 +219,7 @@ export function WeeklyOutlookSummary({
               htmlFor="weekly-cutoff-date"
               className="block text-[11px] font-medium text-ink-secondary"
             >
-              Tanggal cut-off laporan
+              Tanggal batas data
             </label>
             <Input
               id="weekly-cutoff-date"

@@ -26,8 +26,11 @@ import {
 } from "@/components/ui/dialog";
 import { useAppState } from "@/context/app-state-context";
 import { useOnboarding } from "@/context/onboarding-context";
+import { clearDemoDataAction } from "@/server/actions/admin";
 import { exportFullBackupSnapshotAction } from "@/server/actions/state-slices";
 import { toast } from "sonner";
+
+const CLEAR_DEMO_CONFIRMATION_PHRASE = "HAPUS DATA DEMO";
 
 export function MaintenanceDangerTab() {
   const {
@@ -60,8 +63,8 @@ export function MaintenanceDangerTab() {
     procurementTypes,
     userProfile,
     canManageSystem,
+    refreshFromDatabase,
     seedDemoProjects,
-    clearDemoData,
     resetToEmptyProduction,
   } = useAppState();
   const { resetAllUsersOnboarding } = useOnboarding();
@@ -73,6 +76,7 @@ export function MaintenanceDangerTab() {
     useState(false);
   const [showWelcomeOnResetAll, setShowWelcomeOnResetAll] = useState(false);
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
+  const [clearDemoPhrase, setClearDemoPhrase] = useState("");
   const [confirmKeyword, setConfirmKeyword] = useState("");
   const [isExportingBackup, setIsExportingBackup] = useState(false);
 
@@ -165,12 +169,34 @@ export function MaintenanceDangerTab() {
   };
 
   const handleClearDemo = async () => {
+    if (clearDemoPhrase !== CLEAR_DEMO_CONFIRMATION_PHRASE) {
+      toast.error(
+        `Ketik frasa "${CLEAR_DEMO_CONFIRMATION_PHRASE}" secara tepat untuk melanjutkan.`
+      );
+      return;
+    }
     setLoadingAction("clearDemo");
     try {
-      const ok = await clearDemoData();
-      if (ok) {
-        setIsClearDemoOpen(false);
+      const res = await clearDemoDataAction(clearDemoPhrase);
+      if (!res.success) {
+        toast.error(
+          res.message || "Gagal membersihkan data transaksi. Coba beberapa saat lagi."
+        );
+        return;
       }
+      try {
+        localStorage.removeItem("wm_toolkit_state_v2");
+        localStorage.removeItem("wm_toolkit_state_v1");
+        localStorage.removeItem("wm_toolkit_state");
+      } catch {
+        // Abaikan error penyimpanan lokal browser
+      }
+      await refreshFromDatabase();
+      toast.success(res.message);
+      setIsClearDemoOpen(false);
+      setClearDemoPhrase("");
+    } catch {
+      toast.error("Gagal membersihkan data transaksi. Coba beberapa saat lagi.");
     } finally {
       setLoadingAction(null);
     }
@@ -477,7 +503,10 @@ export function MaintenanceDangerTab() {
                 variant="outline"
                 size="sm"
                 disabled={!canManageSystem || !!loadingAction}
-                onClick={() => setIsClearDemoOpen(true)}
+                onClick={() => {
+                  setClearDemoPhrase("");
+                  setIsClearDemoOpen(true);
+                }}
                 className="h-11 sm:h-9 text-xs gap-1.5 text-status-warning-text border-status-warning-border bg-status-warning-bg hover:bg-surface-hover"
               >
                 {loadingAction === "clearDemo" ? (
@@ -638,17 +667,45 @@ export function MaintenanceDangerTab() {
         </DialogContent>
       </Dialog>
 
-      <Dialog open={isClearDemoOpen} onOpenChange={setIsClearDemoOpen}>
+      <Dialog
+        open={isClearDemoOpen}
+        onOpenChange={(open) => {
+          setIsClearDemoOpen(open);
+          if (!open) setClearDemoPhrase("");
+        }}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-sm font-semibold flex items-center gap-2 text-status-warning-text">
               <Trash2 className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-              Kosongkan seluruh transaksi proyek?
+              Hapus seluruh data transaksi proyek?
             </DialogTitle>
             <DialogDescription className="text-xs text-ink-secondary pt-2">
-              Semua proyek, AFCE, PR, PO, GR, BAST, USPK, SPK, dan progres fisik akan dihapus permanen dan tidak bisa dikembalikan. Master data, akun pengguna, dan log audit tetap tersimpan.
+              Tindakan ini menghapus permanen seluruh proyek, AFCE, PR, PO, GR, BAST, USPK, SPK, progres lapangan, diskusi, lampiran, dan notifikasi. Data yang sudah terhapus tidak bisa dikembalikan. Master data, akun pengguna, dan catatan audit tetap tersimpan.
             </DialogDescription>
           </DialogHeader>
+
+          <div className="space-y-2 py-2">
+            <label
+              htmlFor="clear-demo-confirm-phrase"
+              className="text-[11px] text-ink-secondary block"
+            >
+              Ketik{" "}
+              <span className="text-ink-primary font-mono font-semibold">
+                {CLEAR_DEMO_CONFIRMATION_PHRASE}
+              </span>{" "}
+              untuk mengaktifkan tombol hapus:
+            </label>
+            <Input
+              id="clear-demo-confirm-phrase"
+              type="text"
+              placeholder={`Ketik ${CLEAR_DEMO_CONFIRMATION_PHRASE}`}
+              value={clearDemoPhrase}
+              onChange={(e) => setClearDemoPhrase(e.target.value)}
+              className="h-11 sm:h-9 text-xs font-mono border-line-strong"
+            />
+          </div>
+
           <DialogFooter className="gap-2 sm:gap-0 pt-2">
             <DialogClose asChild>
               <Button type="button" variant="outline" size="sm" className="h-11 sm:h-9 text-xs">
@@ -659,7 +716,10 @@ export function MaintenanceDangerTab() {
               type="button"
               variant="destructive"
               size="sm"
-              disabled={loadingAction === "clearDemo"}
+              disabled={
+                clearDemoPhrase !== CLEAR_DEMO_CONFIRMATION_PHRASE ||
+                loadingAction === "clearDemo"
+              }
               onClick={handleClearDemo}
               className="h-11 sm:h-9 text-xs gap-1.5"
             >
@@ -670,7 +730,7 @@ export function MaintenanceDangerTab() {
                   aria-hidden="true"
                 />
               )}
-              <span>Kosongkan transaksi proyek</span>
+              <span>Hapus data transaksi</span>
             </Button>
           </DialogFooter>
         </DialogContent>

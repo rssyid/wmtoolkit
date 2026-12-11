@@ -304,7 +304,8 @@ export function SPKCreateDialog({
               <SelectContent>
                 {eligibleUspks.map((u) => (
                   <SelectItem key={u.id} value={u.id} className="text-xs">
-                    {u.uspkNumber} - {u.vendorName} ({formatIDR(u.value)}) [Lolos evaluasi]
+                    <span className="font-mono tabular-nums">{u.uspkNumber}</span> - {u.vendorName} (
+                    <span className="tabular-nums">{formatIDR(u.value)}</span>) [Lolos evaluasi]
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -467,7 +468,7 @@ export function SPKCreateDialog({
                 placeholder="Contoh: https://drive.google.com/... atau nama berkas"
                 className="h-9 text-xs"
               />
-              <label className="h-9 px-3 rounded-md border border-line bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
+              <label className="h-9 px-3 rounded-md border border-line-strong bg-surface hover:bg-surface-hover focus-within:ring-2 focus-within:ring-[var(--focus-ring)] focus-within:ring-offset-1 text-xs font-medium flex items-center justify-center cursor-pointer shrink-0 gap-1 text-ink-primary">
                 {uploadingAttachment ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" strokeWidth={1.75} aria-hidden="true" />
                 ) : (
@@ -505,7 +506,7 @@ export function SPKCreateDialog({
                   type="checkbox"
                   checked={overBudgetConfirmed}
                   onChange={(e) => setOverBudgetConfirmed(e.target.checked)}
-                  className="rounded border-line"
+                  className="rounded border-line-strong accent-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                 />
                 <span>Saya tetap menerbitkan SPK meski melebihi anggaran AFCE</span>
               </label>

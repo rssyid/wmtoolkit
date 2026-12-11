@@ -8,7 +8,6 @@ import {
   ExternalLink,
   Paperclip,
   Calendar,
-  User,
   Filter,
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
@@ -16,6 +15,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -25,6 +31,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { AttachmentPreview } from "@/components/shared/attachment-preview";
+import { EmptyState } from "@/components/shared/empty-state";
 import { CommentContent } from "@/components/comments/comment-content";
 import {
   useMasterDataState,
@@ -161,36 +168,56 @@ export function CommentList({
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-[11px] text-ink-muted flex items-center gap-1">
+          <span className="text-[11px] text-ink-muted flex items-center gap-1 shrink-0">
             <Filter className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" /> Filter anggota:
           </span>
-          <select
-            value={selectedUserFilter}
-            onChange={(e) => setSelectedUserFilter(e.target.value)}
-            aria-label="Filter komentar berdasarkan anggota tim"
-            className="h-8 text-xs rounded-md border border-line bg-surface-elevated px-2 text-ink-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
-          >
-            <option value="ALL">Semua anggota tim</option>
-            {users.map((u) => (
-              <option key={u.id} value={u.id}>
-                {u.name} ({u.role})
-              </option>
-            ))}
-          </select>
+          <Select value={selectedUserFilter} onValueChange={setSelectedUserFilter}>
+            <SelectTrigger
+              aria-label="Filter komentar berdasarkan anggota tim"
+              className="h-8 w-full sm:w-[220px] text-xs"
+            >
+              <SelectValue placeholder="Semua anggota tim" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="ALL">Semua anggota tim</SelectItem>
+              {users.map((u) => (
+                <SelectItem key={u.id} value={u.id}>
+                  {u.name} ({u.role})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </div>
 
       {/* Feed List */}
       {filteredComments.length === 0 ? (
-        <Card className="border-dashed border-line bg-surface">
-          <CardContent className="p-8 text-center space-y-2">
-            <MessageSquare className="w-8 h-8 text-ink-muted mx-auto" strokeWidth={1.75} aria-hidden="true" />
-            <p className="text-xs font-semibold text-ink-primary">Belum ada diskusi atau komentar</p>
-            <p className="text-[11px] text-ink-secondary max-w-sm mx-auto">
-              Tulis komentar di atas untuk berdiskusi, mencatat arahan lapangan, atau melampirkan dokumen proyek.
-            </p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={<MessageSquare className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />}
+          title={
+            searchTerm.trim() || selectedUserFilter !== "ALL"
+              ? "Tidak ada komentar yang cocok"
+              : "Belum ada diskusi atau komentar"
+          }
+          description={
+            searchTerm.trim() || selectedUserFilter !== "ALL"
+              ? "Ubah kata kunci pencarian atau reset filter anggota untuk melihat komentar lainnya."
+              : "Tulis komentar di kolom atas untuk mencatat arahan lapangan atau melampirkan dokumen proyek."
+          }
+          actionLabel={
+            searchTerm.trim() || selectedUserFilter !== "ALL"
+              ? "Reset filter"
+              : undefined
+          }
+          onAction={
+            searchTerm.trim() || selectedUserFilter !== "ALL"
+              ? () => {
+                  setSearchTerm("");
+                  setSelectedUserFilter("ALL");
+                }
+              : undefined
+          }
+        />
       ) : (
         <div className="relative pl-6 border-l-2 border-brand-border space-y-4 ml-2 sm:ml-4">
           {filteredComments.map((comment) => {
@@ -251,7 +278,7 @@ export function CommentList({
                             variant="ghost"
                             size="icon"
                             onClick={() => setConfirmDeleteId(comment.id)}
-                            className="h-7 w-7 text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg"
+                            className="min-h-11 min-w-11 sm:min-h-0 sm:min-w-0 sm:h-7 sm:w-7 text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg"
                             title="Hapus komentar"
                             aria-label="Hapus komentar"
                           >
@@ -320,7 +347,8 @@ export function CommentList({
                                 href={att.fileUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center justify-center h-6 w-6 rounded hover:bg-surface-active text-ink-muted hover:text-brand-subtle-text"
+                                aria-label={`Buka tautan ${att.fileName}`}
+                                className="inline-flex items-center justify-center h-6 w-6 rounded hover:bg-surface-active text-ink-muted hover:text-brand-subtle-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                                 title="Buka tautan Google Drive"
                               >
                                 <ExternalLink className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />

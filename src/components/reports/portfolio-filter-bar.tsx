@@ -91,7 +91,7 @@ export function PortfolioFilterBar({
             </label>
             <MultiSelectPopover
               id="filter-companies"
-              aria-label="Filter Multi Perusahaan PT"
+              aria-label="Filter beberapa perusahaan PT"
               values={filters.companyNames}
               onValuesChange={(next) => updateField("companyNames", next)}
               options={options.companies}
@@ -272,7 +272,7 @@ export function PortfolioFilterBar({
               htmlFor="filter-pic"
               className="block text-xs font-medium text-ink-primary"
             >
-              PIC Proyek
+              PIC proyek
             </label>
             <Select
               value={filters.picName}

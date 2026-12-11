@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect } from "react";
+import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import {
   MessageSquare,
@@ -12,13 +13,37 @@ import {
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { CommentForm } from "@/components/comments/comment-form";
 import { CommentList } from "@/components/comments/comment-list";
-import {
-  useProjectCollaborationState,
-  useProjectsWorkflowState,
-} from "@/context/app-state-context";
+import { useProjectCollaborationState } from "@/context/domains/project-collaboration-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
 import { formatIDDate } from "@/lib/utils";
+
+const CommentForm = dynamic(
+  () =>
+    import("@/components/comments/comment-form").then((m) => m.CommentForm),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        role="status"
+        aria-live="polite"
+        aria-label="Memuat editor komentar"
+        className="rounded-lg border border-line bg-surface p-3.5 space-y-2.5"
+      >
+        <div className="flex items-center gap-1.5 border-b border-line-subtle pb-2">
+          <div className="h-6 w-20 animate-pulse rounded-xs bg-surface-active" />
+          <div className="h-6 w-24 animate-pulse rounded-xs bg-surface-active" />
+          <div className="h-6 w-16 animate-pulse rounded-xs bg-surface-hover" />
+        </div>
+        <div className="h-20 w-full animate-pulse rounded-md bg-surface-hover" />
+        <div className="flex items-center justify-between pt-1">
+          <div className="h-4 w-44 animate-pulse rounded-xs bg-surface-hover" />
+          <div className="h-8 w-28 animate-pulse rounded-md bg-surface-active" />
+        </div>
+      </div>
+    ),
+  }
+);
 
 export default function CommentsPage() {
   const params = useParams();

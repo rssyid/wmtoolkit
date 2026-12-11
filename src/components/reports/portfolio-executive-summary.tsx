@@ -132,7 +132,7 @@ export function PortfolioExecutiveSummary({
                   className="h-2.5 w-2.5 shrink-0 rounded-xs bg-status-neutral-dot"
                   aria-hidden="true"
                 />
-                <span>Sisa Plafon AFCE</span>
+                <span>Sisa plafon AFCE</span>
               </div>
               <p
                 className={cn(
@@ -190,7 +190,7 @@ export function PortfolioExecutiveSummary({
             )}
             <div className="leading-tight">
               <div className="text-xs font-bold tabular-nums">
-                {summary.delayedCount} Proyek EWS
+                {summary.delayedCount} proyek EWS
               </div>
               <div className="text-[10px] opacity-90">
                 {summary.delayedCount > 0

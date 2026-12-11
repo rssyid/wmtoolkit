@@ -143,7 +143,8 @@ export function GRReceiptDialog({
             Catat penerimaan barang (GR)
           </DialogTitle>
           <DialogDescription className="text-xs">
-            Catat penerimaan sebagian atau penuh material PO {po.poNumber} dari {po.supplierName}.
+            Catat penerimaan sebagian atau penuh material PO{" "}
+            <span className="font-mono tabular-nums">{po.poNumber}</span> dari {po.supplierName}.
           </DialogDescription>
         </DialogHeader>
 

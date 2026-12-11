@@ -83,7 +83,7 @@ export function WeeklyOutlookEditDrawer({
     if (volumeInput.trim() !== "") {
       const numeric = Number(volumeInput.trim().replace(",", "."));
       if (!Number.isFinite(numeric) || numeric < 0) {
-        setVolumeError("Item kerja / volume harus berupa angka 0 atau lebih.");
+        setVolumeError("Jumlah item kerja harus berupa angka 0 atau lebih.");
         return;
       }
       parsedVolume = numeric;
@@ -236,7 +236,7 @@ export function WeeklyOutlookEditDrawer({
                 htmlFor="wk-edit-uom"
                 className="block text-xs font-semibold text-ink-primary"
               >
-                Satuan (UoM)
+                Satuan
               </label>
               <Input
                 id="wk-edit-uom"
@@ -311,7 +311,7 @@ export function WeeklyOutlookEditDrawer({
             maxLength={2000}
             value={notesInput}
             onChange={(e) => setNotesInput(e.target.value)}
-            placeholder="Contoh: Sisa 2 unit, start pasang W1 Des, to date 3 / 5 unit"
+            placeholder="Contoh: Sisa 2 unit, mulai pasang minggu 1 Des, terpasang 3 dari 5 unit"
             className="text-xs"
           />
           <div className="rounded-md border border-line-subtle bg-sidebar/70 p-2 text-[11px] text-ink-secondary">
@@ -374,11 +374,11 @@ export function WeeklyOutlookEditDrawer({
               maxLength={3000}
               value={correctiveInput}
               onChange={(e) => setCorrectiveInput(e.target.value)}
-              placeholder="Tulis 1 poin tindak lanjut per baris agar tampil sebagai daftar bullet rapi."
+              placeholder="Tulis satu poin tindak lanjut per baris agar tampil sebagai daftar rapi."
               className="text-xs"
             />
             <p className="text-[11px] text-ink-muted">
-              Tips: pisahkan beberapa langkah tindak lanjut dengan tombol Enter (1 poin per baris).
+              Pisahkan setiap langkah tindak lanjut dengan tombol Enter (satu poin per baris).
             </p>
           </div>
         </div>

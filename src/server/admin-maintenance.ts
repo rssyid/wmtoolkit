@@ -1,3 +1,4 @@
+import { randomBytes } from "crypto";
 import type { PrismaClient } from "@/generated/prisma/client";
 import bcrypt from "bcryptjs";
 import {
@@ -17,6 +18,61 @@ import { INITIAL_NOTIFICATION_SETTINGS } from "@/lib/mock-data/notifications";
 
 export type MaintenanceTxClient = Parameters<Parameters<PrismaClient["$transaction"]>[0]>[0];
 
+export const CLEAR_DEMO_CONFIRMATION_PHRASE = "HAPUS DATA DEMO";
+
+/**
+ * Menghasilkan kata sandi acak kuat (144-bit entropi) sebagai pengganti kata sandi bawaan statis.
+ */
+export function generateStrongTemporaryPassword(): string {
+  return randomBytes(18).toString("base64url");
+}
+
+/**
+ * Menentukan kata sandi awal untuk akun pengguna baru tanpa pernah memakai fallback hardcoded.
+ * Prioritas: input eksplisit -> variabel lingkungan DEFAULT_USER_PASSWORD -> kata sandi acak kuat.
+ */
+export function resolveProvisionedUserPassword(
+  inputPassword?: string | null,
+  envDefaultPassword?: string | null
+): { password: string; isGenerated: boolean } {
+  const explicit = inputPassword?.trim();
+  if (explicit) {
+    return { password: explicit, isGenerated: false };
+  }
+  const fromEnv = envDefaultPassword?.trim();
+  if (fromEnv) {
+    return { password: fromEnv, isGenerated: false };
+  }
+  return { password: generateStrongTemporaryPassword(), isGenerated: true };
+}
+
+/**
+ * Memvalidasi izin pembersihan data demo agar tidak dapat dijalankan tidak sengaja
+ * di produksi maupun tanpa frasa konfirmasi eksplisit.
+ */
+export function evaluateClearDemoDataGuard(params: {
+  nodeEnv?: string;
+  allowProdDemoReset?: string;
+  confirmationPhrase?: string;
+}): { allowed: true } | { allowed: false; message: string } {
+  if (params.nodeEnv === "production" && params.allowProdDemoReset !== "true") {
+    return {
+      allowed: false,
+      message:
+        "Pembersihan data demo dinonaktifkan di lingkungan produksi demi menjaga data operasional. Hubungi Admin infrastruktur jika izin sementara (ALLOW_PROD_DEMO_RESET) memang diperlukan.",
+    };
+  }
+
+  if (params.confirmationPhrase !== CLEAR_DEMO_CONFIRMATION_PHRASE) {
+    return {
+      allowed: false,
+      message: `Konfirmasi belum cocok. Ketik frasa "${CLEAR_DEMO_CONFIRMATION_PHRASE}" secara tepat untuk melanjutkan.`,
+    };
+  }
+
+  return { allowed: true };
+}
+
 /**
  * Menyinkronkan seluruh Master Data standar, akun pengguna operasional, aturan matriks approval,
  * dan preferensi notifikasi ke basis data PostgreSQL secara idempoten.
@@ -25,8 +81,8 @@ export async function syncStandardMasterData(
   client: PrismaClient,
   fallbackUserId?: string
 ): Promise<void> {
-  const defaultPwd = process.env.DEFAULT_USER_PASSWORD || "wmtoolkit2026";
-  const defaultPasswordHash = bcrypt.hashSync(defaultPwd, 10);
+  const envDefaultPwd = process.env.DEFAULT_USER_PASSWORD?.trim();
+  const sharedEnvPasswordHash = envDefaultPwd ? bcrypt.hashSync(envDefaultPwd, 10) : null;
 
   for (const r of INITIAL_REGIONS) {
     const existing = await client.region.findFirst({
@@ -210,11 +266,13 @@ export async function syncStandardMasterData(
       });
       userActualIdMap.set(u.id, existing.id);
     } else {
+      const passwordHashForUser =
+        sharedEnvPasswordHash ?? bcrypt.hashSync(generateStrongTemporaryPassword(), 10);
       const created = await client.user.create({
         data: {
           id: u.id,
           email: u.email,
-          passwordHash: defaultPasswordHash,
+          passwordHash: passwordHashForUser,
           name: u.name,
           role: u.systemRole as never,
           jabatan: u.jabatan,

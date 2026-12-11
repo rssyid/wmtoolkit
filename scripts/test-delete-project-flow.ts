@@ -1,3 +1,4 @@
+import "dotenv/config";
 import { db } from "../src/server/db";
 import {
   createProjectAction,
@@ -37,7 +38,7 @@ async function runTest() {
       targetEndDate: new Date("2025-06-30"),
       durationDays: 180,
       progressPercent: 15,
-      ewsStatus: "Good",
+      ewsStatus: "Normal",
       workItems: {
         create: [
           {
@@ -199,7 +200,7 @@ async function runTest() {
       targetEndDate: new Date(),
       durationDays: 30,
       progressPercent: 0,
-      ewsStatus: "Good",
+      ewsStatus: "Normal",
       deletedAt: new Date(), // Soft-deleted immediately
     },
   });
@@ -216,7 +217,7 @@ async function runTest() {
       targetEndDate: new Date(),
       durationDays: 30,
       progressPercent: 0,
-      ewsStatus: "Good",
+      ewsStatus: "Normal",
       deletedAt: new Date(), // Soft-deleted immediately
     },
   });

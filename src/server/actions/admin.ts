@@ -10,6 +10,7 @@ import { buildResetOnboardingState } from "@/lib/onboarding-guide";
 import { ResetAllOnboardingSchema } from "@/server/schemas";
 import {
   deleteAllTransactionTablesTx,
+  evaluateClearDemoDataGuard,
   syncStandardMasterData,
 } from "@/server/admin-maintenance";
 import { seedDemoProjectsWithClient } from "@/server/demo-projects-seed";
@@ -77,9 +78,21 @@ export async function seedDemoProjectsAction() {
   }
 }
 
-export async function clearDemoDataAction() {
+export async function clearDemoDataAction(confirmationPhrase?: string) {
   try {
     const user = await requireRole(["ADMIN"]);
+
+    const guard = evaluateClearDemoDataGuard({
+      nodeEnv: process.env.NODE_ENV,
+      allowProdDemoReset: process.env.ALLOW_PROD_DEMO_RESET,
+      confirmationPhrase,
+    });
+    if (!guard.allowed) {
+      return {
+        success: false,
+        message: guard.message,
+      };
+    }
 
     await db.$transaction(async (tx) => {
       await deleteAllTransactionTablesTx(tx);

@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import { auth } from "@/auth";
+import { requireAuth } from "@/server/auth-guard";
 import { formatActionError } from "@/server/errors";
 import {
   exportAuditLogsFiltered,
@@ -92,15 +93,9 @@ export async function getMasterDataSliceAction() {
 
 export async function getNotificationsSliceAction(rawInput?: unknown) {
   try {
-    const userId = await resolveSessionUserId();
-    if (!userId) {
-      return {
-        success: false as const,
-        error: "UNAUTHORIZED: Sesi Anda sudah berakhir. Masuk kembali untuk melanjutkan.",
-      };
-    }
+    const user = await requireAuth();
     const parsed = NotificationsQuerySchema.parse(rawInput);
-    return loadNotificationsSlice(userId, parsed);
+    return loadNotificationsSlice(user.id, parsed);
   } catch (error: unknown) {
     return {
       success: false as const,

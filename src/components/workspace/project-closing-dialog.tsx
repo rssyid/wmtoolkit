@@ -216,7 +216,7 @@ export function ProjectClosingDialog({
                     type="checkbox"
                     checked={forceCloseConfirmed}
                     onChange={(e) => setForceCloseConfirmed(e.target.checked)}
-                    className="rounded border-line"
+                    className="rounded border-line-strong accent-[var(--accent-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                   />
                   <span>Saya memahami masih ada item yang belum selesai dan tetap menutup proyek ini</span>
                 </label>

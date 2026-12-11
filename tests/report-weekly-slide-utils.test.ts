@@ -7,6 +7,7 @@ import {
   estimateAttentionRowHeight,
   estimateDetailRowHeight,
 } from "@/lib/report-weekly-slide-utils";
+import { computeMinCategoryGroupHeight } from "@/lib/report-weekly-slide-capture";
 import type {
   WeeklyOutlookGroup,
   WeeklyOutlookReport,
@@ -366,5 +367,13 @@ describe("report-weekly-slide-utils", () => {
     assert.ok(
       estimateAttentionRowHeight(longRow) > estimateAttentionRowHeight(shortRow)
     );
+  });
+
+  it("menjaga tinggi minimum grup kategori Slide 16:9 minimal catLines * 15 + 28", () => {
+    assert.equal(computeMinCategoryGroupHeight(1), 43);
+    assert.equal(computeMinCategoryGroupHeight(2), 58);
+    assert.equal(computeMinCategoryGroupHeight(3), 73);
+    assert.equal(computeMinCategoryGroupHeight(4), 88);
+    assert.ok(computeMinCategoryGroupHeight(3) > 40);
   });
 });

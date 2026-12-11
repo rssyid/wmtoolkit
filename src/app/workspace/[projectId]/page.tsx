@@ -25,8 +25,12 @@ import { TechnicalEvaluationDialog } from "@/components/services/technical-evalu
 import { SPKCreateDialog } from "@/components/services/spk-create-dialog";
 import { DailyProgressDialog } from "@/components/progress/daily-progress-dialog";
 
-import { useAppState } from "@/context/app-state-context";
+import {
+  useProjectsWorkflowState,
+  useUserUiState,
+} from "@/context/app-state-context";
 import { formatIDDate, formatIDR } from "@/lib/utils";
+import { selectPrimaryAfceForProject } from "@/lib/afce-selection";
 import { PurchaseRequisition, USPKItem } from "@/types";
 import { toast } from "sonner";
 
@@ -44,10 +48,8 @@ export default function ProjectOverviewTab() {
     spkContracts,
     dailyProgress,
     submitAfceApproval,
-    canApproveProject,
-    canManageProject,
-    isViewerOnly,
-  } = useAppState();
+  } = useProjectsWorkflowState();
+  const { canApproveProject, canManageProject, isViewerOnly } = useUserUiState();
 
   const currentProject = projects.find((p) => p.id === projectId);
   const canEditProjects = canManageProject(currentProject);
@@ -65,7 +67,7 @@ export default function ProjectOverviewTab() {
     projectLogs,
   } = useMemo(() => {
     const proj = currentProject;
-    const activeAfce = afces.find((a) => a.projectId === projectId && !a.deletedAt);
+    const activeAfce = selectPrimaryAfceForProject(afces, projectId);
     const prList = prs.filter((p) => p.projectId === projectId && !p.deletedAt);
     const prIdSet = new Set(prList.map((p) => p.id));
     const poList = pos.filter((p) => p.projectId === projectId && !p.deletedAt);

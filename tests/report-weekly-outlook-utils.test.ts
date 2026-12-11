@@ -121,6 +121,7 @@ describe("report-weekly-outlook-utils", () => {
       id: "p3",
       code: "WMP/25/02-01",
       companyName: "PT. PTW",
+      baselineEndDate: "2025-11-20",
       targetEndDate: "2025-11-20",
     });
     const p4Cancelled = makeProject({
@@ -442,5 +443,60 @@ describe("report-weekly-outlook-utils", () => {
     const carryRow = report.attentionRows.find((r) => r.projectId === "p-carry")!;
     assert.equal(carryRow.outlook, "Potensi Carry Forward");
     assert.equal(carryRow.isIssueMissing, true);
+  });
+
+  it("menyertakan proyek baseline tahun target yang mundur ke tahun berikutnya dan mendeteksinya sebagai Potensi Carry Forward", () => {
+    const pSlipToNextYear = makeProject({
+      id: "p-slip-2027",
+      code: "WMP/26/08-01",
+      name: "Peninggian Tanggul Blok B",
+      status: "In Progress",
+      ewsStatus: "Normal",
+      progress: 45,
+      baselineEndDate: "2026-11-30",
+      targetEndDate: "2027-02-20",
+    });
+    const pPure2027 = makeProject({
+      id: "p-pure-2027",
+      code: "WMP/27/01-01",
+      name: "Normalisasi Baru 2027",
+      status: "Planned",
+      ewsStatus: "Normal",
+      progress: 0,
+      baselineEndDate: "2027-06-30",
+      targetEndDate: "2027-06-30",
+    });
+    const pSlipCompleted = makeProject({
+      id: "p-slip-done",
+      code: "WMP/26/08-02",
+      name: "Pintu Air Selesai",
+      status: "Completed",
+      ewsStatus: "Normal",
+      progress: 100,
+      baselineEndDate: "2026-12-15",
+      targetEndDate: "2027-01-10",
+      actualEndDate: "2026-12-20",
+    });
+
+    const years = extractWeeklyOutlookYears([pSlipToNextYear, pPure2027, pSlipCompleted]);
+    assert.deepEqual(years, ["2027", "2026"]);
+
+    const report2026 = buildWeeklyOutlookReport(
+      emptyInput({ projects: [pSlipToNextYear, pPure2027, pSlipCompleted] }),
+      DEFAULT_PORTFOLIO_FILTER,
+      { targetYear: "2026", cutOffDate: "2026-11-25", referenceToday: "2026-11-25" }
+    );
+
+    assert.equal(report2026.summary.totalProjects, 2);
+    assert.equal(report2026.summary.carryForwardCount, 1);
+    assert.equal(report2026.summary.selesaiCount, 1);
+
+    const allRows = report2026.groups.flatMap((g) => g.rows);
+    const slipRow = allRows.find((r) => r.projectId === "p-slip-2027")!;
+    assert.ok(slipRow);
+    assert.equal(slipRow.outlook, "Potensi Carry Forward");
+    assert.equal(slipRow.targetEndDate, "2027-02-20");
+    assert.equal(report2026.attentionRows.length, 1);
+    assert.equal(report2026.attentionRows[0].projectId, "p-slip-2027");
   });
 });

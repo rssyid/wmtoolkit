@@ -363,7 +363,7 @@ export const DatePickerInput = React.forwardRef<HTMLInputElement, DatePickerInpu
                   emitValueChange(todayYmd);
                   setOpen(false);
                 }}
-                className="px-2 py-1 rounded text-[11px] font-medium text-brand-subtle-text hover:bg-brand-subtle transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                className="px-2 py-1 rounded text-[11px] font-medium text-brand-subtle-text hover:bg-brand-subtle transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
               >
                 Hari ini
               </button>
@@ -376,7 +376,7 @@ export const DatePickerInput = React.forwardRef<HTMLInputElement, DatePickerInpu
                     emitValueChange("");
                     setOpen(false);
                   }}
-                  className="px-2 py-1 rounded text-[11px] font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                  className="px-2 py-1 rounded text-[11px] font-medium text-ink-secondary hover:bg-surface-hover hover:text-ink-primary transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                 >
                   Hapus
                 </button>
