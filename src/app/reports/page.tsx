@@ -61,15 +61,26 @@ import {
   downloadWeeklyOutlookPdf,
   downloadWeeklyOutlookPng,
 } from "@/lib/report-weekly-image-capture";
+import {
+  copyWeeklySlidePngToClipboard,
+  downloadAllWeeklySlidesPng,
+  downloadWeeklySlidePng,
+  downloadWeeklySlidesPdf16x9,
+} from "@/lib/report-weekly-slide-capture";
+import { buildWeeklySlideDeckPlan } from "@/lib/report-weekly-slide-utils";
 import { PortfolioFilterBar } from "@/components/reports/portfolio-filter-bar";
 import { PortfolioExecutiveSummary } from "@/components/reports/portfolio-executive-summary";
 import { PortfolioDetailTable } from "@/components/reports/portfolio-detail-table";
 import { WmSummaryTable } from "@/components/reports/wm-summary-table";
 import { WmSummaryEditDrawer } from "@/components/reports/wm-summary-edit-drawer";
-import { WeeklyOutlookSummary } from "@/components/reports/weekly-outlook-summary";
+import {
+  WeeklyOutlookSummary,
+  type WeeklyOutlookViewFormat,
+} from "@/components/reports/weekly-outlook-summary";
 import { WeeklyOutlookTable } from "@/components/reports/weekly-outlook-table";
 import { WeeklyAttentionTable } from "@/components/reports/weekly-attention-table";
 import { WeeklyOutlookEditDrawer } from "@/components/reports/weekly-outlook-edit-drawer";
+import { WeeklySlidePreview } from "@/components/reports/weekly-slide-preview";
 import type { WeeklyOutlookStatus } from "@/types";
 
 const PortfolioCharts = dynamic(
@@ -165,6 +176,7 @@ function ReportsPageContent() {
   );
   const [isExportingExcel, setIsExportingExcel] = useState(false);
   const [isDownloadingPng, setIsDownloadingPng] = useState(false);
+  const [isDownloadingAllSlidePng, setIsDownloadingAllSlidePng] = useState(false);
   const [isCopyingPng, setIsCopyingPng] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [editingRowKey, setEditingRowKey] = useState<string | null>(null);
@@ -175,6 +187,9 @@ function ReportsPageContent() {
   const [weeklyOutlookFilter, setWeeklyOutlookFilter] = useState<
     WeeklyOutlookStatus | "all"
   >("all");
+  const [weeklyViewFormat, setWeeklyViewFormat] =
+    useState<WeeklyOutlookViewFormat>("standard");
+  const [activeWeeklySlideIndex, setActiveWeeklySlideIndex] = useState<number>(0);
   const [editingWeeklyProjectId, setEditingWeeklyProjectId] = useState<string | null>(
     null
   );
@@ -310,6 +325,28 @@ function ReportsPageContent() {
     [filters]
   );
 
+  const weeklySlidePlan = useMemo(
+    () => buildWeeklySlideDeckPlan(weeklyOutlookReport),
+    [weeklyOutlookReport]
+  );
+
+  useEffect(() => {
+    setActiveWeeklySlideIndex(0);
+  }, [filters, weeklyTargetYear, weeklyCutOffDate, weeklyOutlookFilter, activeTab]);
+
+  const clampedWeeklySlideIndex = useMemo(() => {
+    if (weeklySlidePlan.length === 0) return 0;
+    return Math.min(Math.max(0, activeWeeklySlideIndex), weeklySlidePlan.length - 1);
+  }, [activeWeeklySlideIndex, weeklySlidePlan.length]);
+
+  const weeklySlideMeta = useMemo(
+    () => ({
+      generatedAt: printTimestamp ?? new Date(0),
+      filterLabels: activeFilterLabels,
+    }),
+    [printTimestamp, activeFilterLabels]
+  );
+
   const generatedByName = userProfile?.fullName || "Pengguna WM-Toolkit";
 
   const handleExportExcel = async () => {
@@ -402,8 +439,89 @@ function ReportsPageContent() {
     }
   };
 
+  const handleDownloadWeeklySlidePng = async (slideIndex?: number) => {
+    if (weeklyOutlookReport.summary.totalProjects === 0) {
+      toast.error("Tidak ada proyek untuk diunduh sebagai slide PNG.");
+      return;
+    }
+    try {
+      setIsDownloadingPng(true);
+      const targetIndex = slideIndex ?? clampedWeeklySlideIndex;
+      const fileName = await downloadWeeklySlidePng(
+        weeklyOutlookReport,
+        {
+          generatedAt: new Date(),
+          filterLabels: activeFilterLabels,
+        },
+        targetIndex
+      );
+      toast.success(`Berhasil mengunduh slide ${fileName}`);
+    } catch (err) {
+      console.error("Gagal mengunduh PNG Slide 16:9:", err);
+      toast.error("Gagal membuat gambar PNG Slide 16:9.");
+    } finally {
+      setIsDownloadingPng(false);
+    }
+  };
+
+  const handleDownloadAllWeeklySlidesPng = async () => {
+    if (weeklyOutlookReport.summary.totalProjects === 0) {
+      toast.error("Tidak ada proyek untuk diunduh sebagai slide PNG.");
+      return;
+    }
+    try {
+      setIsDownloadingAllSlidePng(true);
+      const files = await downloadAllWeeklySlidesPng(weeklyOutlookReport, {
+        generatedAt: new Date(),
+        filterLabels: activeFilterLabels,
+      });
+      toast.success(`Berhasil mengunduh ${files.length} file PNG Slide 16:9.`);
+    } catch (err) {
+      console.error("Gagal mengunduh seluruh PNG Slide 16:9:", err);
+      toast.error("Gagal mengunduh seluruh slide PNG 16:9.");
+    } finally {
+      setIsDownloadingAllSlidePng(false);
+    }
+  };
+
+  const handleCopyWeeklySlidePng = async (slideIndex?: number) => {
+    if (weeklyOutlookReport.summary.totalProjects === 0) {
+      toast.error("Tidak ada proyek untuk disalin.");
+      return;
+    }
+    try {
+      setIsCopyingPng(true);
+      const targetIndex = slideIndex ?? clampedWeeklySlideIndex;
+      const result = await copyWeeklySlidePngToClipboard(
+        weeklyOutlookReport,
+        {
+          generatedAt: new Date(),
+          filterLabels: activeFilterLabels,
+        },
+        targetIndex
+      );
+      if (result.copied) {
+        toast.success(`Slide ${targetIndex + 1} disalin ke clipboard.`);
+      } else {
+        toast.error(
+          result.fallbackReason ||
+            "Gagal menyalin slide ke clipboard. Gunakan tombol Unduh PNG."
+        );
+      }
+    } catch (err) {
+      console.error("Gagal menyalin PNG Slide 16:9:", err);
+      toast.error("Gagal menyalin slide ke clipboard. Gunakan tombol Unduh PNG.");
+    } finally {
+      setIsCopyingPng(false);
+    }
+  };
+
   const handleDownloadWmPng = async () => {
     if (activeTab === "weekly-outlook") {
+      if (weeklyViewFormat === "slide-16x9") {
+        await handleDownloadWeeklySlidePng(clampedWeeklySlideIndex);
+        return;
+      }
       if (weeklyOutlookReport.summary.totalProjects === 0) {
         toast.error("Tidak ada proyek untuk diambil gambarnya.");
         return;
@@ -445,6 +563,10 @@ function ReportsPageContent() {
 
   const handleCopyWmPng = async () => {
     if (activeTab === "weekly-outlook") {
+      if (weeklyViewFormat === "slide-16x9") {
+        await handleCopyWeeklySlidePng(clampedWeeklySlideIndex);
+        return;
+      }
       if (weeklyOutlookReport.summary.totalProjects === 0) {
         toast.error("Tidak ada proyek untuk disalin.");
         return;
@@ -506,10 +628,16 @@ function ReportsPageContent() {
       }
       try {
         setIsExportingPdf(true);
-        const fileName = await downloadWeeklyOutlookPdf(weeklyOutlookReport, {
-          generatedAt: new Date(),
-          filterLabels: activeFilterLabels,
-        });
+        const fileName =
+          weeklyViewFormat === "slide-16x9"
+            ? await downloadWeeklySlidesPdf16x9(weeklyOutlookReport, {
+                generatedAt: new Date(),
+                filterLabels: activeFilterLabels,
+              })
+            : await downloadWeeklyOutlookPdf(weeklyOutlookReport, {
+                generatedAt: new Date(),
+                filterLabels: activeFilterLabels,
+              });
         toast.success(`Berhasil mengunduh ${fileName}`);
       } catch (err) {
         console.error("Gagal ekspor PDF Weekly Outlook:", err);
@@ -616,6 +744,9 @@ function ReportsPageContent() {
       ? wmSummaryReport.totalItems > 0
       : reportRows.length > 0;
 
+  const isWeeklySlideMode =
+    activeTab === "weekly-outlook" && weeklyViewFormat === "slide-16x9";
+
   return (
     <div className="space-y-4">
       {/* Header Formal Khusus Cetak / PDF */}
@@ -671,7 +802,7 @@ function ReportsPageContent() {
             onClick={handleExportExcel}
             disabled={!hasVisibleRows}
             isLoading={isExportingExcel}
-            className="h-9 gap-1.5 sm:h-8"
+            className="min-h-[44px] gap-1.5 sm:min-h-0 sm:h-8"
           >
             <FileSpreadsheet className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>{isExportingExcel ? "Menyiapkan..." : "Ekspor Excel (.xlsx)"}</span>
@@ -684,7 +815,7 @@ function ReportsPageContent() {
               size="sm"
               onClick={handleExportCsv}
               disabled={!hasVisibleRows}
-              className="h-9 gap-1.5 sm:h-8"
+              className="min-h-[44px] gap-1.5 sm:min-h-0 sm:h-8"
             >
               <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>Ekspor CSV</span>
@@ -696,12 +827,18 @@ function ReportsPageContent() {
                 variant="outline"
                 size="sm"
                 onClick={handleDownloadWmPng}
-                disabled={!hasVisibleRows}
+                disabled={!hasVisibleRows || isDownloadingAllSlidePng}
                 isLoading={isDownloadingPng}
-                className="h-9 gap-1.5 sm:h-8"
+                className="min-h-[44px] gap-1.5 sm:min-h-0 sm:h-8"
               >
                 <Camera className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>{isDownloadingPng ? "Merender..." : "Unduh PNG"}</span>
+                <span>
+                  {isDownloadingPng
+                    ? "Merender..."
+                    : isWeeklySlideMode
+                    ? "Unduh PNG 16:9"
+                    : "Unduh PNG"}
+                </span>
               </Button>
 
               <Button
@@ -709,12 +846,18 @@ function ReportsPageContent() {
                 variant="outline"
                 size="sm"
                 onClick={handleCopyWmPng}
-                disabled={!hasVisibleRows}
+                disabled={!hasVisibleRows || isDownloadingAllSlidePng}
                 isLoading={isCopyingPng}
-                className="h-9 gap-1.5 sm:h-8"
+                className="min-h-[44px] gap-1.5 sm:min-h-0 sm:h-8"
               >
                 <Copy className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>{isCopyingPng ? "Menyalin..." : "Salin gambar"}</span>
+                <span>
+                  {isCopyingPng
+                    ? "Menyalin..."
+                    : isWeeklySlideMode
+                    ? "Salin Slide 16:9"
+                    : "Salin gambar"}
+                </span>
               </Button>
             </>
           )}
@@ -724,9 +867,9 @@ function ReportsPageContent() {
             variant="outline"
             size="sm"
             onClick={handlePrintPdf}
-            disabled={!hasVisibleRows}
+            disabled={!hasVisibleRows || isDownloadingAllSlidePng}
             isLoading={isExportingPdf}
-            className="h-9 gap-1.5 sm:h-8"
+            className="min-h-[44px] gap-1.5 sm:min-h-0 sm:h-8"
           >
             {activeTab === "portfolio" ? (
               <>
@@ -736,7 +879,13 @@ function ReportsPageContent() {
             ) : (
               <>
                 <FileDown className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                <span>{isExportingPdf ? "Menyiapkan PDF..." : "Unduh PDF"}</span>
+                <span>
+                  {isExportingPdf
+                    ? "Menyiapkan PDF..."
+                    : isWeeklySlideMode
+                    ? "Unduh PDF 16:9"
+                    : "Unduh PDF"}
+                </span>
               </>
             )}
           </Button>
@@ -855,6 +1004,8 @@ function ReportsPageContent() {
                   availableYears={availableWeeklyYears}
                   cutOffDate={weeklyCutOffDate}
                   outlookFilter={weeklyOutlookFilter}
+                  viewFormat={weeklyViewFormat}
+                  onViewFormatChange={setWeeklyViewFormat}
                   onTargetYearChange={(yr) => {
                     setWeeklyTargetYear(yr);
                     setWeeklyOutlookFilter("all");
@@ -866,7 +1017,26 @@ function ReportsPageContent() {
                   chartsSlot={<WeeklyOutlookCharts summary={weeklyOutlookReport.summary} />}
                 />
 
-                {weeklyOutlookReport.summary.totalProjects === 0 ? (
+                {weeklyViewFormat === "slide-16x9" ? (
+                  <WeeklySlidePreview
+                    report={weeklyOutlookReport}
+                    meta={weeklySlideMeta}
+                    activeSlideIndex={clampedWeeklySlideIndex}
+                    onActiveSlideChange={setActiveWeeklySlideIndex}
+                    onCopySlide={handleCopyWeeklySlidePng}
+                    onDownloadSlidePng={handleDownloadWeeklySlidePng}
+                    onDownloadAllPng={handleDownloadAllWeeklySlidesPng}
+                    onDownloadPdf16x9={handlePrintPdf}
+                    isCopyingSlide={isCopyingPng}
+                    isDownloadingSlidePng={isDownloadingPng}
+                    isDownloadingAllPng={isDownloadingAllSlidePng}
+                    isDownloadingPdf16x9={isExportingPdf}
+                    onResetYearFilter={() => {
+                      setWeeklyTargetYear("all");
+                      setWeeklyOutlookFilter("all");
+                    }}
+                  />
+                ) : weeklyOutlookReport.summary.totalProjects === 0 ? (
                   <EmptyState
                     title="Tidak ada proyek pada tahun target dan filter ini"
                     description="Ubah tahun target menjadi Semua tahun atau sesuaikan filter PT untuk menampilkan laporan mingguan."
