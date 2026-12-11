@@ -251,6 +251,8 @@ function UnifiedProcurementHubContent() {
         ? "section-tech-eval"
         : sectionParam === "spk"
         ? "section-spk"
+        : sectionParam === "service-handover"
+        ? "section-service-handover"
         : "";
     if (!targetId) return;
     const timer = setTimeout(() => {
@@ -2476,7 +2478,7 @@ function UnifiedProcurementHubContent() {
           </Card>
 
           {/* Tabel Serah Terima Jasa (PHO / FHO) */}
-          <Card id="section-service-handover" className="border-line bg-surface overflow-hidden">
+          <Card id="section-service-handover" className="border-line bg-surface overflow-hidden scroll-mt-20">
             <CardHeader className="pb-3 border-b border-line-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
                 <CardTitle className="text-sm font-semibold text-ink-primary">

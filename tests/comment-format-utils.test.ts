@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  buildProjectDocumentReferences,
   commentToPlainText,
   filterMentionCandidates,
+  filterProjectDocumentReferences,
   getUserInitials,
   parseCommentContent,
   serializeTiptapDocToCommentContent,
@@ -246,4 +248,214 @@ test("commentToPlainText strips formatting markers cleanly for notifications and
     commentToPlainText(formatted),
     "Segera proses BAST lama untuk SPK-09/2026 bersama @Adi Nugroho - Cek blok A12 - Unggah foto"
   );
+});
+
+test("buildProjectDocumentReferences collects active project documents and maps module routes", () => {
+  const docs = buildProjectDocumentReferences("proj-1", {
+    project: {
+      id: "proj-1",
+      code: "PRJ-2026-003",
+      name: "Perkerasan Jalan",
+      afceNumber: "AFCE-2026-003",
+      sapDocNumber: "SAP-AFCE-003",
+    },
+    afces: [
+      {
+        id: "afce-1",
+        projectId: "proj-1",
+        afceNumber: "AFCE-2026-003",
+        sapDocNumber: "SAP-AFCE-003",
+        status: "Approved",
+      },
+      {
+        id: "afce-deleted",
+        projectId: "proj-1",
+        afceNumber: "AFCE-DELETED",
+        deletedAt: "2026-12-01",
+      },
+    ],
+    spkContracts: [
+      {
+        id: "spk-1",
+        projectId: "proj-1",
+        spkNumber: "SPK-2026-009",
+        vendorName: "CV Karya Mandiri",
+        workItemName: "Pekerjaan Jalan",
+        status: "ACTIVE",
+      },
+      {
+        id: "spk-other",
+        projectId: "proj-2",
+        spkNumber: "SPK-OTHER",
+      },
+    ],
+    uspks: [
+      {
+        id: "uspk-1",
+        projectId: "proj-1",
+        uspkNumber: "USPK-2026-009",
+        vendorName: "CV Karya Mandiri",
+        status: "APPROVED",
+      },
+    ],
+    pos: [
+      {
+        id: "po-1",
+        projectId: "proj-1",
+        poNumber: "PO-450012",
+        supplierName: "PT Sirtu Abadi",
+        status: "Released",
+      },
+    ],
+    prs: [
+      {
+        id: "pr-1",
+        projectId: "proj-1",
+        prNumber: "PR-2026-011",
+        sapPrNumber: "10004512",
+        workItemName: "Pengadaan Geotextile",
+        status: "Released",
+      },
+    ],
+    grs: [
+      {
+        id: "gr-1",
+        poId: "po-1",
+        grNumber: "GR-2026-001",
+        poNumber: "PO-450012",
+        materialName: "Geotextile",
+      },
+      {
+        id: "gr-other-po",
+        poId: "po-other",
+        grNumber: "GR-OTHER",
+      },
+    ],
+    goodsHandovers: [
+      {
+        id: "gh-1",
+        projectId: "proj-1",
+        handoverNumber: "BAST-BRG-001",
+        poNumber: "PO-450012",
+        supplierName: "PT Sirtu Abadi",
+        status: "COMPLETED",
+      },
+    ],
+    serviceHandovers: [
+      {
+        id: "sh-1",
+        projectId: "proj-1",
+        handoverNumber: "BAST-PHO-001",
+        spkNumber: "SPK-2026-009",
+        handoverType: "PHO",
+        status: "PENDING",
+      },
+    ],
+  });
+
+  const codes = docs.map((d) => d.code);
+  assert.deepEqual(codes, [
+    "SPK-2026-009",
+    "USPK-2026-009",
+    "PO-450012",
+    "PR-2026-011",
+    "GR-2026-001",
+    "BAST-BRG-001",
+    "BAST-PHO-001",
+    "AFCE-2026-003",
+    "PRJ-2026-003",
+  ]);
+  assert.equal(
+    docs.find((d) => d.code === "SPK-2026-009")?.href,
+    "/workspace/proj-1/procurement?track=jasa&section=spk"
+  );
+  assert.equal(
+    docs.find((d) => d.code === "PO-450012")?.href,
+    "/workspace/proj-1/procurement?track=barang&section=po"
+  );
+  assert.equal(
+    docs.find((d) => d.code === "BAST-PHO-001")?.href,
+    "/workspace/proj-1/procurement?track=jasa&section=service-handover"
+  );
+  assert.equal(
+    docs.find((d) => d.code === "AFCE-2026-003")?.href,
+    "/workspace/proj-1/afce"
+  );
+});
+
+test("filterProjectDocumentReferences ranks kind/code/vendor matches and docRef serializes cleanly", () => {
+  const docs = buildProjectDocumentReferences("proj-1", {
+    project: { id: "proj-1", code: "PRJ-2026-003", name: "Jalan" },
+    spkContracts: [
+      {
+        id: "spk-1",
+        projectId: "proj-1",
+        spkNumber: "SPK-2026-009",
+        vendorName: "CV Karya Mandiri",
+      },
+    ],
+    pos: [
+      {
+        id: "po-1",
+        projectId: "proj-1",
+        poNumber: "PO-450012",
+        supplierName: "PT Sirtu Abadi",
+      },
+    ],
+    prs: [
+      {
+        id: "pr-1",
+        projectId: "proj-1",
+        prNumber: "PR-2026-011",
+        sapPrNumber: "10004512",
+      },
+    ],
+  });
+
+  assert.deepEqual(
+    filterProjectDocumentReferences(docs, "spk").map((d) => d.code),
+    ["SPK-2026-009"]
+  );
+  assert.deepEqual(
+    filterProjectDocumentReferences(docs, "10004512").map((d) => d.code),
+    ["PR-2026-011"]
+  );
+  assert.deepEqual(
+    filterProjectDocumentReferences(docs, "sirtu").map((d) => d.code),
+    ["PO-450012"]
+  );
+
+  const docNode: TiptapJSONNode = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "Mohon cek " },
+          {
+            type: "docRef",
+            attrs: { id: "SPK-2026-009", label: "SPK-2026-009" },
+          },
+          { type: "text", text: " bersama " },
+          {
+            type: "mention",
+            attrs: { id: "u-1", label: "Adi Nugroho" },
+          },
+        ],
+      },
+    ],
+  };
+
+  const serialized = serializeTiptapDocToCommentContent(docNode);
+  assert.equal(serialized.content, "Mohon cek `SPK-2026-009` bersama @Adi Nugroho");
+  assert.deepEqual(serialized.mentionedUserIds, ["u-1"]);
+
+  const parsed = parseCommentContent(serialized.content, ["Adi Nugroho"]);
+  assert.equal(parsed[0].type, "paragraph");
+  if (parsed[0].type === "paragraph") {
+    assert.deepEqual(
+      parsed[0].lines[0].map((n) => n.type),
+      ["text", "code", "text", "mention"]
+    );
+  }
 });

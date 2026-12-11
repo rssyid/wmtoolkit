@@ -210,7 +210,10 @@ export function CollaborationDrawer({
                     <div className="h-16 rounded-lg bg-surface-active animate-pulse" />
                   </div>
                 ) : (
-                  <CommentList projectId={project.id} />
+                  <CommentList
+                    projectId={project.id}
+                    onDocumentLinkClick={() => onOpenChange(false)}
+                  />
                 )}
               </div>
             </TabsContent>

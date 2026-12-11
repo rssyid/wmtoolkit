@@ -29,25 +29,71 @@ import { CommentContent } from "@/components/comments/comment-content";
 import {
   useMasterDataState,
   useProjectCollaborationState,
+  useProjectsWorkflowState,
   useUserUiState,
 } from "@/context/app-state-context";
 import { ProjectAttachment } from "@/types";
-import { commentToPlainText, getUserInitials } from "@/lib/comment-format-utils";
+import {
+  buildProjectDocumentReferences,
+  commentToPlainText,
+  getUserInitials,
+} from "@/lib/comment-format-utils";
 import { formatIDDate } from "@/lib/utils";
 import { toast } from "sonner";
 
 interface CommentListProps {
   projectId: string;
+  onDocumentLinkClick?: () => void;
 }
 
-export function CommentList({ projectId }: CommentListProps) {
+export function CommentList({
+  projectId,
+  onDocumentLinkClick,
+}: CommentListProps) {
   const { commentsByProject, attachmentsByProject, deleteComment } = useProjectCollaborationState();
   const { users } = useMasterDataState();
+  const {
+    projects,
+    afces,
+    prs,
+    pos,
+    grs,
+    goodsHandovers,
+    uspks,
+    spkContracts,
+    serviceHandovers,
+  } = useProjectsWorkflowState();
   const { userProfile, activeUserId, isAdmin, isViewerOnly } = useUserUiState();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedUserFilter, setSelectedUserFilter] = useState<string>("ALL");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  const projectDocumentRefs = React.useMemo(() => {
+    const project = projects.find((p) => p.id === projectId);
+    return buildProjectDocumentReferences(projectId, {
+      project,
+      afces,
+      prs,
+      pos,
+      grs,
+      goodsHandovers,
+      uspks,
+      spkContracts,
+      serviceHandovers,
+    });
+  }, [
+    projectId,
+    projects,
+    afces,
+    prs,
+    pos,
+    grs,
+    goodsHandovers,
+    uspks,
+    spkContracts,
+    serviceHandovers,
+  ]);
 
   // Filter comments for this project
   const projectComments = commentsByProject[projectId] ?? [];
@@ -217,7 +263,12 @@ export function CommentList({ projectId }: CommentListProps) {
 
                   {/* Comment Body */}
                   <div className="pl-10">
-                    <CommentContent content={comment.content} users={users} />
+                    <CommentContent
+                      content={comment.content}
+                      users={users}
+                      documentRefs={projectDocumentRefs}
+                      onDocumentLinkClick={onDocumentLinkClick}
+                    />
                   </div>
 
                   {/* Attached Files List */}

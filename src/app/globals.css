@@ -493,6 +493,26 @@
   .wm-comment-editor .ProseMirror .wm-mention-chip.ProseMirror-selectednode {
     box-shadow: 0 0 0 2px var(--focus-ring);
   }
+
+  .wm-comment-editor .ProseMirror .wm-doc-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    margin: 0 2px;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    font-size: 11px;
+    line-height: 1.4;
+    background-color: var(--status-info-bg);
+    color: var(--status-info-text);
+    border: 1px solid var(--status-info-border);
+  }
+
+  .wm-comment-editor .ProseMirror .wm-doc-chip.ProseMirror-selectednode {
+    box-shadow: 0 0 0 2px var(--focus-ring);
+  }
 }
 
 @layer utilities {

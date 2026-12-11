@@ -37,6 +37,105 @@ export interface MentionCandidateUser {
   status?: string;
 }
 
+export type ProjectDocumentRefKind =
+  | "SPK"
+  | "USPK"
+  | "PO"
+  | "PR"
+  | "GR"
+  | "BAST_BARANG"
+  | "BAST_JASA"
+  | "AFCE"
+  | "PROYEK";
+
+export interface ProjectDocumentReference {
+  id: string;
+  kind: ProjectDocumentRefKind;
+  kindLabel: string;
+  code: string;
+  secondaryCode?: string;
+  subtitle: string;
+  status?: string;
+  href: string;
+}
+
+export interface ProjectDocumentSources {
+  project?: {
+    id: string;
+    code: string;
+    name: string;
+    afceNumber?: string;
+    sapDocNumber?: string;
+  } | null;
+  afces?: Array<{
+    id: string;
+    projectId: string;
+    afceNumber: string;
+    sapDocNumber?: string;
+    status?: string;
+    deletedAt?: string | null;
+  }>;
+  prs?: Array<{
+    id: string;
+    projectId: string;
+    prNumber: string;
+    sapPrNumber?: string;
+    workItemName?: string;
+    description?: string;
+    status?: string;
+    deletedAt?: string | null;
+  }>;
+  pos?: Array<{
+    id: string;
+    projectId: string;
+    poNumber: string;
+    supplierName?: string;
+    status?: string;
+    deletedAt?: string | null;
+  }>;
+  grs?: Array<{
+    id: string;
+    poId: string;
+    grNumber: string;
+    poNumber?: string;
+    materialName?: string;
+  }>;
+  goodsHandovers?: Array<{
+    id: string;
+    projectId: string;
+    handoverNumber: string;
+    poNumber?: string;
+    supplierName?: string;
+    status?: string;
+  }>;
+  uspks?: Array<{
+    id: string;
+    projectId: string;
+    uspkNumber: string;
+    vendorName?: string;
+    scope?: string;
+    status?: string;
+    deletedAt?: string | null;
+  }>;
+  spkContracts?: Array<{
+    id: string;
+    projectId: string;
+    spkNumber: string;
+    vendorName?: string;
+    workItemName?: string;
+    status?: string;
+    deletedAt?: string | null;
+  }>;
+  serviceHandovers?: Array<{
+    id: string;
+    projectId: string;
+    handoverNumber: string;
+    spkNumber?: string;
+    handoverType?: string;
+    status?: string;
+  }>;
+}
+
 const MARK_WRAP_ORDER = ["code", "underline", "strike", "italic", "bold"] as const;
 const MAX_INLINE_PARSE_DEPTH = 6;
 
@@ -177,6 +276,15 @@ function serializeInlineNodes(
       }
       if (label) {
         out += `@${label}`;
+      }
+    } else if (node.type === "docRef") {
+      const id = typeof node.attrs?.id === "string" ? node.attrs.id : "";
+      const label =
+        typeof node.attrs?.label === "string" && node.attrs.label.trim()
+          ? node.attrs.label.trim()
+          : id.trim();
+      if (label) {
+        out += `\`${label}\``;
       }
     } else if (node.content) {
       out += serializeInlineNodes(node.content, mentionedIds, seenMentionIds);
@@ -658,4 +766,249 @@ export function commentToPlainText(
   }
 
   return parts.join(" ").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Mengumpulkan seluruh referensi nomor dokumen aktif (SPK, USPK, PO, PR, GR, BAST, AFCE, Kode Proyek)
+ * milik suatu proyek untuk fitur # type-ahead dan tautan chip komentar.
+ */
+export function buildProjectDocumentReferences(
+  projectId: string,
+  sources: ProjectDocumentSources
+): ProjectDocumentReference[] {
+  if (!projectId) return [];
+
+  const refs: ProjectDocumentReference[] = [];
+  const seenCodes = new Set<string>();
+
+  const pushRef = (entry: Omit<ProjectDocumentReference, "code"> & { code?: string | null }) => {
+    const cleanCode = (entry.code ?? "").trim();
+    if (!cleanCode) return;
+    const key = cleanCode.toLowerCase();
+    if (seenCodes.has(key)) return;
+    seenCodes.add(key);
+    refs.push({
+      ...entry,
+      code: cleanCode,
+      secondaryCode: entry.secondaryCode?.trim() || undefined,
+    });
+  };
+
+  for (const spk of sources.spkContracts ?? []) {
+    if (spk.projectId !== projectId || spk.deletedAt) continue;
+    pushRef({
+      id: `spk-${spk.id}`,
+      kind: "SPK",
+      kindLabel: "SPK",
+      code: spk.spkNumber,
+      subtitle:
+        [spk.vendorName, spk.workItemName].filter(Boolean).join(" - ") ||
+        "Kontrak Jasa SPK",
+      status: spk.status,
+      href: `/workspace/${projectId}/procurement?track=jasa&section=spk`,
+    });
+  }
+
+  for (const uspk of sources.uspks ?? []) {
+    if (uspk.projectId !== projectId || uspk.deletedAt) continue;
+    pushRef({
+      id: `uspk-${uspk.id}`,
+      kind: "USPK",
+      kindLabel: "USPK",
+      code: uspk.uspkNumber,
+      subtitle:
+        [uspk.vendorName, uspk.scope].filter(Boolean).join(" - ") ||
+        "Usulan Surat Perintah Kerja",
+      status: uspk.status,
+      href: `/workspace/${projectId}/procurement?track=jasa`,
+    });
+  }
+
+  const activeProjectPos = (sources.pos ?? []).filter(
+    (po) => po.projectId === projectId && !po.deletedAt
+  );
+  const activePoIds = new Set(activeProjectPos.map((po) => po.id));
+
+  for (const po of activeProjectPos) {
+    pushRef({
+      id: `po-${po.id}`,
+      kind: "PO",
+      kindLabel: "PO",
+      code: po.poNumber,
+      subtitle: po.supplierName || "Purchase Order Material",
+      status: po.status,
+      href: `/workspace/${projectId}/procurement?track=barang&section=po`,
+    });
+  }
+
+  for (const pr of sources.prs ?? []) {
+    if (pr.projectId !== projectId || pr.deletedAt) continue;
+    const secondary =
+      pr.sapPrNumber && pr.sapPrNumber !== pr.prNumber
+        ? pr.sapPrNumber
+        : undefined;
+    pushRef({
+      id: `pr-${pr.id}`,
+      kind: "PR",
+      kindLabel: "PR",
+      code: pr.prNumber,
+      secondaryCode: secondary,
+      subtitle:
+        [pr.workItemName, pr.description].filter(Boolean).join(" - ") ||
+        "Purchase Requisition",
+      status: pr.status,
+      href: `/workspace/${projectId}/procurement?track=barang`,
+    });
+  }
+
+  for (const gr of sources.grs ?? []) {
+    if (!activePoIds.has(gr.poId)) continue;
+    pushRef({
+      id: `gr-${gr.id}`,
+      kind: "GR",
+      kindLabel: "GR",
+      code: gr.grNumber,
+      secondaryCode: gr.poNumber || undefined,
+      subtitle:
+        [gr.materialName, gr.poNumber ? `PO ${gr.poNumber}` : ""]
+          .filter(Boolean)
+          .join(" - ") || "Goods Receipt",
+      href: `/workspace/${projectId}/procurement?track=barang&section=gr`,
+    });
+  }
+
+  for (const gh of sources.goodsHandovers ?? []) {
+    if (gh.projectId !== projectId) continue;
+    pushRef({
+      id: `bast-barang-${gh.id}`,
+      kind: "BAST_BARANG",
+      kindLabel: "BAST Barang",
+      code: gh.handoverNumber,
+      secondaryCode: gh.poNumber || undefined,
+      subtitle:
+        [gh.supplierName, gh.poNumber ? `PO ${gh.poNumber}` : ""]
+          .filter(Boolean)
+          .join(" - ") || "Serah Terima Barang",
+      status: gh.status,
+      href: `/workspace/${projectId}/procurement?track=barang&section=bast`,
+    });
+  }
+
+  for (const sh of sources.serviceHandovers ?? []) {
+    if (sh.projectId !== projectId) continue;
+    const typeLabel = sh.handoverType ? ` (${sh.handoverType})` : "";
+    pushRef({
+      id: `bast-jasa-${sh.id}`,
+      kind: "BAST_JASA",
+      kindLabel: `BAST Jasa${typeLabel}`,
+      code: sh.handoverNumber,
+      secondaryCode: sh.spkNumber || undefined,
+      subtitle: sh.spkNumber
+        ? `SPK ${sh.spkNumber}`
+        : `Serah Terima Jasa${typeLabel}`,
+      status: sh.status,
+      href: `/workspace/${projectId}/procurement?track=jasa&section=service-handover`,
+    });
+  }
+
+  for (const afce of sources.afces ?? []) {
+    if (afce.projectId !== projectId || afce.deletedAt) continue;
+    const mainCode = afce.afceNumber || afce.sapDocNumber || "";
+    const secondary =
+      afce.afceNumber &&
+      afce.sapDocNumber &&
+      afce.sapDocNumber !== afce.afceNumber
+        ? afce.sapDocNumber
+        : undefined;
+    pushRef({
+      id: `afce-${afce.id}`,
+      kind: "AFCE",
+      kindLabel: "AFCE",
+      code: mainCode,
+      secondaryCode: secondary,
+      subtitle: secondary ? `SAP: ${secondary}` : "Otorisasi AFCE",
+      status: afce.status,
+      href: `/workspace/${projectId}/afce`,
+    });
+  }
+
+  if (sources.project && sources.project.id === projectId) {
+    if (sources.project.afceNumber) {
+      pushRef({
+        id: `afce-proj-${sources.project.id}`,
+        kind: "AFCE",
+        kindLabel: "AFCE",
+        code: sources.project.afceNumber,
+        secondaryCode: sources.project.sapDocNumber || undefined,
+        subtitle: sources.project.sapDocNumber
+          ? `SAP: ${sources.project.sapDocNumber}`
+          : "Otorisasi AFCE",
+        href: `/workspace/${projectId}/afce`,
+      });
+    }
+    pushRef({
+      id: `proj-${sources.project.id}`,
+      kind: "PROYEK",
+      kindLabel: "Proyek",
+      code: sources.project.code,
+      subtitle: sources.project.name || "Ringkasan Proyek",
+      href: `/workspace/${projectId}`,
+    });
+  }
+
+  return refs;
+}
+
+/**
+ * Menyaring dan mengurutkan daftar nomor dokumen proyek berdasarkan kueri ketikan "#".
+ */
+export function filterProjectDocumentReferences(
+  docs: ProjectDocumentReference[],
+  query: string
+): ProjectDocumentReference[] {
+  const normalizedQuery = query.trim().toLowerCase();
+  if (!normalizedQuery) return docs;
+
+  const scored: Array<{ doc: ProjectDocumentReference; score: number; idx: number }> = [];
+
+  docs.forEach((doc, idx) => {
+    const codeLower = doc.code.toLowerCase();
+    const secondaryLower = (doc.secondaryCode ?? "").toLowerCase();
+    const kindLower = doc.kindLabel.toLowerCase();
+    const kindKeyLower = doc.kind.toLowerCase();
+    const subtitleLower = doc.subtitle.toLowerCase();
+    const statusLower = (doc.status ?? "").toLowerCase();
+
+    let score = -1;
+    if (codeLower.startsWith(normalizedQuery)) {
+      score = 0;
+    } else if (
+      kindLower.startsWith(normalizedQuery) ||
+      kindKeyLower.startsWith(normalizedQuery)
+    ) {
+      score = 1;
+    } else if (
+      codeLower.includes(normalizedQuery) ||
+      secondaryLower.includes(normalizedQuery)
+    ) {
+      score = 2;
+    } else if (
+      kindLower.includes(normalizedQuery) ||
+      subtitleLower.includes(normalizedQuery) ||
+      statusLower.includes(normalizedQuery)
+    ) {
+      score = 3;
+    }
+
+    if (score >= 0) {
+      scored.push({ doc, score, idx });
+    }
+  });
+
+  scored.sort((a, b) => {
+    if (a.score !== b.score) return a.score - b.score;
+    return a.idx - b.idx;
+  });
+
+  return scored.map((entry) => entry.doc);
 }

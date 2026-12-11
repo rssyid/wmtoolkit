@@ -5,11 +5,13 @@ import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Mention from "@tiptap/extension-mention";
 import { Placeholder } from "@tiptap/extensions";
+import { PluginKey } from "@tiptap/pm/state";
 import {
   AtSign,
   Bold,
   Code2,
   FileText,
+  Hash,
   Italic,
   List,
   ListOrdered,
@@ -35,12 +37,16 @@ import {
   MentionSuggestionPopover,
   type MentionClientRect,
 } from "./mention-suggestion-popover";
+import { DocumentSuggestionPopover } from "./document-suggestion-popover";
 import { GDriveLinkDialog } from "@/components/documents/gdrive-link-dialog";
 import { GDriveUploadDialog } from "@/components/documents/gdrive-upload-dialog";
 import { useAppState } from "@/context/app-state-context";
 import {
+  buildProjectDocumentReferences,
   filterMentionCandidates,
+  filterProjectDocumentReferences,
   serializeTiptapDocToCommentContent,
+  type ProjectDocumentReference,
   type TiptapJSONNode,
 } from "@/lib/comment-format-utils";
 import { cn } from "@/lib/utils";
@@ -60,6 +66,26 @@ interface MentionPopupState {
 }
 
 const INITIAL_MENTION_STATE: MentionPopupState = {
+  open: false,
+  query: "",
+  items: [],
+  selectedIndex: 0,
+  clientRect: null,
+};
+
+const MENTION_SUGGESTION_KEY = new PluginKey("wmMentionSuggestion");
+const DOC_REF_SUGGESTION_KEY = new PluginKey("wmDocRefSuggestion");
+const DocumentRef = Mention.extend({ name: "docRef" });
+
+interface DocPopupState {
+  open: boolean;
+  query: string;
+  items: ProjectDocumentReference[];
+  selectedIndex: number;
+  clientRect: MentionClientRect | null;
+}
+
+const INITIAL_DOC_STATE: DocPopupState = {
   open: false,
   query: "",
   items: [],
@@ -172,7 +198,21 @@ function ToolbarActionButton({
 }
 
 export function CommentForm({ projectId }: CommentFormProps) {
-  const { users, projects, userProfile, addComment, isViewerOnly } = useAppState();
+  const {
+    users,
+    projects,
+    afces,
+    prs,
+    pos,
+    grs,
+    goodsHandovers,
+    uspks,
+    spkContracts,
+    serviceHandovers,
+    userProfile,
+    addComment,
+    isViewerOnly,
+  } = useAppState();
   const labelId = useId();
 
   const [stagedAttachments, setStagedAttachments] = useState<ProjectAttachment[]>([]);
@@ -183,6 +223,7 @@ export function CommentForm({ projectId }: CommentFormProps) {
   const [mentionState, setMentionState] = useState<MentionPopupState>(
     INITIAL_MENTION_STATE
   );
+  const [docState, setDocState] = useState<DocPopupState>(INITIAL_DOC_STATE);
 
   const project = useMemo(
     () => projects.find((p) => p.id === projectId),
@@ -192,6 +233,32 @@ export function CommentForm({ projectId }: CommentFormProps) {
     () => (project?.picId ? [project.picId] : []),
     [project?.picId]
   );
+  const projectDocuments = useMemo(
+    () =>
+      buildProjectDocumentReferences(projectId, {
+        project,
+        afces,
+        prs,
+        pos,
+        grs,
+        goodsHandovers,
+        uspks,
+        spkContracts,
+        serviceHandovers,
+      }),
+    [
+      projectId,
+      project,
+      afces,
+      prs,
+      pos,
+      grs,
+      goodsHandovers,
+      uspks,
+      spkContracts,
+      serviceHandovers,
+    ]
+  );
 
   // Refs agar callback Tiptap Suggestion tidak pernah membaca closure lama
   const usersRef = useRef<AppUser[]>(users);
@@ -200,14 +267,24 @@ export function CommentForm({ projectId }: CommentFormProps) {
   const priorityUserIdsRef = useRef<string[]>(priorityUserIds);
   priorityUserIdsRef.current = priorityUserIds;
 
+  const projectDocumentsRef = useRef<ProjectDocumentReference[]>(projectDocuments);
+  projectDocumentsRef.current = projectDocuments;
+
   const mentionStateRef = useRef<MentionPopupState>(mentionState);
   mentionStateRef.current = mentionState;
+
+  const docStateRef = useRef<DocPopupState>(docState);
+  docStateRef.current = docState;
 
   const mentionCommandRef = useRef<
     ((props: { id: string; label: string }) => void) | null
   >(null);
+  const docCommandRef = useRef<
+    ((props: { id: string; label: string }) => void) | null
+  >(null);
 
   const liveClientRectRef = useRef<(() => MentionClientRect | null) | null>(null);
+  const docLiveClientRectRef = useRef<(() => MentionClientRect | null) | null>(null);
 
   const submitRef = useRef<() => void>(() => {});
 
@@ -215,6 +292,12 @@ export function CommentForm({ projectId }: CommentFormProps) {
     mentionCommandRef.current = null;
     liveClientRectRef.current = null;
     setMentionState(INITIAL_MENTION_STATE);
+  }, []);
+
+  const closeDocPopup = useCallback(() => {
+    docCommandRef.current = null;
+    docLiveClientRectRef.current = null;
+    setDocState(INITIAL_DOC_STATE);
   }, []);
 
   const selectMentionCandidate = useCallback(
@@ -225,6 +308,16 @@ export function CommentForm({ projectId }: CommentFormProps) {
       closeMentionPopup();
     },
     [closeMentionPopup]
+  );
+
+  const selectDocCandidate = useCallback(
+    (doc: ProjectDocumentReference) => {
+      const cmd = docCommandRef.current;
+      if (!cmd) return;
+      cmd({ id: doc.code, label: doc.code });
+      closeDocPopup();
+    },
+    [closeDocPopup]
   );
 
   const editor = useEditor({
@@ -240,7 +333,7 @@ export function CommentForm({ projectId }: CommentFormProps) {
       }),
       Placeholder.configure({
         placeholder:
-          "Tulis instruksi teknis, koordinasi lapangan, atau ketik @ untuk menyebut rekan kerja...",
+          "Tulis instruksi teknis, ketik @ untuk sebut rekan kerja, atau # untuk sisipkan No. SPK/PO/PR/AFCE...",
       }),
       Mention.configure({
         HTMLAttributes: {
@@ -249,6 +342,7 @@ export function CommentForm({ projectId }: CommentFormProps) {
         renderText: ({ node }) =>
           `@${String(node.attrs.label ?? node.attrs.id ?? "")}`,
         suggestion: {
+          pluginKey: MENTION_SUGGESTION_KEY,
           char: "@",
           allowSpaces: true,
           allowedPrefixes: [" ", "(", "["],
@@ -260,6 +354,7 @@ export function CommentForm({ projectId }: CommentFormProps) {
             ).slice(0, 12),
           render: () => ({
             onStart: (props) => {
+              closeDocPopup();
               const items = filterMentionCandidates(
                 usersRef.current,
                 props.query,
@@ -364,6 +459,132 @@ export function CommentForm({ projectId }: CommentFormProps) {
           }),
         },
       }),
+      DocumentRef.configure({
+        HTMLAttributes: {
+          class: "wm-doc-chip",
+        },
+        renderText: ({ node }) =>
+          String(node.attrs.label ?? node.attrs.id ?? ""),
+        renderHTML: ({ options, node }) => [
+          "span",
+          options.HTMLAttributes,
+          String(node.attrs.label ?? node.attrs.id ?? ""),
+        ],
+        suggestion: {
+          pluginKey: DOC_REF_SUGGESTION_KEY,
+          char: "#",
+          allowSpaces: true,
+          allowedPrefixes: [" ", "(", "["],
+          items: ({ query }) =>
+            filterProjectDocumentReferences(
+              projectDocumentsRef.current,
+              query
+            ).slice(0, 12),
+          render: () => ({
+            onStart: (props) => {
+              closeMentionPopup();
+              const items = filterProjectDocumentReferences(
+                projectDocumentsRef.current,
+                props.query
+              ).slice(0, 12);
+              if (props.query.length > 40 && items.length === 0) {
+                closeDocPopup();
+                return;
+              }
+              docCommandRef.current = (attrs) => props.command(attrs);
+              docLiveClientRectRef.current = () =>
+                resolveSuggestionClientRect(props);
+              const resolvedRect = resolveSuggestionClientRect(props);
+              setDocState({
+                open: true,
+                query: props.query,
+                items,
+                selectedIndex: 0,
+                clientRect: resolvedRect,
+              });
+            },
+            onUpdate: (props) => {
+              const items = filterProjectDocumentReferences(
+                projectDocumentsRef.current,
+                props.query
+              ).slice(0, 12);
+              if (props.query.length > 40 && items.length === 0) {
+                closeDocPopup();
+                return;
+              }
+              docCommandRef.current = (attrs) => props.command(attrs);
+              docLiveClientRectRef.current = () =>
+                resolveSuggestionClientRect(props);
+              const resolvedRect = resolveSuggestionClientRect(props);
+              setDocState((prev) => ({
+                open: true,
+                query: props.query,
+                items,
+                selectedIndex:
+                  items.length > 0
+                    ? Math.min(prev.selectedIndex, items.length - 1)
+                    : 0,
+                clientRect: resolvedRect ?? prev.clientRect,
+              }));
+            },
+            onKeyDown: ({ event }) => {
+              const current = docStateRef.current;
+              if (!current.open) return false;
+
+              if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                closeDocPopup();
+                return true;
+              }
+
+              if (event.key === "ArrowDown") {
+                if (current.items.length === 0) return false;
+                event.preventDefault();
+                setDocState((prev) => ({
+                  ...prev,
+                  selectedIndex: (prev.selectedIndex + 1) % prev.items.length,
+                }));
+                return true;
+              }
+
+              if (event.key === "ArrowUp") {
+                if (current.items.length === 0) return false;
+                event.preventDefault();
+                setDocState((prev) => ({
+                  ...prev,
+                  selectedIndex:
+                    (prev.selectedIndex - 1 + prev.items.length) %
+                    prev.items.length,
+                }));
+                return true;
+              }
+
+              if (event.key === "Enter" || event.key === "Tab") {
+                const targetDoc = current.items[current.selectedIndex];
+                if (targetDoc && docCommandRef.current) {
+                  event.preventDefault();
+                  docCommandRef.current({
+                    id: targetDoc.code,
+                    label: targetDoc.code,
+                  });
+                  closeDocPopup();
+                  return true;
+                }
+                if (event.key === "Enter") {
+                  closeDocPopup();
+                  return false;
+                }
+              }
+
+              return false;
+            },
+            onExit: () => {
+              closeDocPopup();
+            },
+          }),
+        },
+      }),
     ],
     editorProps: {
       attributes: {
@@ -374,7 +595,9 @@ export function CommentForm({ projectId }: CommentFormProps) {
       },
       handleKeyDown: (_view, event) => {
         if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
-          if (mentionStateRef.current.open) return false;
+          if (mentionStateRef.current.open || docStateRef.current.open) {
+            return false;
+          }
           event.preventDefault();
           submitRef.current();
           return true;
@@ -423,19 +646,22 @@ export function CommentForm({ projectId }: CommentFormProps) {
     setStagedAttachments((prev) => prev.filter((a) => a.id !== attId));
   };
 
-  const handleTriggerInlineMention = useCallback(() => {
-    if (!editor || isSubmitting) return;
-    const { from } = editor.state.selection;
-    const prevChar =
-      from > 1 ? editor.state.doc.textBetween(from - 1, from, "") : "";
-    const needsLeadingSpace =
-      prevChar.length > 0 && !/[\s(\[]/.test(prevChar);
-    editor
-      .chain()
-      .focus()
-      .insertContent(needsLeadingSpace ? " @" : "@")
-      .run();
-  }, [editor, isSubmitting]);
+  const triggerSuggestionChar = useCallback(
+    (char: "@" | "#") => {
+      if (!editor || isSubmitting) return;
+      const { from } = editor.state.selection;
+      const prevChar =
+        from > 1 ? editor.state.doc.textBetween(from - 1, from, "") : "";
+      const needsLeadingSpace =
+        prevChar.length > 0 && !/[\s(\[]/.test(prevChar);
+      editor
+        .chain()
+        .focus()
+        .insertContent(needsLeadingSpace ? ` ${char}` : char)
+        .run();
+    },
+    [editor, isSubmitting]
+  );
 
   const handleSubmit = useCallback(async () => {
     if (!editor || isSubmitting) return;
@@ -479,12 +705,14 @@ export function CommentForm({ projectId }: CommentFormProps) {
       editor.commands.clearContent(true);
       setStagedAttachments([]);
       closeMentionPopup();
+      closeDocPopup();
       setEditorVersion((v) => v + 1);
     } finally {
       setIsSubmitting(false);
     }
   }, [
     addComment,
+    closeDocPopup,
     closeMentionPopup,
     editor,
     isSubmitting,
@@ -615,7 +843,7 @@ export function CommentForm({ projectId }: CommentFormProps) {
                 </ToolbarActionButton>
 
                 <ToolbarActionButton
-                  label="Kode dokumen (SAP / PR / PO / SPK / STA)"
+                  label="Teks monospace / kode manual"
                   shortcut="Ctrl+E"
                   active={Boolean(editor?.isActive("code"))}
                   disabled={!editor || isSubmitting}
@@ -632,9 +860,23 @@ export function CommentForm({ projectId }: CommentFormProps) {
                 <ToolbarActionButton
                   label="Sebut rekan kerja (@)"
                   disabled={!editor || isSubmitting}
-                  onClick={handleTriggerInlineMention}
+                  onClick={() => triggerSuggestionChar("@")}
                 >
                   <AtSign className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="hidden sm:inline ml-1 text-[11px] font-medium">
+                    Mention
+                  </span>
+                </ToolbarActionButton>
+
+                <ToolbarActionButton
+                  label="Sisipkan nomor dokumen proyek (#)"
+                  disabled={!editor || isSubmitting}
+                  onClick={() => triggerSuggestionChar("#")}
+                >
+                  <Hash className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <span className="hidden sm:inline ml-1 text-[11px] font-medium">
+                    Dokumen
+                  </span>
                 </ToolbarActionButton>
 
                 <ToolbarActionButton
@@ -803,6 +1045,22 @@ export function CommentForm({ projectId }: CommentFormProps) {
           setMentionState((prev) => ({ ...prev, selectedIndex: idx }))
         }
         onClose={closeMentionPopup}
+      />
+
+      {/* Inline #Dokumen Proyek Type-Ahead Popover */}
+      <DocumentSuggestionPopover
+        open={docState.open}
+        query={docState.query}
+        items={docState.items}
+        totalAvailableCount={projectDocuments.length}
+        selectedIndex={docState.selectedIndex}
+        clientRect={docState.clientRect}
+        getLiveClientRect={() => docLiveClientRectRef.current?.() ?? null}
+        onSelect={selectDocCandidate}
+        onHoverIndex={(idx) =>
+          setDocState((prev) => ({ ...prev, selectedIndex: idx }))
+        }
+        onClose={closeDocPopup}
       />
 
       <GDriveLinkDialog
