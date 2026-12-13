@@ -1,23 +1,33 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   ChevronDown,
   ChevronsDownUp,
   ChevronsUpDown,
   Pencil,
+  PlayCircle,
   RotateCcw,
+  UserCheck,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { StatusPill } from "@/components/shared/status-pill";
 import { cn, formatIDDate, type StatusTone } from "@/lib/utils";
-import type {
-  WeeklyMatrixReport,
-  WeeklyMatrixRow,
-  WeeklyMatrixStatus,
+import {
+  formatMatrixNumber,
+  type WeeklyMatrixReport,
+  type WeeklyMatrixRow,
+  type WeeklyMatrixStatus,
 } from "@/lib/report-wm-weekly-matrix-utils";
+
+export interface WeeklyMatrixQuickFilters {
+  onlyMyProjects: boolean;
+  onToggleMyProjects: () => void;
+  onlyInProgress: boolean;
+  onToggleInProgress: () => void;
+}
 
 export interface WeeklyMatrixTableProps {
   report: WeeklyMatrixReport;
@@ -27,6 +37,7 @@ export interface WeeklyMatrixTableProps {
   canEditRow?: (row: WeeklyMatrixRow) => boolean;
   onEditRow: (row: WeeklyMatrixRow) => void;
   onResetFilters?: () => void;
+  quickFilters?: WeeklyMatrixQuickFilters;
 }
 
 const MATRIX_STATUS_TONE: Record<WeeklyMatrixStatus, StatusTone> = {
@@ -50,13 +61,6 @@ const SHORT_MONTHS_ID = [
   "Nov",
   "Des",
 ];
-
-function formatMatrixNumber(value: number): string {
-  const rounded = Math.round(value * 100) / 100;
-  return new Intl.NumberFormat("id-ID", {
-    maximumFractionDigits: 2,
-  }).format(rounded);
-}
 
 function formatQtyOrDash(value: number, forceShowZero = false): string {
   if (!Number.isFinite(value)) return "-";
@@ -213,31 +217,73 @@ export const WeeklyMatrixTable = React.memo(function WeeklyMatrixTable({
   canEditRow,
   onEditRow,
   onResetFilters,
+  quickFilters,
 }: WeeklyMatrixTableProps) {
+  const defaultCollapsed = report.groups.length > 5;
+  const projectIdsSignature = useMemo(
+    () => report.groups.map((g) => g.projectId).join("|"),
+    [report.groups]
+  );
   const [collapsedMap, setCollapsedMap] = useState<Record<string, boolean>>({});
 
+  useEffect(() => {
+    setCollapsedMap({});
+  }, [projectIdsSignature]);
+
+  const isGroupCollapsed = (projectId: string) =>
+    collapsedMap[projectId] ?? defaultCollapsed;
+
   const allExpanded = useMemo(
-    () => report.groups.every((g) => !collapsedMap[g.projectId]),
-    [report.groups, collapsedMap]
+    () =>
+      report.groups.length > 0 &&
+      report.groups.every((g) => !(collapsedMap[g.projectId] ?? defaultCollapsed)),
+    [report.groups, collapsedMap, defaultCollapsed]
   );
 
   const toggleGroup = (projectId: string) => {
     setCollapsedMap((prev) => ({
       ...prev,
-      [projectId]: !prev[projectId],
+      [projectId]: !(prev[projectId] ?? defaultCollapsed),
     }));
   };
 
   const handleToggleAll = () => {
-    if (allExpanded) {
-      const next: Record<string, boolean> = {};
-      for (const g of report.groups) {
-        next[g.projectId] = true;
-      }
-      setCollapsedMap(next);
-    } else {
-      setCollapsedMap({});
+    const nextValue = allExpanded;
+    const next: Record<string, boolean> = {};
+    for (const g of report.groups) {
+      next[g.projectId] = nextValue;
     }
+    setCollapsedMap(next);
+  };
+
+  const renderQuickFilterButtons = () => {
+    if (!quickFilters) return null;
+    return (
+      <>
+        <Button
+          type="button"
+          variant={quickFilters.onlyMyProjects ? "default" : "outline"}
+          size="sm"
+          aria-pressed={quickFilters.onlyMyProjects}
+          onClick={quickFilters.onToggleMyProjects}
+          className="min-h-[44px] gap-1.5 text-xs sm:min-h-0 sm:h-8"
+        >
+          <UserCheck className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <span>Proyek saya</span>
+        </Button>
+        <Button
+          type="button"
+          variant={quickFilters.onlyInProgress ? "default" : "outline"}
+          size="sm"
+          aria-pressed={quickFilters.onlyInProgress}
+          onClick={quickFilters.onToggleInProgress}
+          className="min-h-[44px] gap-1.5 text-xs sm:min-h-0 sm:h-8"
+        >
+          <PlayCircle className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+          <span>Hanya berjalan</span>
+        </Button>
+      </>
+    );
   };
 
   if (isLoading) {
@@ -271,7 +317,7 @@ export const WeeklyMatrixTable = React.memo(function WeeklyMatrixTable({
             variant="outline"
             size="sm"
             onClick={onResetFilters}
-            className="mt-3 gap-1.5 text-xs"
+            className="mt-3 min-h-[44px] gap-1.5 text-xs sm:min-h-0 sm:h-8"
           >
             <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
             <span>Atur ulang filter</span>
@@ -283,12 +329,19 @@ export const WeeklyMatrixTable = React.memo(function WeeklyMatrixTable({
 
   if (report.groups.length === 0) {
     return (
-      <EmptyState
-        title="Belum ada item pekerjaan pada periode ini"
-        description="Belum ada proyek atau item pekerjaan yang cocok dengan filter perusahaan dan bulan yang dipilih. Ubah filter atau atur ulang untuk melihat seluruh data."
-        actionLabel={onResetFilters ? "Atur ulang filter" : undefined}
-        onAction={onResetFilters}
-      />
+      <div className="space-y-3">
+        {quickFilters && (
+          <div className="flex flex-wrap items-center justify-end gap-2 print:hidden">
+            {renderQuickFilterButtons()}
+          </div>
+        )}
+        <EmptyState
+          title="Belum ada item pekerjaan pada periode ini"
+          description="Belum ada proyek atau item pekerjaan yang cocok dengan filter perusahaan, filter cepat, dan bulan yang dipilih. Ubah filter atau atur ulang untuk melihat seluruh data."
+          actionLabel={onResetFilters ? "Atur ulang filter" : undefined}
+          onAction={onResetFilters}
+        />
+      </div>
     );
   }
 
@@ -350,13 +403,14 @@ export const WeeklyMatrixTable = React.memo(function WeeklyMatrixTable({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 print:hidden">
+          <div className="flex flex-wrap shrink-0 items-center gap-2 print:hidden">
+            {renderQuickFilterButtons()}
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={handleToggleAll}
-              className="h-9 gap-1.5 text-xs sm:h-8"
+              className="min-h-[44px] gap-1.5 text-xs sm:min-h-0 sm:h-8"
             >
               {allExpanded ? (
                 <>
@@ -365,7 +419,7 @@ export const WeeklyMatrixTable = React.memo(function WeeklyMatrixTable({
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  <span>Lipat semua</span>
+                  <span>Tutup semua</span>
                 </>
               ) : (
                 <>
@@ -528,7 +582,7 @@ export const WeeklyMatrixTable = React.memo(function WeeklyMatrixTable({
 
           <tbody>
             {report.groups.map((group) => {
-              const isCollapsed = Boolean(collapsedMap[group.projectId]);
+              const isCollapsed = isGroupCollapsed(group.projectId);
               return (
                 <React.Fragment key={group.projectId}>
                   <tr className="border-b border-line bg-brand-subtle/60">
@@ -538,7 +592,7 @@ export const WeeklyMatrixTable = React.memo(function WeeklyMatrixTable({
                           type="button"
                           onClick={() => toggleGroup(group.projectId)}
                           aria-expanded={!isCollapsed}
-                          className="inline-flex items-center gap-2 rounded-xs text-left text-xs font-semibold text-brand-subtle-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                          className="inline-flex min-h-[44px] items-center gap-2 rounded-xs py-1 text-left text-xs font-semibold text-brand-subtle-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] sm:min-h-0 sm:py-0"
                         >
                           <ChevronDown
                             className={cn(

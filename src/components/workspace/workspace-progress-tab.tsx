@@ -502,10 +502,14 @@ export function WorkspaceProgressTab() {
           ) : (
             <div className="space-y-3 py-1">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-ink-primary">
+                <label
+                  htmlFor="ws-progress-input-project"
+                  className="mb-1.5 block text-xs font-semibold text-ink-primary"
+                >
                   Proyek aktif <span className="text-status-danger-text">*</span>
                 </label>
                 <SearchableSelect
+                  id="ws-progress-input-project"
                   value={selectedInputProjectId}
                   onValueChange={setSelectedInputProjectId}
                   placeholder="Pilih proyek..."

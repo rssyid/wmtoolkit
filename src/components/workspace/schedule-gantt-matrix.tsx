@@ -740,10 +740,11 @@ export function ScheduleGanttMatrix({
 
               <div className="space-y-4 py-2 text-xs">
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-ink-primary block">
+                  <label htmlFor="schedule-cell-type" className="font-semibold text-ink-primary block">
                     Tipe target atau warna sel
                   </label>
                   <SearchableSelect
+                    id="schedule-cell-type"
                     value={cellType}
                     onValueChange={(val) =>
                       setCellType(
@@ -766,10 +767,11 @@ export function ScheduleGanttMatrix({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-ink-primary block">
+                  <label htmlFor="schedule-cell-symbol" className="font-semibold text-ink-primary block">
                     Simbol progres
                   </label>
                   <SearchableSelect
+                    id="schedule-cell-symbol"
                     value={cellSymbol}
                     onValueChange={(val) => setCellSymbol(val as "none" | "#" | "DONE")}
                     placeholder="Pilih simbol..."
@@ -784,10 +786,11 @@ export function ScheduleGanttMatrix({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="font-semibold text-ink-primary block">
+                  <label htmlFor="schedule-cell-note" className="font-semibold text-ink-primary block">
                     Catatan lapangan
                   </label>
                   <Textarea
+                    id="schedule-cell-note"
                     rows={2}
                     placeholder="Contoh: Pengecoran tertunda hujan, dialihkan ke perakitan besi"
                     value={cellNote}

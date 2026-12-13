@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowUpRight,
@@ -67,6 +67,11 @@ export function ProjectPreviewDrawer({
   onOpenChange: (open: boolean) => void;
 }) {
   const [hideCompleted, setHideCompleted] = useState(false);
+  const projectId = project?.id ?? null;
+
+  useEffect(() => {
+    setHideCompleted(false);
+  }, [projectId]);
 
   const workItems = useMemo(() => project?.workItems || [], [project]);
   const completedCount = workItems.filter(

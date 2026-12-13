@@ -704,7 +704,7 @@ export function ReportingCalendarManager({
                     size="sm"
                     variant="outline"
                     onClick={handleAddWeek}
-                    className="h-9 text-xs"
+                    className="min-h-[44px] sm:min-h-0 sm:h-9 text-xs"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Tambah minggu</span>
@@ -761,7 +761,7 @@ export function ReportingCalendarManager({
                               )
                             }
                             placeholder={`Contoh: W${idx + 1}`}
-                            className="font-mono"
+                            className="h-11 sm:h-7 font-mono"
                           />
                         </td>
                         <td className="px-3 py-2">
@@ -773,6 +773,7 @@ export function ReportingCalendarManager({
                               value={row.startDate}
                               disabled={!isAdmin || isSavingMonth || isResettingMonth}
                               error={hasRowError}
+                              className="h-11 sm:h-7"
                               onChange={(e) =>
                                 handleWeekFieldChange(
                                   idx,
@@ -795,6 +796,7 @@ export function ReportingCalendarManager({
                               value={row.endDate}
                               disabled={!isAdmin || isSavingMonth || isResettingMonth}
                               error={hasRowError}
+                              className="h-11 sm:h-7"
                               onChange={(e) =>
                                 handleWeekFieldChange(
                                   idx,
@@ -826,7 +828,7 @@ export function ReportingCalendarManager({
                                 ? "Minimal 1 minggu harus dipertahankan"
                                 : `Hapus minggu urutan ${idx + 1}`
                             }
-                            className="text-ink-muted hover:text-status-danger-text"
+                            className="min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 sm:h-7 sm:w-7 text-ink-muted hover:text-status-danger-text"
                           >
                             <Trash2
                               className="w-3.5 h-3.5"
