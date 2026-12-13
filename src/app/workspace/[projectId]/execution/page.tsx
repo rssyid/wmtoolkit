@@ -76,6 +76,7 @@ import { ScheduleGanttMatrix } from "@/components/workspace/schedule-gantt-matri
 import { ScheduleRevisionDialog } from "@/components/workspace/schedule-revision-dialog";
 
 import {
+  useMasterDataState,
   useProjectsWorkflowState,
   useUserUiState,
 } from "@/context/app-state-context";
@@ -123,6 +124,7 @@ function UnifiedExecutionHubContent() {
     canManageProject,
     userProfile,
   } = useUserUiState();
+  const { locations } = useMasterDataState();
   const {
     projects,
     updateProject,
@@ -185,6 +187,9 @@ function UnifiedExecutionHubContent() {
   const [wiProcurementType, setWiProcurementType] = useState<ProcurementType>("Tender");
   const [wiProgressMode, setWiProgressMode] = useState<"Daily" | "Weekly">("Daily");
   const [wiPhase, setWiPhase] = useState<WorkItem["phase"]>("Physical Execution");
+  const [wiLocationId, setWiLocationId] = useState("");
+  const [wiUnit, setWiUnit] = useState("");
+  const [wiPlannedVolume, setWiPlannedVolume] = useState("");
   const [isSavingWbs, setIsSavingWbs] = useState(false);
 
   // BOQ Dialog State
@@ -229,6 +234,18 @@ function UnifiedExecutionHubContent() {
   const workItems = useMemo(() => project?.workItems || [], [project?.workItems]);
   const physicalWorkItems = useMemo(() => filterPhysicalWorkItems(workItems), [workItems]);
   const boqList = project?.surveyAndBoq || [];
+
+  const wbsLocationOptions = useMemo(() => {
+    const activeOrSelected = locations.filter(
+      (loc) => loc.status === "Active" || loc.id === wiLocationId
+    );
+    return [...activeOrSelected].sort((a, b) => {
+      const aCompany = project?.companyId ? a.companyId === project.companyId : false;
+      const bCompany = project?.companyId ? b.companyId === project.companyId : false;
+      if (aCompany !== bCompany) return aCompany ? -1 : 1;
+      return a.code.localeCompare(b.code, "id", { numeric: true });
+    });
+  }, [locations, wiLocationId, project?.companyId]);
 
   useEffect(() => {
     if (
@@ -509,6 +526,9 @@ function UnifiedExecutionHubContent() {
     setWiProcurementType(project.procurementType || "Tender");
     setWiProgressMode("Daily");
     setWiPhase("Physical Execution");
+    setWiLocationId("");
+    setWiUnit("");
+    setWiPlannedVolume("");
     setWbsDialogOpen(true);
   };
 
@@ -522,6 +542,13 @@ function UnifiedExecutionHubContent() {
     setWiProcurementType(wi.procurementType);
     setWiProgressMode(wi.progressMode);
     setWiPhase(wi.phase);
+    setWiLocationId(wi.locationId || "");
+    setWiUnit(wi.unit || "");
+    setWiPlannedVolume(
+      wi.plannedVolume !== null && wi.plannedVolume !== undefined
+        ? String(wi.plannedVolume)
+        : ""
+    );
     setWbsDialogOpen(true);
   };
 
@@ -540,6 +567,16 @@ function UnifiedExecutionHubContent() {
       return;
     }
 
+    let parsedPlannedVolume: number | null = null;
+    if (wiPlannedVolume.trim() !== "") {
+      const numericVolume = Number(wiPlannedVolume.trim().replace(",", "."));
+      if (!Number.isFinite(numericVolume) || numericVolume < 0) {
+        toast.error("Target volume (Plan Qty) harus berupa angka 0 atau lebih.");
+        return;
+      }
+      parsedPlannedVolume = numericVolume;
+    }
+
     setIsSavingWbs(true);
     try {
       const ok = editingWorkItem
@@ -552,6 +589,9 @@ function UnifiedExecutionHubContent() {
             procurementType: wiProcurementType,
             progressMode: wiProgressMode,
             phase: wiPhase,
+            locationId: wiLocationId || null,
+            unit: wiUnit.trim() || null,
+            plannedVolume: parsedPlannedVolume,
           })
         : await addWorkItem(project.id, {
             name: wiName.trim(),
@@ -562,6 +602,9 @@ function UnifiedExecutionHubContent() {
             procurementType: wiProcurementType,
             progressMode: wiProgressMode,
             phase: wiPhase,
+            locationId: wiLocationId || null,
+            unit: wiUnit.trim() || null,
+            plannedVolume: parsedPlannedVolume,
             status: "Planned",
             progress: 0,
           });
@@ -2336,6 +2379,64 @@ function UnifiedExecutionHubContent() {
                   <SelectItem value="Supporting Materials">Material pendukung</SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="border-t border-line-subtle pt-3 space-y-3">
+              <div>
+                <label htmlFor="wbs-location" className="font-semibold block mb-1 text-ink-primary">
+                  Unit operasional (UO)
+                </label>
+                <Select
+                  value={wiLocationId || "__project_default__"}
+                  onValueChange={(v) => setWiLocationId(v === "__project_default__" ? "" : v)}
+                >
+                  <SelectTrigger id="wbs-location" className="h-9 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__project_default__">
+                      Ikuti lokasi proyek ({project.locationName || "Belum ditentukan"})
+                    </SelectItem>
+                    {wbsLocationOptions.map((loc) => (
+                      <SelectItem key={loc.id} value={loc.id}>
+                        {loc.code} - {loc.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="wbs-unit" className="font-semibold block mb-1 text-ink-primary">
+                    Satuan (UoM)
+                  </label>
+                  <Input
+                    id="wbs-unit"
+                    type="text"
+                    maxLength={30}
+                    value={wiUnit}
+                    onChange={(e) => setWiUnit(e.target.value)}
+                    placeholder="M atau U"
+                    className="h-9 text-xs"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="wbs-planned-volume" className="font-semibold block mb-1 text-ink-primary">
+                    Target volume (Plan Qty)
+                  </label>
+                  <Input
+                    id="wbs-planned-volume"
+                    type="number"
+                    min={0}
+                    step="any"
+                    value={wiPlannedVolume}
+                    onChange={(e) => setWiPlannedVolume(e.target.value)}
+                    placeholder="0"
+                    className="h-9 text-xs tabular-nums"
+                  />
+                </div>
+              </div>
             </div>
 
             </DialogBody>

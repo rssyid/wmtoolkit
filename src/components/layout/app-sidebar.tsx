@@ -24,6 +24,7 @@ import {
   BarChart3,
   TableProperties,
   CalendarRange,
+  Grid2x2,
   BookOpen,
   PanelLeftClose,
   PanelLeftOpen,
@@ -182,6 +183,12 @@ const REPORT_SUB_ITEMS = [
     tabKey: "weekly-outlook",
     href: "/reports?tab=weekly-outlook",
     icon: CalendarRange,
+  },
+  {
+    label: "Matriks progres mingguan",
+    tabKey: "weekly-matrix",
+    href: "/reports?tab=weekly-matrix",
+    icon: Grid2x2,
   },
 ] as const;
 
