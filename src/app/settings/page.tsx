@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertCircle,
   Bell,
+  CalendarRange,
   Database,
   Palette,
   ShieldCheck,
@@ -16,6 +17,7 @@ import { StatusPill } from "@/components/shared/status-pill";
 import { ProfileTab } from "@/components/settings/profile-tab";
 import { SecurityAccessTab } from "@/components/settings/security-access-tab";
 import { AppearanceScheduleTab } from "@/components/settings/appearance-schedule-tab";
+import { ReportingCalendarTab } from "@/components/settings/reporting-calendar-tab";
 import { NotificationsTab } from "@/components/settings/notifications-tab";
 import { MaintenanceDangerTab } from "@/components/settings/maintenance-danger-tab";
 import { useAppState } from "@/context/app-state-context";
@@ -57,6 +59,13 @@ const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
     mobileLabel: "Tampilan",
     group: "Preferensi",
     icon: Palette,
+  },
+  {
+    id: "calendar",
+    label: "Kalender pelaporan",
+    mobileLabel: "Kalender",
+    group: "Preferensi",
+    icon: CalendarRange,
   },
   {
     id: "notifications",
@@ -537,6 +546,7 @@ function SettingsPageContent() {
                 {activeTab === "profile" && <ProfileTab />}
                 {activeTab === "security" && <SecurityAccessTab />}
                 {activeTab === "appearance" && <AppearanceScheduleTab />}
+                {activeTab === "calendar" && <ReportingCalendarTab />}
                 {activeTab === "notifications" && <NotificationsTab />}
                 {activeTab === "maintenance" && canManageSystem && (
                   <MaintenanceDangerTab />

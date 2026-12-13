@@ -32,6 +32,13 @@ export const XLSX_STYLES = {
   KPI_DONE: 16,
   KPI_TARGET: 17,
   KPI_CARRY: 18,
+  CELL_RIGHT: 19,
+  SUBROW_PLAN: 20,
+  SUBROW_REAL: 21,
+  HIGHLIGHT_MI_HEADER: 22,
+  HIGHLIGHT_MI_CELL: 23,
+  STATUS_WIP: 24,
+  STATUS_NOT_YET: 25,
 } as const;
 
 export interface XlsxSheetInput {
@@ -302,7 +309,7 @@ export function buildXlsxBlob(sheets: XlsxSheetInput[]): Blob {
   const stylesXml =
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
     `<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">` +
-    `<fonts count="12">` +
+    `<fonts count="14">` +
     `<font><sz val="11"/><name val="Calibri"/></font>` +
     `<font><b/><sz val="11"/><name val="Calibri"/></font>` +
     `<font><b/><sz val="13"/><color rgb="FF111827"/><name val="Calibri"/></font>` +
@@ -315,8 +322,10 @@ export function buildXlsxBlob(sheets: XlsxSheetInput[]): Blob {
     `<font><b/><sz val="10"/><color rgb="FFB91C1C"/><name val="Calibri"/></font>` +
     `<font><b/><sz val="10"/><color rgb="FF374151"/><name val="Calibri"/></font>` +
     `<font><b/><sz val="10"/><color rgb="FF111827"/><name val="Calibri"/></font>` +
+    `<font><b/><sz val="10"/><color rgb="FF9A3412"/><name val="Calibri"/></font>` +
+    `<font><b/><sz val="10"/><color rgb="FF065F46"/><name val="Calibri"/></font>` +
     `</fonts>` +
-    `<fills count="10">` +
+    `<fills count="16">` +
     `<fill><patternFill patternType="none"/></fill>` +
     `<fill><patternFill patternType="gray125"/></fill>` +
     `<fill><patternFill patternType="solid"><fgColor rgb="FFB91C1C"/></patternFill></fill>` +
@@ -327,6 +336,12 @@ export function buildXlsxBlob(sheets: XlsxSheetInput[]): Blob {
     `<fill><patternFill patternType="solid"><fgColor rgb="FFFEE2E2"/></patternFill></fill>` +
     `<fill><patternFill patternType="solid"><fgColor rgb="FFE5E7EB"/></patternFill></fill>` +
     `<fill><patternFill patternType="solid"><fgColor rgb="FF0F7653"/></patternFill></fill>` +
+    `<fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/></patternFill></fill>` +
+    `<fill><patternFill patternType="solid"><fgColor rgb="FFECFDF5"/></patternFill></fill>` +
+    `<fill><patternFill patternType="solid"><fgColor rgb="FF1E3A5F"/></patternFill></fill>` +
+    `<fill><patternFill patternType="solid"><fgColor rgb="FFFEF9C3"/></patternFill></fill>` +
+    `<fill><patternFill patternType="solid"><fgColor rgb="FFFFF7ED"/></patternFill></fill>` +
+    `<fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/></patternFill></fill>` +
     `</fills>` +
     `<borders count="4">` +
     `<border><left/><right/><top/><bottom/><diagonal/></border>` +
@@ -335,7 +350,7 @@ export function buildXlsxBlob(sheets: XlsxSheetInput[]): Blob {
     `<border><left style="thin"><color rgb="FF6B7280"/></left><right style="thin"><color rgb="FF6B7280"/></right><top style="medium"><color rgb="FF374151"/></top><bottom style="thin"><color rgb="FF6B7280"/></bottom><diagonal/></border>` +
     `</borders>` +
     `<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>` +
-    `<cellXfs count="19">` +
+    `<cellXfs count="26">` +
     `<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>` +
     `<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>` +
     `<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>` +
@@ -355,6 +370,13 @@ export function buildXlsxBlob(sheets: XlsxSheetInput[]): Blob {
     `<xf numFmtId="0" fontId="7" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>` +
     `<xf numFmtId="0" fontId="6" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>` +
     `<xf numFmtId="0" fontId="9" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>` +
+    `<xf numFmtId="0" fontId="5" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1"/></xf>` +
+    `<xf numFmtId="0" fontId="5" fillId="10" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
+    `<xf numFmtId="0" fontId="13" fillId="11" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
+    `<xf numFmtId="0" fontId="3" fillId="12" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>` +
+    `<xf numFmtId="0" fontId="11" fillId="13" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>` +
+    `<xf numFmtId="0" fontId="12" fillId="14" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
+    `<xf numFmtId="0" fontId="10" fillId="15" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>` +
     `</cellXfs>` +
     `</styleSheet>`;
 
