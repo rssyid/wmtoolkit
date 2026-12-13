@@ -2,6 +2,7 @@ export type SettingsTabId =
   | "profile"
   | "security"
   | "appearance"
+  | "calendar"
   | "notifications"
   | "maintenance";
 
@@ -9,6 +10,7 @@ export const SETTINGS_TAB_IDS: readonly SettingsTabId[] = [
   "profile",
   "security",
   "appearance",
+  "calendar",
   "notifications",
   "maintenance",
 ];

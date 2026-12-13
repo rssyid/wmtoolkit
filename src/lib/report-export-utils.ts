@@ -15,7 +15,12 @@ import {
   XLSX_STYLES,
   type XlsxCellValue,
   type XlsxMergeRange,
+  type XlsxSheetInput,
 } from "@/lib/xlsx-writer";
+import type {
+  WeeklyMatrixReport,
+  WeeklyMatrixStatus,
+} from "@/lib/report-wm-weekly-matrix-utils";
 import {
   formatShortDayMonth,
   type WmSummaryReport,
@@ -807,6 +812,480 @@ export function exportWeeklyOutlookToExcel(
   ]);
 
   const fileName = `Weekly-Outlook-WM-${formatWibDateStamp(meta.generatedAt)}.xlsx`;
+  triggerBlobDownload(blob, fileName);
+  return fileName;
+}
+
+const MATRIX_MONTHS_SHORT = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "Mei",
+  "Jun",
+  "Jul",
+  "Ags",
+  "Sep",
+  "Okt",
+  "Nov",
+  "Des",
+];
+
+function formatMatrixNumericValue(
+  value: number | null | undefined
+): string | number {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return "-";
+  }
+  return value;
+}
+
+function formatMatrixPercentValue(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return "-";
+  }
+  return `${value}%`;
+}
+
+function resolveWeeklyMatrixStatusStyle(status: WeeklyMatrixStatus): number {
+  switch (status) {
+    case "Done":
+      return XLSX_STYLES.STATUS_DONE;
+    case "WIP":
+      return XLSX_STYLES.STATUS_WIP;
+    case "Hold":
+      return XLSX_STYLES.STATUS_DELAY;
+    case "Not yet":
+    default:
+      return XLSX_STYLES.STATUS_NOT_YET;
+  }
+}
+
+function resolveMatrixMonthLabels(report: WeeklyMatrixReport): {
+  monthNameOnly: string;
+  monthShortLabel: string;
+} {
+  const monthNameOnly =
+    report.monthLabel.split(" ")[0] ||
+    MATRIX_MONTHS_SHORT[report.month - 1] ||
+    "Bulan";
+  const monthShortLabel =
+    MATRIX_MONTHS_SHORT[report.month - 1] ?? monthNameOnly.slice(0, 3);
+  return { monthNameOnly, monthShortLabel };
+}
+
+export function buildWeeklyMatrixXlsxSheets(
+  report: WeeklyMatrixReport,
+  meta?: Partial<ReportExportMeta>
+): XlsxSheetInput[] {
+  const generatedAt = meta?.generatedAt ?? new Date();
+  const printedDate = `${formatIDDate(generatedAt, true)} ${formatWibTime(generatedAt)} WIB`;
+  const filterLabels = meta?.filterLabels ?? [];
+  const filterText =
+    filterLabels.length > 0 ? filterLabels.join(" | ") : "Semua Data Aktif";
+
+  const weeks = report.weeks;
+  const weekCount = weeks.length;
+  const { monthNameOnly, monthShortLabel } = resolveMatrixMonthLabels(report);
+
+  const monthTotalCol = 6 + weekCount;
+  const toDateCol = monthTotalCol + 1;
+  const achievMiCol = toDateCol + 1;
+  const achievSdMiCol = achievMiCol + 1;
+  const achievYtdCol = achievSdMiCol + 1;
+  const statusCol = achievYtdCol + 1;
+  const targetCol = statusCol + 1;
+  const remarksCol = targetCol + 1;
+  const totalCols = remarksCol + 1;
+
+  const emptyRow = (): XlsxCellValue[] => Array(totalCols).fill("");
+  const rows: XlsxCellValue[][] = [];
+  const cellStyles: Record<string, number> = {};
+  const merges: XlsxMergeRange[] = [];
+  const rowHeights: Record<number, number> = {};
+
+  // Baris 0: Judul utama
+  const titleRow = emptyRow();
+  titleRow[0] = `Project Water Management ${report.companyCode} :`;
+  rows.push(titleRow);
+  merges.push({ startRow: 0, startCol: 0, endRow: 0, endCol: totalCols - 1 });
+  cellStyles["0:0"] = XLSX_STYLES.TITLE;
+  rowHeights[0] = 26;
+
+  // Baris 1: Last update
+  const updateRow = emptyRow();
+  updateRow[0] = `Last update : ${report.lastUpdateLabel}`;
+  rows.push(updateRow);
+  merges.push({ startRow: 1, startCol: 0, endRow: 1, endCol: totalCols - 1 });
+  cellStyles["1:0"] = XLSX_STYLES.BOLD;
+  rowHeights[1] = 20;
+
+  // Baris 2: Pemisah
+  rows.push([]);
+  rowHeights[2] = 8;
+
+  // Baris 3 & 4: Header 2 tingkat
+  const headerTopIdx = rows.length;
+  const headerTopRow = emptyRow();
+  headerTopRow[0] = "No";
+  headerTopRow[1] = "Pekerjaan";
+  headerTopRow[2] = "UO";
+  headerTopRow[3] = "UoM";
+  headerTopRow[4] = "Plan Qty";
+  headerTopRow[5] = "Plan/Real";
+  if (weekCount > 0) {
+    headerTopRow[6] = monthNameOnly;
+  }
+  headerTopRow[monthTotalCol] = monthShortLabel;
+  headerTopRow[toDateCol] = "To Date";
+  headerTopRow[achievMiCol] = "Achiev. (%)";
+  headerTopRow[statusCol] = "Status";
+  headerTopRow[targetCol] = "Target selesai";
+  headerTopRow[remarksCol] = "Remarks";
+  rows.push(headerTopRow);
+
+  const headerSubIdx = rows.length;
+  const headerSubRow = emptyRow();
+  weeks.forEach((w, idx) => {
+    headerSubRow[6 + idx] = w.weekName;
+  });
+  headerSubRow[achievMiCol] = "MI";
+  headerSubRow[achievSdMiCol] = "s.d MI";
+  headerSubRow[achievYtdCol] = "YTD";
+  rows.push(headerSubRow);
+
+  for (let c = 0; c < totalCols; c += 1) {
+    cellStyles[`${headerTopIdx}:${c}`] = XLSX_STYLES.WEEKLY_HEADER;
+    cellStyles[`${headerSubIdx}:${c}`] = XLSX_STYLES.WEEKLY_HEADER;
+  }
+
+  // Highlight kolom minggu aktif pada sub-header
+  weeks.forEach((w, idx) => {
+    if (w.weekOrder === report.activeWeekOrder) {
+      cellStyles[`${headerSubIdx}:${6 + idx}`] =
+        XLSX_STYLES.HIGHLIGHT_MI_HEADER;
+    }
+  });
+  cellStyles[`${headerSubIdx}:${achievMiCol}`] =
+    XLSX_STYLES.HIGHLIGHT_MI_HEADER;
+
+  const singleHeaderCols = [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    monthTotalCol,
+    toDateCol,
+    statusCol,
+    targetCol,
+    remarksCol,
+  ];
+  for (const colIdx of singleHeaderCols) {
+    merges.push({
+      startRow: headerTopIdx,
+      startCol: colIdx,
+      endRow: headerSubIdx,
+      endCol: colIdx,
+    });
+  }
+  if (weekCount > 1) {
+    merges.push({
+      startRow: headerTopIdx,
+      startCol: 6,
+      endRow: headerTopIdx,
+      endCol: 6 + weekCount - 1,
+    });
+  }
+  merges.push({
+    startRow: headerTopIdx,
+    startCol: achievMiCol,
+    endRow: headerTopIdx,
+    endCol: achievYtdCol,
+  });
+
+  rowHeights[headerTopIdx] = 22;
+  rowHeights[headerSubIdx] = 22;
+
+  const mergedVerticalCols = [
+    0,
+    1,
+    2,
+    3,
+    4,
+    achievMiCol,
+    achievSdMiCol,
+    achievYtdCol,
+    statusCol,
+    targetCol,
+    remarksCol,
+  ];
+
+  // Grup proyek & pasangan baris Plan / Real
+  for (const group of report.groups) {
+    const groupRowIdx = rows.length;
+    const gRow = emptyRow();
+    gRow[0] = group.title;
+    rows.push(gRow);
+    merges.push({
+      startRow: groupRowIdx,
+      startCol: 0,
+      endRow: groupRowIdx,
+      endCol: totalCols - 1,
+    });
+    for (let c = 0; c < totalCols; c += 1) {
+      cellStyles[`${groupRowIdx}:${c}`] = XLSX_STYLES.GROUP_ROW;
+    }
+    rowHeights[groupRowIdx] = 22;
+
+    for (const row of group.rows) {
+      const rPlan = rows.length;
+      const planRow = emptyRow();
+      planRow[0] = row.rowNumber;
+      planRow[1] = row.workItemName;
+      planRow[2] = row.uo || "-";
+      planRow[3] = row.uom || "-";
+      planRow[4] = formatMatrixNumericValue(row.planQty);
+      planRow[5] = "Plan";
+      weeks.forEach((w, idx) => {
+        const cell = row.weeks[idx];
+        planRow[6 + idx] = formatMatrixNumericValue(cell?.plan);
+      });
+      planRow[monthTotalCol] = formatMatrixNumericValue(row.monthPlan);
+      planRow[toDateCol] = formatMatrixNumericValue(row.toDatePlan);
+      planRow[achievMiCol] = formatMatrixPercentValue(row.achievMi);
+      planRow[achievSdMiCol] = formatMatrixPercentValue(row.achievSdMi);
+      planRow[achievYtdCol] = formatMatrixPercentValue(row.achievYtd);
+      planRow[statusCol] = row.status;
+      planRow[targetCol] = row.targetEndDateLabel || "-";
+      planRow[remarksCol] = row.remarks || "-";
+      rows.push(planRow);
+
+      const rReal = rows.length;
+      const realRow = emptyRow();
+      realRow[5] = "Real";
+      weeks.forEach((w, idx) => {
+        const cell = row.weeks[idx];
+        realRow[6 + idx] = formatMatrixNumericValue(cell?.real);
+      });
+      realRow[monthTotalCol] = formatMatrixNumericValue(row.monthReal);
+      realRow[toDateCol] = formatMatrixNumericValue(row.toDateReal);
+      rows.push(realRow);
+
+      for (const colIdx of mergedVerticalCols) {
+        merges.push({
+          startRow: rPlan,
+          startCol: colIdx,
+          endRow: rReal,
+          endCol: colIdx,
+        });
+      }
+
+      const resolveBaseStyle = (colIdx: number, isRealRow: boolean): number => {
+        if (colIdx === 1 || colIdx === remarksCol) return XLSX_STYLES.CELL_LEFT;
+        if (colIdx === 0 || colIdx === 2 || colIdx === 3 || colIdx === targetCol) {
+          return XLSX_STYLES.CELL_CENTER;
+        }
+        if (colIdx === 4 || colIdx === monthTotalCol || colIdx === toDateCol) {
+          return XLSX_STYLES.CELL_RIGHT;
+        }
+        if (colIdx === 5) {
+          return isRealRow ? XLSX_STYLES.SUBROW_REAL : XLSX_STYLES.SUBROW_PLAN;
+        }
+        if (colIdx >= 6 && colIdx < 6 + weekCount) {
+          const wk = weeks[colIdx - 6];
+          if (wk && wk.weekOrder === report.activeWeekOrder) {
+            return XLSX_STYLES.HIGHLIGHT_MI_CELL;
+          }
+          return XLSX_STYLES.CELL_RIGHT;
+        }
+        if (
+          colIdx === achievMiCol ||
+          colIdx === achievSdMiCol ||
+          colIdx === achievYtdCol
+        ) {
+          return XLSX_STYLES.CELL_CENTER;
+        }
+        if (colIdx === statusCol) {
+          return resolveWeeklyMatrixStatusStyle(row.status);
+        }
+        return XLSX_STYLES.CELL_CENTER;
+      };
+
+      for (let c = 0; c < totalCols; c += 1) {
+        cellStyles[`${rPlan}:${c}`] = resolveBaseStyle(c, false);
+        cellStyles[`${rReal}:${c}`] = resolveBaseStyle(c, true);
+      }
+
+      const workLines = Math.max(1, Math.ceil(row.workItemName.length / 28));
+      const remarkLines = Math.max(
+        1,
+        Math.ceil((row.remarks || "-").length / 34)
+      );
+      const halfHeight = Math.max(
+        19,
+        Math.ceil((Math.max(workLines, remarkLines) * 14 + 8) / 2)
+      );
+      rowHeights[rPlan] = halfHeight;
+      rowHeights[rReal] = halfHeight;
+    }
+  }
+
+  const colWidths = [
+    5, // No
+    32, // Pekerjaan
+    10, // UO
+    9, // UoM
+    11, // Plan Qty
+    10, // Plan/Real
+    ...weeks.map(() => 10),
+    11, // Bulan singkat
+    11, // To Date
+    10, // MI
+    10, // s.d MI
+    10, // YTD
+    12, // Status
+    14, // Target selesai
+    36, // Remarks
+  ];
+
+  const infoSheetRows: XlsxCellValue[][] = [
+    ["WM-Toolkit - Info ekspor Matriks Mingguan Proyek"],
+    ["Judul laporan", report.reportTitle],
+    ["Perusahaan", `${report.companyName} (${report.companyCode})`],
+    ["Periode bulan", report.monthLabel],
+    [
+      "Minggu aktif",
+      report.activeWeek
+        ? `${report.activeWeek.weekName} (${report.activeWeek.startDate} sampai ${report.activeWeek.endDate})`
+        : "-",
+    ],
+    ["Pembaruan terakhir", report.lastUpdateLabel],
+    ["Total proyek", report.totalProjects],
+    ["Total item pekerjaan", report.totalRows],
+    ["Dicetak pada", printedDate],
+    [
+      "Dicetak oleh",
+      meta?.generatedBy
+        ? `${meta.generatedBy}${meta.generatedRole ? ` (${meta.generatedRole})` : ""}`
+        : "-",
+    ],
+    ["Filter aktif", filterText],
+  ];
+
+  return [
+    {
+      name: "Matriks Mingguan",
+      rows,
+      colWidths,
+      cellStyles,
+      merges,
+      rowHeights,
+    },
+    {
+      name: "Info laporan",
+      rows: infoSheetRows,
+      colWidths: [28, 52],
+      boldRows: [0],
+    },
+  ];
+}
+
+export function exportWeeklyMatrixToExcel(
+  report: WeeklyMatrixReport,
+  meta: ReportExportMeta
+): string {
+  const sheets = buildWeeklyMatrixXlsxSheets(report, meta);
+  const blob = buildXlsxBlob(sheets);
+  const fileName = `Matriks-Mingguan-WM-${formatWibDateStamp(meta.generatedAt)}.xlsx`;
+  triggerBlobDownload(blob, fileName);
+  return fileName;
+}
+
+export function buildWeeklyMatrixCsvContent(
+  report: WeeklyMatrixReport
+): string {
+  const { monthShortLabel } = resolveMatrixMonthLabels(report);
+  const headers = [
+    "No",
+    "Proyek",
+    "Pekerjaan",
+    "UO",
+    "UoM",
+    "Plan Qty",
+    "Plan/Real",
+    ...report.weeks.map((w) => w.weekName),
+    monthShortLabel,
+    "To Date",
+    "Achiev. MI (%)",
+    "Achiev. s.d MI (%)",
+    "Achiev. YTD (%)",
+    "Status",
+    "Target selesai",
+    "Remarks",
+  ];
+
+  const lines: string[] = [headers.map(escapeCsvCell).join(",")];
+
+  for (const group of report.groups) {
+    for (const row of group.rows) {
+      const planLine = [
+        row.rowNumber,
+        group.title,
+        row.workItemName,
+        row.uo || "-",
+        row.uom || "-",
+        formatMatrixNumericValue(row.planQty),
+        "Plan",
+        ...report.weeks.map((_, idx) =>
+          formatMatrixNumericValue(row.weeks[idx]?.plan)
+        ),
+        formatMatrixNumericValue(row.monthPlan),
+        formatMatrixNumericValue(row.toDatePlan),
+        formatMatrixPercentValue(row.achievMi),
+        formatMatrixPercentValue(row.achievSdMi),
+        formatMatrixPercentValue(row.achievYtd),
+        row.status,
+        row.targetEndDateLabel || "-",
+        row.remarks || "-",
+      ];
+      lines.push(planLine.map(escapeCsvCell).join(","));
+
+      const realLine = [
+        row.rowNumber,
+        group.title,
+        row.workItemName,
+        row.uo || "-",
+        row.uom || "-",
+        formatMatrixNumericValue(row.planQty),
+        "Real",
+        ...report.weeks.map((_, idx) =>
+          formatMatrixNumericValue(row.weeks[idx]?.real)
+        ),
+        formatMatrixNumericValue(row.monthReal),
+        formatMatrixNumericValue(row.toDateReal),
+        formatMatrixPercentValue(row.achievMi),
+        formatMatrixPercentValue(row.achievSdMi),
+        formatMatrixPercentValue(row.achievYtd),
+        row.status,
+        row.targetEndDateLabel || "-",
+        row.remarks || "-",
+      ];
+      lines.push(realLine.map(escapeCsvCell).join(","));
+    }
+  }
+
+  return `\uFEFF${lines.join("\r\n")}`;
+}
+
+export function exportWeeklyMatrixToCsv(
+  report: WeeklyMatrixReport,
+  meta: ReportExportMeta
+): string {
+  const csvContent = buildWeeklyMatrixCsvContent(report);
+  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const fileName = `Matriks-Mingguan-WM-${formatWibDateStamp(meta.generatedAt)}.csv`;
   triggerBlobDownload(blob, fileName);
   return fileName;
 }
