@@ -1,10 +1,10 @@
 import { formatIDDate, formatWibDateStamp, formatWibTime } from "@/lib/utils";
 import { triggerBlobDownload } from "@/lib/xlsx-writer";
+import { drawDocFlag, wrapTextLines } from "@/lib/canvas-draw-utils";
 import type { WeeklyCapturePngMeta } from "@/lib/report-weekly-image-capture";
 import {
   formatProgressPercent,
   formatWorkVolumeNumber,
-  type WeeklyDocFlag,
   type WeeklyExecutionStatus,
   type WeeklyOutlookReport,
   type WeeklyOutlookRow,
@@ -134,53 +134,6 @@ const EXEC_PALETTE: Record<
   Hold: { bg: "#fef2f2", text: "#b91c1c", border: "#fecaca" },
 };
 
-function wrapTextLines(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number
-): string[] {
-  const clean = (text || "").trim();
-  if (!clean) return ["-"];
-
-  const paragraphs = clean.split(/\r?\n/);
-  const result: string[] = [];
-
-  for (const para of paragraphs) {
-    const words = para.trim().split(/\s+/).filter(Boolean);
-    if (words.length === 0) continue;
-    let currentLine = "";
-
-    for (const word of words) {
-      const candidate = currentLine ? `${currentLine} ${word}` : word;
-      if (ctx.measureText(candidate).width <= maxWidth) {
-        currentLine = candidate;
-      } else {
-        if (currentLine) {
-          result.push(currentLine);
-          currentLine = "";
-        }
-        if (ctx.measureText(word).width <= maxWidth) {
-          currentLine = word;
-        } else {
-          let chunk = "";
-          for (const ch of word) {
-            if (ctx.measureText(chunk + ch).width <= maxWidth) {
-              chunk += ch;
-            } else {
-              if (chunk) result.push(chunk);
-              chunk = ch;
-            }
-          }
-          currentLine = chunk;
-        }
-      }
-    }
-    if (currentLine) result.push(currentLine);
-  }
-
-  return result.length > 0 ? result : ["-"];
-}
-
 function truncateTextToWidth(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -248,58 +201,6 @@ function strokeRoundedRect(
   ctx.lineWidth = lineWidth;
   ctx.stroke();
   ctx.restore();
-}
-
-function drawCheckVector(
-  ctx: CanvasRenderingContext2D,
-  cx: number,
-  cy: number,
-  color = "#0f6a49"
-) {
-  ctx.save();
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2.2;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.beginPath();
-  ctx.moveTo(cx - 5.5, cy);
-  ctx.lineTo(cx - 1.5, cy + 4.5);
-  ctx.lineTo(cx + 6, cy - 4.5);
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawDocFlag(
-  ctx: CanvasRenderingContext2D,
-  flag: WeeklyDocFlag,
-  x: number,
-  y: number,
-  w: number,
-  h: number
-) {
-  const cx = x + w / 2;
-  const cy = y + h / 2;
-  if (flag === "done") {
-    drawCheckVector(ctx, cx, cy);
-    return;
-  }
-  if (flag === "wip") {
-    const bw = 36;
-    const bh = 19;
-    fillRoundedRect(ctx, cx - bw / 2, cy - bh / 2, bw, bh, 4, "#fff7ed");
-    strokeRoundedRect(ctx, cx - bw / 2, cy - bh / 2, bw, bh, 4, "#fed7aa", 1);
-    ctx.fillStyle = "#9a3412";
-    ctx.font = `700 10px ${FONT_FAMILY}`;
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText("WIP", cx, cy + 0.5);
-    return;
-  }
-  ctx.fillStyle = "#64748b";
-  ctx.font = `400 12px ${FONT_FAMILY}`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("-", cx, cy);
 }
 
 function drawCalendarVector(
@@ -988,13 +889,22 @@ function drawDetailTableSection(
       );
       cx += DETAIL_COLUMNS[5].width;
 
-      drawDocFlag(ctx, row.arStatus, cx, cy, DETAIL_COLUMNS[6].width, rh);
+      drawDocFlag(ctx, row.arStatus, cx, cy, DETAIL_COLUMNS[6].width, rh, {
+        variant: "slide",
+        fontFamily: FONT_FAMILY,
+      });
       cx += DETAIL_COLUMNS[6].width;
 
-      drawDocFlag(ctx, row.poStatus, cx, cy, DETAIL_COLUMNS[7].width, rh);
+      drawDocFlag(ctx, row.poStatus, cx, cy, DETAIL_COLUMNS[7].width, rh, {
+        variant: "slide",
+        fontFamily: FONT_FAMILY,
+      });
       cx += DETAIL_COLUMNS[7].width;
 
-      drawDocFlag(ctx, row.spkStatus, cx, cy, DETAIL_COLUMNS[8].width, rh);
+      drawDocFlag(ctx, row.spkStatus, cx, cy, DETAIL_COLUMNS[8].width, rh, {
+        variant: "slide",
+        fontFamily: FONT_FAMILY,
+      });
       cx += DETAIL_COLUMNS[8].width;
 
       ctx.font = `500 11.5px ${FONT_MONO}`;

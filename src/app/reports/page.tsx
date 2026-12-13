@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useEffect, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -37,6 +37,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { useMasterDataState } from "@/context/domains/master-data-context";
 import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
 import { useUserUiState } from "@/context/domains/user-ui-context";
+import { isProjectOwner } from "@/lib/access-control";
 import { formatIDDate, formatWibTime } from "@/lib/utils";
 import { getTodayWibDateKey, getWibDateParts } from "@/lib/wib-date";
 import {
@@ -206,6 +207,7 @@ function ReportsPageContent() {
   const {
     isLoading,
     loadError,
+    activeUserId,
     userProfile,
     activeRole,
     canEditProjects,
@@ -308,6 +310,29 @@ function ReportsPageContent() {
     );
     return resolved?.weekOrder ?? 1;
   });
+  const hasManualMatrixPeriodRef = useRef(false);
+  const [matrixOnlyMyProjects, setMatrixOnlyMyProjects] = useState(false);
+  const [matrixOnlyInProgress, setMatrixOnlyInProgress] = useState(false);
+
+  useEffect(() => {
+    if (hasManualMatrixPeriodRef.current) return;
+    const todayKey = getTodayWibDateKey();
+    const resolved = resolveWeekForDate(
+      todayKey,
+      reportingCalendarSetting,
+      reportingWeekDefinitions
+    );
+    const todayParts = getWibDateParts(todayKey);
+    const nextYear =
+      resolved?.year ?? todayParts?.year ?? new Date().getFullYear();
+    const nextMonth =
+      resolved?.month ?? todayParts?.month ?? new Date().getMonth() + 1;
+    const nextWeekOrder = resolved?.weekOrder ?? 1;
+
+    setMatrixYear(nextYear);
+    setMatrixMonth(nextMonth);
+    setMatrixActiveWeekOrder(nextWeekOrder);
+  }, [reportingCalendarSetting, reportingWeekDefinitions]);
   const [editingMatrixTarget, setEditingMatrixTarget] = useState<{
     projectId: string;
     workItemId: string;
@@ -515,10 +540,27 @@ function ReportsPageContent() {
     [projects, filteredProjectIds]
   );
 
+  const matrixFilteredProjects = useMemo(() => {
+    return filteredProjects.filter((p) => {
+      if (matrixOnlyMyProjects && !isProjectOwner(activeUserId, p)) {
+        return false;
+      }
+      if (matrixOnlyInProgress && p.status !== "In Progress") {
+        return false;
+      }
+      return true;
+    });
+  }, [
+    filteredProjects,
+    matrixOnlyMyProjects,
+    matrixOnlyInProgress,
+    activeUserId,
+  ]);
+
   const weeklyMatrixReport = useMemo(
     () =>
       buildWeeklyMatrixReport({
-        projects: filteredProjects,
+        projects: matrixFilteredProjects,
         companies,
         locations,
         pos,
@@ -537,7 +579,7 @@ function ReportsPageContent() {
           filters.companyNames.length === 1 ? filters.companyNames[0] : undefined,
       }),
     [
-      filteredProjects,
+      matrixFilteredProjects,
       companies,
       locations,
       pos,
@@ -572,6 +614,13 @@ function ReportsPageContent() {
     () => describeActiveFilters(filters),
     [filters]
   );
+
+  const matrixExportFilterLabels = useMemo(() => {
+    const labels = [...activeFilterLabels];
+    if (matrixOnlyMyProjects) labels.push("Filter cepat: Proyek saya");
+    if (matrixOnlyInProgress) labels.push("Filter cepat: Hanya berjalan");
+    return labels;
+  }, [activeFilterLabels, matrixOnlyMyProjects, matrixOnlyInProgress]);
 
   const weeklySlidePlan = useMemo(
     () => buildWeeklySlideDeckPlan(weeklyOutlookReport),
@@ -616,7 +665,7 @@ function ReportsPageContent() {
           generatedBy: generatedByName,
           generatedRole: activeRole,
           generatedAt: new Date(),
-          filterLabels: activeFilterLabels,
+          filterLabels: matrixExportFilterLabels,
         });
         toast.success(`Berhasil mengunduh ${fileName}`);
       } catch (err) {
@@ -722,7 +771,7 @@ function ReportsPageContent() {
           generatedBy: generatedByName,
           generatedRole: activeRole,
           generatedAt: new Date(),
-          filterLabels: activeFilterLabels,
+          filterLabels: matrixExportFilterLabels,
         });
         toast.success(`Berhasil mengunduh ${fileName}`);
       } catch (err) {
@@ -847,7 +896,7 @@ function ReportsPageContent() {
         );
         const fileName = await downloadWeeklyMatrixPng(weeklyMatrixReport, {
           generatedAt: new Date(),
-          filterLabels: activeFilterLabels,
+          filterLabels: matrixExportFilterLabels,
         });
         toast.success(`Berhasil mengunduh gambar ${fileName}`);
       } catch (err) {
@@ -922,7 +971,7 @@ function ReportsPageContent() {
         );
         await copyWeeklyMatrixPng(weeklyMatrixReport, {
           generatedAt: new Date(),
-          filterLabels: activeFilterLabels,
+          filterLabels: matrixExportFilterLabels,
         });
         toast.success("Gambar matriks progres mingguan tersalin ke clipboard.");
       } catch (err) {
@@ -1017,7 +1066,7 @@ function ReportsPageContent() {
         );
         const fileName = await downloadWeeklyMatrixPdf(weeklyMatrixReport, {
           generatedAt: new Date(),
-          filterLabels: activeFilterLabels,
+          filterLabels: matrixExportFilterLabels,
         });
         toast.success(`Berhasil mengunduh ${fileName}`);
       } catch (err) {
@@ -1558,6 +1607,7 @@ function ReportsPageContent() {
                         onValueChange={(val) => {
                           const nextYear = Number(val);
                           if (Number.isInteger(nextYear)) {
+                            hasManualMatrixPeriodRef.current = true;
                             setMatrixYear(nextYear);
                           }
                         }}
@@ -1590,6 +1640,7 @@ function ReportsPageContent() {
                         onValueChange={(val) => {
                           const nextMonth = Number(val);
                           if (Number.isInteger(nextMonth)) {
+                            hasManualMatrixPeriodRef.current = true;
                             setMatrixMonth(nextMonth);
                           }
                         }}
@@ -1622,6 +1673,7 @@ function ReportsPageContent() {
                         onValueChange={(val) => {
                           const nextOrder = Number(val);
                           if (Number.isInteger(nextOrder)) {
+                            hasManualMatrixPeriodRef.current = true;
                             setMatrixActiveWeekOrder(nextOrder);
                           }
                         }}
@@ -1658,7 +1710,19 @@ function ReportsPageContent() {
                       workItemId: row.workItemId,
                     })
                   }
-                  onResetFilters={() => setFilters(DEFAULT_PORTFOLIO_FILTER)}
+                  quickFilters={{
+                    onlyMyProjects: matrixOnlyMyProjects,
+                    onToggleMyProjects: () =>
+                      setMatrixOnlyMyProjects((prev) => !prev),
+                    onlyInProgress: matrixOnlyInProgress,
+                    onToggleInProgress: () =>
+                      setMatrixOnlyInProgress((prev) => !prev),
+                  }}
+                  onResetFilters={() => {
+                    setFilters(DEFAULT_PORTFOLIO_FILTER);
+                    setMatrixOnlyMyProjects(false);
+                    setMatrixOnlyInProgress(false);
+                  }}
                 />
               </TabsContent>
             </>

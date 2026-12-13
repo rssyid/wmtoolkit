@@ -1,8 +1,9 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DatePickerInput } from "@/components/ui/date-picker-input";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -16,9 +17,10 @@ import { SlideOverDrawer } from "@/components/shared/slide-over-drawer";
 import { StatusPill } from "@/components/shared/status-pill";
 import { formatIDDate, type StatusTone } from "@/lib/utils";
 import { toWibDateKey } from "@/lib/wib-date";
-import type {
-  WeeklyMatrixRow,
-  WeeklyMatrixStatus,
+import {
+  formatMatrixNumber,
+  type WeeklyMatrixRow,
+  type WeeklyMatrixStatus,
 } from "@/lib/report-wm-weekly-matrix-utils";
 import type { SaveWeeklyMatrixRowInput } from "@/context/app-state-context";
 import type { EstateLocation, WorkItem } from "@/types";
@@ -65,13 +67,6 @@ const WORK_ITEM_STATUS_OPTIONS: Array<{
 ];
 
 const UOM_SUGGESTIONS = ["M", "U", "Unit", "Km", "Ha", "Titik", "m3", "Set", "Ls"];
-
-function formatMatrixNumber(value: number): string {
-  const rounded = Math.round(value * 100) / 100;
-  return new Intl.NumberFormat("id-ID", {
-    maximumFractionDigits: 2,
-  }).format(rounded);
-}
 
 function parseNonNegativeInput(
   raw: string,
@@ -301,7 +296,7 @@ export function WeeklyMatrixEditDrawer({
             size="sm"
             disabled={isSaving}
             onClick={() => onOpenChange(false)}
-            className="h-9 text-xs sm:h-8"
+            className="min-h-[44px] text-xs sm:min-h-0 sm:h-8"
           >
             Batal
           </Button>
@@ -310,7 +305,7 @@ export function WeeklyMatrixEditDrawer({
             form="weekly-matrix-edit-form"
             size="sm"
             isLoading={isSaving}
-            className="h-9 text-xs sm:h-8"
+            className="min-h-[44px] text-xs sm:min-h-0 sm:h-8"
           >
             {isSaving ? "Menyimpan..." : "Simpan perubahan"}
           </Button>
@@ -364,7 +359,7 @@ export function WeeklyMatrixEditDrawer({
               Unit operasional (UO)
             </label>
             <Select value={locationIdInput} onValueChange={setLocationIdInput}>
-              <SelectTrigger id="wm-matrix-uo" className="h-9 text-xs sm:h-8">
+              <SelectTrigger id="wm-matrix-uo" className="h-11 text-xs sm:h-8">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -396,7 +391,7 @@ export function WeeklyMatrixEditDrawer({
                 value={uomInput}
                 onChange={(e) => setUomInput(e.target.value)}
                 placeholder="M atau U"
-                className="h-9 text-xs sm:h-8"
+                className="h-11 text-xs sm:h-8"
               />
               <datalist id="wm-matrix-uom-list">
                 {UOM_SUGGESTIONS.map((item) => (
@@ -431,7 +426,7 @@ export function WeeklyMatrixEditDrawer({
                 error={Boolean(planQtyError)}
                 aria-invalid={Boolean(planQtyError)}
                 aria-describedby={planQtyError ? "wm-matrix-plan-qty-error" : undefined}
-                className="h-9 text-xs tabular-nums sm:h-8"
+                className="h-11 text-xs tabular-nums sm:h-8"
               />
               {planQtyError ? (
                 <p
@@ -463,7 +458,7 @@ export function WeeklyMatrixEditDrawer({
                 value={statusInput}
                 onValueChange={(value) => setStatusInput(value as WorkItem["status"])}
               >
-                <SelectTrigger id="wm-matrix-status" className="h-9 text-xs sm:h-8">
+                <SelectTrigger id="wm-matrix-status" className="h-11 text-xs sm:h-8">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -486,12 +481,11 @@ export function WeeklyMatrixEditDrawer({
               >
                 Target selesai
               </label>
-              <Input
+              <DatePickerInput
                 id="wm-matrix-target-end"
-                type="date"
                 value={targetEndDateInput}
                 onChange={(e) => setTargetEndDateInput(e.target.value)}
-                className="h-9 text-xs font-mono tabular-nums sm:h-8"
+                className="h-11 text-xs font-mono tabular-nums sm:h-8"
               />
             </div>
           </div>
@@ -538,12 +532,23 @@ export function WeeklyMatrixEditDrawer({
             </p>
           ) : (
             <div className="space-y-3">
-              {row.weeks.map((week) => {
+              {row.weeks.map((week, idx) => {
                 const draft = weekDrafts[week.weekOrder] || {
                   weekOrder: week.weekOrder,
                   planInput: "",
                   manualRealInput: "",
                 };
+                const prevWeek = idx > 0 ? row.weeks[idx - 1] : null;
+                const prevDraftRaw = prevWeek
+                  ? weekDrafts[prevWeek.weekOrder]?.planInput ?? ""
+                  : "";
+                const prevPlanParsed = prevWeek
+                  ? parseNonNegativeInput(prevDraftRaw, 0)
+                  : null;
+                const prevPlanValue =
+                  prevPlanParsed && prevPlanParsed.ok && (prevPlanParsed.value ?? 0) > 0
+                    ? prevPlanParsed.value!
+                    : 0;
                 const err = weekErrors[week.weekOrder];
                 const planId = `wm-week-plan-${week.weekOrder}`;
                 const realId = `wm-week-real-${week.weekOrder}`;
@@ -565,12 +570,32 @@ export function WeeklyMatrixEditDrawer({
 
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="space-y-1">
-                        <label
-                          htmlFor={planId}
-                          className="block text-[11px] font-semibold text-ink-primary"
-                        >
-                          Plan ({row.uom !== "-" ? row.uom : "volume"})
-                        </label>
+                        <div className="flex flex-wrap items-center justify-between gap-1.5">
+                          <label
+                            htmlFor={planId}
+                            className="block text-[11px] font-semibold text-ink-primary"
+                          >
+                            Plan ({row.uom !== "-" ? row.uom : "volume"})
+                          </label>
+                          {prevWeek && prevPlanValue > 0 && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="xs"
+                              onClick={() =>
+                                updateWeekField(
+                                  week.weekOrder,
+                                  "planInput",
+                                  String(prevPlanValue)
+                                )
+                              }
+                              className="min-h-[44px] gap-1 px-2 text-[11px] text-brand-subtle-text hover:bg-brand-subtle sm:min-h-0 sm:h-6"
+                            >
+                              <Copy className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
+                              <span>Salin rencana minggu lalu</span>
+                            </Button>
+                          )}
+                        </div>
                         <Input
                           id={planId}
                           type="number"
@@ -584,7 +609,7 @@ export function WeeklyMatrixEditDrawer({
                           error={Boolean(err?.planError)}
                           aria-invalid={Boolean(err?.planError)}
                           aria-describedby={err?.planError ? `${planId}-error` : undefined}
-                          className="h-9 bg-surface text-xs tabular-nums sm:h-8"
+                          className="h-11 bg-surface text-xs tabular-nums sm:h-8"
                         />
                         {err?.planError && (
                           <p
@@ -622,7 +647,7 @@ export function WeeklyMatrixEditDrawer({
                           error={Boolean(err?.realError)}
                           aria-invalid={Boolean(err?.realError)}
                           aria-describedby={err?.realError ? `${realId}-error` : undefined}
-                          className="h-9 bg-surface text-xs tabular-nums sm:h-8"
+                          className="h-11 bg-surface text-xs tabular-nums sm:h-8"
                         />
                         {err?.realError ? (
                           <p

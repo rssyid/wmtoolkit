@@ -1,5 +1,6 @@
 import { formatIDDate, formatIDR, formatWibTime } from "@/lib/utils";
 import { triggerBlobDownload } from "@/lib/xlsx-writer";
+import { wrapTextLines } from "@/lib/canvas-draw-utils";
 import type { AFCEApprovalLevelItem, AFCEDocument } from "@/types";
 
 export interface AfceTimelineCaptureMeta {
@@ -72,55 +73,6 @@ function getLevelVisualStyle(status: AFCEApprovalLevelItem["status"]): LevelVisu
         isMuted: true,
       };
   }
-}
-
-function wrapTextLines(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number
-): string[] {
-  const clean = (text || "").trim();
-  if (!clean) return [];
-
-  const paragraphs = clean.split(/\r?\n/);
-  const result: string[] = [];
-
-  for (const para of paragraphs) {
-    const words = para.trim().split(/\s+/).filter(Boolean);
-    if (words.length === 0) continue;
-
-    let currentLine = "";
-    for (const word of words) {
-      const candidate = currentLine ? `${currentLine} ${word}` : word;
-      if (ctx.measureText(candidate).width <= maxWidth) {
-        currentLine = candidate;
-      } else {
-        if (currentLine) {
-          result.push(currentLine);
-          currentLine = "";
-        }
-        if (ctx.measureText(word).width <= maxWidth) {
-          currentLine = word;
-        } else {
-          let chunk = "";
-          for (const ch of word) {
-            if (ctx.measureText(chunk + ch).width <= maxWidth) {
-              chunk += ch;
-            } else {
-              if (chunk) result.push(chunk);
-              chunk = ch;
-            }
-          }
-          currentLine = chunk;
-        }
-      }
-    }
-    if (currentLine) {
-      result.push(currentLine);
-    }
-  }
-
-  return result;
 }
 
 function drawRoundedRect(
@@ -208,7 +160,9 @@ export async function renderAfceTimelineToPngBlob(
     : subTitleParts.join("  |  ");
 
   mCtx.font = `400 12px ${FONT_FAMILY}`;
-  const subtitleLines = wrapTextLines(mCtx, subtitleText, CANVAS_WIDTH - PADDING_X * 2 - 180);
+  const subtitleLines = wrapTextLines(mCtx, subtitleText, CANVAS_WIDTH - PADDING_X * 2 - 180, {
+    emptyFallback: [],
+  });
   const headerBlockHeight = 26 + Math.max(1, subtitleLines.length) * 16 + HEADER_BORDER_OFFSET;
 
   const preparedNodes: PreparedNode[] = [];
@@ -233,7 +187,9 @@ export async function renderAfceTimelineToPngBlob(
 
     const metaText = metaSegments.join("  |  ");
     mCtx.font = `400 12px ${FONT_FAMILY}`;
-    const metaLines = metaText ? wrapTextLines(mCtx, metaText, contentMaxWidth) : [];
+    const metaLines = metaText
+      ? wrapTextLines(mCtx, metaText, contentMaxWidth, { emptyFallback: [] })
+      : [];
 
     let descriptionText = "";
     if (hasDecision && item.note) {
@@ -246,7 +202,7 @@ export async function renderAfceTimelineToPngBlob(
 
     mCtx.font = `400 12px ${FONT_FAMILY}`;
     const noteLines = descriptionText
-      ? wrapTextLines(mCtx, descriptionText, contentMaxWidth)
+      ? wrapTextLines(mCtx, descriptionText, contentMaxWidth, { emptyFallback: [] })
       : [];
 
     const titleHeight = 22;

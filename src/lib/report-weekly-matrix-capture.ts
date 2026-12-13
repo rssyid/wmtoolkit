@@ -1,13 +1,15 @@
 import { formatIDDate, formatWibDateStamp, formatWibTime } from "@/lib/utils";
 import { triggerBlobDownload } from "@/lib/xlsx-writer";
+import { wrapTextLines } from "@/lib/canvas-draw-utils";
 import {
   exportCanvasToPdfFile,
   type RenderedReportCanvas,
 } from "@/lib/report-pdf-utils";
-import type {
-  WeeklyMatrixReport,
-  WeeklyMatrixRow,
-  WeeklyMatrixStatus,
+import {
+  formatMatrixNumber,
+  type WeeklyMatrixReport,
+  type WeeklyMatrixRow,
+  type WeeklyMatrixStatus,
 } from "@/lib/report-wm-weekly-matrix-utils";
 
 export interface WeeklyMatrixCaptureMeta {
@@ -56,67 +58,11 @@ const STATUS_PALETTE: Record<
   "Not yet": { bg: "#f1f5f9", text: "#374151" },
 };
 
-function formatMatrixNumber(value: number | null | undefined): string {
-  if (value === null || value === undefined || !Number.isFinite(value)) {
-    return "-";
-  }
-  return new Intl.NumberFormat("id-ID", {
-    maximumFractionDigits: 3,
-  }).format(value);
-}
-
 function formatMatrixPercent(value: number | null | undefined): string {
   if (value === null || value === undefined || !Number.isFinite(value)) {
     return "-";
   }
   return `${value}%`;
-}
-
-function wrapTextLines(
-  ctx: CanvasRenderingContext2D,
-  text: string,
-  maxWidth: number
-): string[] {
-  const clean = (text || "").trim();
-  if (!clean) return ["-"];
-
-  const paragraphs = clean.split(/\r?\n/);
-  const result: string[] = [];
-
-  for (const para of paragraphs) {
-    const words = para.trim().split(/\s+/).filter(Boolean);
-    if (words.length === 0) continue;
-    let currentLine = "";
-
-    for (const word of words) {
-      const candidate = currentLine ? `${currentLine} ${word}` : word;
-      if (ctx.measureText(candidate).width <= maxWidth) {
-        currentLine = candidate;
-      } else {
-        if (currentLine) {
-          result.push(currentLine);
-          currentLine = "";
-        }
-        if (ctx.measureText(word).width <= maxWidth) {
-          currentLine = word;
-        } else {
-          let chunk = "";
-          for (const ch of word) {
-            if (ctx.measureText(chunk + ch).width <= maxWidth) {
-              chunk += ch;
-            } else {
-              if (chunk) result.push(chunk);
-              chunk = ch;
-            }
-          }
-          currentLine = chunk;
-        }
-      }
-    }
-    if (currentLine) result.push(currentLine);
-  }
-
-  return result.length > 0 ? result : ["-"];
 }
 
 interface MatrixColumnLayout {

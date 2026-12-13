@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { SlideOverDrawer } from "@/components/shared/slide-over-drawer";
 import { StatusPill } from "@/components/shared/status-pill";
 import { EmptyState } from "@/components/shared/empty-state";
@@ -28,7 +29,6 @@ import {
   AlertCircle,
   RefreshCw,
 } from "lucide-react";
-import { CommentForm } from "@/components/comments/comment-form";
 import { CommentList } from "@/components/comments/comment-list";
 import { GDriveLinkDialog } from "@/components/documents/gdrive-link-dialog";
 import { GDriveUploadDialog } from "@/components/documents/gdrive-upload-dialog";
@@ -41,6 +41,33 @@ import { getAuditLogsPageAction } from "@/server/actions/state-slices";
 import { formatIDDate } from "@/lib/utils";
 import type { AuditLog, Project } from "@/types";
 import { toast } from "sonner";
+
+const CommentForm = dynamic(
+  () =>
+    import("@/components/comments/comment-form").then((m) => m.CommentForm),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        role="status"
+        aria-live="polite"
+        aria-label="Memuat editor komentar"
+        className="rounded-lg border border-line bg-surface p-3.5 space-y-2.5"
+      >
+        <div className="flex items-center gap-1.5 border-b border-line-subtle pb-2">
+          <div className="h-6 w-20 animate-pulse rounded-xs bg-surface-active" />
+          <div className="h-6 w-24 animate-pulse rounded-xs bg-surface-active" />
+          <div className="h-6 w-16 animate-pulse rounded-xs bg-surface-hover" />
+        </div>
+        <div className="h-20 w-full animate-pulse rounded-md bg-surface-hover" />
+        <div className="flex items-center justify-between pt-1">
+          <div className="h-4 w-44 animate-pulse rounded-xs bg-surface-hover" />
+          <div className="h-8 w-28 animate-pulse rounded-md bg-surface-active" />
+        </div>
+      </div>
+    ),
+  }
+);
 
 interface CollaborationDrawerProps {
   open: boolean;
@@ -79,6 +106,14 @@ export function CollaborationDrawer({
   const [projectAuditLogs, setProjectAuditLogs] = useState<AuditLog[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
   const [auditError, setAuditError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setActiveTab(defaultTab);
+    setDocSearch("");
+    setDeleteTarget(null);
+    setProjectAuditLogs([]);
+    setAuditError(null);
+  }, [project.id, defaultTab]);
 
   useEffect(() => {
     if (open) {

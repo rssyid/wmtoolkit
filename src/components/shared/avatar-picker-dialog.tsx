@@ -213,10 +213,10 @@ export function AvatarPickerDialog({
           {/* Style Selector Tabs */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
+              <span id="avatar-style-label" className="text-xs font-semibold text-ink-primary flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-brand" strokeWidth={1.75} aria-hidden="true" />
                 Gaya ilustrasi
-              </label>
+              </span>
               <span className="text-[11px] text-ink-muted">
                 Karya: {activeStyleInfo.creator}
               </span>
@@ -224,7 +224,7 @@ export function AvatarPickerDialog({
 
             <div
               role="group"
-              aria-label="Pilih gaya ilustrasi avatar"
+              aria-labelledby="avatar-style-label"
               className="grid grid-cols-2 sm:grid-cols-4 rounded-md p-1 bg-sidebar border border-line gap-1"
             >
               {DICEBEAR_STYLES.map((style) => {
@@ -323,11 +323,11 @@ export function AvatarPickerDialog({
 
               {/* Background Color Swatches */}
               <div>
-                <label className="text-xs font-medium text-ink-primary flex items-center gap-1.5 mb-1.5">
+                <span id="avatar-bgcolor-label" className="text-xs font-medium text-ink-primary flex items-center gap-1.5 mb-1.5">
                   <Palette className="w-3.5 h-3.5 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
                   Warna latar belakang
-                </label>
-                <div className="flex items-center gap-2 flex-wrap">
+                </span>
+                <div role="group" aria-labelledby="avatar-bgcolor-label" className="flex items-center gap-2 flex-wrap">
                   {BG_COLORS.map((bg) => {
                     const isSelected = bgColor === bg.id;
                     return (
@@ -363,15 +363,15 @@ export function AvatarPickerDialog({
           {/* Preset Gallery Grid */}
           <div>
             <div className="flex items-center justify-between mb-2">
-              <label className="text-xs font-semibold text-ink-primary">
+              <span id="avatar-preset-label" className="text-xs font-semibold text-ink-primary">
                 Koleksi pilihan cepat (12 karakter)
-              </label>
+              </span>
               <span className="text-[11px] text-ink-muted">
                 Klik salah satu avatar untuk memilih
               </span>
             </div>
 
-            <div className="grid grid-cols-4 sm:grid-cols-6 gap-2.5">
+            <div role="group" aria-labelledby="avatar-preset-label" className="grid grid-cols-4 sm:grid-cols-6 gap-2.5">
               {PRESET_SEEDS.map((presetSeed) => {
                 const presetUrl = buildDiceBearUrl(selectedStyle, presetSeed, bgColor);
                 const isCurrentSeed = seed.trim().toLowerCase() === presetSeed.toLowerCase();

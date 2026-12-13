@@ -156,6 +156,21 @@ function roundVolume(val: number): number {
   return Math.round(val * 1000) / 1000;
 }
 
+/**
+ * Memformat angka kuantitas atau persentase matriks mingguan ke format lokal Indonesia
+ * dengan presisi seragam maksimal 2 angka di belakang koma.
+ */
+export function formatMatrixNumber(value: number | null | undefined): string {
+  if (value === null || value === undefined || !Number.isFinite(value)) {
+    return "-";
+  }
+  const rounded = Math.round(value * 100) / 100;
+  const normalized = Object.is(rounded, -0) ? 0 : rounded;
+  return new Intl.NumberFormat("id-ID", {
+    maximumFractionDigits: 2,
+  }).format(normalized);
+}
+
 function formatLongFullDateID(dateStr?: string | null): string {
   const key = toWibDateKey(dateStr);
   const parts = key ? getWibDateParts(key) : null;
