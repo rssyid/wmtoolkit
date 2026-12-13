@@ -22,6 +22,7 @@ import {
   Lock,
   History,
   RotateCcw,
+  CalendarRange,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ import { StatusPill } from "@/components/shared/status-pill";
 import { EmptyState } from "@/components/shared/empty-state";
 import { useAppState } from "@/context/app-state-context";
 import { buildMasterDataAlerts } from "@/lib/master-data-utils";
+import { WEEKDAY_OPTIONS } from "@/lib/reporting-week-utils";
 import { cn, formatIDDate, formatIDR, formatWibTime } from "@/lib/utils";
 
 type DomainKey = "OPERASIONAL" | "KLASIFIKASI" | "LOGISTIK" | "TATA_KELOLA";
@@ -78,7 +80,7 @@ const DOMAIN_DESCRIPTIONS: Record<DomainKey, string> = {
   OPERASIONAL: "Hierarki wilayah, perusahaan (PT), kebun, dan blok HGU sebagai referensi lokasi proyek.",
   KLASIFIKASI: "Standar kategori pekerjaan sipil, tipe proyek, dan metode pengadaan barang atau jasa.",
   LOGISTIK: "Katalog material standar SAP dan direktori rekanan kontraktor serta pemasok.",
-  TATA_KELOLA: "Akun pengguna, matriks izin peran (RBAC), dan batas pagu persetujuan AFCE.",
+  TATA_KELOLA: "Akun pengguna, matriks izin peran (RBAC), batas pagu persetujuan AFCE, dan kalender pelaporan mingguan.",
 };
 
 function formatAuditAction(action: string): string {
@@ -117,6 +119,8 @@ export default function MasterDataHubPage() {
     projectCategories,
     projectTypes,
     procurementTypes,
+    reportingCalendarSetting,
+    reportingWeekDefinitions,
     auditLogs,
   } = useAppState();
 
@@ -180,6 +184,24 @@ export default function MasterDataHubPage() {
     }
     return `Pagu tertinggi ${formatIDR(maxVal)}`;
   }, [approvalMatrix]);
+
+  const customizedCalendarMonths = useMemo(() => {
+    const uniqueMonths = new Set(
+      (reportingWeekDefinitions || []).map((def) => `${def.year}-${def.month}`)
+    );
+    return uniqueMonths.size;
+  }, [reportingWeekDefinitions]);
+
+  const activeReportingCycleLabel = useMemo(() => {
+    const rawStartDay = reportingCalendarSetting?.weekStartDay ?? 1;
+    const startDay = ((Math.trunc(rawStartDay) % 7) + 7) % 7;
+    const endDay = (startDay + 6) % 7;
+    const startLabel =
+      WEEKDAY_OPTIONS.find((opt) => opt.value === startDay)?.label ?? "Senin";
+    const endLabel =
+      WEEKDAY_OPTIONS.find((opt) => opt.value === endDay)?.label ?? "Minggu";
+    return `${startLabel} sampai ${endLabel}`;
+  }, [reportingCalendarSetting]);
 
   const masterModules: MasterModuleItem[] = useMemo(
     () => [
@@ -324,6 +346,24 @@ export default function MasterDataHubPage() {
         metaSummary: approvalCeilingSummary,
         deepLinks: [],
       },
+      {
+        id: "reporting-calendar",
+        title: "Kalender pelaporan mingguan",
+        shortTitle: "Kalender pelaporan",
+        desc: "Pengaturan siklus hari awal minggu laporan serta penamaan dan rentang tanggal minggu per bulan.",
+        href: "/master-data/reporting-calendar",
+        icon: CalendarRange,
+        domain: "TATA_KELOLA",
+        domainLabel: DOMAIN_LABELS.TATA_KELOLA,
+        activeCount: Math.max(1, customizedCalendarMonths),
+        totalCount: Math.max(1, customizedCalendarMonths),
+        activeCountLabel: activeReportingCycleLabel,
+        metaSummary:
+          customizedCalendarMonths > 0
+            ? `${customizedCalendarMonths} bulan berkustomisasi`
+            : "0 bulan berkustomisasi",
+        deepLinks: [],
+      },
     ],
     [
       activeLocations,
@@ -349,6 +389,8 @@ export default function MasterDataHubPage() {
       activeApprovalTiers,
       approvalMatrix.length,
       approvalCeilingSummary,
+      customizedCalendarMonths,
+      activeReportingCycleLabel,
     ]
   );
 
