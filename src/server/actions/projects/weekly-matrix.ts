@@ -8,8 +8,10 @@ import { toPlainObject } from "@/server/serialize";
 import { SaveWeeklyMatrixRowSchema } from "@/server/schemas";
 import { recalculateProjectProgressTx } from "@/server/work-item-progress";
 import {
+  isProjectClosedOrCancelled,
   isWorkItemBoundToExecutionTx,
   toProjectStatusEnum,
+  validateWorkItemLocationTx,
 } from "@/server/actions/projects/shared";
 
 export async function saveWeeklyMatrixRowAction(rawInput: unknown) {
@@ -33,7 +35,7 @@ export async function saveWeeklyMatrixRowAction(rawInput: unknown) {
         where: { id: parsed.workItemId, projectId: parsed.projectId },
         include: {
           project: {
-            select: { id: true, name: true, status: true, deletedAt: true },
+            select: { id: true, name: true, status: true, companyId: true, deletedAt: true },
           },
         },
       });
@@ -44,18 +46,19 @@ export async function saveWeeklyMatrixRowAction(rawInput: unknown) {
         );
       }
 
-      const wiUpd = parsed.workItemUpdates;
-      if (wiUpd?.locationId && wiUpd.locationId.trim()) {
-        const loc = await tx.estateLocation.findUnique({
-          where: { id: wiUpd.locationId.trim() },
-          select: { id: true },
-        });
-        if (!loc) {
-          throw new UserFacingError(
-            "Lokasi kebun (UO) yang dipilih tidak ditemukan. Muat ulang halaman lalu pilih ulang."
-          );
-        }
+      if (isProjectClosedOrCancelled(existingWi.project.status)) {
+        throw new UserFacingError(
+          "Matriks progres mingguan tidak dapat diubah karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
       }
+
+      const wiUpd = parsed.workItemUpdates;
+      await validateWorkItemLocationTx({
+        tx,
+        user,
+        locationId: wiUpd?.locationId,
+        projectCompanyId: existingWi.project.companyId || projectAccess.resolvedCompanyId,
+      });
 
       let parsedEndDate: Date | undefined;
       if (wiUpd?.endDate !== undefined && wiUpd.endDate.trim()) {

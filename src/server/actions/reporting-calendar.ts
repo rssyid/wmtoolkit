@@ -114,7 +114,10 @@ export async function saveReportingWeekDefinitionsAction(rawInput: unknown) {
       });
     }
 
+    const lockKey = `reporting-week:${parsed.year}-${parsed.month}`;
     const createdRows = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+
       await tx.reportingWeekDefinition.deleteMany({
         where: { year: parsed.year, month: parsed.month },
       });
@@ -168,8 +171,12 @@ export async function resetReportingWeekDefinitionsAction(rawInput: unknown) {
     const admin = await requireRole(["ADMIN"]);
     const parsed = ResetReportingWeekDefinitionsSchema.parse(rawInput);
 
-    const deleted = await db.reportingWeekDefinition.deleteMany({
-      where: { year: parsed.year, month: parsed.month },
+    const lockKey = `reporting-week:${parsed.year}-${parsed.month}`;
+    const deleted = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+      return tx.reportingWeekDefinition.deleteMany({
+        where: { year: parsed.year, month: parsed.month },
+      });
     });
 
     await recordServerAuditLog({

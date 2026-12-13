@@ -12,10 +12,15 @@ import {
   syncMaterialWorkItemFromPosTx,
 } from "@/server/work-item-progress";
 import {
+  isProjectClosedOrCancelled,
   isWorkItemBoundToExecutionTx,
   toNullableDate,
   toProjectStatusEnum,
 } from "@/server/actions/projects/shared";
+import {
+  validatePoStatusTransition,
+  validatePrStatusTransition,
+} from "@/server/workflow-state-guards";
 
 export async function saveWmSummaryRowAction(rawInput: unknown) {
   try {
@@ -45,6 +50,12 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
         );
       }
 
+      if (isProjectClosedOrCancelled(existingWi.project.status)) {
+        throw new UserFacingError(
+          "Ringkasan proyek WM tidak dapat diubah karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
+      }
+
       if (parsed.prId && parsed.prUpdates) {
         const existingPr = await tx.purchaseRequisition.findFirst({
           where: { id: parsed.prId, projectId: parsed.projectId, deletedAt: null },
@@ -64,27 +75,20 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
           );
         }
 
-        const prStatus = parsed.prUpdates.status?.toUpperCase();
-        if (
-          (prStatus === "DRAFT" || prStatus === "CANCELLED") &&
-          existingPr.purchaseOrders.length > 0
-        ) {
-          throw new UserFacingError(
-            `Status PR ${existingPr.prNumber} belum bisa diubah karena masih memiliki ${existingPr.purchaseOrders.length} PO aktif. Batalkan atau selesaikan PO terkait terlebih dahulu.`
-          );
-        }
-
-        if (prStatus === "CLOSED" && existingPr.status !== "CLOSED") {
-          if (existingPr.purchaseOrders.length === 0) {
-            throw new UserFacingError(
-              `Status PR ${existingPr.prNumber} belum bisa diubah menjadi Closed karena belum memiliki Purchase Order (PO) aktif. Buat PO dan selesaikan penerimaan barang terlebih dahulu.`
-            );
-          }
-          const hasUnclosedPo = existingPr.purchaseOrders.some((po) => po.status !== "CLOSED");
-          if (hasUnclosedPo) {
-            throw new UserFacingError(
-              `Status PR ${existingPr.prNumber} belum bisa diubah menjadi Closed karena masih ada PO terkait yang belum selesai. Selesaikan penerimaan barang (GR) dan BAST Barang terlebih dahulu.`
-            );
+        const nextPrStatus = parsed.prUpdates.status;
+        if (nextPrStatus !== undefined) {
+          const unclosedActivePoCount = existingPr.purchaseOrders.filter(
+            (po) => po.status !== "CLOSED"
+          ).length;
+          const guard = validatePrStatusTransition({
+            prNumber: existingPr.prNumber,
+            currentStatus: existingPr.status,
+            nextStatus: nextPrStatus,
+            activeNonCancelledPoCount: existingPr.purchaseOrders.length,
+            unclosedActivePoCount,
+          });
+          if (!guard.allowed) {
+            throw new UserFacingError(guard.message);
           }
         }
 
@@ -114,9 +118,7 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
             ...(parsed.prUpdates.poDeadlineDate !== undefined
               ? { poDeadlineDate: toNullableDate(parsed.prUpdates.poDeadlineDate) }
               : {}),
-            ...(prStatus === "RELEASED" || prStatus === "CLOSED" || prStatus === "CANCELLED" || prStatus === "DRAFT"
-              ? { status: prStatus }
-              : {}),
+            ...(nextPrStatus !== undefined ? { status: nextPrStatus } : {}),
             ...(parsed.prUpdates.attachmentName !== undefined
               ? { attachmentName: parsed.prUpdates.attachmentName }
               : {}),
@@ -163,29 +165,20 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
           );
         }
 
-        const poStatus = parsed.poUpdates.status?.toUpperCase();
-        const hasCompletedHandover = existingPo.goodsHandovers.some(
-          (h) => h.status === "COMPLETED"
-        );
-        if (
-          (poStatus === "DRAFT" || poStatus === "CANCELLED") &&
-          (existingPo._count.goodsReceipts > 0 || hasCompletedHandover)
-        ) {
-          throw new UserFacingError(
-            `Status PO ${existingPo.poNumber} tidak dapat diturunkan ke Draft atau Dibatalkan karena sudah memiliki catatan penerimaan barang (GR) atau BAST selesai.`
+        const nextPoStatus = parsed.poUpdates.status;
+        if (nextPoStatus !== undefined) {
+          const hasCompletedHandover = existingPo.goodsHandovers.some(
+            (h) => h.status === "COMPLETED"
           );
-        }
-
-        if (poStatus === "CLOSED" && existingPo.status !== "CLOSED") {
-          if (existingPo._count.goodsReceipts === 0) {
-            throw new UserFacingError(
-              `Status PO ${existingPo.poNumber} belum bisa diubah menjadi Closed karena belum memiliki catatan penerimaan barang (GR). Catat GR dan BAST Barang terlebih dahulu.`
-            );
-          }
-          if (!hasCompletedHandover) {
-            throw new UserFacingError(
-              `Status PO ${existingPo.poNumber} belum bisa diubah menjadi Closed sebelum BAST Barang berstatus Selesai. Selesaikan BAST Barang pada modul Pengadaan Barang terlebih dahulu.`
-            );
+          const guard = validatePoStatusTransition({
+            poNumber: existingPo.poNumber,
+            currentStatus: existingPo.status,
+            nextStatus: nextPoStatus,
+            grCount: existingPo._count.goodsReceipts,
+            hasCompletedHandover,
+          });
+          if (!guard.allowed) {
+            throw new UserFacingError(guard.message);
           }
         }
 
@@ -202,14 +195,6 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
             uploadedBy: user.name,
           });
         }
-
-        const normalizedPoStatus =
-          poStatus === "RELEASED" ||
-          poStatus === "CLOSED" ||
-          poStatus === "CANCELLED" ||
-          poStatus === "DRAFT"
-            ? poStatus
-            : undefined;
 
         await tx.purchaseOrder.update({
           where: { id: parsed.poId },
@@ -232,14 +217,14 @@ export async function saveWmSummaryRowAction(rawInput: unknown) {
             ...(parsed.poUpdates.supplierName !== undefined
               ? { supplierName: parsed.poUpdates.supplierName }
               : {}),
-            ...(normalizedPoStatus ? { status: normalizedPoStatus } : {}),
+            ...(nextPoStatus !== undefined ? { status: nextPoStatus } : {}),
             ...(parsed.poUpdates.attachmentName !== undefined
               ? { attachmentName: parsed.poUpdates.attachmentName }
               : {}),
           },
         });
 
-        if (normalizedPoStatus && normalizedPoStatus !== existingPo.status) {
+        if (nextPoStatus && nextPoStatus !== existingPo.status) {
           poSyncWorkItemId = existingPo.workItemId || parsed.workItemId;
         }
       }

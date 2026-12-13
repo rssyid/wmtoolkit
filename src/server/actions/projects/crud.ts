@@ -156,6 +156,13 @@ async function validateTargetPicUser(
       error: "Pengguna target PIC tidak ditemukan atau sedang nonaktif. Pilih PIC aktif lalu coba lagi.",
     };
   }
+  if (targetPic.role !== "PIC" && targetPic.role !== "ADMIN") {
+    return {
+      ok: false,
+      error:
+        "Pengguna target PIC harus memiliki peran PIC atau Admin. Peran Approver maupun Viewer tidak dapat ditugaskan sebagai PIC proyek.",
+    };
+  }
   if (!canAccessCompany(targetPic, companyId)) {
     return {
       ok: false,
@@ -505,8 +512,10 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
       parsed.locationId !== undefined ||
       parsed.locationIds !== undefined;
 
-    let effectiveCompanyId =
+    const previousCompanyId =
       projectAccess.resolvedCompanyId || existing.companyId?.trim() || null;
+
+    let effectiveCompanyId = previousCompanyId;
 
     if (hasCompanyOrLocationUpdate) {
       const requestedLocationId =
@@ -555,6 +564,31 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
           }
         }
         nextPicId = requestedPicId;
+      }
+    }
+
+    const companyChanged = effectiveCompanyId !== previousCompanyId;
+    const retainedPicId = nextPicId === undefined ? existing.picId?.trim() || null : null;
+    if (companyChanged && retainedPicId) {
+      const existingPic = await db.user.findUnique({
+        where: { id: retainedPicId },
+        select: {
+          id: true,
+          role: true,
+          isActive: true,
+          assignedCompanyIds: true,
+        },
+      });
+      if (
+        existingPic &&
+        existingPic.role !== "ADMIN" &&
+        !canAccessCompany(existingPic, effectiveCompanyId)
+      ) {
+        return {
+          success: false,
+          error:
+            "Perusahaan (PT) proyek tidak dapat diubah karena PIC proyek saat ini belum memiliki akses ke perusahaan tujuan. Alihkan PIC proyek atau tambahkan akses perusahaan terlebih dahulu.",
+        };
       }
     }
 

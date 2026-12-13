@@ -12,6 +12,7 @@ import {
   isWorkItemBoundToExecutionTx,
   toNullableDate,
   toProjectStatusEnum,
+  validateWorkItemLocationTx,
 } from "@/server/actions/projects/shared";
 
 export async function addWorkItemAction(projectId: string, data: unknown) {
@@ -42,6 +43,13 @@ export async function addWorkItemAction(projectId: string, data: unknown) {
           "Item pekerjaan belum bisa ditambahkan karena proyek sudah berstatus Selesai atau Dibatalkan."
         );
       }
+
+      await validateWorkItemLocationTx({
+        tx,
+        user,
+        locationId: parsed.locationId,
+        projectCompanyId: project.companyId || projectAccess.resolvedCompanyId,
+      });
 
       const created = await tx.workItem.create({
         data: {
@@ -113,14 +121,23 @@ export async function updateWorkItemAction(workItemId: string, updates: unknown)
           "Item pekerjaan atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
       };
     }
-    await requireProjectManageAccess(user, existingLookup.projectId);
+    const projectAccess = await requireProjectManageAccess(user, existingLookup.projectId);
+    if (!projectAccess) {
+      return {
+        success: false,
+        error:
+          "Item pekerjaan atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
+      };
+    }
 
     const txResult = await db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM projects WHERE id = ${existingLookup.projectId} FOR UPDATE`;
 
       const existing = await tx.workItem.findUnique({
         where: { id: workItemId },
-        include: { project: { select: { id: true, name: true, status: true, deletedAt: true } } },
+        include: {
+          project: { select: { id: true, name: true, status: true, companyId: true, deletedAt: true } },
+        },
       });
       if (!existing || existing.project.deletedAt) {
         throw new UserFacingError(
@@ -133,6 +150,13 @@ export async function updateWorkItemAction(workItemId: string, updates: unknown)
           "Item pekerjaan tidak dapat diubah karena proyek sudah berstatus Selesai atau Dibatalkan."
         );
       }
+
+      await validateWorkItemLocationTx({
+        tx,
+        user,
+        locationId: parsed.locationId,
+        projectCompanyId: existing.project.companyId || projectAccess.resolvedCompanyId,
+      });
 
       const isBound = await isWorkItemBoundToExecutionTx(tx, workItemId);
 
