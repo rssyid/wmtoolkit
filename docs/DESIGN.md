@@ -141,9 +141,9 @@ Seluruh pasangan teks dan latar pada tabel di bawah telah diverifikasi memenuhi 
    - Struktur hierarki bergaya ClickUp disesuaikan dengan domain kebun sawit:
      - **Workspace:** Identitas organisasi (`WM-Toolkit` / `Estate Eng. Ops`).
      - **Spaces (Grup Utama):**
-       - *Operasional Utama*: `Dashboard` (`/dashboard`), `Notifikasi & EWS` (`/notifications`), `Laporan` dengan 3 submenu (`/reports?tab=portfolio`, `/reports?tab=wm-summary`, `/reports?tab=weekly-outlook`).
+       - *Operasional Utama*: `Dashboard` (`/dashboard`), `Notifikasi & EWS` (`/notifications`), `Laporan` dengan 4 submenu (`/reports?tab=portfolio`, `/reports?tab=wm-summary`, `/reports?tab=weekly-outlook`, `/reports?tab=weekly-matrix`).
        - *Portofolio Proyek (Space -> List)*: `Semua Proyek` (`/workspace`), `Buat Proyek Baru` (`/workspace/new`), serta daftar proyek aktif atau sub-halaman proyek terpilih (`Ringkasan`, `Otorisasi AFCE`, `Pengadaan Barang & Jasa`, `Pelaksanaan & Kurva-S`).
-       - *Tata Kelola & Master Data (Admin)*: `Hub Master Data` (`/master-data`) beserta daftar sub-modul (`/master-data/locations`, `/materials`, `/suppliers`, `/approval-matrix`, `/rbac`, `/users`, `/project-categories`, `/project-types`, `/procurement-types`).
+       - *Tata Kelola & Master Data (Admin)*: `Hub Master Data` (`/master-data`) beserta 10 sub-modul (`/master-data/locations`, `/materials`, `/suppliers`, `/approval-matrix`, `/rbac`, `/users`, `/project-categories`, `/project-types`, `/procurement-types`, `/reporting-calendar`).
        - *Sistem*: `Panduan PIC` (`/guide`), `Pengaturan` (`/settings`).
    - Penanda menu aktif memakai kombinasi latar `--accent-subtle`, teks `--accent-subtle-text` font `600`, dan indikator tepi aksen aktif yang tetap terlihat saat sidebar menciut ke mode ikon (`56px`).
 2. **Topbar Global (`48px`):**
@@ -154,7 +154,7 @@ Seluruh pasangan teks dan latar pada tabel di bawah telah diverifikasi memenuhi 
      - Pada `/dashboard`: `Ringkasan`, `Linimasa Gantt`, `Jejak Audit`.
      - Pada `/workspace`: `Daftar (List)`, `Papan Status (Board)`, `Linimasa (Timeline)`.
      - Pada `/workspace/[projectId]`: `Ringkasan`, `Otorisasi AFCE`, `Pengadaan (Barang/Jasa)`, `Pelaksanaan & Progres`.
-     - Pada `/reports`: `Portofolio & Anggaran`, `Summary Project WM`, `Weekly Report`.
+     - Pada `/reports`: `Portofolio dan anggaran`, `Ringkasan proyek WM`, `Laporan mingguan`, `Matriks progres mingguan`.
      - Pada `/settings`: 5 sub-tab terkelompok (`Profil Pengguna`, `Keamanan & Akses`, `Tampilan & Antarmuka`, `Notifikasi & Peringatan`, `Pemeliharaan Sistem` khusus Admin).
 4. **Compact List Row (`36px-40px`, target `38px`) & Slide-Over Drawer:**
    - Baris tabel/tugas menampilkan informasi penentu keputusan lebih awal: Kode Monospace (`PRJ-2026-001`), Nama Tugas/Proyek, `StatusPill`, `PriorityFlag`, `AvatarGroup` PIC/Approver, nilai anggaran/progres `tabular-nums`, dan menu aksi kontekstual.
@@ -217,5 +217,5 @@ Seluruh komponen di bawah menggunakan 100% Semantic Tokens (zero hardcoded color
 - **Modul 3 (Workspace Portofolio Proyek):** Selesai dan terverifikasi (`/workspace` view-switcher `Daftar`/`Papan`/`Linimasa`, `TaskGroupHeader`, `TaskRow` / `CompactTable`, `SlideOverDrawer`).
 - **Modul 4 (Detail Proyek & Form Baru):** Selesai dan terverifikasi (`/workspace/[projectId]/*` 4 hub + `/workspace/new`, `SlideOverDrawer`, `CompactTable`, kurva-S token CSS vars).
 - **Modul 5 (Master Data, Pengaturan, Panduan, Login & Error):** Selesai dan terverifikasi (`/master-data/*`, `/settings`, `/guide`, `/login`, `/error`, `/global-error`, `/not-found`).
-- **Pembaruan UI Lanjutan (Desember 2026):** Redesign halaman `/login` dengan kartu editorial ilustrasi lahan gambut, perombakan menyeluruh `/settings` menjadi 5 sub-tab terkelompok, peningkatan komponen shared seluruh halaman `/master-data/*` (termasuk 4 tab Lokasi), tampilan `Weekly Report` + filter Multi-PT di `/reports`, serta `ApprovalSheetDownloadButton` dan timeline vertikal AFCE scrollable dengan `Salin Gambar`.
+- **Pembaruan UI Lanjutan (Desember 2026):** Redesign halaman `/login` dengan kartu editorial ilustrasi lahan gambut, perombakan menyeluruh `/settings` menjadi 5 sub-tab terkelompok, peningkatan komponen shared seluruh halaman `/master-data/*` (termasuk 4 tab Lokasi dan `/master-data/reporting-calendar`), tampilan `Laporan mingguan` dan `Matriks progres mingguan` (`?tab=weekly-matrix`) + filter Multi-PT di `/reports`, serta `ApprovalSheetDownloadButton` dan timeline vertikal AFCE scrollable dengan `Salin Gambar`.
 - **Gate Pengiriman:** Seluruh kode aplikasi `src/` teraudit 0 hardcoded Tailwind palette colors, 0 `#hex`/`rgb()`, 0 `backdrop-blur`, 0 em-dash/en-dash, 0 emoji Unicode UI, lulus `pnpm run build` serta `pnpm exec tsc --noEmit`, dan terverifikasi di browser Light Mode & Dark Mode (Desktop & Mobile).

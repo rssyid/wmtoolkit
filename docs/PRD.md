@@ -6,7 +6,7 @@ WM-Toolkit membantu tim perkebunan kelapa sawit mencatat dan memantau proyek tek
 
 ## 2. Target pengguna (4 peran RBAC dan isolasi PT)
 
-- Admin: mengakses seluruh perusahaan (PT), mengelola pengguna dan penugasan PT (`assignedCompanyIds`), mengatur 9 sub-modul master data, menyusun matriks approval 9 level, mengelola RBAC, menjalankan pemeliharaan sistem, membersihkan Recycle Bin permanen, dan memeriksa Audit Log sistem.
+- Admin: mengakses seluruh perusahaan (PT), mengelola pengguna dan penugasan PT (`assignedCompanyIds`), mengatur 10 sub-modul master data (termasuk kalender pelaporan mingguan), menyusun matriks approval 9 level, mengelola RBAC, menjalankan pemeliharaan sistem, membersihkan Recycle Bin permanen, dan memeriksa Audit Log sistem.
 - PIC: terbatas secara fail-closed pada perusahaan dalam `assignedCompanyIds`; membuat dan mengelola proyek miliknya sendiri (`picId` atau `createdById`), mencatat dokumen pengadaan serta progres fisik, dan berdiskusi pada proyek di PT yang sama.
 - Approver: terbatas secara fail-closed pada `assignedCompanyIds`; memantau proyek dalam PT-nya serta mencatat realisasi approval AFCE, Evaluasi vendor (barang), dan Evaluasi teknis (jasa).
 - Viewer: terbatas secara fail-closed pada `assignedCompanyIds`; membaca data proyek dalam PT-nya serta menulis komentar Tiptap dengan `@mention` (maksimal 20 mention per komentar) dan referensi dokumen `#`. Viewer tidak dapat mengunggah berkas.
@@ -62,18 +62,19 @@ WM-Toolkit membantu tim perkebunan kelapa sawit mencatat dan memantau proyek tek
 - Pencarian global `Ctrl+K` (`GlobalSearch`) hanya menampilkan data sesuai cakupan PT pengguna.
 - Halaman daftar menyediakan filter status, PIC, tanggal, multi-PT, dan kebun, pengurutan kolom pada `CompactTable`, serta paginasi di konsol Audit Log.
 
-### F9. Dashboard dan laporan (`Portofolio dan anggaran`, `Ringkasan proyek WM`, dan `Laporan mingguan`)
+### F9. Dashboard dan laporan (`Portofolio dan anggaran`, `Ringkasan proyek WM`, `Laporan mingguan`, dan `Matriks progres mingguan`)
 
 - Halaman `/dashboard` memuat 3 tab (`Ringkasan`, `Linimasa Gantt`, dan `Audit Log`) dengan kartu KPI, dual-track pipeline barang dan jasa, `UnifiedGantt` (mingguan, bulanan, dan kuartalan), Kurva-S, serta Live Audit Feed.
-- Halaman `/reports` memuat 3 tab yang terhubung ke submenu sidebar `Laporan`:
+- Halaman `/reports` memuat 4 tab yang terhubung ke submenu sidebar `Laporan`:
   1. `Portofolio dan anggaran`: filter multi-PT, kebun, status, EWS, dan rentang tanggal; grafik Recharts; ekspor Excel (`.xlsx`), CSV, dan Cetak.
   2. `Ringkasan proyek WM`: agregasi per item pekerjaan dan nomor PO, drawer edit catatan serta risiko, ekspor Excel (`.xlsx`), unduh atau salin PNG, dan PDF berbasis PNG capture (`jsPDF`).
   3. `Laporan mingguan`: capaian mingguan proyek, proyek perhatian khusus, kendala dan tindakan korektif, drawer edit langsung, pratinjau deck slide 16:9 (`WeeklySlidePreview`), ekspor Excel (`.xlsx`), unduh atau salin PNG per slide maupun semua slide, serta PDF 16:9 berbasis PNG capture (`jsPDF`).
+  4. `Matriks progres mingguan` (`?tab=weekly-matrix`): matriks rencana terhadap realisasi volume mingguan (MI) per item pekerjaan dengan pemilih tahun, bulan, dan minggu aktif berdasarkan kalender pelaporan, drawer edit rencana/realisasi/status/lokasi (`WeeklyMatrixEditDrawer`), serta ekspor Excel (`.xlsx`), CSV, unduh atau salin PNG, dan PDF (`jsPDF`).
 
 ### F10. Audit log dan modul operasional pendukung
 
 - Audit Log tetap (immutable): mencatat seluruh mutasi (`AuditLogAction` dan `AuditEntityType`) beserta diff JSON `beforeData` dan `afterData`; akses penuh khusus `ADMIN`.
-- Master data (`/master-data/*`): 9 sub-modul khusus `ADMIN` (Lokasi 4 tab, Material, Supplier, Kategori proyek, Tipe proyek, Tipe pengadaan, Matriks approval, RBAC, dan Manajemen pengguna).
+- Master data (`/master-data/*`): 10 sub-modul khusus `ADMIN` (Lokasi 4 tab, Material, Supplier, Kategori proyek, Tipe proyek, Tipe pengadaan, Matriks approval, RBAC, Manajemen pengguna, dan Kalender pelaporan mingguan di `/master-data/reporting-calendar`).
 - Panduan PIC (`/guide`) dan Pengaturan (`/settings`): onboarding interaktif 7 tahap dan 5 tab pengaturan (`Profil pengguna`, `Keamanan dan akses`, `Tampilan dan antarmuka`, `Notifikasi dan peringatan`, serta `Pemeliharaan sistem` dengan konfirmasi frasa `"HAPUS DATA DEMO"`).
 
 ## 4. Kebutuhan non-fungsional, keamanan, dan standar UI/UX

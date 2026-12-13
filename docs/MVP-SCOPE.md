@@ -14,7 +14,7 @@ Seluruh fitur prioritas P0 sudah berjalan end-to-end dengan persistensi PostgreS
 | D | Penyimpanan berkas cloud (Cloudflare R2 dan Google Drive) | P0 | Terimplementasi penuh | Cloudflare R2 presigned upload (hingga 15 MB) sebagai pilihan utama, validasi magic bytes objek R2, registri `StorageObject` untuk otorisasi eksak per proyek dan PT, Google Drive API atau tautan Drive sebagai alternatif, serta pratinjau inline `ETag` atau 304. |
 | E | Notifikasi dan pengingat | P0 | Terimplementasi penuh | Halaman `/notifications`, `NotificationCenter` di Topbar, preferensi per tipe di `/settings`, dan Vercel Cron `/api/cron/check-deadlines` (proyek terlambat, AFCE tertunda, serta tenggat PR dan PO). |
 | F | Pencarian, filter, pengurutan, dan paginasi | P0 | Terimplementasi penuh | Pencarian global `Ctrl+K` sesuai cakupan PT, filter status, PIC, tanggal, multi-PT, dan kebun, pengurutan kolom di `CompactTable`, serta paginasi pada Audit Log Viewer. |
-| G | Dashboard dan laporan | P0 | Terimplementasi penuh | Halaman `/dashboard` 3 tab (`Ringkasan`, `Linimasa Gantt`, dan `Audit Log`) serta `/reports` 3 tab (`Portofolio dan anggaran`, `Ringkasan proyek WM`, dan `Laporan mingguan`) dilengkapi deck slide 16:9 dan ekspor Excel, CSV, PNG, serta PDF. |
+| G | Dashboard dan laporan | P0 | Terimplementasi penuh | Halaman `/dashboard` 3 tab (`Ringkasan`, `Linimasa Gantt`, dan `Audit Log`) serta `/reports` 4 tab (`Portofolio dan anggaran`, `Ringkasan proyek WM`, `Laporan mingguan`, dan `Matriks progres mingguan`) dilengkapi deck slide 16:9 dan ekspor Excel, CSV, PNG, serta PDF. |
 | H | Audit log | P0 | Terimplementasi penuh | Pencatatan tetap (immutable) untuk seluruh mutasi beserta JSON diff `beforeData` dan `afterData`; akses penuh khusus `ADMIN`. |
 
 Satu proyek dapat menjalankan Jalur barang dan Jalur jasa secara bersamaan.
@@ -24,11 +24,11 @@ Satu proyek dapat menjalankan Jalur barang dan Jalur jasa secara bersamaan.
 ## Pengembangan pasca-MVP yang sudah rilis
 
 - Kontrol akses 4 peran RBAC dan isolasi PT fail-closed: peran `ADMIN`, `PIC`, `APPROVER`, dan `VIEWER` membatasi akses per perusahaan (`assignedCompanyIds`) dan kepemilikan proyek PIC.
-- Pelaporan operasional WM dan laporan mingguan (`/reports`): tab `Ringkasan proyek WM` dan `Laporan mingguan` menyediakan filter multi-PT, drawer edit langsung, pratinjau slide 16:9 (`WeeklySlidePreview`), ekspor `.xlsx`, unduh atau salin PNG (per slide maupun semua slide), serta PDF 16:9 berbasis PNG capture (`jsPDF`).
+- Pelaporan operasional WM, laporan mingguan, dan matriks progres mingguan (`/reports`): tab `Ringkasan proyek WM`, `Laporan mingguan`, dan `Matriks progres mingguan` (`?tab=weekly-matrix`) menyediakan filter multi-PT, pemilih periode minggu (MI), drawer edit langsung, pratinjau slide 16:9 (`WeeklySlidePreview`), ekspor `.xlsx`, CSV, unduh atau salin PNG (per slide maupun semua slide), serta PDF berbasis PNG capture (`jsPDF`).
 - Panduan operasional PIC (`/guide`): onboarding interaktif 7 tahap lengkap dengan peta cabang alur kerja.
-- Pengaturan 5 sub-tab (`/settings`): profil, keamanan dan akses, tampilan dan antarmuka, notifikasi, serta pemeliharaan sistem khusus Admin (ekspor snapshot JSON, seed 8 proyek demo, hapus data demo dengan frasa konfirmasi `"HAPUS DATA DEMO"` dan pengaman produksi `ALLOW_PROD_DEMO_RESET`, serta reset onboarding).
-- Master data 9 sub-modul (`/master-data/*`): mencakup pengelolaan lokasi 4 tab (Wilayah, Perusahaan PT, Kebun, dan Blok) serta halaman RBAC (`/master-data/rbac`).
-- Pengamanan produksi dan CI: `RateLimitBucket` PostgreSQL untuk pembatasan login dan unggah, registri `StorageObject`, Security Headers dan CSP di `next.config.ts`, `Server-Timing`, pengujian otomatis (`34` berkas pengujian, `54` suite, `210` test case), ESLint CLI (`eslint.config.mjs`), typecheck skrip (`typecheck:scripts`), dan GitHub Actions CI (Node `24.x` dan `pnpm` 12).
+- Pengaturan 5 sub-tab (`/settings`): profil, keamanan dan akses, tampilan dan antarmuka, notifikasi, serta pemeliharaan sistem khusus Admin (ekspor snapshot JSON, seed 8 proyek demo, hapus data demo dengan konfirmasi frasa `"HAPUS DATA DEMO"` dan pengaman produksi `ALLOW_PROD_DEMO_RESET`, serta reset onboarding).
+- Master data 10 sub-modul (`/master-data/*`): mencakup pengelolaan lokasi 4 tab (Wilayah, Perusahaan PT, Kebun, dan Blok), RBAC (`/master-data/rbac`), serta Kalender pelaporan mingguan (`/master-data/reporting-calendar`) untuk mengatur siklus hari awal minggu dan kustomisasi minggu per bulan.
+- Pengamanan produksi dan CI: `RateLimitBucket` PostgreSQL untuk pembatasan login dan unggah, registri `StorageObject`, Security Headers dan CSP di `next.config.ts`, `Server-Timing`, pengujian otomatis (`38` berkas pengujian, `67` suite, `253` test case), ESLint CLI (`eslint.config.mjs`), typecheck skrip (`typecheck:scripts`), dan GitHub Actions CI (Node `24.x` dan `pnpm` 12).
 
 ---
 

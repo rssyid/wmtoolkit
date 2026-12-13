@@ -48,7 +48,7 @@ flowchart LR
 
     GR --> Close["Penutupan proyek\n(ProjectClosingDialog)"]
     BASTJ --> Close
-    Close --> Reports["Laporan 3 tab (/reports)\nPortofolio | Ringkasan proyek WM | Laporan mingguan"]
+    Close --> Reports["Laporan 4 tab (/reports)\nPortofolio | Ringkasan proyek WM | Laporan mingguan | Matriks progres mingguan"]
 ```
 
 ### Perbandingan cepat dua cabang pengadaan
@@ -89,7 +89,7 @@ WM-Toolkit menerapkan kontrol akses 4 peran RBAC dengan isolasi perusahaan secar
 <summary><strong>Peran ADMIN - Tata kelola sistem, master data, dan Audit Log penuh</strong></summary>
 
 - Akses perusahaan: melihat dan mengelola seluruh proyek lintas PT tanpa batasan `assignedCompanyIds`.
-- Pengelolaan master data (`/master-data/*`): mengelola 9 sub-modul tata kelola, yaitu Lokasi 4 tab (Wilayah, PT, Kebun, dan Blok), Material SAP, Supplier, Kategori proyek, Tipe proyek, Tipe pengadaan, Matriks approval 9 level, Matriks RBAC (`/master-data/rbac`), serta Manajemen pengguna (penugasan `assignedCompanyIds` dan reset kata sandi).
+- Pengelolaan master data (`/master-data/*`): mengelola 10 sub-modul tata kelola, yaitu Lokasi 4 tab (Wilayah, PT, Kebun, dan Blok), Material SAP, Supplier, Kategori proyek, Tipe proyek, Tipe pengadaan, Matriks approval 9 level, Matriks RBAC (`/master-data/rbac`), Manajemen pengguna (penugasan `assignedCompanyIds` dan reset kata sandi), serta Kalender pelaporan mingguan (`/master-data/reporting-calendar`).
 - Pemeliharaan dan audit: membuka tab `Audit Log` lengkap beserta JSON Diff Inspector, memicu cron EWS manual di `/notifications`, memulihkan atau menghapus permanen item Recycle Bin, serta menjalankan utilitas `Pemeliharaan sistem` di `/settings?tab=maintenance` (ekspor backup JSON, seed 8 proyek demo, hapus data demo dengan konfirmasi frasa `"HAPUS DATA DEMO"` dan pengaman `ALLOW_PROD_DEMO_RESET`, reset produksi kosong, dan reset onboarding).
 
 </details>
@@ -148,12 +148,12 @@ Seluruh aktivitas detail proyek (`/workspace/[projectId]`) tergabung ke dalam 4 
 </details>
 
 <details>
-<summary><strong>2. Dashboard 3 tab dan laporan 3 tab termasuk slide 16:9 (/dashboard dan /reports)</strong></summary>
+<summary><strong>2. Dashboard 3 tab dan laporan 4 tab termasuk slide 16:9 (/dashboard dan /reports)</strong></summary>
 
 - Pusat komando (`/dashboard`):
   - Tab `Ringkasan`: 4 Hero KPI, filter wilayah dan fokus, Dual-Track Pipeline Status Bar, `UnifiedGantt` multi-proyek (mingguan, bulanan, dan kuartalan), antrean AFCE, peringatan EWS (`Normal`, `Warning`, dan `Critical`), Kurva-S, serta Live Audit Feed.
   - Tab `Linimasa Gantt`: tampilan Gantt multi-proyek lebar penuh dengan garis penanda hari ini.
-  - Tab `Audit Log`: konsol filter multi-kriteria, ekspor CSV ber-BOM UTF-8, dan JSON Diff Inspector.
+  - Tab `Audit Log`: konsol filter multi-kriteria, ekspor CSV ber-BOM UTF-8, dan JSON Diff Inspector (lazy-loaded).
 - Hub pelaporan (`/reports` - terhubung submenu lipat sidebar):
 
 | Tab laporan | Fokus data dan filter | Format ekspor |
@@ -161,11 +161,12 @@ Seluruh aktivitas detail proyek (`/workspace/[projectId]`) tergabung ke dalam 4 
 | Portofolio dan anggaran (`?tab=portfolio`) | Rekap multi-proyek, rincian kebun, grafik Recharts, filter multi-PT, kebun, status, EWS, dan tanggal | Excel (`.xlsx`), CSV, Cetak |
 | Ringkasan proyek WM (`?tab=wm-summary`) | Rincian per item pekerjaan dan nomor PO, tenggat PR serta PO, status risiko bulanan, drawer edit (`WmSummaryEditDrawer`) | Excel (`.xlsx`), Unduh atau salin PNG, PDF capture (`jsPDF`) |
 | Laporan mingguan (`?tab=weekly-outlook`) | Capaian mingguan proyek, grafik outlook (`WeeklyOutlookCharts`), tabel perhatian khusus, kendala dan tindakan korektif, serta pratinjau deck slide 16:9 (`WeeklySlidePreview`) | Excel (`.xlsx`), Unduh atau salin PNG per slide maupun semua slide, PDF 16:9 (`jsPDF`) |
+| Matriks progres mingguan (`?tab=weekly-matrix`) | Matriks rencana terhadap realisasi volume mingguan (MI) per item pekerjaan, pemilih tahun/bulan/minggu aktif, drawer edit (`WeeklyMatrixEditDrawer`) | Excel (`.xlsx`), CSV, Unduh atau salin PNG, PDF capture (`jsPDF`) |
 
 </details>
 
 <details>
-<summary><strong>3. Pengaturan 5 sub-tab, master data 9 sub-modul, notifikasi EWS, dan panduan PIC</strong></summary>
+<summary><strong>3. Pengaturan 5 sub-tab, master data 10 sub-modul, notifikasi EWS, dan panduan PIC</strong></summary>
 
 - Pengaturan (`/settings`):
   - `Profil pengguna` (`?tab=profile`): nama, jabatan, unit kebun, bio, zona waktu, dan pemilih avatar.
@@ -173,7 +174,7 @@ Seluruh aktivitas detail proyek (`/workspace/[projectId]`) tergabung ke dalam 4 
   - `Tampilan dan antarmuka` (`?tab=appearance`): Light atau Dark Mode, kepadatan tabel, dan format tampilan.
   - `Notifikasi dan peringatan` (`?tab=notifications`): sakelar per jenis (`LATE_PROJECT`, `PENDING_APPROVAL`, `NEW_TASK`, dan `DEADLINE_REMINDER`).
   - `Pemeliharaan sistem` (`?tab=maintenance`, khusus `ADMIN`): ekspor snapshot JSON lengkap, seed 8 proyek demo, hapus data demo dengan konfirmasi frasa `"HAPUS DATA DEMO"` dan pengaman produksi `ALLOW_PROD_DEMO_RESET`, reset produksi kosong, serta reset status onboarding pengguna.
-- Master data (`/master-data/*`, khusus `ADMIN`): hub ringkasan ditambah 9 sub-modul (`locations` 4 tab Region, Company, Estate, dan Block, `materials`, `suppliers`, `project-categories`, `project-types`, `procurement-types`, `approval-matrix`, `rbac`, dan `users`).
+- Master data (`/master-data/*`, khusus `ADMIN`): hub ringkasan ditambah 10 sub-modul (`locations` 4 tab Region, Company, Estate, dan Block, `materials`, `suppliers`, `project-categories`, `project-types`, `procurement-types`, `approval-matrix`, `rbac`, `users`, dan `reporting-calendar` untuk siklus minggu pelaporan serta kustomisasi minggu per bulan).
 - Notifikasi (`/notifications`) dan Panduan (`/guide`): pusat peringatan EWS yang terhubung ke Vercel Cron harian (`0 1 * * *`), komponen `NotificationCenter` di Topbar, serta panduan onboarding interaktif 7 tahap dengan peta alur cabang pengadaan.
 
 </details>
@@ -196,7 +197,7 @@ Seluruh aktivitas detail proyek (`/workspace/[projectId]`) tergabung ke dalam 4 
 flowchart TB
     Browser["Browser klien\n(5 Domain Contexts + BroadcastChannel + Dynamic Charts + Tiptap)"]
     NextApp["Next.js 15.5.29 App Router (Vercel sin1)\nServer Components + Server Actions (Zod/RBAC) + 7 API Routes"]
-    DB["PostgreSQL (Neon)\nPrisma 7.10.1 (@prisma/adapter-pg) | 36 Model | 11 Enum"]
+    DB["PostgreSQL (Neon)\nPrisma 7.10.1 (@prisma/adapter-pg) | 39 Model | 11 Enum"]
     R2["Cloudflare R2 (Utama)\nPresigned PUT/GET (<= 15 MB) + Magic Bytes + StorageObject"]
     GDrive["Google Drive API (Hybrid)\nAlternatif upload (< 4,5 MB) dan tautan URL"]
     Cron["Vercel Cron (0 1 * * *)\n/api/cron/check-deadlines + CRON_SECRET"]
@@ -285,7 +286,7 @@ Prasyarat: Node.js `24.x`, `pnpm` versi `12`, dan akses database PostgreSQL (dis
 <summary><strong>Langkah 2: Sinkronisasi database, seed induk, dan seed demo</strong></summary>
 
 ```powershell
-# Sinkronkan skema Prisma 7.10.1 (36 model, 11 enum) ke PostgreSQL
+# Sinkronkan skema Prisma 7.10.1 (39 model, 11 enum) ke PostgreSQL
 pnpm run db:push
 
 # Isi akun Administrator dan data induk awal (seed dikonfigurasi di prisma7.config.ts)
@@ -306,7 +307,7 @@ pnpm run typecheck
 pnpm run typecheck:scripts
 pnpm run lint
 
-# Jalankan seluruh berkas pengujian di tests/*.test.ts (34 berkas pengujian, 54 suite, 210 test case)
+# Jalankan seluruh berkas pengujian di tests/*.test.ts (38 berkas pengujian, 67 suite, 253 test case)
 pnpm run test
 
 # Build produksi Next.js (prisma generate && next build)
@@ -353,12 +354,12 @@ $env:AUTH_TRUST_HOST="true"; $env:AUTH_URL="http://localhost:3000"; $env:NEXTAUT
 </details>
 
 <details>
-<summary><strong>Ringkasan skema database (36 model Prisma dan 11 enum)</strong></summary>
+<summary><strong>Ringkasan skema database (39 model Prisma dan 11 enum)</strong></summary>
 
 Skema lengkap didefinisikan pada `prisma/schema.prisma` dan dijelaskan rinci di [docs/DATA-MODEL.md](docs/DATA-MODEL.md):
 
-- 26 model transaksional dan sistem: `User`, `Project`, `WorkItem`, `BoqItem`, `ScheduleRevision`, `Afce`, `AfceApprovalLevel`, `AfceApprovalRecord`, `PurchaseRequisition`, `VendorEvaluation`, `PurchaseOrder`, `PoItem`, `GoodsReceipt`, `GoodsHandover`, `Uspk`, `TechnicalEvaluation`, `Spk`, `ServiceHandover`, `ProgressLog`, `ProjectComment`, `ProjectAttachment`, `Notification`, `NotificationSetting`, `AuditLog`, `StorageObject`, `RateLimitBucket`.
-- 10 model master data: `Region`, `Company`, `EstateLocation`, `EstateBlock`, `MaterialCatalogItem`, `Supplier`, `ApprovalMatrixRule`, `ProjectCategoryItem`, `ProjectTypeItem`, `ProcurementTypeItem`.
+- 27 model transaksional dan sistem: `User`, `Project`, `WorkItem`, `WorkItemWeeklyEntry`, `BoqItem`, `ScheduleRevision`, `Afce`, `AfceApprovalLevel`, `AfceApprovalRecord`, `PurchaseRequisition`, `VendorEvaluation`, `PurchaseOrder`, `PoItem`, `GoodsReceipt`, `GoodsHandover`, `Uspk`, `TechnicalEvaluation`, `Spk`, `ServiceHandover`, `ProgressLog`, `ProjectComment`, `ProjectAttachment`, `Notification`, `NotificationSetting`, `AuditLog`, `StorageObject`, `RateLimitBucket`.
+- 12 model master data dan kalender pelaporan: `Region`, `Company`, `EstateLocation`, `EstateBlock`, `MaterialCatalogItem`, `Supplier`, `ApprovalMatrixRule`, `ProjectCategoryItem`, `ProjectTypeItem`, `ProcurementTypeItem`, `ReportingCalendarSetting`, `ReportingWeekDefinition`.
 - 11 enum: `Role` (`ADMIN`, `PIC`, `APPROVER`, `VIEWER`), `ProjectStatus`, `AfceStatus` (`DRAFT`, `PENDING_APPROVAL`, `APPROVED`, `REJECTED`, `NEED_REVISION`), `PrStatus`, `PoStatus`, `UspkStatus`, `SpkStatus`, `GoodsHandoverStatus`, `ServiceHandoverType` (`PHO`, `FHO`), `AuditLogAction`, `AuditEntityType`.
 
 </details>
@@ -366,7 +367,7 @@ Skema lengkap didefinisikan pada `prisma/schema.prisma` dan dijelaskan rinci di 
 <details>
 <summary><strong>Struktur folder, 5 domain context, dan indeks dokumentasi (14 berkas)</strong></summary>
 
-- Struktur kode: `src/app/` (`36` halaman, `3` error/404 boundary, `5` loading skeleton, dan `7` API routes), `src/components/`, `src/context/domains/` (`master-data`, `user-ui`, `projects-workflow`, `notifications`, `project-collaboration`, dan `sync-channel.ts`), `src/lib/`, `src/server/` (`actions/projects/*`, `api-handlers/*`, `state/*`, `document-attachments.ts`, `rate-limit.ts`, dan `perf-logger.ts`), `prisma/`, `prisma7.config.ts`, `eslint.config.mjs`, `tsconfig.scripts.json`, `scripts/`, `tests/` (`34` berkas pengujian, `54` suite, `210` test case), dan `.github/workflows/ci.yml`.
+- Struktur kode: `src/app/` (`37` halaman, `3` error/404 boundary, `5` loading skeleton, dan `7` API routes), `src/components/`, `src/context/domains/` (`master-data`, `user-ui`, `projects-workflow`, `notifications`, `project-collaboration`, dan `sync-channel.ts`), `src/lib/`, `src/server/` (`actions/projects/*`, `api-handlers/*`, `state/*`, `document-attachments.ts`, `rate-limit.ts`, dan `perf-logger.ts`), `prisma/`, `prisma7.config.ts`, `eslint.config.mjs`, `tsconfig.scripts.json`, `scripts/`, `tests/` (`38` berkas pengujian, `67` suite, `253` test case), dan `.github/workflows/ci.yml`.
 - Indeks dokumentasi proyek:
   - Root: [README.md](README.md), [CONTEXT.md](CONTEXT.md), [AGENTS.md](AGENTS.md), [FLOW-MAPPING.md](FLOW-MAPPING.md), [AUDIT.md](AUDIT.md)
   - `docs/`: [docs/PRD.md](docs/PRD.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATA-MODEL.md](docs/DATA-MODEL.md), [docs/WORKFLOW.md](docs/WORKFLOW.md), [docs/MVP-SCOPE.md](docs/MVP-SCOPE.md), [docs/DESIGN.md](docs/DESIGN.md), [docs/DEPLOYMENT-VERCEL.md](docs/DEPLOYMENT-VERCEL.md), [docs/CLOUDFLARE-R2-SETUP.md](docs/CLOUDFLARE-R2-SETUP.md), [docs/GOOGLE-DRIVE-SETUP.md](docs/GOOGLE-DRIVE-SETUP.md)
@@ -383,4 +384,4 @@ Gunakan daftar periksa ini saat menguji alur operasional lengkap atau membimbing
 - [ ] 2. Otorisasi AFCE (`/afce`): ajukan AFCE dan catat persetujuan manual SAP tiap level wajib sampai status menjadi `Approved`, uji tombol `Salin Gambar` pada timeline vertikal, lalu unduh Lembar Persetujuan (PDF dan DOCX).
 - [ ] 3. Jalur barang (`/procurement?track=barang`): catat PR, lengkapi Evaluasi vendor (`RECOMMENDED`), terbitkan PO multi-item, lalu catat `GR` parsial atau penuh serta `BAST barang` sampai progres item material terhitung otomatis.
 - [ ] 4. Jalur jasa (`/procurement?track=jasa`): buat USPK untuk item pekerjaan fisik (pilih kontraktor master atau `Swakelola (Tim Internal Kebun)`), catat Evaluasi teknis, aktifkan kontrak SPK (`1:1`), lalu catat serah terima `PHO` dan `FHO`.
-- [ ] 5. Pelaksanaan, diskusi, dan laporan (`/execution`, `/comments`, dan `/reports`): catat realisasi volume fisik lewat input harian atau mingguan, verifikasi Kurva-S otomatis, uji komentar Tiptap dengan `@mention` serta referensi dokumen `#`, lalu uji filter multi-PT, pratinjau slide 16:9, dan ekspor di 3 tab `/reports` (`Portofolio dan anggaran`, `Ringkasan proyek WM`, dan `Laporan mingguan`).
+- [ ] 5. Pelaksanaan, diskusi, dan laporan (`/execution`, `/comments`, dan `/reports`): catat realisasi volume fisik lewat input harian atau mingguan, verifikasi Kurva-S otomatis, uji komentar Tiptap dengan `@mention` serta referensi dokumen `#`, lalu uji filter multi-PT, pratinjau slide 16:9, dan ekspor di 4 tab `/reports` (`Portofolio dan anggaran`, `Ringkasan proyek WM`, `Laporan mingguan`, dan `Matriks progres mingguan`).

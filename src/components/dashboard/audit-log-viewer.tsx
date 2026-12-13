@@ -36,7 +36,7 @@ import {
 } from "@/server/actions/state-slices";
 import type { AuditLog, AuditLogAction } from "@/types";
 import { formatIDDate, formatWibTime, cn } from "@/lib/utils";
-import { escapeCsvCell } from "@/lib/report-export-utils";
+import { escapeCsvCell } from "@/lib/csv-utils";
 import { toast } from "sonner";
 import {
   AuditLogDetailDialog,

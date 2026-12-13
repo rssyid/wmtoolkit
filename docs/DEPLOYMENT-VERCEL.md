@@ -83,7 +83,7 @@ Pasang variabel berikut untuk mengaktifkan unggah berkas hingga 15 MB langsung k
 
 ## 4. Sinkronisasi database produksi (sebelum akses pertama)
 
-Terapkan skema Prisma `7.10.1` (`36` model termasuk `StorageObject` dan `RateLimitBucket`, serta `11` enum) ke PostgreSQL produksi sebelum pengguna login pertama kali:
+Terapkan skema Prisma `7.10.1` (`39` model termasuk `WorkItemWeeklyEntry`, `ReportingCalendarSetting`, `ReportingWeekDefinition`, `StorageObject`, dan `RateLimitBucket`, serta `11` enum) ke PostgreSQL produksi sebelum pengguna login pertama kali:
 
 ```powershell
 # Gunakan connection string database produksi pada shell atau .env sementara

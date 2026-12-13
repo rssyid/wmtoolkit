@@ -48,6 +48,7 @@ export function MaintenanceDangerTab() {
     spkContracts,
     dailyProgress,
     weeklyProgress,
+    workItemWeeklyEntries,
     comments,
     attachments,
     auditLogs,
@@ -63,6 +64,8 @@ export function MaintenanceDangerTab() {
     projectCategories,
     projectTypes,
     procurementTypes,
+    reportingCalendarSetting,
+    reportingWeekDefinitions,
     userProfile,
     canManageSystem,
     refreshFromDatabase,
@@ -111,6 +114,7 @@ export function MaintenanceDangerTab() {
           spkContracts,
           dailyProgress,
           weeklyProgress,
+          workItemWeeklyEntries,
           comments,
           attachments,
           auditLogs,
@@ -126,6 +130,8 @@ export function MaintenanceDangerTab() {
           projectCategories,
           projectTypes,
           procurementTypes,
+          reportingCalendarSetting,
+          reportingWeekDefinitions,
           userProfile,
         };
       }
@@ -318,7 +324,7 @@ export function MaintenanceDangerTab() {
                 Ekspor arsip lengkap (JSON)
               </span>
               <span className="text-[11px] text-ink-muted">
-                Unduh seluruh struktur proyek, matriks persetujuan, pengadaan barang/jasa, progres, diskusi, dan master data dalam berkas JSON.
+                Unduh seluruh struktur proyek, matriks persetujuan, pengadaan barang/jasa, progres harian/mingguan, matriks progres mingguan, kalender pelaporan, diskusi, dan master data dalam berkas JSON.
               </span>
             </div>
             <div className="md:w-1/3 flex md:justify-end">
