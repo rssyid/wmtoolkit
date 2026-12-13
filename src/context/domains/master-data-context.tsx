@@ -79,6 +79,20 @@ import {
 import { broadcastStateSync } from "@/context/domains/sync-channel";
 import { toWibDateKey } from "@/lib/wib-date";
 
+export type AddMasterDataUserInput = Omit<AppUser, "id" | "updatedAt"> & {
+  password?: string;
+};
+
+export type UpdateMasterDataUserInput = Partial<AppUser> & {
+  password?: string;
+};
+
+export interface AddMasterDataUserResult {
+  success: boolean;
+  generatedTemporaryPassword?: string;
+  error?: string;
+}
+
 export interface MasterDataContextValue {
   regions: Region[];
   companies: Company[];
@@ -114,8 +128,14 @@ export interface MasterDataContextValue {
   addMasterDataSupplier: (sup: Omit<Supplier, "id" | "updatedAt">) => Promise<boolean>;
   updateMasterDataSupplier: (id: string, sup: Partial<Supplier>) => Promise<boolean>;
   deleteMasterDataSupplier: (id: string) => Promise<boolean>;
-  addMasterDataUser: (user: Omit<AppUser, "id" | "updatedAt">) => Promise<boolean>;
-  updateMasterDataUser: (id: string, user: Partial<AppUser>) => Promise<boolean>;
+  addMasterDataUser: (user: AddMasterDataUserInput) => Promise<boolean>;
+  addMasterDataUserWithResult: (
+    user: AddMasterDataUserInput
+  ) => Promise<AddMasterDataUserResult>;
+  updateMasterDataUser: (
+    id: string,
+    user: UpdateMasterDataUserInput
+  ) => Promise<boolean>;
   deleteMasterDataUser: (id: string) => Promise<boolean>;
   addApprovalMatrixRule: (rule: Omit<ApprovalMatrixRule, "id" | "updatedAt">) => Promise<boolean>;
   updateApprovalMatrixRule: (id: string, rule: Partial<ApprovalMatrixRule>) => Promise<boolean>;
@@ -523,24 +543,138 @@ export function MasterDataProvider({
       "Gagal menghapus data rekanan. Coba lagi."
     );
 
-  const addMasterDataUser = (user: Omit<AppUser, "id" | "updatedAt">) =>
-    runAddMasterData(
-      setUsers,
-      "usr",
-      user,
-      addMasterDataUserAction,
-      (res) => res.user,
-      "Gagal menyimpan pengguna ke server. Coba lagi."
+  const addMasterDataUserWithResult = async (
+    user: AddMasterDataUserInput
+  ): Promise<AddMasterDataUserResult> => {
+    const { password, ...userFields } = user;
+    const trimmedPassword = typeof password === "string" ? password.trim() : "";
+    const tempId = `usr-${Date.now()}`;
+    const optimisticUser: AppUser = {
+      ...userFields,
+      id: tempId,
+      updatedAt: getTodayDateString(),
+    };
+    const actionPayload =
+      trimmedPassword.length > 0
+        ? { ...optimisticUser, password: trimmedPassword }
+        : optimisticUser;
+
+    setUsers((prev) => [...prev, optimisticUser]);
+    try {
+      const res = await addMasterDataUserAction(actionPayload);
+      const saved = res.success && "user" in res ? res.user : undefined;
+      if (res.success && saved) {
+        setUsers((prev) =>
+          prev.map((item) =>
+            item.id === tempId
+              ? {
+                  ...item,
+                  id: saved.id,
+                  updatedAt: saved.updatedAt
+                    ? toWibDateKey(saved.updatedAt) ?? item.updatedAt
+                    : item.updatedAt,
+                }
+              : item
+          )
+        );
+        broadcastStateSync("MASTER_DATA");
+        return {
+          success: true,
+          generatedTemporaryPassword:
+            "generatedTemporaryPassword" in res
+              ? res.generatedTemporaryPassword
+              : undefined,
+        };
+      }
+      setUsers((prev) => prev.filter((item) => item.id !== tempId));
+      const errorMessage = res.error || "Gagal menyimpan pengguna ke server. Coba lagi.";
+      toast.error(errorMessage);
+      return { success: false, error: errorMessage };
+    } catch (err) {
+      setUsers((prev) => prev.filter((item) => item.id !== tempId));
+      const errorMessage = formatErrorMessage(
+        err,
+        "Gagal menyimpan pengguna ke server. Coba lagi."
+      );
+      toast.error(errorMessage);
+      return { success: false, error: errorMessage };
+    }
+  };
+
+  const addMasterDataUser = async (user: AddMasterDataUserInput): Promise<boolean> => {
+    const res = await addMasterDataUserWithResult(user);
+    return res.success;
+  };
+
+  const updateMasterDataUser = async (
+    id: string,
+    user: UpdateMasterDataUserInput
+  ): Promise<boolean> => {
+    const { password, ...userFields } = user;
+    const hasPasswordUpdate = typeof password === "string" && password.length > 0;
+    const actionPayload: UpdateMasterDataUserInput = hasPasswordUpdate
+      ? { ...userFields, password }
+      : userFields;
+
+    const original = users.find((item) => item.id === id);
+    setUsers((prev) =>
+      prev.map((item) =>
+        item.id === id
+          ? { ...item, ...userFields, updatedAt: getTodayDateString() }
+          : item
+      )
     );
-  const updateMasterDataUser = (id: string, user: Partial<AppUser>) =>
-    runUpdateMasterData(
-      users,
-      setUsers,
-      id,
-      user,
-      updateMasterDataUserAction,
-      "Gagal memperbarui data pengguna. Coba lagi."
-    );
+
+    try {
+      const res = await updateMasterDataUserAction(id, actionPayload);
+      if (!res.success) {
+        if (original) {
+          setUsers((prev) => prev.map((item) => (item.id === id ? original : item)));
+        }
+        toast.error(
+          res.error ||
+            (hasPasswordUpdate
+              ? "Gagal mereset kata sandi pengguna. Coba lagi."
+              : "Gagal memperbarui data pengguna. Coba lagi.")
+        );
+        return false;
+      }
+
+      const saved = "user" in res ? res.user : undefined;
+      if (saved?.updatedAt) {
+        const normalizedDate = toWibDateKey(saved.updatedAt);
+        if (normalizedDate) {
+          setUsers((prev) =>
+            prev.map((item) =>
+              item.id === id ? { ...item, updatedAt: normalizedDate } : item
+            )
+          );
+        }
+      }
+
+      if (hasPasswordUpdate) {
+        toast.success(
+          "Kata sandi pengguna berhasil direset. Sesi aktif pengguna telah dicabut."
+        );
+      }
+
+      broadcastStateSync("MASTER_DATA");
+      return true;
+    } catch (err) {
+      if (original) {
+        setUsers((prev) => prev.map((item) => (item.id === id ? original : item)));
+      }
+      toast.error(
+        formatErrorMessage(
+          err,
+          hasPasswordUpdate
+            ? "Gagal mereset kata sandi pengguna. Coba lagi."
+            : "Gagal memperbarui data pengguna. Coba lagi."
+        )
+      );
+      return false;
+    }
+  };
 
   const deleteMasterDataUser = async (id: string): Promise<boolean> => {
     const original = users.find((u) => u.id === id);
@@ -828,6 +962,7 @@ export function MasterDataProvider({
     updateMasterDataSupplier,
     deleteMasterDataSupplier,
     addMasterDataUser,
+    addMasterDataUserWithResult,
     updateMasterDataUser,
     deleteMasterDataUser,
     addApprovalMatrixRule,
@@ -870,6 +1005,7 @@ export function MasterDataProvider({
     updateMasterDataSupplier,
     deleteMasterDataSupplier,
     addMasterDataUser,
+    addMasterDataUserWithResult,
     updateMasterDataUser,
     deleteMasterDataUser,
     addApprovalMatrixRule,
@@ -936,6 +1072,12 @@ export function MasterDataProvider({
         actionsRef.current.deleteMasterDataSupplier(...a)) as typeof deleteMasterDataSupplier,
       addMasterDataUser: ((...a: Parameters<typeof addMasterDataUser>) =>
         actionsRef.current.addMasterDataUser(...a)) as typeof addMasterDataUser,
+      addMasterDataUserWithResult: ((
+        ...a: Parameters<typeof addMasterDataUserWithResult>
+      ) =>
+        actionsRef.current.addMasterDataUserWithResult(
+          ...a
+        )) as typeof addMasterDataUserWithResult,
       updateMasterDataUser: ((...a: Parameters<typeof updateMasterDataUser>) =>
         actionsRef.current.updateMasterDataUser(...a)) as typeof updateMasterDataUser,
       deleteMasterDataUser: ((...a: Parameters<typeof deleteMasterDataUser>) =>
