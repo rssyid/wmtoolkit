@@ -339,30 +339,37 @@ function resolveHeaders(source: HeaderReadable): { get(name: string): string | n
 }
 
 /**
- * Mengekstrak alamat IP klien dengan membatasi kepercayaan header khusus platform
- * (`x-vercel-forwarded-for`, `cf-connecting-ip`) hanya saat berjalan pada lingkungan proxy terkait.
+ * Mengekstrak alamat IP klien dengan membatasi kepercayaan header proxy:
+ * - Di Vercel (`VERCEL === "1"`), percaya `x-vercel-forwarded-for` serta header proxy standar.
+ * - Di Cloudflare (`TRUST_CLOUDFLARE_PROXY === "1"` atau `CF_PAGES === "1"`), percaya `cf-connecting-ip` serta header proxy standar.
+ * - Di luar Vercel dan Cloudflare, hanya percaya `x-real-ip` / `x-forwarded-for` jika `TRUST_PROXY_HEADERS === "1"` aktif eksplisit; jika tidak, kembalikan `"unknown"`.
  */
 export function extractClientIp(
   req: HeaderReadable,
   env: Record<string, string | undefined> = process.env
 ): string {
   const headers = resolveHeaders(req);
+  const isVercel = env.VERCEL === "1";
+  const isCloudflare = env.TRUST_CLOUDFLARE_PROXY === "1" || env.CF_PAGES === "1";
+  const trustProxyHeaders = env.TRUST_PROXY_HEADERS === "1";
 
-  if (env.VERCEL === "1") {
+  if (isVercel) {
     const vercelForwarded = firstForwardedIp(headers.get("x-vercel-forwarded-for"));
     if (vercelForwarded) return vercelForwarded;
   }
 
-  if (env.TRUST_CLOUDFLARE_PROXY === "1" || env.CF_PAGES === "1") {
+  if (isCloudflare) {
     const cfConnectingIp = firstForwardedIp(headers.get("cf-connecting-ip"));
     if (cfConnectingIp) return cfConnectingIp;
   }
 
-  const realIp = firstForwardedIp(headers.get("x-real-ip"));
-  if (realIp) return realIp;
+  if (isVercel || isCloudflare || trustProxyHeaders) {
+    const realIp = firstForwardedIp(headers.get("x-real-ip"));
+    if (realIp) return realIp;
 
-  const forwarded = firstForwardedIp(headers.get("x-forwarded-for"));
-  if (forwarded) return forwarded;
+    const forwarded = firstForwardedIp(headers.get("x-forwarded-for"));
+    if (forwarded) return forwarded;
+  }
 
   return "unknown";
 }

@@ -66,12 +66,15 @@ let saveWmSummaryRowAction: typeof import("@/server/actions/projects/wm-summary"
 let closeProjectAction: typeof import("@/server/actions/projects/crud").closeProjectAction;
 let seedDemoProjectsAction: typeof import("@/server/actions/admin").seedDemoProjectsAction;
 let resetToEmptyProductionAction: typeof import("@/server/actions/admin").resetToEmptyProductionAction;
+let createAfceAction: typeof import("@/server/actions/afce").createAfceAction;
 let updateAfceAction: typeof import("@/server/actions/afce").updateAfceAction;
 let syncAfceWithMatrixAction: typeof import("@/server/actions/afce").syncAfceWithMatrixAction;
 let addDailyProgressAction: typeof import("@/server/actions/progress").addDailyProgressAction;
 let addWeeklyProgressAction: typeof import("@/server/actions/progress").addWeeklyProgressAction;
 let updateProgressLogAction: typeof import("@/server/actions/progress").updateProgressLogAction;
 let deleteProgressLogAction: typeof import("@/server/actions/progress").deleteProgressLogAction;
+let createPrAction: typeof import("@/server/actions/procurement").createPrAction;
+let recordVendorEvaluationAction: typeof import("@/server/actions/procurement").recordVendorEvaluationAction;
 let createPoAction: typeof import("@/server/actions/procurement").createPoAction;
 let updatePrAction: typeof import("@/server/actions/procurement").updatePrAction;
 let updatePoAction: typeof import("@/server/actions/procurement").updatePoAction;
@@ -79,6 +82,8 @@ let recordGoodsReceiptAction: typeof import("@/server/actions/procurement").reco
 let deleteGoodsReceiptAction: typeof import("@/server/actions/procurement").deleteGoodsReceiptAction;
 let recordGoodsHandoverAction: typeof import("@/server/actions/procurement").recordGoodsHandoverAction;
 let updateGoodsHandoverAction: typeof import("@/server/actions/procurement").updateGoodsHandoverAction;
+let createUspkAction: typeof import("@/server/actions/services").createUspkAction;
+let recordTechnicalEvaluationAction: typeof import("@/server/actions/services").recordTechnicalEvaluationAction;
 let createSpkAction: typeof import("@/server/actions/services").createSpkAction;
 let updateSpkStatusAction: typeof import("@/server/actions/services").updateSpkStatusAction;
 let recordServiceHandoverAction: typeof import("@/server/actions/services").recordServiceHandoverAction;
@@ -87,6 +92,7 @@ let addCommentAction: typeof import("@/server/actions/comments").addCommentActio
 let deleteCommentAction: typeof import("@/server/actions/comments").deleteCommentAction;
 let changeCurrentUserPasswordAction: typeof import("@/server/actions/users").changeCurrentUserPasswordAction;
 let updateMasterDataUserAction: typeof import("@/server/actions/master-data").updateMasterDataUserAction;
+let deleteMasterDataUserAction: typeof import("@/server/actions/master-data").deleteMasterDataUserAction;
 
 before(async () => {
   globalForPrisma.prisma = dbProxy;
@@ -95,7 +101,11 @@ before(async () => {
   ({ seedDemoProjectsAction, resetToEmptyProductionAction } = await import(
     "@/server/actions/admin"
   ));
-  ({ updateAfceAction, syncAfceWithMatrixAction } = await import("@/server/actions/afce"));
+  ({
+    createAfceAction,
+    updateAfceAction,
+    syncAfceWithMatrixAction,
+  } = await import("@/server/actions/afce"));
   ({
     addDailyProgressAction,
     addWeeklyProgressAction,
@@ -103,6 +113,8 @@ before(async () => {
     deleteProgressLogAction,
   } = await import("@/server/actions/progress"));
   ({
+    createPrAction,
+    recordVendorEvaluationAction,
     createPoAction,
     updatePrAction,
     updatePoAction,
@@ -112,6 +124,8 @@ before(async () => {
     updateGoodsHandoverAction,
   } = await import("@/server/actions/procurement"));
   ({
+    createUspkAction,
+    recordTechnicalEvaluationAction,
     createSpkAction,
     updateSpkStatusAction,
     recordServiceHandoverAction,
@@ -119,7 +133,9 @@ before(async () => {
   } = await import("@/server/actions/services"));
   ({ addCommentAction, deleteCommentAction } = await import("@/server/actions/comments"));
   ({ changeCurrentUserPasswordAction } = await import("@/server/actions/users"));
-  ({ updateMasterDataUserAction } = await import("@/server/actions/master-data"));
+  ({ updateMasterDataUserAction, deleteMasterDataUserAction } = await import(
+    "@/server/actions/master-data"
+  ));
 });
 
 after(() => {
@@ -195,6 +211,28 @@ const USERS: Record<string, UserRow> = {
     email: "app-a@wm.local",
     role: "APPROVER",
     jabatan: "Regional Head",
+    estateName: null,
+    assignedCompanyIds: ["cmp-a"],
+    isActive: true,
+    sessionVersion: 1,
+  },
+  "u-approver-b": {
+    id: "u-approver-b",
+    name: "Approver PT B",
+    email: "app-b@wm.local",
+    role: "APPROVER",
+    jabatan: "Regional Head",
+    estateName: null,
+    assignedCompanyIds: ["cmp-b"],
+    isActive: true,
+    sessionVersion: 1,
+  },
+  "u-viewer-a": {
+    id: "u-viewer-a",
+    name: "Viewer PT A",
+    email: "viewer-a@wm.local",
+    role: "VIEWER",
+    jabatan: "Audit",
     estateName: null,
     assignedCompanyIds: ["cmp-a"],
     isActive: true,
@@ -795,8 +833,9 @@ describe("P1 #4: AFCE auto-promote saat nominal turun/sync matriks dan blokir AF
     },
   ];
 
-  it("updateAfceAction menaikkan AFCE PENDING_APPROVAL ke APPROVED otomatis ketika nominal turun dan semua level tier baru sudah Approved", async () => {
+  it("updateAfceAction mereset seluruh level saat nominal berubah pada AFCE non-DRAFT tanpa auto-promote ke APPROVED", async () => {
     let savedUpdateData: Record<string, unknown> | null = null;
+    let createdLevelsData: Array<Record<string, unknown>> = [];
     let approvalRecordCreated = false;
 
     activeMockDb = createBaseMockDb({
@@ -816,6 +855,7 @@ describe("P1 #4: AFCE auto-promote saat nominal turun/sync matriks dan blokir AF
             name: "Pintu Air Kebun A",
             projectCode: "PRJ-A-001",
             picId: "u-pic-a",
+            status: "IN_PROGRESS",
             deletedAt: null,
           },
           approvalMatrixLevels: [
@@ -832,6 +872,7 @@ describe("P1 #4: AFCE auto-promote saat nominal turun/sync matriks dan blokir AF
             projectId: "prj-a",
             afceNumber: "AFCE-001",
             amount: 200_000_000,
+            status: "PENDING_APPROVAL",
             ...data,
             approvalMatrixLevels: [],
             approvalRecords: [],
@@ -844,7 +885,11 @@ describe("P1 #4: AFCE auto-promote saat nominal turun/sync matriks dan blokir AF
       },
       afceApprovalLevel: {
         deleteMany: async () => ({ count: 3 }),
-        createMany: async () => ({ count: 2 }),
+        createMany: async (args: unknown) => {
+          const { data } = args as { data: Array<Record<string, unknown>> };
+          createdLevelsData = data;
+          return { count: data.length };
+        },
       },
       afceApprovalRecord: {
         create: async () => {
@@ -857,14 +902,24 @@ describe("P1 #4: AFCE auto-promote saat nominal turun/sync matriks dan blokir AF
     const res = await updateAfceAction("afce-1", { value: 200_000_000 });
     assert.equal(res.success, true);
     assert.ok(savedUpdateData);
-    assert.equal((savedUpdateData as Record<string, unknown>).status, "APPROVED");
-    assert.ok((savedUpdateData as Record<string, unknown>).approvedAt instanceof Date);
+    assert.notEqual((savedUpdateData as Record<string, unknown>).status, "APPROVED");
+    assert.equal((savedUpdateData as Record<string, unknown>).approvedAt, null);
     assert.equal((savedUpdateData as Record<string, unknown>).requiredLevels, 2);
-    assert.equal(approvalRecordCreated, true);
+    assert.equal((savedUpdateData as Record<string, unknown>).currentLevel, 1);
+    assert.equal(approvalRecordCreated, false);
+    assert.equal(createdLevelsData.length, 2);
+    assert.equal(createdLevelsData[0].status, "Pending");
+    assert.equal(createdLevelsData[1].status, "Waiting");
+    for (const lvl of createdLevelsData) {
+      assert.equal(lvl.approverName, null);
+      assert.equal(lvl.decidedAt, null);
+      assert.equal(lvl.note, null);
+    }
   });
 
-  it("syncAfceWithMatrixAction menaikkan status ke APPROVED otomatis saat seluruh level tier baru sudah Approved", async () => {
+  it("syncAfceWithMatrixAction tidak auto-promote ke APPROVED saat matriks menyusut dan membuka level akhir untuk Approver", async () => {
     let savedUpdateData: Record<string, unknown> | null = null;
+    let createdLevelsData: Array<Record<string, unknown>> = [];
     let approvalRecordCreated = false;
 
     activeMockDb = createBaseMockDb({
@@ -884,6 +939,7 @@ describe("P1 #4: AFCE auto-promote saat nominal turun/sync matriks dan blokir AF
             name: "Pintu Air Kebun A",
             projectCode: "PRJ-A-001",
             picId: "u-pic-a",
+            status: "IN_PROGRESS",
             deletedAt: null,
           },
           approvalMatrixLevels: [
@@ -912,7 +968,11 @@ describe("P1 #4: AFCE auto-promote saat nominal turun/sync matriks dan blokir AF
       },
       afceApprovalLevel: {
         deleteMany: async () => ({ count: 3 }),
-        createMany: async () => ({ count: 2 }),
+        createMany: async (args: unknown) => {
+          const { data } = args as { data: Array<Record<string, unknown>> };
+          createdLevelsData = data;
+          return { count: data.length };
+        },
       },
       afceApprovalRecord: {
         create: async () => {
@@ -925,8 +985,43 @@ describe("P1 #4: AFCE auto-promote saat nominal turun/sync matriks dan blokir AF
     const res = await syncAfceWithMatrixAction("afce-sync-1");
     assert.equal(res.success, true);
     assert.ok(savedUpdateData);
-    assert.equal((savedUpdateData as Record<string, unknown>).status, "APPROVED");
-    assert.equal(approvalRecordCreated, true);
+    assert.equal((savedUpdateData as Record<string, unknown>).status, "PENDING_APPROVAL");
+    assert.equal((savedUpdateData as Record<string, unknown>).approvedAt, undefined);
+    assert.equal(approvalRecordCreated, false);
+    assert.equal(createdLevelsData.length, 2);
+    assert.equal(createdLevelsData[0].status, "Approved");
+    assert.equal(createdLevelsData[1].status, "Pending");
+    assert.equal(createdLevelsData[1].approverName, null);
+  });
+
+  it("memblokir seluruh mutasi updateAfceAction pada AFCE berstatus APPROVED (termasuk non-value)", async () => {
+    activeMockDb = createBaseMockDb({
+      afce: {
+        findUnique: async () => ({
+          id: "afce-app",
+          projectId: "prj-a",
+          afceNumber: "AFCE-APP-001",
+          amount: 150_000_000,
+          status: "APPROVED",
+          deletedAt: null,
+          project: { id: "prj-a", name: "Pintu Air Kebun A", status: "IN_PROGRESS", deletedAt: null },
+          approvalMatrixLevels: [],
+        }),
+        findMany: async () => [],
+      },
+    });
+
+    const editNumRes = await updateAfceAction("afce-app", { afceNumber: "AFCE-APP-999" });
+    assert.equal(editNumRes.success, false);
+    assert.match(editNumRes.error || "", /Disetujui|tidak dapat diubah/i);
+
+    const editSapRes = await updateAfceAction("afce-app", {
+      sapDocNumber: "SAP-NEW",
+      sapReference: "REF-NEW",
+      sapScreenshotUrl: "https://example.com/spoof.pdf",
+    });
+    assert.equal(editSapRes.success, false);
+    assert.match(editSapRes.error || "", /Disetujui|tidak dapat diubah/i);
   });
 
   it("memblokir updateAfceAction dan syncAfceWithMatrixAction pada AFCE berstatus REJECTED", async () => {
@@ -1980,5 +2075,375 @@ describe("P2 #5: Increment sessionVersion saat ganti/reset sandi dan rate limit 
     assert.equal(profileOnlyRes.success, true);
     assert.ok(updateDataWithoutPassword);
     assert.equal((updateDataWithoutPassword as Record<string, unknown>).sessionVersion, undefined);
+  });
+
+  it("updateMasterDataUserAction & deleteMasterDataUserAction menaikkan sessionVersion saat role, isActive, assignedCompanyIds berubah atau saat akun dinonaktifkan", async () => {
+    setActiveUser("u-admin");
+    let lastUpdateData: Record<string, unknown> | null = null;
+
+    activeMockDb = createBaseMockDb({
+      user: {
+        findUnique: async (args: unknown) => {
+          const { where } = args as { where: { id: string } };
+          return USERS[where.id] ?? null;
+        },
+        update: async (args: unknown) => {
+          const { data } = args as { data: Record<string, unknown> };
+          lastUpdateData = data;
+          return { ...USERS["u-pic-a"], ...data };
+        },
+      },
+      company: {
+        findMany: async (args: unknown) => {
+          const ids = (args as { where?: { id?: { in?: string[] } } })?.where?.id?.in ?? [];
+          return ["cmp-a", "cmp-b"]
+            .filter((cid) => ids.includes(cid))
+            .map((id) => ({ id }));
+        },
+      },
+    });
+
+    // Ubah role -> sessionVersion naik
+    lastUpdateData = null;
+    const roleRes = await updateMasterDataUserAction("u-pic-a", { role: "APPROVER" });
+    assert.equal(roleRes.success, true);
+    assert.deepEqual((lastUpdateData as unknown as Record<string, unknown>).sessionVersion, {
+      increment: 1,
+    });
+
+    // Ubah status aktif -> sessionVersion naik
+    lastUpdateData = null;
+    const statusRes = await updateMasterDataUserAction("u-pic-a", { status: "Inactive" });
+    assert.equal(statusRes.success, true);
+    assert.deepEqual((lastUpdateData as unknown as Record<string, unknown>).sessionVersion, {
+      increment: 1,
+    });
+
+    // Ubah assignedCompanyIds -> sessionVersion naik
+    lastUpdateData = null;
+    const companyRes = await updateMasterDataUserAction("u-pic-a", {
+      assignedCompanyIds: ["cmp-a", "cmp-b"],
+    });
+    assert.equal(companyRes.success, true);
+    assert.deepEqual((lastUpdateData as unknown as Record<string, unknown>).sessionVersion, {
+      increment: 1,
+    });
+
+    // assignedCompanyIds sama persis -> sessionVersion tidak naik
+    lastUpdateData = null;
+    const sameCompanyRes = await updateMasterDataUserAction("u-pic-a", {
+      assignedCompanyIds: ["cmp-a"],
+    });
+    assert.equal(sameCompanyRes.success, true);
+    assert.equal((lastUpdateData as unknown as Record<string, unknown>).sessionVersion, undefined);
+
+    // Deaktivasi di deleteMasterDataUserAction -> sessionVersion naik
+    lastUpdateData = null;
+    activeMockDb = createBaseMockDb({
+      user: {
+        findUnique: async (args: unknown) => {
+          const { where } = args as { where: { id: string } };
+          return USERS[where.id] ?? null;
+        },
+        update: async (args: unknown) => {
+          const { data } = args as { data: Record<string, unknown> };
+          lastUpdateData = data;
+          return { ...USERS["u-pic-a"], ...data };
+        },
+      },
+      project: {
+        findUnique: async () => PROJECT_A,
+        count: async () => 1,
+      },
+    });
+    const deactivateRes = await deleteMasterDataUserAction("u-pic-a");
+    assert.equal(deactivateRes.success, true);
+    assert.equal("deactivated" in deactivateRes ? deactivateRes.deactivated : false, true);
+    assert.equal((lastUpdateData as unknown as Record<string, unknown>).isActive, false);
+    assert.deepEqual((lastUpdateData as unknown as Record<string, unknown>).sessionVersion, {
+      increment: 1,
+    });
+  });
+});
+
+// ============================================================================
+// 10. BE-04, BE-05, BE-07: Guard CLOSED/CANCELLED, Role APPROVER Eval Vendor, TOCTOU PR/USPK
+// ============================================================================
+describe("Gelombang 1 BE Workflow Guardrails: BE-04, BE-05, BE-07", () => {
+  it("BE-04: memblokir mutasi afce, procurement, dan services pada proyek COMPLETED dan CANCELLED", async () => {
+    setActiveUser("u-pic-a");
+    activeMockDb = createBaseMockDb({
+      afce: {
+        findFirst: async () => ({ id: "afce-done", status: "APPROVED" }),
+        findUnique: async () => ({
+          id: "afce-done",
+          projectId: "prj-a-done",
+          afceNumber: "AFCE-DONE",
+          amount: 100_000_000,
+          status: "PENDING_APPROVAL",
+          deletedAt: null,
+          project: PROJECT_A_COMPLETED,
+          approvalMatrixLevels: [],
+        }),
+      },
+      purchaseRequisition: {
+        findFirst: async () => ({ id: "pr-done", status: "RELEASED", prNumber: "PR-DONE" }),
+        findUnique: async () => ({
+          id: "pr-done",
+          projectId: "prj-a-done",
+          prNumber: "PR-DONE",
+          deletedAt: null,
+          project: PROJECT_A_COMPLETED,
+        }),
+      },
+      vendorEvaluation: {
+        findFirst: async () => ({ id: "ve-done", prId: "pr-done", result: "RECOMMENDED" }),
+      },
+      uspk: {
+        findUnique: async () => ({
+          id: "uspk-cancel",
+          projectId: "prj-a-cancel",
+          uspkNumber: "USPK-CANCEL",
+          status: "APPROVED",
+          deletedAt: null,
+          project: PROJECT_A_CANCELLED,
+          technicalEvaluations: [{ id: "te-cancel", result: "RECOMMENDED" }],
+          spks: [],
+        }),
+      },
+      spk: {
+        findFirst: async () => null,
+        findUnique: async () => ({
+          id: "spk-cancel",
+          projectId: "prj-a-cancel",
+          spkNumber: "SPK-CANCEL",
+          status: "ACTIVE",
+          deletedAt: null,
+          project: PROJECT_A_CANCELLED,
+        }),
+      },
+    });
+
+    const afceCreateDone = await createAfceAction({
+      projectId: "prj-a-done",
+      afceNumber: "AFCE-BLOCKED-1",
+      value: 100_000_000,
+      status: "Draft",
+    });
+    assert.equal(afceCreateDone.success, false);
+    assert.match(afceCreateDone.error || "", /Selesai atau Dibatalkan/i);
+
+    const afceUpdateDone = await updateAfceAction("afce-done", { afceNumber: "AFCE-NEW" });
+    assert.equal(afceUpdateDone.success, false);
+    assert.match(afceUpdateDone.error || "", /Selesai atau Dibatalkan/i);
+
+    const prCreateDone = await createPrAction({
+      prNumber: "PR-BLOCKED-1",
+      projectId: "prj-a-done",
+      releaseDate: "2026-05-10",
+      prType: "Material",
+      description: "Pengadaan pada proyek selesai",
+      status: "Draft",
+    });
+    assert.equal(prCreateDone.success, false);
+    assert.match(prCreateDone.error || "", /Selesai atau Dibatalkan/i);
+
+    const poCreateCancel = await createPoAction({
+      poNumber: "PO-BLOCKED-1",
+      relatedPrId: "pr-done",
+      projectId: "prj-a-cancel",
+      supplierName: "PT Baja",
+      poDate: "2026-05-12",
+      poValue: 5_000_000,
+      status: "Draft",
+      items: [
+        {
+          materialName: "Batu",
+          volume: 10,
+          unit: "m3",
+          unitPrice: 500_000,
+          totalPrice: 5_000_000,
+        },
+      ],
+    });
+    assert.equal(poCreateCancel.success, false);
+    assert.match(poCreateCancel.error || "", /Selesai atau Dibatalkan/i);
+
+    const uspkCreateCancel = await createUspkAction({
+      projectId: "prj-a-cancel",
+      uspkNumber: "USPK-BLOCKED-1",
+      vendorName: "CV Karya",
+      scope: "Pekerjaan jalan",
+      value: 50_000_000,
+      startDate: "2026-05-01",
+      endDate: "2026-06-01",
+      status: "DRAFT",
+    });
+    assert.equal(uspkCreateCancel.success, false);
+    assert.match(uspkCreateCancel.error || "", /Selesai atau Dibatalkan/i);
+
+    const spkCreateCancel = await createSpkAction({
+      uspkId: "uspk-cancel",
+      projectId: "prj-a-cancel",
+      spkNumber: "SPK-BLOCKED-1",
+      vendorName: "CV Karya",
+      value: 50_000_000,
+      startDate: "2026-05-01",
+      endDate: "2026-06-01",
+      status: "DRAFT",
+    });
+    assert.equal(spkCreateCancel.success, false);
+    assert.match(spkCreateCancel.error || "", /Selesai atau Dibatalkan/i);
+
+    setActiveUser("u-approver-a");
+    const evalVendorDone = await recordVendorEvaluationAction({
+      prId: "pr-done",
+      supplierName: "PT Baja",
+      evaluatorName: "Approver PT A",
+      evaluatorJabatan: "Regional Head",
+      evaluationDate: "2026-05-12",
+      result: "RECOMMENDED",
+      score: 90,
+      notes: "Baik",
+    });
+    assert.equal(evalVendorDone.success, false);
+    assert.match(evalVendorDone.error || "", /Selesai atau Dibatalkan/i);
+
+    const techEvalCancel = await recordTechnicalEvaluationAction({
+      uspkId: "uspk-cancel",
+      evaluatorName: "Approver PT A",
+      evaluatorJabatan: "Regional Head",
+      evaluationDate: "2026-05-12",
+      result: "RECOMMENDED",
+      rekomendasi: "Lanjut",
+      score: 90,
+      notes: "Baik",
+    });
+    assert.equal(techEvalCancel.success, false);
+    assert.match(techEvalCancel.error || "", /Selesai atau Dibatalkan/i);
+  });
+
+  it("BE-05: recordVendorEvaluationAction mengizinkan APPROVER pada PT proyek dan menolak lintas PT / VIEWER", async () => {
+    activeMockDb = createBaseMockDb({
+      purchaseRequisition: {
+        findUnique: async () => ({
+          id: "pr-a-1",
+          projectId: "prj-a",
+          prNumber: "PR-A-001",
+          deletedAt: null,
+          project: PROJECT_A,
+        }),
+      },
+      vendorEvaluation: {
+        create: async (args: unknown) => {
+          const { data } = args as { data: Record<string, unknown> };
+          return { id: "ve-new-1", ...data };
+        },
+      },
+    });
+
+    setActiveUser("u-viewer-a");
+    const viewerRes = await recordVendorEvaluationAction({
+      prId: "pr-a-1",
+      supplierName: "CV Material",
+      evaluatorName: "Viewer",
+      evaluationDate: "2026-05-12",
+      result: "RECOMMENDED",
+      score: 85,
+      notes: "Catatan",
+    });
+    assert.equal(viewerRes.success, false);
+    assert.match(viewerRes.error || "", /izin/i);
+
+    setActiveUser("u-approver-b");
+    const crossPtRes = await recordVendorEvaluationAction({
+      prId: "pr-a-1",
+      supplierName: "CV Material",
+      evaluatorName: "Approver PT B",
+      evaluationDate: "2026-05-12",
+      result: "RECOMMENDED",
+      score: 85,
+      notes: "Catatan",
+    });
+    assert.equal(crossPtRes.success, false);
+    assert.match(crossPtRes.error || "", /perusahaan \(PT\)/i);
+
+    setActiveUser("u-approver-a");
+    const approverRes = await recordVendorEvaluationAction({
+      prId: "pr-a-1",
+      supplierName: "CV Material",
+      evaluatorName: "Approver PT A",
+      evaluatorJabatan: "Regional Head",
+      evaluationDate: "2026-05-12",
+      result: "RECOMMENDED",
+      score: 92,
+      notes: "Harga kompetitif",
+    });
+    assert.equal(approverRes.success, true);
+  });
+
+  it("BE-07: createPrAction dan createUspkAction mengunci baris dan memvalidasi ulang AFCE APPROVED di dalam transaksi untuk menutup TOCTOU", async () => {
+    setActiveUser("u-pic-a");
+
+    // Simulasi TOCTOU pada createPrAction: di luar transaksi AFCE masih APPROVED,
+    // tetapi saat masuk $transaction (setelah lock FOR UPDATE) status AFCE sudah berubah sehingga findFirst dalam tx mengembalikan null.
+    let prCallCount = 0;
+    const prQueryRaws: string[] = [];
+    activeMockDb = createBaseMockDb({
+      $queryRaw: async (strings: unknown) => {
+        prQueryRaws.push(Array.isArray(strings) ? strings.join("?") : String(strings));
+        return [];
+      },
+      afce: {
+        findFirst: async () => {
+          prCallCount += 1;
+          return prCallCount === 1 ? { id: "afce-a-1", status: "APPROVED" } : null;
+        },
+      },
+    });
+
+    const prToctouRes = await createPrAction({
+      prNumber: "PR-TOCTOU-01",
+      projectId: "prj-a",
+      releaseDate: "2026-05-10",
+      prType: "Material",
+      description: "Uji TOCTOU PR",
+      status: "Draft",
+    });
+    assert.equal(prToctouRes.success, false);
+    assert.match(prToctouRes.error || "", /AFCE proyek berstatus Disetujui/i);
+    assert.ok(prQueryRaws.some((q) => q.includes("FROM projects") && q.includes("FOR UPDATE")));
+    assert.ok(prQueryRaws.some((q) => q.includes("FROM afce") && q.includes("FOR UPDATE")));
+
+    // Simulasi TOCTOU pada createUspkAction
+    let uspkCallCount = 0;
+    const uspkQueryRaws: string[] = [];
+    activeMockDb = createBaseMockDb({
+      $queryRaw: async (strings: unknown) => {
+        uspkQueryRaws.push(Array.isArray(strings) ? strings.join("?") : String(strings));
+        return [];
+      },
+      afce: {
+        findFirst: async () => {
+          uspkCallCount += 1;
+          return uspkCallCount === 1 ? { id: "afce-a-1", status: "APPROVED" } : null;
+        },
+      },
+    });
+
+    const uspkToctouRes = await createUspkAction({
+      projectId: "prj-a",
+      uspkNumber: "USPK-TOCTOU-01",
+      vendorName: "PT Jasa Sawit",
+      scope: "Perawatan parit",
+      value: 75_000_000,
+      startDate: "2026-05-10",
+      endDate: "2026-06-10",
+      status: "DRAFT",
+    });
+    assert.equal(uspkToctouRes.success, false);
+    assert.match(uspkToctouRes.error || "", /AFCE proyek berstatus Disetujui/i);
+    assert.ok(uspkQueryRaws.some((q) => q.includes("FROM projects") && q.includes("FOR UPDATE")));
+    assert.ok(uspkQueryRaws.some((q) => q.includes("FROM afce") && q.includes("FOR UPDATE")));
   });
 });

@@ -970,6 +970,8 @@ export async function addMasterDataUserAction(data: unknown) {
 export async function updateMasterDataUserAction(id: string, data: unknown) {
   try {
     const admin = await requireRole(["ADMIN"]);
+    const rawObj =
+      typeof data === "object" && data !== null ? (data as Record<string, unknown>) : {};
     const parsed = UpdateUserSchema.parse(data);
 
     const beforeUser = await db.user.findUnique({
@@ -980,7 +982,17 @@ export async function updateMasterDataUserAction(id: string, data: unknown) {
       return { success: false, error: "Pengguna tidak ditemukan. Muat ulang halaman lalu coba lagi." };
     }
 
-    const roleVal = parsed.systemRole !== undefined ? parsed.systemRole : parsed.role;
+    const hasExplicitSystemRole = "systemRole" in rawObj && rawObj.systemRole !== undefined;
+    const hasExplicitRole = "role" in rawObj && rawObj.role !== undefined;
+    const hasExplicitStatus = "status" in rawObj && rawObj.status !== undefined;
+
+    const roleVal = hasExplicitSystemRole
+      ? parsed.systemRole
+      : hasExplicitRole
+      ? parsed.role
+      : undefined;
+    const statusVal = hasExplicitStatus ? parsed.status : undefined;
+
     if (id === admin.id) {
       if (roleVal && roleVal !== "ADMIN") {
         return {
@@ -988,7 +1000,7 @@ export async function updateMasterDataUserAction(id: string, data: unknown) {
           error: "Anda belum bisa menurunkan peran Admin pada akun Anda sendiri. Minta Admin lain untuk mengubahnya.",
         };
       }
-      if (parsed.status === "Inactive") {
+      if (statusVal === "Inactive") {
         return {
           success: false,
           error: "Anda belum bisa menonaktifkan akun Anda sendiri. Minta Admin lain untuk menonaktifkannya.",
@@ -1033,20 +1045,37 @@ export async function updateMasterDataUserAction(id: string, data: unknown) {
       }
     }
 
+    const nextRole = roleVal !== undefined ? roleVal : beforeUser.role;
+    const roleChanged = roleVal !== undefined && nextRole !== beforeUser.role;
+    const nextIsActive =
+      statusVal !== undefined ? statusVal === "Active" : beforeUser.isActive;
+    const isActiveChanged = statusVal !== undefined && nextIsActive !== beforeUser.isActive;
+    const beforeCompanyIds = normalizeAssignedCompanyIds(beforeUser.assignedCompanyIds);
+    const sortedBeforeCompanyIds = [...beforeCompanyIds].sort();
+    const sortedNextCompanyIds = validatedCompanyIds
+      ? [...validatedCompanyIds].sort()
+      : sortedBeforeCompanyIds;
+    const companyIdsChanged =
+      validatedCompanyIds !== undefined &&
+      (sortedNextCompanyIds.length !== sortedBeforeCompanyIds.length ||
+        sortedNextCompanyIds.some((companyId, idx) => companyId !== sortedBeforeCompanyIds[idx]));
+    const shouldIncrementSessionVersion =
+      Boolean(passwordHash) || roleChanged || isActiveChanged || companyIdsChanged;
+
     const updated = await db.user.update({
       where: { id },
       data: {
         name: parsed.name,
         email: cleanEmail,
         passwordHash: passwordHash || undefined,
-        ...(passwordHash ? { sessionVersion: { increment: 1 } } : {}),
+        ...(shouldIncrementSessionVersion ? { sessionVersion: { increment: 1 } } : {}),
         role: roleVal !== undefined ? (roleVal as never) : undefined,
-        jabatan: parsed.jabatan,
+        jabatan: "jabatan" in rawObj ? parsed.jabatan : undefined,
         estateName: parsed.estateName,
         assignedCompanyIds:
           validatedCompanyIds !== undefined ? (validatedCompanyIds as never) : undefined,
         avatarUrl: parsed.avatarUrl,
-        isActive: parsed.status !== undefined ? parsed.status === "Active" : undefined,
+        isActive: statusVal !== undefined ? statusVal === "Active" : undefined,
       },
       select: USER_PUBLIC_SELECT,
     });
@@ -1122,7 +1151,10 @@ export async function deleteMasterDataUserAction(id: string) {
     if (hasDependencies) {
       await db.user.update({
         where: { id },
-        data: { isActive: false },
+        data: {
+          isActive: false,
+          sessionVersion: { increment: 1 },
+        },
       });
 
       await recordServerAuditLog({
