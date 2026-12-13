@@ -29,7 +29,7 @@ Dokumen ini adalah acuan tunggal resmi untuk seluruh desain antarmuka, token war
 
 ---
 
-## 2. Design Primitives
+## 2. Typography & Design Primitives
 
 ### A. Typography Scale
 - **Font Sans (`--font-sans`):** `"Plus Jakarta Sans", "Segoe UI", system-ui, -apple-system, sans-serif`
@@ -85,7 +85,7 @@ Skala dasar kelipatan `4px`:
 
 ---
 
-## 3. Semantic Tokens (Light & Dark Mode)
+## 3. Colors & Semantic Tokens (Light & Dark Mode)
 
 Seluruh pasangan teks dan latar pada tabel di bawah telah diverifikasi memenuhi standar kontras minimum **WCAG AA** (`>= 4.5:1` untuk teks normal, `>= 3.0:1` untuk batas komponen non-teks).
 
@@ -170,7 +170,7 @@ Seluruh komponen di bawah menggunakan 100% Semantic Tokens (zero hardcoded color
    - Varian: `default` (brand accent), `outline` (`border-line-strong`), `secondary`, `ghost`, `destructive`, `link`.
    - Ukuran: `xs` (`h-7`), `sm` (`h-7`), `default` (`h-8`), `lg` (`h-9`), `icon` (`h-8 w-8`), `icon-sm` (`h-7 w-7`).
    - Props tambahan: `isLoading?: boolean` (menampilkan spinner `Loader2`, men-disable klik, menjaga lebar stabil).
-2. **`StatusPill` (`src/components/shared/status-pill.tsx`) & `StatusBadge` (`src/components/shared/status-badge.tsx`)**
+2. **`StatusPill` (`src/components/shared/status-pill.tsx`)**
    - Memetakan status mentah dari database (`PLANNED`, `IN_PROGRESS`, `APPROVED`, `REJECTED`, `PARTIALLY RECEIVED`, dll.) secara otomatis melalui `resolveStatusMeta` ke label Bahasa Indonesia dan token warna `status-{tone}`.
    - Props: `status?: string`, `tone?: StatusTone`, `label?: string`, `size?: "sm" | "md"`, `showDot?: boolean`.
 3. **`PriorityFlag` (`src/components/shared/priority-flag.tsx`)**
