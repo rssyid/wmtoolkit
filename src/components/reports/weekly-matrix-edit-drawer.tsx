@@ -474,6 +474,9 @@ export function WeeklyMatrixEditDrawer({
                   ))}
                 </SelectContent>
               </Select>
+              <p className="text-[11px] text-ink-muted">
+                Status item yang sudah terikat transaksi PO, SPK, atau log progres diperbarui otomatis dari transaksi terkait.
+              </p>
             </div>
 
             <div className="space-y-1.5">

@@ -13,6 +13,7 @@ import {
   FileDown,
   FileSpreadsheet,
   FolderGit2,
+  Grid2x2,
   Loader2,
   PackageCheck,
   Presentation,
@@ -23,11 +24,25 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EmptyState } from "@/components/shared/empty-state";
+import { useMasterDataState } from "@/context/domains/master-data-context";
 import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
 import { useUserUiState } from "@/context/domains/user-ui-context";
 import { formatIDDate, formatWibTime } from "@/lib/utils";
+import { getTodayWibDateKey, getWibDateParts } from "@/lib/wib-date";
+import {
+  resolveWeekForDate,
+  resolveWeeksForMonth,
+  WEEKDAY_OPTIONS,
+} from "@/lib/reporting-week-utils";
 import {
   buildPortfolioReportRows,
   computeLocationBreakdown,
@@ -48,6 +63,10 @@ import {
   type WeeklyOutlookRow,
 } from "@/lib/report-weekly-outlook-utils";
 import { buildWeeklySlideDeckPlan } from "@/lib/report-weekly-slide-utils";
+import {
+  buildWeeklyMatrixReport,
+  type WeeklyMatrixRow,
+} from "@/lib/report-wm-weekly-matrix-utils";
 import { PortfolioFilterBar } from "@/components/reports/portfolio-filter-bar";
 import { PortfolioExecutiveSummary } from "@/components/reports/portfolio-executive-summary";
 import { PortfolioDetailTable } from "@/components/reports/portfolio-detail-table";
@@ -60,6 +79,8 @@ import {
 import { WeeklyOutlookTable } from "@/components/reports/weekly-outlook-table";
 import { WeeklyAttentionTable } from "@/components/reports/weekly-attention-table";
 import { WeeklyOutlookEditDrawer } from "@/components/reports/weekly-outlook-edit-drawer";
+import { WeeklyMatrixTable } from "@/components/reports/weekly-matrix-table";
+import { WeeklyMatrixEditDrawer } from "@/components/reports/weekly-matrix-edit-drawer";
 import type { WeeklyOutlookStatus } from "@/types";
 
 function WeeklySlidePreviewSkeleton() {
@@ -151,7 +172,22 @@ const WeeklyOutlookCharts = dynamic(
   }
 );
 
-type ReportsTab = "portfolio" | "wm-summary" | "weekly-outlook";
+type ReportsTab = "portfolio" | "wm-summary" | "weekly-outlook" | "weekly-matrix";
+
+const MATRIX_MONTH_OPTIONS = [
+  { value: 1, label: "Januari" },
+  { value: 2, label: "Februari" },
+  { value: 3, label: "Maret" },
+  { value: 4, label: "April" },
+  { value: 5, label: "Mei" },
+  { value: 6, label: "Juni" },
+  { value: 7, label: "Juli" },
+  { value: 8, label: "Agustus" },
+  { value: 9, label: "September" },
+  { value: 10, label: "Oktober" },
+  { value: 11, label: "November" },
+  { value: 12, label: "Desember" },
+] as const;
 
 function ReportsPageContent() {
   const router = useRouter();
@@ -162,6 +198,8 @@ function ReportsPageContent() {
       ? "wm-summary"
       : tabParam === "weekly-outlook"
       ? "weekly-outlook"
+      : tabParam === "weekly-matrix"
+      ? "weekly-matrix"
       : "portfolio";
 
   const {
@@ -174,6 +212,13 @@ function ReportsPageContent() {
   } = useUserUiState();
 
   const {
+    companies,
+    locations,
+    reportingCalendarSetting,
+    reportingWeekDefinitions,
+  } = useMasterDataState();
+
+  const {
     projects,
     afces,
     prs,
@@ -183,8 +228,10 @@ function ReportsPageContent() {
     spkContracts,
     dailyProgress,
     weeklyProgress,
+    workItemWeeklyEntries,
     saveWmSummaryRow,
     saveWeeklyOutlookRow,
+    saveWeeklyMatrixRow,
   } = useProjectsWorkflowState();
 
   const [activeTab, setActiveTab] = useState<ReportsTab>(initialTab);
@@ -225,6 +272,45 @@ function ReportsPageContent() {
     null
   );
   const [hasInitializedWeeklyYear, setHasInitializedWeeklyYear] = useState(false);
+  const [matrixYear, setMatrixYear] = useState<number>(() => {
+    const todayKey = getTodayWibDateKey();
+    const resolved = resolveWeekForDate(
+      todayKey,
+      reportingCalendarSetting,
+      reportingWeekDefinitions
+    );
+    return (
+      resolved?.year ??
+      getWibDateParts(todayKey)?.year ??
+      new Date().getFullYear()
+    );
+  });
+  const [matrixMonth, setMatrixMonth] = useState<number>(() => {
+    const todayKey = getTodayWibDateKey();
+    const resolved = resolveWeekForDate(
+      todayKey,
+      reportingCalendarSetting,
+      reportingWeekDefinitions
+    );
+    return (
+      resolved?.month ??
+      getWibDateParts(todayKey)?.month ??
+      new Date().getMonth() + 1
+    );
+  });
+  const [matrixActiveWeekOrder, setMatrixActiveWeekOrder] = useState<number>(() => {
+    const todayKey = getTodayWibDateKey();
+    const resolved = resolveWeekForDate(
+      todayKey,
+      reportingCalendarSetting,
+      reportingWeekDefinitions
+    );
+    return resolved?.weekOrder ?? 1;
+  });
+  const [editingMatrixTarget, setEditingMatrixTarget] = useState<{
+    projectId: string;
+    workItemId: string;
+  } | null>(null);
 
   const activeProjectsCount = useMemo(
     () => projects.filter((p) => !p.deletedAt).length,
@@ -351,6 +437,136 @@ function ReportsPageContent() {
     return null;
   }, [editingWeeklyProjectId, weeklyOutlookReport.groups]);
 
+  const matrixWeeks = useMemo(
+    () =>
+      resolveWeeksForMonth(
+        matrixYear,
+        matrixMonth,
+        reportingCalendarSetting,
+        reportingWeekDefinitions
+      ),
+    [
+      matrixYear,
+      matrixMonth,
+      reportingCalendarSetting,
+      reportingWeekDefinitions,
+    ]
+  );
+
+  const effectiveMatrixWeekOrder = useMemo(() => {
+    if (matrixWeeks.length === 0) return 1;
+    const exists = matrixWeeks.some((w) => w.weekOrder === matrixActiveWeekOrder);
+    return exists ? matrixActiveWeekOrder : matrixWeeks[0].weekOrder;
+  }, [matrixWeeks, matrixActiveWeekOrder]);
+
+  const activeMatrixWeek = useMemo(
+    () =>
+      matrixWeeks.find((w) => w.weekOrder === effectiveMatrixWeekOrder) ??
+      matrixWeeks[0] ??
+      null,
+    [matrixWeeks, effectiveMatrixWeekOrder]
+  );
+
+  const availableMatrixYears = useMemo(() => {
+    const years = new Set<number>([matrixYear]);
+    const todayYear = getWibDateParts(getTodayWibDateKey())?.year;
+    if (todayYear) {
+      years.add(todayYear - 1);
+      years.add(todayYear);
+      years.add(todayYear + 1);
+    }
+    for (const yr of availableWeeklyYears) {
+      const parsed = Number(yr);
+      if (Number.isInteger(parsed)) years.add(parsed);
+    }
+    for (const def of reportingWeekDefinitions) {
+      if (Number.isInteger(def.year)) years.add(def.year);
+    }
+    for (const entry of workItemWeeklyEntries) {
+      if (Number.isInteger(entry.year)) years.add(entry.year);
+    }
+    return Array.from(years).sort((a, b) => b - a);
+  }, [
+    matrixYear,
+    availableWeeklyYears,
+    reportingWeekDefinitions,
+    workItemWeeklyEntries,
+  ]);
+
+  const matrixCycleLabel = useMemo(() => {
+    const rawStart = reportingCalendarSetting?.weekStartDay ?? 1;
+    const startDay = ((Math.trunc(rawStart) % 7) + 7) % 7;
+    const endDay = (startDay + 6) % 7;
+    const startLabel =
+      WEEKDAY_OPTIONS.find((d) => d.value === startDay)?.label ?? "Senin";
+    const endLabel =
+      WEEKDAY_OPTIONS.find((d) => d.value === endDay)?.label ?? "Minggu";
+    return `${startLabel} sampai ${endLabel}`;
+  }, [reportingCalendarSetting]);
+
+  const filteredProjectIds = useMemo(
+    () => new Set(reportRows.map((row) => row.id)),
+    [reportRows]
+  );
+
+  const filteredProjects = useMemo(
+    () => projects.filter((p) => !p.deletedAt && filteredProjectIds.has(p.id)),
+    [projects, filteredProjectIds]
+  );
+
+  const weeklyMatrixReport = useMemo(
+    () =>
+      buildWeeklyMatrixReport({
+        projects: filteredProjects,
+        companies,
+        locations,
+        pos,
+        grs,
+        uspks,
+        spkContracts,
+        dailyProgress,
+        weeklyProgress,
+        workItemWeeklyEntries,
+        calendarSetting: reportingCalendarSetting,
+        weekDefinitions: reportingWeekDefinitions,
+        year: matrixYear,
+        month: matrixMonth,
+        activeWeekOrder: effectiveMatrixWeekOrder,
+        selectedCompanyName:
+          filters.companyNames.length === 1 ? filters.companyNames[0] : undefined,
+      }),
+    [
+      filteredProjects,
+      companies,
+      locations,
+      pos,
+      grs,
+      uspks,
+      spkContracts,
+      dailyProgress,
+      weeklyProgress,
+      workItemWeeklyEntries,
+      reportingCalendarSetting,
+      reportingWeekDefinitions,
+      matrixYear,
+      matrixMonth,
+      effectiveMatrixWeekOrder,
+      filters.companyNames,
+    ]
+  );
+
+  const editingMatrixRow: WeeklyMatrixRow | null = useMemo(() => {
+    if (!editingMatrixTarget) return null;
+    for (const group of weeklyMatrixReport.groups) {
+      if (group.projectId !== editingMatrixTarget.projectId) continue;
+      const found = group.rows.find(
+        (r) => r.workItemId === editingMatrixTarget.workItemId
+      );
+      if (found) return found;
+    }
+    return null;
+  }, [editingMatrixTarget, weeklyMatrixReport.groups]);
+
   const activeFilterLabels = useMemo(
     () => describeActiveFilters(filters),
     [filters]
@@ -384,6 +600,35 @@ function ReportsPageContent() {
   const generatedByName = userProfile?.fullName || "Pengguna WM-Toolkit";
 
   const handleExportExcel = async () => {
+    if (activeTab === "weekly-matrix") {
+      if (weeklyMatrixReport.totalRows === 0) {
+        toast.error(
+          "Belum ada item pekerjaan untuk diekspor ke Excel matriks progres mingguan."
+        );
+        return;
+      }
+      try {
+        setIsExportingExcel(true);
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+        const { exportWeeklyMatrixToExcel } = await import("@/lib/report-export-utils");
+        const fileName = exportWeeklyMatrixToExcel(weeklyMatrixReport, {
+          generatedBy: generatedByName,
+          generatedRole: activeRole,
+          generatedAt: new Date(),
+          filterLabels: activeFilterLabels,
+        });
+        toast.success(`Berhasil mengunduh ${fileName}`);
+      } catch (err) {
+        console.error("Gagal ekspor Excel matriks progres mingguan:", err);
+        toast.error(
+          "File Excel matriks progres mingguan belum bisa dibuat. Coba ekspor lagi."
+        );
+      } finally {
+        setIsExportingExcel(false);
+      }
+      return;
+    }
+
     if (activeTab === "weekly-outlook") {
       if (weeklyOutlookReport.summary.totalProjects === 0) {
         toast.error("Belum ada data proyek untuk diekspor ke Excel laporan mingguan.");
@@ -463,6 +708,31 @@ function ReportsPageContent() {
   };
 
   const handleExportCsv = async () => {
+    if (activeTab === "weekly-matrix") {
+      if (weeklyMatrixReport.totalRows === 0) {
+        toast.error(
+          "Belum ada item pekerjaan untuk diekspor ke CSV matriks progres mingguan."
+        );
+        return;
+      }
+      try {
+        const { exportWeeklyMatrixToCsv } = await import("@/lib/report-export-utils");
+        const fileName = exportWeeklyMatrixToCsv(weeklyMatrixReport, {
+          generatedBy: generatedByName,
+          generatedRole: activeRole,
+          generatedAt: new Date(),
+          filterLabels: activeFilterLabels,
+        });
+        toast.success(`Berhasil mengunduh ${fileName}`);
+      } catch (err) {
+        console.error("Gagal ekspor CSV matriks progres mingguan:", err);
+        toast.error(
+          "File CSV matriks progres mingguan belum bisa dibuat. Coba ekspor lagi."
+        );
+      }
+      return;
+    }
+
     if (reportRows.length === 0) {
       toast.error("Belum ada data proyek untuk diekspor ke CSV.");
       return;
@@ -564,6 +834,32 @@ function ReportsPageContent() {
   };
 
   const handleDownloadWmPng = async () => {
+    if (activeTab === "weekly-matrix") {
+      if (weeklyMatrixReport.totalRows === 0) {
+        toast.error("Belum ada item pekerjaan untuk dibuat gambarnya.");
+        return;
+      }
+      try {
+        setIsDownloadingPng(true);
+        const { downloadWeeklyMatrixPng } = await import(
+          "@/lib/report-weekly-matrix-capture"
+        );
+        const fileName = await downloadWeeklyMatrixPng(weeklyMatrixReport, {
+          generatedAt: new Date(),
+          filterLabels: activeFilterLabels,
+        });
+        toast.success(`Berhasil mengunduh gambar ${fileName}`);
+      } catch (err) {
+        console.error("Gagal mengunduh PNG matriks progres mingguan:", err);
+        toast.error(
+          "Gambar PNG matriks progres mingguan belum bisa dibuat. Coba unduh lagi."
+        );
+      } finally {
+        setIsDownloadingPng(false);
+      }
+      return;
+    }
+
     if (activeTab === "weekly-outlook") {
       if (weeklyViewFormat === "slide-16x9") {
         await handleDownloadWeeklySlidePng(clampedWeeklySlideIndex);
@@ -613,6 +909,34 @@ function ReportsPageContent() {
   };
 
   const handleCopyWmPng = async () => {
+    if (activeTab === "weekly-matrix") {
+      if (weeklyMatrixReport.totalRows === 0) {
+        toast.error("Belum ada item pekerjaan untuk disalin.");
+        return;
+      }
+      try {
+        setIsCopyingPng(true);
+        const { copyWeeklyMatrixPng } = await import(
+          "@/lib/report-weekly-matrix-capture"
+        );
+        await copyWeeklyMatrixPng(weeklyMatrixReport, {
+          generatedAt: new Date(),
+          filterLabels: activeFilterLabels,
+        });
+        toast.success("Gambar matriks progres mingguan tersalin ke clipboard.");
+      } catch (err) {
+        console.error("Gagal menyalin PNG matriks progres mingguan:", err);
+        toast.error(
+          err instanceof Error
+            ? err.message
+            : "Gambar belum bisa disalin ke clipboard. Gunakan tombol Unduh PNG sebagai gantinya."
+        );
+      } finally {
+        setIsCopyingPng(false);
+      }
+      return;
+    }
+
     if (activeTab === "weekly-outlook") {
       if (weeklyViewFormat === "slide-16x9") {
         await handleCopyWeeklySlidePng(clampedWeeklySlideIndex);
@@ -678,6 +1002,34 @@ function ReportsPageContent() {
   };
 
   const handlePrintPdf = async () => {
+    if (activeTab === "weekly-matrix") {
+      if (weeklyMatrixReport.totalRows === 0) {
+        toast.error(
+          "Belum ada item pekerjaan untuk diekspor ke PDF matriks progres mingguan."
+        );
+        return;
+      }
+      try {
+        setIsExportingPdf(true);
+        const { downloadWeeklyMatrixPdf } = await import(
+          "@/lib/report-weekly-matrix-capture"
+        );
+        const fileName = await downloadWeeklyMatrixPdf(weeklyMatrixReport, {
+          generatedAt: new Date(),
+          filterLabels: activeFilterLabels,
+        });
+        toast.success(`Berhasil mengunduh ${fileName}`);
+      } catch (err) {
+        console.error("Gagal ekspor PDF matriks progres mingguan:", err);
+        toast.error(
+          "File PDF matriks progres mingguan belum bisa dibuat. Coba unduh lagi."
+        );
+      } finally {
+        setIsExportingPdf(false);
+      }
+      return;
+    }
+
     if (activeTab === "weekly-outlook") {
       if (weeklyOutlookReport.summary.totalProjects === 0) {
         toast.error("Belum ada data proyek untuk diekspor ke PDF laporan mingguan.");
@@ -804,7 +1156,9 @@ function ReportsPageContent() {
   }
 
   const hasVisibleRows =
-    activeTab === "weekly-outlook"
+    activeTab === "weekly-matrix"
+      ? weeklyMatrixReport.totalRows > 0
+      : activeTab === "weekly-outlook"
       ? weeklyOutlookReport.summary.totalProjects > 0
       : activeTab === "wm-summary"
       ? wmSummaryReport.totalItems > 0
@@ -829,6 +1183,12 @@ function ReportsPageContent() {
                       /^Summary Project WM\b/,
                       "Ringkasan proyek WM"
                     )
+                  : activeTab === "weekly-matrix"
+                  ? `Matriks progres mingguan (${weeklyMatrixReport.monthLabel}${
+                      weeklyMatrixReport.activeWeek
+                        ? ` - ${weeklyMatrixReport.activeWeek.weekName}`
+                        : ""
+                    })`
                   : "Laporan rekap portofolio dan status proyek"}
               </h2>
             </div>
@@ -877,7 +1237,7 @@ function ReportsPageContent() {
             <span>{isExportingExcel ? "Menyiapkan..." : "Ekspor Excel (.xlsx)"}</span>
           </Button>
 
-          {activeTab === "portfolio" ? (
+          {(activeTab === "portfolio" || activeTab === "weekly-matrix") && (
             <Button
               type="button"
               variant="outline"
@@ -889,7 +1249,9 @@ function ReportsPageContent() {
               <Download className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
               <span>Ekspor CSV</span>
             </Button>
-          ) : (
+          )}
+
+          {activeTab !== "portfolio" && (
             <>
               <Button
                 type="button"
@@ -997,6 +1359,13 @@ function ReportsPageContent() {
                 <span>Laporan mingguan</span>
                 <span className="rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0 font-mono text-[11px] font-semibold text-ink-secondary tabular-nums">
                   {weeklyOutlookReport.summary.totalProjects}
+                </span>
+              </TabsTrigger>
+              <TabsTrigger value="weekly-matrix" className="gap-1.5">
+                <Grid2x2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>Matriks progres mingguan</span>
+                <span className="rounded-xs border border-line-subtle bg-sidebar px-1.5 py-0 font-mono text-[11px] font-semibold text-ink-secondary tabular-nums">
+                  {weeklyMatrixReport.totalRows}
                 </span>
               </TabsTrigger>
             </TabsList>
@@ -1131,6 +1500,158 @@ function ReportsPageContent() {
                   </>
                 )}
               </TabsContent>
+
+              <TabsContent value="weekly-matrix" className="mt-0 space-y-4">
+                <section
+                  aria-label="Pengaturan periode matriks progres mingguan"
+                  className="flex flex-col justify-between gap-3 rounded-lg border border-line bg-surface p-3.5 lg:flex-row lg:items-end print:hidden"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h2 className="text-sm font-bold tracking-tight text-ink-primary">
+                        Periode matriks progres mingguan
+                      </h2>
+                      <span className="inline-flex items-center rounded-xs border border-line bg-sidebar px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
+                        Siklus minggu: {matrixCycleLabel}
+                      </span>
+                    </div>
+                    <p className="text-xs text-ink-secondary tabular-nums">
+                      Periode aktif{" "}
+                      <strong className="font-semibold text-ink-primary">
+                        {weeklyMatrixReport.monthLabel}
+                      </strong>
+                      {activeMatrixWeek ? (
+                        <>
+                          {" "}
+                          dengan minggu terpilih{" "}
+                          <strong className="font-semibold text-ink-primary">
+                            {activeMatrixWeek.weekName}
+                          </strong>{" "}
+                          ({formatIDDate(activeMatrixWeek.startDate, true)} sampai{" "}
+                          {formatIDDate(activeMatrixWeek.endDate, true)}).
+                        </>
+                      ) : (
+                        "."
+                      )}
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 lg:flex lg:shrink-0 lg:items-end">
+                    <div className="space-y-1 lg:w-28">
+                      <label
+                        htmlFor="matrix-year-select"
+                        className="block text-[11px] font-medium text-ink-secondary"
+                      >
+                        Tahun
+                      </label>
+                      <Select
+                        value={String(matrixYear)}
+                        onValueChange={(val) => {
+                          const nextYear = Number(val);
+                          if (Number.isInteger(nextYear)) {
+                            setMatrixYear(nextYear);
+                          }
+                        }}
+                      >
+                        <SelectTrigger
+                          id="matrix-year-select"
+                          className="min-h-[44px] text-xs tabular-nums sm:min-h-0 sm:h-8"
+                        >
+                          <SelectValue placeholder="Pilih tahun" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {availableMatrixYears.map((yr) => (
+                            <SelectItem key={yr} value={String(yr)}>
+                              {yr}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-1 lg:w-36">
+                      <label
+                        htmlFor="matrix-month-select"
+                        className="block text-[11px] font-medium text-ink-secondary"
+                      >
+                        Bulan
+                      </label>
+                      <Select
+                        value={String(matrixMonth)}
+                        onValueChange={(val) => {
+                          const nextMonth = Number(val);
+                          if (Number.isInteger(nextMonth)) {
+                            setMatrixMonth(nextMonth);
+                          }
+                        }}
+                      >
+                        <SelectTrigger
+                          id="matrix-month-select"
+                          className="min-h-[44px] text-xs sm:min-h-0 sm:h-8"
+                        >
+                          <SelectValue placeholder="Pilih bulan" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {MATRIX_MONTH_OPTIONS.map((m) => (
+                            <SelectItem key={m.value} value={String(m.value)}>
+                              {m.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-1 lg:w-64">
+                      <label
+                        htmlFor="matrix-week-select"
+                        className="block text-[11px] font-medium text-ink-secondary"
+                      >
+                        Minggu aktif (MI)
+                      </label>
+                      <Select
+                        value={String(effectiveMatrixWeekOrder)}
+                        onValueChange={(val) => {
+                          const nextOrder = Number(val);
+                          if (Number.isInteger(nextOrder)) {
+                            setMatrixActiveWeekOrder(nextOrder);
+                          }
+                        }}
+                        disabled={matrixWeeks.length === 0}
+                      >
+                        <SelectTrigger
+                          id="matrix-week-select"
+                          className="min-h-[44px] text-xs tabular-nums sm:min-h-0 sm:h-8"
+                        >
+                          <SelectValue placeholder="Pilih minggu" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {matrixWeeks.map((wk) => (
+                            <SelectItem key={wk.weekOrder} value={String(wk.weekOrder)}>
+                              {wk.weekName} ({formatIDDate(wk.startDate, true)} sampai{" "}
+                              {formatIDDate(wk.endDate, true)})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                </section>
+
+                <WeeklyMatrixTable
+                  report={weeklyMatrixReport}
+                  isLoading={isLoading}
+                  error={loadError}
+                  canEdit={canEditProjects}
+                  canEditRow={(row) => canManageProject(row.rawProject)}
+                  onEditRow={(row) =>
+                    setEditingMatrixTarget({
+                      projectId: row.projectId,
+                      workItemId: row.workItemId,
+                    })
+                  }
+                  onResetFilters={() => setFilters(DEFAULT_PORTFOLIO_FILTER)}
+                />
+              </TabsContent>
             </>
           )}
         </Tabs>
@@ -1152,6 +1673,19 @@ function ReportsPageContent() {
         }}
         row={editingWeeklyRow}
         onSaveRow={saveWeeklyOutlookRow}
+      />
+
+      <WeeklyMatrixEditDrawer
+        open={Boolean(editingMatrixTarget && editingMatrixRow)}
+        onOpenChange={(open) => {
+          if (!open) setEditingMatrixTarget(null);
+        }}
+        row={editingMatrixRow}
+        year={weeklyMatrixReport.year}
+        month={weeklyMatrixReport.month}
+        monthLabel={weeklyMatrixReport.monthLabel}
+        locations={locations}
+        onSaveRow={saveWeeklyMatrixRow}
       />
     </div>
   );
