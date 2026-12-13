@@ -41,6 +41,8 @@ import type {
   PurchaseOrder,
   PurchaseRequisition,
   Region,
+  ReportingCalendarSetting,
+  ReportingWeekDefinition,
   ServiceHandover,
   SPKContract,
   Supplier,
@@ -49,6 +51,7 @@ import type {
   USPKItem,
   VendorEvaluation,
   WeeklyProgressRecord,
+  WorkItemWeeklyEntry,
 } from "@/types";
 
 export {
@@ -81,6 +84,7 @@ export interface InitialAppStateData {
   serviceHandovers: ServiceHandover[];
   dailyProgress: DailyProgressRecord[];
   weeklyProgress: WeeklyProgressRecord[];
+  workItemWeeklyEntries: WorkItemWeeklyEntry[];
   comments: ProjectComment[];
   attachments: ProjectAttachment[];
   commentCountsByProject?: Record<string, number>;
@@ -96,6 +100,8 @@ export interface InitialAppStateData {
   projectCategories: ProjectCategoryItem[];
   projectTypes: ProjectTypeItem[];
   procurementTypes: ProcurementTypeItem[];
+  reportingCalendarSetting: ReportingCalendarSetting;
+  reportingWeekDefinitions: ReportingWeekDefinition[];
   auditLogs: AuditLog[];
   notifications: NotificationItem[];
   notificationSettings: NotificationSetting[];
@@ -127,6 +133,8 @@ interface MasterAndSystemPayload {
   categories: RawRow[];
   projectTypes: RawRow[];
   procurementTypes: RawRow[];
+  reportingCalendarSetting: RawRow | null;
+  reportingWeekDefinitions: RawRow[];
   notifications: RawRow[];
   notificationSettings: RawRow[];
   unreadNotificationCount: number;
@@ -178,6 +186,8 @@ export async function loadInitialAppStateForUser(
               'categories', coalesce((SELECT json_agg(ct ORDER BY ct.code ASC) FROM project_categories ct), '[]'::json),
               'projectTypes', coalesce((SELECT json_agg(pt ORDER BY pt.code ASC) FROM project_types pt), '[]'::json),
               'procurementTypes', coalesce((SELECT json_agg(pct ORDER BY pct.code ASC) FROM procurement_types pct), '[]'::json),
+              'reportingCalendarSetting', (SELECT row_to_json(rcs) FROM reporting_calendar_settings rcs WHERE rcs.id = 'default' LIMIT 1),
+              'reportingWeekDefinitions', coalesce((SELECT json_agg(rwd ORDER BY rwd.year ASC, rwd.month ASC, rwd."weekOrder" ASC) FROM reporting_week_definitions rwd), '[]'::json),
               'notifications', coalesce((
                 SELECT json_agg(nt ORDER BY nt."createdAt" DESC) FROM (
                   SELECT * FROM notifications WHERE "userId" = ${userId} ORDER BY "createdAt" DESC LIMIT 100
@@ -227,6 +237,8 @@ export async function loadInitialAppStateForUser(
       categories: meta.categories,
       projectTypes: meta.projectTypes,
       procurementTypes: meta.procurementTypes,
+      reportingCalendarSetting: meta.reportingCalendarSetting,
+      reportingWeekDefinitions: meta.reportingWeekDefinitions,
       isAdminUser: scoping.isAdminUser,
       activeUserId: scoping.userId,
       assignedCompanySet: scoping.assignedCompanySet,

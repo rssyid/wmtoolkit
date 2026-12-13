@@ -212,6 +212,7 @@ model Project {
   comments             ProjectComment[]
   attachments          ProjectAttachment[]
   storageObjects       StorageObject[]
+  weeklyEntries        WorkItemWeeklyEntry[]
 
   @@index([deletedAt, projectCode])
   @@index([deletedAt, status])
@@ -244,6 +245,10 @@ model WorkItem {
   materialDeadlineDate DateTime?
   monthlyRiskStatus    String?
   reportNotes          String?                @db.Text
+  locationId           String?
+  location             EstateLocation?        @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  plannedVolume        Float?
+  unit                 String?
   createdAt            DateTime               @default(now())
   updatedAt            DateTime               @updatedAt
 
@@ -252,9 +257,33 @@ model WorkItem {
   uspks                Uspk[]
   spks                 Spk[]
   progressLogs         ProgressLog[]
+  weeklyEntries        WorkItemWeeklyEntry[]
 
   @@index([projectId])
+  @@index([locationId])
   @@map("work_items")
+}
+
+// 3B. Work Item Weekly Matrix Entries
+model WorkItemWeeklyEntry {
+  id                 String   @id @default(uuid())
+  projectId          String
+  project            Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  workItemId         String
+  workItem           WorkItem @relation(fields: [workItemId], references: [id], onDelete: Cascade)
+  year               Int
+  month              Int
+  weekOrder          Int
+  plannedVolume      Float    @default(0)
+  manualActualVolume Float?
+  notes              String?  @db.Text
+  updatedById        String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@unique([workItemId, year, month, weekOrder])
+  @@index([projectId, year, month])
+  @@map("work_item_weekly_entries")
 }
 
 // 4. BOQ Items
@@ -850,16 +879,18 @@ model Company {
 }
 
 model EstateLocation {
-  id        String   @id @default(uuid())
-  code      String   @unique
+  id        String     @id @default(uuid())
+  code      String     @unique
   name      String
   regionId  String
   companyId String
   district  String
-  hectares  Float    @default(0)
-  status    String   @default("Active")
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  hectares  Float      @default(0)
+  status    String     @default("Active")
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  workItems WorkItem[]
 
   @@index([regionId])
   @@index([companyId])
@@ -991,4 +1022,33 @@ model RateLimitBucket {
 
   @@index([resetAt])
   @@map("rate_limit_buckets")
+}
+
+// 26. Reporting Calendar Settings (Konfigurasi Siklus Minggu Laporan)
+model ReportingCalendarSetting {
+  id                String   @id @default("default")
+  weekStartDay      Int      @default(1)
+  defaultWeekPrefix String   @default("W")
+  updatedById       String?
+  updatedAt         DateTime @updatedAt
+
+  @@map("reporting_calendar_settings")
+}
+
+// 27. Reporting Week Definitions (Override Minggu Laporan per Bulan/Tahun)
+model ReportingWeekDefinition {
+  id          String   @id @default(uuid())
+  year        Int
+  month       Int
+  weekOrder   Int
+  weekName    String
+  startDate   DateTime
+  endDate     DateTime
+  updatedById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([year, month, weekOrder])
+  @@index([year, month])
+  @@map("reporting_week_definitions")
 }

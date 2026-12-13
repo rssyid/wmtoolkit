@@ -325,6 +325,9 @@ export async function createProjectAction(rawInput: unknown) {
                     materialDeadlineDate: toNullableDate(w.materialDeadlineDate),
                     monthlyRiskStatus: w.monthlyRiskStatus ?? null,
                     reportNotes: w.reportNotes?.trim() || null,
+                    locationId: w.locationId?.trim() || null,
+                    plannedVolume: w.plannedVolume ?? null,
+                    unit: w.unit?.trim() || null,
                   })),
                 }
               : undefined,
@@ -736,6 +739,11 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
                     : undefined,
                 reportNotes:
                   wi.reportNotes !== undefined ? wi.reportNotes?.trim() || null : undefined,
+                locationId:
+                  wi.locationId !== undefined ? wi.locationId?.trim() || null : undefined,
+                plannedVolume:
+                  wi.plannedVolume !== undefined ? wi.plannedVolume : undefined,
+                unit: wi.unit !== undefined ? wi.unit?.trim() || null : undefined,
               },
             });
           } else {
@@ -760,6 +768,9 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
                 materialDeadlineDate: toNullableDate(wi.materialDeadlineDate),
                 monthlyRiskStatus: wi.monthlyRiskStatus ?? null,
                 reportNotes: wi.reportNotes?.trim() || null,
+                locationId: wi.locationId?.trim() || null,
+                plannedVolume: wi.plannedVolume ?? null,
+                unit: wi.unit?.trim() || null,
               },
             });
           }

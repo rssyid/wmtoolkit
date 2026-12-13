@@ -27,6 +27,7 @@ import {
   closeProjectAction,
   saveWmSummaryRowAction,
   saveWeeklyOutlookRowAction,
+  saveWeeklyMatrixRowAction,
 } from "@/server/actions/projects";
 import {
   createAfceAction,
@@ -103,6 +104,7 @@ import type {
   WeeklyProgressRecord,
   WeeklyOutlookStatus,
   WorkItem,
+  WorkItemWeeklyEntry,
 } from "@/types";
 import { useMasterDataState } from "@/context/domains/master-data-context";
 import { useUserUiState } from "@/context/domains/user-ui-context";
@@ -133,6 +135,9 @@ export interface WorkItemInput {
   materialDeadlineDate?: string | null;
   monthlyRiskStatus?: Project["monthlyRiskStatus"];
   reportNotes?: string | null;
+  locationId?: string | null;
+  plannedVolume?: number | null;
+  unit?: string | null;
 }
 
 export interface BoqItemInput {
@@ -183,6 +188,27 @@ export interface SaveWeeklyOutlookRowInput {
   correctiveAction?: string | null;
 }
 
+export interface SaveWeeklyMatrixRowInput {
+  projectId: string;
+  workItemId: string;
+  year: number;
+  month: number;
+  workItemUpdates?: {
+    locationId?: string | null;
+    plannedVolume?: number | null;
+    unit?: string | null;
+    status?: WorkItem["status"];
+    endDate?: string;
+    reportNotes?: string | null;
+  };
+  entries: Array<{
+    weekOrder: number;
+    plannedVolume: number;
+    manualActualVolume?: number | null;
+    notes?: string | null;
+  }>;
+}
+
 export interface ProjectsWorkflowContextValue {
   projects: Project[];
   afces: AFCEDocument[];
@@ -197,6 +223,7 @@ export interface ProjectsWorkflowContextValue {
   serviceHandovers: ServiceHandover[];
   dailyProgress: DailyProgressRecord[];
   weeklyProgress: WeeklyProgressRecord[];
+  workItemWeeklyEntries: WorkItemWeeklyEntry[];
   auditLogs: AuditLog[];
   applyProjectsWorkflowSlice: (data: Partial<ProjectsWorkflowSliceData>) => void;
   clearProjectsWorkflowSlice: () => void;
@@ -223,6 +250,7 @@ export interface ProjectsWorkflowContextValue {
   ) => Promise<boolean>;
   saveWmSummaryRow: (payload: SaveWmSummaryRowInput) => Promise<boolean>;
   saveWeeklyOutlookRow: (payload: SaveWeeklyOutlookRowInput) => Promise<boolean>;
+  saveWeeklyMatrixRow: (payload: SaveWeeklyMatrixRowInput) => Promise<boolean>;
   deleteWorkItem: (workItemId: string, projectId: string) => Promise<boolean>;
   addBoqItem: (projectId: string, data: BoqItemInput) => Promise<boolean>;
   updateBoqItem: (
@@ -426,6 +454,9 @@ export function ProjectsWorkflowProvider({
   const [weeklyProgress, setWeeklyProgress] = useState<WeeklyProgressRecord[]>(
     () => initialData?.weeklyProgress ?? []
   );
+  const [workItemWeeklyEntries, setWorkItemWeeklyEntries] = useState<WorkItemWeeklyEntry[]>(
+    () => initialData?.workItemWeeklyEntries ?? []
+  );
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>(() => initialData?.auditLogs ?? []);
 
   const applyProjectsWorkflowSlice = useCallback((d: Partial<ProjectsWorkflowSliceData>) => {
@@ -442,6 +473,7 @@ export function ProjectsWorkflowProvider({
     if (Array.isArray(d.serviceHandovers)) setServiceHandovers(d.serviceHandovers);
     if (Array.isArray(d.dailyProgress)) setDailyProgress(d.dailyProgress);
     if (Array.isArray(d.weeklyProgress)) setWeeklyProgress(d.weeklyProgress);
+    if (Array.isArray(d.workItemWeeklyEntries)) setWorkItemWeeklyEntries(d.workItemWeeklyEntries);
     if (Array.isArray(d.auditLogs)) setAuditLogs(d.auditLogs);
   }, []);
 
@@ -459,6 +491,7 @@ export function ProjectsWorkflowProvider({
     setServiceHandovers([]);
     setDailyProgress([]);
     setWeeklyProgress([]);
+    setWorkItemWeeklyEntries([]);
     setAuditLogs([]);
   }, []);
 
@@ -566,6 +599,9 @@ export function ProjectsWorkflowProvider({
         status: w.status || "Planned",
         phase: w.phase || "Physical Execution",
         notes: w.notes ?? undefined,
+        locationId: w.locationId ?? null,
+        plannedVolume: w.plannedVolume ?? null,
+        unit: w.unit ?? null,
       })),
       surveyAndBoq: (projectData.surveyAndBoq || []).map((b) => ({
         itemCode: b.itemCode || "ITEM-001",
@@ -869,6 +905,31 @@ export function ProjectsWorkflowProvider({
         formatErrorMessage(
           err,
           "Gagal menyimpan pembaruan laporan mingguan. Periksa isian Anda lalu coba lagi."
+        )
+      );
+      return false;
+    }
+  };
+
+  const saveWeeklyMatrixRow = async (
+    payload: SaveWeeklyMatrixRowInput
+  ): Promise<boolean> => {
+    try {
+      const res = await saveWeeklyMatrixRowAction(payload);
+      if (!res.success) {
+        toast.error(
+          res.error || "Gagal menyimpan data matriks mingguan. Periksa isian Anda lalu coba lagi."
+        );
+        return false;
+      }
+      await refreshProjectsSlice();
+      toast.success("Data matriks mingguan proyek berhasil diperbarui.");
+      return true;
+    } catch (err) {
+      toast.error(
+        formatErrorMessage(
+          err,
+          "Gagal menyimpan data matriks mingguan. Periksa isian Anda lalu coba lagi."
         )
       );
       return false;
@@ -2110,6 +2171,7 @@ export function ProjectsWorkflowProvider({
     updateWorkItem,
     saveWmSummaryRow,
     saveWeeklyOutlookRow,
+    saveWeeklyMatrixRow,
     deleteWorkItem,
     addBoqItem,
     updateBoqItem,
@@ -2169,6 +2231,7 @@ export function ProjectsWorkflowProvider({
     updateWorkItem,
     saveWmSummaryRow,
     saveWeeklyOutlookRow,
+    saveWeeklyMatrixRow,
     deleteWorkItem,
     addBoqItem,
     updateBoqItem,
@@ -2244,6 +2307,8 @@ export function ProjectsWorkflowProvider({
         actionsRef.current.saveWmSummaryRow(...a)) as typeof saveWmSummaryRow,
       saveWeeklyOutlookRow: ((...a: Parameters<typeof saveWeeklyOutlookRow>) =>
         actionsRef.current.saveWeeklyOutlookRow(...a)) as typeof saveWeeklyOutlookRow,
+      saveWeeklyMatrixRow: ((...a: Parameters<typeof saveWeeklyMatrixRow>) =>
+        actionsRef.current.saveWeeklyMatrixRow(...a)) as typeof saveWeeklyMatrixRow,
       deleteWorkItem: ((...a: Parameters<typeof deleteWorkItem>) =>
         actionsRef.current.deleteWorkItem(...a)) as typeof deleteWorkItem,
       addBoqItem: ((...a: Parameters<typeof addBoqItem>) =>
@@ -2347,6 +2412,7 @@ export function ProjectsWorkflowProvider({
       serviceHandovers,
       dailyProgress,
       weeklyProgress,
+      workItemWeeklyEntries,
       auditLogs,
       ...stableActions,
     }),
@@ -2364,6 +2430,7 @@ export function ProjectsWorkflowProvider({
       serviceHandovers,
       dailyProgress,
       weeklyProgress,
+      workItemWeeklyEntries,
       auditLogs,
       stableActions,
     ]

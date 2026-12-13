@@ -44,6 +44,8 @@ import {
   type PurchaseOrder,
   type PurchaseRequisition,
   type Region,
+  type ReportingCalendarSetting,
+  type ReportingWeekDefinition,
   type ScheduleRevision,
   type ServiceHandover,
   type SPKContract,
@@ -56,6 +58,7 @@ import {
   type USPKStatus,
   type VendorEvaluation,
   type WeeklyProgressRecord,
+  type WorkItemWeeklyEntry,
 } from "@/types";
 import {
   MasterDataProvider,
@@ -71,6 +74,7 @@ import {
   type BoqItemInput,
   type SaveWmSummaryRowInput,
   type SaveWeeklyOutlookRowInput,
+  type SaveWeeklyMatrixRowInput,
   type WorkItemInput,
 } from "@/context/domains/projects-workflow-context";
 import {
@@ -107,6 +111,7 @@ export {
   type BoqItemInput,
   type SaveWmSummaryRowInput,
   type SaveWeeklyOutlookRowInput,
+  type SaveWeeklyMatrixRowInput,
   type InitialAppStatePayload,
 };
 
@@ -140,6 +145,7 @@ interface AppStateContextType {
   auditLogs: AuditLog[];
   dailyProgress: DailyProgressRecord[];
   weeklyProgress: WeeklyProgressRecord[];
+  workItemWeeklyEntries: WorkItemWeeklyEntry[];
   regions: Region[];
   companies: Company[];
   locations: EstateLocation[];
@@ -151,6 +157,8 @@ interface AppStateContextType {
   projectCategories: ProjectCategoryItem[];
   projectTypes: ProjectTypeItem[];
   procurementTypes: ProcurementTypeItem[];
+  reportingCalendarSetting: ReportingCalendarSetting;
+  reportingWeekDefinitions: ReportingWeekDefinition[];
   tableDensity: "comfortable" | "compact";
   setTableDensity: (density: "comfortable" | "compact") => void;
 
@@ -203,6 +211,7 @@ interface AppStateContextType {
   ) => Promise<boolean>;
   saveWmSummaryRow: (payload: SaveWmSummaryRowInput) => Promise<boolean>;
   saveWeeklyOutlookRow: (payload: SaveWeeklyOutlookRowInput) => Promise<boolean>;
+  saveWeeklyMatrixRow: (payload: SaveWeeklyMatrixRowInput) => Promise<boolean>;
   deleteWorkItem: (workItemId: string, projectId: string) => Promise<boolean>;
   addBoqItem: (projectId: string, data: BoqItemInput) => Promise<boolean>;
   updateBoqItem: (
@@ -449,6 +458,21 @@ interface AppStateContextType {
     item: Partial<ProcurementTypeItem>
   ) => Promise<boolean>;
   deleteMasterDataProcurementType: (id: string) => Promise<boolean>;
+  saveReportingCalendarSetting: (payload: {
+    weekStartDay: number;
+    defaultWeekPrefix?: string;
+  }) => Promise<boolean>;
+  saveReportingWeekDefinitions: (payload: {
+    year: number;
+    month: number;
+    weeks: Array<{
+      weekOrder: number;
+      weekName: string;
+      startDate: string;
+      endDate: string;
+    }>;
+  }) => Promise<boolean>;
+  resetReportingWeekDefinitions: (payload: { year: number; month: number }) => Promise<boolean>;
 
   refreshFromDatabase: () => Promise<void>;
   seedDemoProjects: (confirmationPhrase: string) => Promise<boolean>;
@@ -856,6 +880,7 @@ function AppStateCoordinator({
       serviceHandovers: workflow.serviceHandovers,
       dailyProgress: workflow.dailyProgress,
       weeklyProgress: workflow.weeklyProgress,
+      workItemWeeklyEntries: workflow.workItemWeeklyEntries,
       auditLogs: workflow.auditLogs,
       addProject: workflow.addProject,
       updateProject: workflow.updateProject,
@@ -869,6 +894,7 @@ function AppStateCoordinator({
       updateWorkItem: workflow.updateWorkItem,
       saveWmSummaryRow: workflow.saveWmSummaryRow,
       saveWeeklyOutlookRow: workflow.saveWeeklyOutlookRow,
+      saveWeeklyMatrixRow: workflow.saveWeeklyMatrixRow,
       deleteWorkItem: workflow.deleteWorkItem,
       addBoqItem: workflow.addBoqItem,
       updateBoqItem: workflow.updateBoqItem,
@@ -947,6 +973,8 @@ function AppStateCoordinator({
       projectCategories: master.projectCategories,
       projectTypes: master.projectTypes,
       procurementTypes: master.procurementTypes,
+      reportingCalendarSetting: master.reportingCalendarSetting,
+      reportingWeekDefinitions: master.reportingWeekDefinitions,
       addMasterDataRegion: master.addMasterDataRegion,
       updateMasterDataRegion: master.updateMasterDataRegion,
       deleteMasterDataRegion: master.deleteMasterDataRegion,
@@ -981,6 +1009,9 @@ function AppStateCoordinator({
       addMasterDataProcurementType: master.addMasterDataProcurementType,
       updateMasterDataProcurementType: master.updateMasterDataProcurementType,
       deleteMasterDataProcurementType: master.deleteMasterDataProcurementType,
+      saveReportingCalendarSetting: master.saveReportingCalendarSetting,
+      saveReportingWeekDefinitions: master.saveReportingWeekDefinitions,
+      resetReportingWeekDefinitions: master.resetReportingWeekDefinitions,
 
       refreshFromDatabase,
       seedDemoProjects,

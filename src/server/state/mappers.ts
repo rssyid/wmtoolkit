@@ -29,6 +29,8 @@ import type {
   PurchaseOrder,
   PurchaseRequisition,
   Region,
+  ReportingCalendarSetting,
+  ReportingWeekDefinition,
   ScheduleRevision,
   ServiceHandover,
   SPKContract,
@@ -39,6 +41,7 @@ import type {
   VendorEvaluation,
   WeeklyProgressRecord,
   WorkItem,
+  WorkItemWeeklyEntry,
 } from "@/types";
 
 export type RawRow = Record<string, unknown>;
@@ -284,6 +287,7 @@ export interface ProjectsWorkflowRawInput {
   spks: RawRow[];
   serviceHandovers: RawRow[];
   progressLogs: RawRow[];
+  workItemWeeklyEntries?: RawRow[];
   users: RawRow[];
   locationCompanyById: Map<string, string>;
 }
@@ -302,6 +306,7 @@ export function mapProjectsAndWorkflowData(raw: ProjectsWorkflowRawInput): {
   serviceHandovers: ServiceHandover[];
   dailyProgress: DailyProgressRecord[];
   weeklyProgress: WeeklyProgressRecord[];
+  workItemWeeklyEntries: WorkItemWeeklyEntry[];
 } {
   const userNameById = new Map<string, string>();
   for (const u of raw.users) {
@@ -441,6 +446,9 @@ export function mapProjectsAndWorkflowData(raw: ProjectsWorkflowRawInput): {
           : null,
         monthlyRiskStatus: (optStr(wi.monthlyRiskStatus) || null) as Project["monthlyRiskStatus"],
         reportNotes: nullStr(wi.reportNotes),
+        locationId: nullStr(wi.locationId),
+        plannedVolume: optNum(wi.plannedVolume) ?? null,
+        unit: nullStr(wi.unit),
       })),
       surveyAndBoq: pBoqItems.map((b) => ({
         id: str(b.id),
@@ -915,6 +923,23 @@ export function mapProjectsAndWorkflowData(raw: ProjectsWorkflowRawInput): {
     };
   });
 
+  const workItemWeeklyEntries: WorkItemWeeklyEntry[] = (
+    raw.workItemWeeklyEntries || []
+  ).map((e) => ({
+    id: str(e.id),
+    projectId: str(e.projectId),
+    workItemId: str(e.workItemId),
+    year: num(e.year),
+    month: num(e.month),
+    weekOrder: num(e.weekOrder),
+    plannedVolume: num(e.plannedVolume),
+    manualActualVolume: optNum(e.manualActualVolume) ?? null,
+    notes: nullStr(e.notes),
+    updatedById: optStr(e.updatedById) ?? null,
+    createdAt: e.createdAt ? toIsoUtc(dateVal(e.createdAt)) : undefined,
+    updatedAt: e.updatedAt ? toIsoUtc(dateVal(e.updatedAt)) : undefined,
+  }));
+
   return {
     projects,
     afces,
@@ -929,6 +954,7 @@ export function mapProjectsAndWorkflowData(raw: ProjectsWorkflowRawInput): {
     serviceHandovers,
     dailyProgress,
     weeklyProgress,
+    workItemWeeklyEntries,
   };
 }
 
@@ -944,6 +970,8 @@ export interface MasterDataRawInput {
   categories: RawRow[];
   projectTypes: RawRow[];
   procurementTypes: RawRow[];
+  reportingCalendarSetting?: RawRow | null;
+  reportingWeekDefinitions?: RawRow[];
   isAdminUser: boolean;
   activeUserId: string;
   assignedCompanySet: Set<string>;
@@ -962,6 +990,8 @@ export function mapMasterDataPayload(raw: MasterDataRawInput): {
   projectCategories: ProjectCategoryItem[];
   projectTypes: ProjectTypeItem[];
   procurementTypes: ProcurementTypeItem[];
+  reportingCalendarSetting: ReportingCalendarSetting;
+  reportingWeekDefinitions: ReportingWeekDefinition[];
 } {
   const regions: Region[] = raw.regions.map((r) => ({
     id: str(r.id),
@@ -1114,6 +1144,37 @@ export function mapMasterDataPayload(raw: MasterDataRawInput): {
     updatedAt: toDateStr(dateVal(pct.updatedAt)),
   }));
 
+  const rawCalSetting = raw.reportingCalendarSetting;
+  const reportingCalendarSetting: ReportingCalendarSetting = rawCalSetting
+    ? {
+        id: str(rawCalSetting.id, "default"),
+        weekStartDay: num(rawCalSetting.weekStartDay, 1),
+        defaultWeekPrefix: str(rawCalSetting.defaultWeekPrefix, "W") || "W",
+        updatedById: optStr(rawCalSetting.updatedById) ?? null,
+        updatedAt: rawCalSetting.updatedAt ? toIsoUtc(dateVal(rawCalSetting.updatedAt)) : undefined,
+      }
+    : {
+        id: "default",
+        weekStartDay: 1,
+        defaultWeekPrefix: "W",
+        updatedById: null,
+      };
+
+  const reportingWeekDefinitions: ReportingWeekDefinition[] = (
+    raw.reportingWeekDefinitions || []
+  ).map((d) => ({
+    id: str(d.id),
+    year: num(d.year),
+    month: num(d.month),
+    weekOrder: num(d.weekOrder),
+    weekName: str(d.weekName),
+    startDate: toDateStr(dateVal(d.startDate)),
+    endDate: toDateStr(dateVal(d.endDate)),
+    updatedById: optStr(d.updatedById) ?? null,
+    createdAt: d.createdAt ? toIsoUtc(dateVal(d.createdAt)) : undefined,
+    updatedAt: d.updatedAt ? toIsoUtc(dateVal(d.updatedAt)) : undefined,
+  }));
+
   return {
     regions,
     companies,
@@ -1126,5 +1187,7 @@ export function mapMasterDataPayload(raw: MasterDataRawInput): {
     projectCategories,
     projectTypes,
     procurementTypes,
+    reportingCalendarSetting,
+    reportingWeekDefinitions,
   };
 }

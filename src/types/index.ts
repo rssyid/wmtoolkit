@@ -54,6 +54,55 @@ export interface WorkItem {
   materialDeadlineDate?: string | null;
   monthlyRiskStatus?: MonthlyRiskStatus | null;
   reportNotes?: string | null;
+  locationId?: string | null;
+  plannedVolume?: number | null;
+  unit?: string | null;
+}
+
+export interface WorkItemWeeklyEntry {
+  id: string;
+  projectId: string;
+  workItemId: string;
+  year: number;
+  month: number; // 1-12
+  weekOrder: number; // 1-5
+  plannedVolume: number;
+  manualActualVolume?: number | null;
+  notes?: string | null;
+  updatedById?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ReportingCalendarSetting {
+  id: string;
+  weekStartDay: number; // 0=Minggu .. 6=Sabtu
+  defaultWeekPrefix: string;
+  updatedById?: string | null;
+  updatedAt?: string;
+}
+
+export interface ReportingWeekDefinition {
+  id: string;
+  year: number;
+  month: number; // 1-12
+  weekOrder: number; // 1-5
+  weekName: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  updatedById?: string | null;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ResolvedReportingWeek {
+  year: number;
+  month: number; // 1-12
+  weekOrder: number; // 1-5
+  weekName: string;
+  startDate: string; // YYYY-MM-DD
+  endDate: string; // YYYY-MM-DD
+  isCustom: boolean;
 }
 
 export interface ScheduleRevision {

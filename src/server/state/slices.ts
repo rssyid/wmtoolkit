@@ -50,6 +50,8 @@ import type {
   PurchaseOrder,
   PurchaseRequisition,
   Region,
+  ReportingCalendarSetting,
+  ReportingWeekDefinition,
   ServiceHandover,
   SPKContract,
   Supplier,
@@ -58,6 +60,7 @@ import type {
   USPKItem,
   VendorEvaluation,
   WeeklyProgressRecord,
+  WorkItemWeeklyEntry,
 } from "@/types";
 
 export interface ProjectsWorkflowSliceData {
@@ -74,6 +77,7 @@ export interface ProjectsWorkflowSliceData {
   serviceHandovers: ServiceHandover[];
   dailyProgress: DailyProgressRecord[];
   weeklyProgress: WeeklyProgressRecord[];
+  workItemWeeklyEntries: WorkItemWeeklyEntry[];
   commentCountsByProject: Record<string, number>;
   attachmentCountsByProject: Record<string, number>;
   auditLogs: AuditLog[];
@@ -91,6 +95,8 @@ export interface MasterDataSliceData {
   projectCategories: ProjectCategoryItem[];
   projectTypes: ProjectTypeItem[];
   procurementTypes: ProcurementTypeItem[];
+  reportingCalendarSetting: ReportingCalendarSetting;
+  reportingWeekDefinitions: ReportingWeekDefinition[];
 }
 
 export interface NotificationsSliceData {
@@ -154,6 +160,7 @@ interface ScopedProjectQueryPayload {
   serviceHandovers: RawRow[];
   boqItems: RawRow[];
   progressLogs: RawRow[];
+  workItemWeeklyEntries: RawRow[];
   commentCounts: Array<{ projectId: string; cnt: number }>;
   attachmentCounts: Array<{ projectId: string; cnt: number }>;
 }
@@ -177,6 +184,7 @@ const EMPTY_SCOPED_PAYLOAD: ScopedProjectQueryPayload = {
   serviceHandovers: [],
   boqItems: [],
   progressLogs: [],
+  workItemWeeklyEntries: [],
   commentCounts: [],
   attachmentCounts: [],
 };
@@ -214,10 +222,11 @@ export async function queryScopedProjectPayload(
             'serviceHandovers', coalesce((SELECT json_agg(sh ORDER BY sh."handoverDate" DESC) FROM service_handovers sh), '[]'::json)
           ) AS payload
         `,
-        db.$queryRaw<Array<{ payload: Pick<ScopedProjectQueryPayload, "boqItems" | "progressLogs" | "commentCounts" | "attachmentCounts"> }>>`
+        db.$queryRaw<Array<{ payload: Pick<ScopedProjectQueryPayload, "boqItems" | "progressLogs" | "workItemWeeklyEntries" | "commentCounts" | "attachmentCounts"> }>>`
           SELECT json_build_object(
             'boqItems', coalesce((SELECT json_agg(b) FROM boq_items b), '[]'::json),
             'progressLogs', coalesce((SELECT json_agg(pl ORDER BY pl."logDate" DESC) FROM progress_logs pl), '[]'::json),
+            'workItemWeeklyEntries', coalesce((SELECT json_agg(wwe ORDER BY wwe.year ASC, wwe.month ASC, wwe."weekOrder" ASC) FROM work_item_weekly_entries wwe), '[]'::json),
             'commentCounts', coalesce((SELECT json_agg(cc) FROM (SELECT "projectId", COUNT(*)::int AS cnt FROM comments GROUP BY "projectId") cc), '[]'::json),
             'attachmentCounts', coalesce((SELECT json_agg(ac) FROM (SELECT "projectId", COUNT(*)::int AS cnt FROM attachments GROUP BY "projectId") ac), '[]'::json)
           ) AS payload
@@ -228,6 +237,7 @@ export async function queryScopedProjectPayload(
         ...(partB[0]?.payload || {
           boqItems: [],
           progressLogs: [],
+          workItemWeeklyEntries: [],
           commentCounts: [],
           attachmentCounts: [],
         }),
@@ -236,7 +246,7 @@ export async function queryScopedProjectPayload(
 
     // Kecualikan tabel anak dari proyek soft-deleted (deletedAt IS NOT NULL) pada muatan awal Admin.
     const [partA, partB] = await Promise.all([
-      db.$queryRaw<Array<{ payload: Omit<ScopedProjectQueryPayload, "boqItems" | "progressLogs" | "commentCounts" | "attachmentCounts"> }>>`
+      db.$queryRaw<Array<{ payload: Omit<ScopedProjectQueryPayload, "boqItems" | "progressLogs" | "workItemWeeklyEntries" | "commentCounts" | "attachmentCounts"> }>>`
         WITH active_projects AS (
           SELECT id FROM projects WHERE "deletedAt" IS NULL
         )
@@ -259,13 +269,14 @@ export async function queryScopedProjectPayload(
           'serviceHandovers', coalesce((SELECT json_agg(sh ORDER BY sh."handoverDate" DESC) FROM service_handovers sh WHERE sh."projectId" IN (SELECT id FROM active_projects)), '[]'::json)
         ) AS payload
       `,
-      db.$queryRaw<Array<{ payload: Pick<ScopedProjectQueryPayload, "boqItems" | "progressLogs" | "commentCounts" | "attachmentCounts"> }>>`
+      db.$queryRaw<Array<{ payload: Pick<ScopedProjectQueryPayload, "boqItems" | "progressLogs" | "workItemWeeklyEntries" | "commentCounts" | "attachmentCounts"> }>>`
         WITH active_projects AS (
           SELECT id FROM projects WHERE "deletedAt" IS NULL
         )
         SELECT json_build_object(
           'boqItems', coalesce((SELECT json_agg(b) FROM boq_items b WHERE b."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
           'progressLogs', coalesce((SELECT json_agg(pl ORDER BY pl."logDate" DESC) FROM progress_logs pl WHERE pl."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+          'workItemWeeklyEntries', coalesce((SELECT json_agg(wwe ORDER BY wwe.year ASC, wwe.month ASC, wwe."weekOrder" ASC) FROM work_item_weekly_entries wwe WHERE wwe."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
           'commentCounts', coalesce((SELECT json_agg(cc) FROM (SELECT "projectId", COUNT(*)::int AS cnt FROM comments WHERE "projectId" IN (SELECT id FROM active_projects) GROUP BY "projectId") cc), '[]'::json),
           'attachmentCounts', coalesce((SELECT json_agg(ac) FROM (SELECT "projectId", COUNT(*)::int AS cnt FROM attachments WHERE "projectId" IN (SELECT id FROM active_projects) GROUP BY "projectId") ac), '[]'::json)
         ) AS payload
@@ -276,6 +287,7 @@ export async function queryScopedProjectPayload(
       ...(partB[0]?.payload || {
         boqItems: [],
         progressLogs: [],
+        workItemWeeklyEntries: [],
         commentCounts: [],
         attachmentCounts: [],
       }),
@@ -283,7 +295,7 @@ export async function queryScopedProjectPayload(
   }
 
   const [partA, partB] = await Promise.all([
-    db.$queryRaw<Array<{ payload: Omit<ScopedProjectQueryPayload, "boqItems" | "progressLogs" | "commentCounts" | "attachmentCounts"> }>>`
+    db.$queryRaw<Array<{ payload: Omit<ScopedProjectQueryPayload, "boqItems" | "progressLogs" | "workItemWeeklyEntries" | "commentCounts" | "attachmentCounts"> }>>`
       WITH active_projects AS (
         SELECT id FROM projects
         WHERE id = ANY(${visibleProjectIds}::text[])
@@ -308,7 +320,7 @@ export async function queryScopedProjectPayload(
         'serviceHandovers', coalesce((SELECT json_agg(sh ORDER BY sh."handoverDate" DESC) FROM service_handovers sh WHERE sh."projectId" IN (SELECT id FROM active_projects)), '[]'::json)
       ) AS payload
     `,
-    db.$queryRaw<Array<{ payload: Pick<ScopedProjectQueryPayload, "boqItems" | "progressLogs" | "commentCounts" | "attachmentCounts"> }>>`
+    db.$queryRaw<Array<{ payload: Pick<ScopedProjectQueryPayload, "boqItems" | "progressLogs" | "workItemWeeklyEntries" | "commentCounts" | "attachmentCounts"> }>>`
       WITH active_projects AS (
         SELECT id FROM projects
         WHERE id = ANY(${visibleProjectIds}::text[])
@@ -317,6 +329,7 @@ export async function queryScopedProjectPayload(
       SELECT json_build_object(
         'boqItems', coalesce((SELECT json_agg(b) FROM boq_items b WHERE b."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
         'progressLogs', coalesce((SELECT json_agg(pl ORDER BY pl."logDate" DESC) FROM progress_logs pl WHERE pl."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
+        'workItemWeeklyEntries', coalesce((SELECT json_agg(wwe ORDER BY wwe.year ASC, wwe.month ASC, wwe."weekOrder" ASC) FROM work_item_weekly_entries wwe WHERE wwe."projectId" IN (SELECT id FROM active_projects)), '[]'::json),
         'commentCounts', coalesce((SELECT json_agg(cc) FROM (SELECT "projectId", COUNT(*)::int AS cnt FROM comments WHERE "projectId" IN (SELECT id FROM active_projects) GROUP BY "projectId") cc), '[]'::json),
         'attachmentCounts', coalesce((SELECT json_agg(ac) FROM (SELECT "projectId", COUNT(*)::int AS cnt FROM attachments WHERE "projectId" IN (SELECT id FROM active_projects) GROUP BY "projectId") ac), '[]'::json)
       ) AS payload
@@ -328,6 +341,7 @@ export async function queryScopedProjectPayload(
     ...(partB[0]?.payload || {
       boqItems: [],
       progressLogs: [],
+      workItemWeeklyEntries: [],
       commentCounts: [],
       attachmentCounts: [],
     }),
@@ -426,6 +440,8 @@ async function loadMasterDataWithScoping(
           categories: RawRow[];
           projectTypes: RawRow[];
           procurementTypes: RawRow[];
+          reportingCalendarSetting: RawRow | null;
+          reportingWeekDefinitions: RawRow[];
         };
       }>
     >`
@@ -444,7 +460,9 @@ async function loadMasterDataWithScoping(
         'matrixRules', coalesce((SELECT json_agg(mr ORDER BY mr."minValue" ASC) FROM approval_matrix_rules mr), '[]'::json),
         'categories', coalesce((SELECT json_agg(ct ORDER BY ct.code ASC) FROM project_categories ct), '[]'::json),
         'projectTypes', coalesce((SELECT json_agg(pt ORDER BY pt.code ASC) FROM project_types pt), '[]'::json),
-        'procurementTypes', coalesce((SELECT json_agg(pct ORDER BY pct.code ASC) FROM procurement_types pct), '[]'::json)
+        'procurementTypes', coalesce((SELECT json_agg(pct ORDER BY pct.code ASC) FROM procurement_types pct), '[]'::json),
+        'reportingCalendarSetting', (SELECT row_to_json(rcs) FROM reporting_calendar_settings rcs WHERE rcs.id = 'default' LIMIT 1),
+        'reportingWeekDefinitions', coalesce((SELECT json_agg(rwd ORDER BY rwd.year ASC, rwd.month ASC, rwd."weekOrder" ASC) FROM reporting_week_definitions rwd), '[]'::json)
       ) AS payload
     `,
     resolvePicSet(),

@@ -443,6 +443,9 @@ export async function deleteAllTransactionTablesTx(
   await tx.afce.deleteMany();
   await tx.scheduleRevision.deleteMany();
   await tx.boqItem.deleteMany();
+  if (typeof tx.workItemWeeklyEntry?.deleteMany === "function") {
+    await tx.workItemWeeklyEntry.deleteMany();
+  }
   await tx.workItem.deleteMany();
   await tx.projectAttachment.deleteMany();
   await tx.projectComment.deleteMany();

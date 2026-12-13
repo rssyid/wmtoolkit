@@ -64,6 +64,9 @@ export async function addWorkItemAction(projectId: string, data: unknown) {
           materialDeadlineDate: toNullableDate(parsed.materialDeadlineDate),
           monthlyRiskStatus: parsed.monthlyRiskStatus ?? null,
           reportNotes: parsed.reportNotes?.trim() || null,
+          locationId: parsed.locationId?.trim() || null,
+          plannedVolume: parsed.plannedVolume ?? null,
+          unit: parsed.unit?.trim() || null,
         },
       });
       await recalculateProjectProgressTx(tx, projectId);
@@ -160,6 +163,11 @@ export async function updateWorkItemAction(workItemId: string, updates: unknown)
             parsed.monthlyRiskStatus !== undefined ? parsed.monthlyRiskStatus || null : undefined,
           reportNotes:
             parsed.reportNotes !== undefined ? parsed.reportNotes?.trim() || null : undefined,
+          locationId:
+            parsed.locationId !== undefined ? parsed.locationId?.trim() || null : undefined,
+          plannedVolume:
+            parsed.plannedVolume !== undefined ? parsed.plannedVolume : undefined,
+          unit: parsed.unit !== undefined ? parsed.unit?.trim() || null : undefined,
         },
       });
       await recalculateProjectProgressTx(tx, updated.projectId);

@@ -46,8 +46,14 @@ import {
   updateMasterDataProcurementTypeAction,
   deleteMasterDataProcurementTypeAction,
 } from "@/server/actions/master-data";
+import {
+  saveReportingCalendarSettingAction,
+  saveReportingWeekDefinitionsAction,
+  resetReportingWeekDefinitionsAction,
+} from "@/server/actions/reporting-calendar";
 import { getMasterDataSliceAction } from "@/server/actions/state-slices";
 import type { MasterDataSliceData } from "@/server/initial-state";
+import { DEFAULT_REPORTING_CALENDAR_SETTING } from "@/lib/reporting-week-utils";
 import {
   APPROVAL_LEVEL_ORDER,
   type ApprovalLevel,
@@ -61,6 +67,8 @@ import {
   type ProjectCategoryItem,
   type ProjectTypeItem,
   type Region,
+  type ReportingCalendarSetting,
+  type ReportingWeekDefinition,
   type Supplier,
 } from "@/types";
 import {
@@ -83,6 +91,8 @@ export interface MasterDataContextValue {
   projectCategories: ProjectCategoryItem[];
   projectTypes: ProjectTypeItem[];
   procurementTypes: ProcurementTypeItem[];
+  reportingCalendarSetting: ReportingCalendarSetting;
+  reportingWeekDefinitions: ReportingWeekDefinition[];
   applyMasterDataSlice: (data: Partial<MasterDataSliceData>) => void;
   clearMasterDataSlice: () => void;
   refreshMasterDataSlice: (options?: { broadcast?: boolean }) => Promise<void>;
@@ -120,6 +130,21 @@ export interface MasterDataContextValue {
   addMasterDataProcurementType: (item: Omit<ProcurementTypeItem, "id" | "updatedAt">) => Promise<boolean>;
   updateMasterDataProcurementType: (id: string, item: Partial<ProcurementTypeItem>) => Promise<boolean>;
   deleteMasterDataProcurementType: (id: string) => Promise<boolean>;
+  saveReportingCalendarSetting: (payload: {
+    weekStartDay: number;
+    defaultWeekPrefix?: string;
+  }) => Promise<boolean>;
+  saveReportingWeekDefinitions: (payload: {
+    year: number;
+    month: number;
+    weeks: Array<{
+      weekOrder: number;
+      weekName: string;
+      startDate: string;
+      endDate: string;
+    }>;
+  }) => Promise<boolean>;
+  resetReportingWeekDefinitions: (payload: { year: number; month: number }) => Promise<boolean>;
 }
 
 const MasterDataContext = createContext<MasterDataContextValue | undefined>(undefined);
@@ -156,6 +181,13 @@ export function MasterDataProvider({
   const [procurementTypes, setProcurementTypes] = useState<ProcurementTypeItem[]>(
     () => initialData?.procurementTypes ?? []
   );
+  const [reportingCalendarSetting, setReportingCalendarSetting] =
+    useState<ReportingCalendarSetting>(
+      () => initialData?.reportingCalendarSetting ?? DEFAULT_REPORTING_CALENDAR_SETTING
+    );
+  const [reportingWeekDefinitions, setReportingWeekDefinitions] = useState<
+    ReportingWeekDefinition[]
+  >(() => initialData?.reportingWeekDefinitions ?? []);
 
   const applyMasterDataSlice = useCallback((d: Partial<MasterDataSliceData>) => {
     if (Array.isArray(d.regions)) setRegions(d.regions);
@@ -169,6 +201,10 @@ export function MasterDataProvider({
     if (Array.isArray(d.projectCategories)) setProjectCategories(d.projectCategories);
     if (Array.isArray(d.projectTypes)) setProjectTypes(d.projectTypes);
     if (Array.isArray(d.procurementTypes)) setProcurementTypes(d.procurementTypes);
+    if (d.reportingCalendarSetting) setReportingCalendarSetting(d.reportingCalendarSetting);
+    if (Array.isArray(d.reportingWeekDefinitions)) {
+      setReportingWeekDefinitions(d.reportingWeekDefinitions);
+    }
   }, []);
 
   const clearMasterDataSlice = useCallback(() => {
@@ -183,6 +219,8 @@ export function MasterDataProvider({
     setProjectCategories([]);
     setProjectTypes([]);
     setProcurementTypes([]);
+    setReportingCalendarSetting(DEFAULT_REPORTING_CALENDAR_SETTING);
+    setReportingWeekDefinitions([]);
   }, []);
 
   const refreshMasterDataSlice = useCallback(
@@ -691,6 +729,82 @@ export function MasterDataProvider({
       "Gagal menghapus metode pengadaan. Coba lagi."
     );
 
+  const saveReportingCalendarSetting = async (payload: {
+    weekStartDay: number;
+    defaultWeekPrefix?: string;
+  }): Promise<boolean> => {
+    try {
+      const res = await saveReportingCalendarSettingAction(payload);
+      if (!res.success) {
+        toast.error(
+          res.error || "Gagal menyimpan pengaturan siklus minggu laporan. Coba lagi."
+        );
+        return false;
+      }
+      await refreshMasterDataSlice({ broadcast: true });
+      toast.success("Pengaturan siklus minggu laporan berhasil disimpan.");
+      return true;
+    } catch (err) {
+      toast.error(
+        formatErrorMessage(err, "Gagal menyimpan pengaturan siklus minggu laporan. Coba lagi.")
+      );
+      return false;
+    }
+  };
+
+  const saveReportingWeekDefinitions = async (payload: {
+    year: number;
+    month: number;
+    weeks: Array<{
+      weekOrder: number;
+      weekName: string;
+      startDate: string;
+      endDate: string;
+    }>;
+  }): Promise<boolean> => {
+    try {
+      const res = await saveReportingWeekDefinitionsAction(payload);
+      if (!res.success) {
+        toast.error(
+          res.error || "Gagal menyimpan definisi minggu laporan. Periksa rentang tanggal lalu coba lagi."
+        );
+        return false;
+      }
+      await refreshMasterDataSlice({ broadcast: true });
+      toast.success("Definisi minggu laporan berhasil diperbarui.");
+      return true;
+    } catch (err) {
+      toast.error(
+        formatErrorMessage(
+          err,
+          "Gagal menyimpan definisi minggu laporan. Periksa rentang tanggal lalu coba lagi."
+        )
+      );
+      return false;
+    }
+  };
+
+  const resetReportingWeekDefinitions = async (payload: {
+    year: number;
+    month: number;
+  }): Promise<boolean> => {
+    try {
+      const res = await resetReportingWeekDefinitionsAction(payload);
+      if (!res.success) {
+        toast.error(res.error || "Gagal mereset definisi minggu laporan. Coba lagi.");
+        return false;
+      }
+      await refreshMasterDataSlice({ broadcast: true });
+      toast.success("Definisi minggu laporan dikembalikan ke generasi otomatis.");
+      return true;
+    } catch (err) {
+      toast.error(
+        formatErrorMessage(err, "Gagal mereset definisi minggu laporan. Coba lagi.")
+      );
+      return false;
+    }
+  };
+
   const actionsRef = useRef({
     applyMasterDataSlice,
     clearMasterDataSlice,
@@ -729,6 +843,9 @@ export function MasterDataProvider({
     addMasterDataProcurementType,
     updateMasterDataProcurementType,
     deleteMasterDataProcurementType,
+    saveReportingCalendarSetting,
+    saveReportingWeekDefinitions,
+    resetReportingWeekDefinitions,
   });
   actionsRef.current = {
     applyMasterDataSlice,
@@ -768,6 +885,9 @@ export function MasterDataProvider({
     addMasterDataProcurementType,
     updateMasterDataProcurementType,
     deleteMasterDataProcurementType,
+    saveReportingCalendarSetting,
+    saveReportingWeekDefinitions,
+    resetReportingWeekDefinitions,
   };
 
   const stableActions = useMemo(
@@ -846,6 +966,12 @@ export function MasterDataProvider({
         actionsRef.current.updateMasterDataProcurementType(...a)) as typeof updateMasterDataProcurementType,
       deleteMasterDataProcurementType: ((...a: Parameters<typeof deleteMasterDataProcurementType>) =>
         actionsRef.current.deleteMasterDataProcurementType(...a)) as typeof deleteMasterDataProcurementType,
+      saveReportingCalendarSetting: ((...a: Parameters<typeof saveReportingCalendarSetting>) =>
+        actionsRef.current.saveReportingCalendarSetting(...a)) as typeof saveReportingCalendarSetting,
+      saveReportingWeekDefinitions: ((...a: Parameters<typeof saveReportingWeekDefinitions>) =>
+        actionsRef.current.saveReportingWeekDefinitions(...a)) as typeof saveReportingWeekDefinitions,
+      resetReportingWeekDefinitions: ((...a: Parameters<typeof resetReportingWeekDefinitions>) =>
+        actionsRef.current.resetReportingWeekDefinitions(...a)) as typeof resetReportingWeekDefinitions,
     }),
     []
   );
@@ -863,6 +989,8 @@ export function MasterDataProvider({
       projectCategories,
       projectTypes,
       procurementTypes,
+      reportingCalendarSetting,
+      reportingWeekDefinitions,
       ...stableActions,
     }),
     [
@@ -877,6 +1005,8 @@ export function MasterDataProvider({
       projectCategories,
       projectTypes,
       procurementTypes,
+      reportingCalendarSetting,
+      reportingWeekDefinitions,
       stableActions,
     ]
   );

@@ -72,6 +72,9 @@ export const WorkItemInputSchema = z.object({
   materialDeadlineDate: z.string().nullable().optional(),
   monthlyRiskStatus: z.enum(["Done", "On Track", "WIP", "Delay", "Postpone"]).nullable().optional(),
   reportNotes: z.string().max(2000, "Keterangan maksimal 2.000 karakter.").nullable().optional(),
+  locationId: z.string().nullable().optional(),
+  plannedVolume: z.number().nonnegative("Target volume tidak boleh kurang dari 0.").nullable().optional(),
+  unit: z.string().max(30, "Satuan maksimal 30 karakter.").nullable().optional(),
 });
 
 export const UpdateWorkItemSchema = WorkItemInputSchema.partial();
@@ -908,4 +911,90 @@ export const SaveWeeklyOutlookRowSchema = z.object({
     .max(3000, "Tindakan perbaikan maksimal 3.000 karakter.")
     .nullable()
     .optional(),
+});
+
+export const WeeklyMatrixEntryInputSchema = z.object({
+  weekOrder: z.number().int().min(1).max(5),
+  plannedVolume: z.number().nonnegative("Rencana volume mingguan tidak boleh kurang dari 0."),
+  manualActualVolume: z
+    .number()
+    .nonnegative("Realisasi volume mingguan tidak boleh kurang dari 0.")
+    .nullable()
+    .optional(),
+  notes: z.string().max(2000, "Catatan mingguan maksimal 2.000 karakter.").nullable().optional(),
+});
+
+export const SaveWeeklyMatrixRowSchema = z.object({
+  projectId: z.string().min(1),
+  workItemId: z.string().min(1),
+  year: z.number().int().min(2000).max(2100),
+  month: z.number().int().min(1).max(12),
+  workItemUpdates: z
+    .object({
+      locationId: z.string().nullable().optional(),
+      plannedVolume: z
+        .number()
+        .nonnegative("Target volume tidak boleh kurang dari 0.")
+        .nullable()
+        .optional(),
+      unit: z.string().max(30, "Satuan maksimal 30 karakter.").nullable().optional(),
+      status: z
+        .enum(["Planned", "In Progress", "On Hold", "Completed", "Cancelled"])
+        .optional(),
+      endDate: z.string().optional(),
+      reportNotes: z
+        .string()
+        .max(2000, "Keterangan maksimal 2.000 karakter.")
+        .nullable()
+        .optional(),
+    })
+    .optional(),
+  entries: z.array(WeeklyMatrixEntryInputSchema).max(5).default([]),
+});
+
+export const SaveReportingCalendarSettingSchema = z.object({
+  weekStartDay: z.number().int().min(0).max(6),
+  defaultWeekPrefix: z
+    .string()
+    .trim()
+    .min(1, "Awalan nama minggu wajib diisi.")
+    .max(10, "Awalan nama minggu maksimal 10 karakter.")
+    .default("W"),
+});
+
+export const ReportingWeekDefinitionItemSchema = z
+  .object({
+    weekOrder: z.number().int().min(1).max(5),
+    weekName: z
+      .string()
+      .trim()
+      .min(1, "Nama minggu wajib diisi.")
+      .max(20, "Nama minggu maksimal 20 karakter."),
+    startDate: z.string().min(1, "Tanggal mulai minggu wajib diisi."),
+    endDate: z.string().min(1, "Tanggal selesai minggu wajib diisi."),
+  })
+  .refine(
+    (w) => {
+      const start = new Date(w.startDate);
+      const end = new Date(w.endDate);
+      return !Number.isNaN(start.getTime()) && !Number.isNaN(end.getTime()) && start <= end;
+    },
+    {
+      message: "Rentang tanggal minggu tidak valid atau tanggal mulai melebihi tanggal selesai.",
+      path: ["endDate"],
+    }
+  );
+
+export const SaveReportingWeekDefinitionsSchema = z.object({
+  year: z.number().int().min(2000).max(2100),
+  month: z.number().int().min(1).max(12),
+  weeks: z
+    .array(ReportingWeekDefinitionItemSchema)
+    .min(1, "Minimal 1 definisi minggu harus diisi.")
+    .max(5, "Maksimal 5 definisi minggu per bulan."),
+});
+
+export const ResetReportingWeekDefinitionsSchema = z.object({
+  year: z.number().int().min(2000).max(2100),
+  month: z.number().int().min(1).max(12),
 });
