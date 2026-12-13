@@ -30,7 +30,7 @@ import {
   validatePrCreateStatus,
   validatePrStatusTransition,
 } from "@/server/workflow-state-guards";
-import { isProjectClosedOrCancelled } from "@/server/actions/projects/shared";
+import { isProjectClosedOrCancelled, toNullableDate } from "@/server/actions/projects/shared";
 
 function toPrStatusEnum(status?: string): "DRAFT" | "RELEASED" | "CLOSED" | "CANCELLED" {
   switch (status?.toUpperCase()) {
@@ -59,12 +59,6 @@ function toPoStatusEnum(status?: string): "DRAFT" | "RELEASED" | "CLOSED" | "CAN
     default:
       return "DRAFT";
   }
-}
-
-function toNullableDate(val?: string | null): Date | null {
-  if (!val || !val.trim()) return null;
-  const parsedDate = new Date(val);
-  return Number.isNaN(parsedDate.getTime()) ? null : parsedDate;
 }
 
 export async function createPrAction(rawInput: unknown) {

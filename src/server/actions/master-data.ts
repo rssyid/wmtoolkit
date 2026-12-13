@@ -54,11 +54,27 @@ export async function addMasterDataLocationAction(rawInput: unknown) {
     const admin = await requireRole(["ADMIN"]);
     const parsed = CreateEstateLocationSchema.parse(rawInput);
 
-    const existing = await db.estateLocation.findUnique({ where: { code: parsed.code } });
+    const [existing, region, company] = await Promise.all([
+      db.estateLocation.findUnique({ where: { code: parsed.code } }),
+      db.region.findUnique({ where: { id: parsed.regionId }, select: { id: true } }),
+      db.company.findUnique({ where: { id: parsed.companyId }, select: { id: true } }),
+    ]);
     if (existing) {
       return {
         success: false,
         error: `Kode kebun "${parsed.code}" sudah terdaftar. Gunakan kode kebun lain.`,
+      };
+    }
+    if (!region) {
+      return {
+        success: false,
+        error: "Wilayah induk tidak ditemukan. Muat ulang halaman lalu pilih ulang wilayah.",
+      };
+    }
+    if (!company) {
+      return {
+        success: false,
+        error: "Perusahaan (PT) induk tidak ditemukan. Muat ulang halaman lalu pilih ulang perusahaan.",
       };
     }
 
@@ -99,16 +115,47 @@ export async function updateMasterDataLocationAction(id: string, rawInput: unkno
     const admin = await requireRole(["ADMIN"]);
     const parsed = UpdateEstateLocationSchema.parse(rawInput);
 
-    if (parsed.code) {
-      const existing = await db.estateLocation.findFirst({
-        where: { code: parsed.code, NOT: { id } },
-      });
-      if (existing) {
-        return {
-          success: false,
-          error: `Kode kebun "${parsed.code}" sudah dipakai. Gunakan kode kebun lain.`,
-        };
-      }
+    const [current, existingCode, region, company] = await Promise.all([
+      db.estateLocation.findUnique({ where: { id }, select: { id: true } }),
+      parsed.code
+        ? db.estateLocation.findFirst({
+            where: { code: parsed.code, NOT: { id } },
+          })
+        : Promise.resolve(null),
+      parsed.regionId !== undefined
+        ? db.region.findUnique({ where: { id: parsed.regionId }, select: { id: true } })
+        : Promise.resolve({ id: "" }),
+      parsed.companyId !== undefined
+        ? db.company.findUnique({ where: { id: parsed.companyId }, select: { id: true } })
+        : Promise.resolve({ id: "" }),
+    ]);
+
+    if (!current) {
+      return {
+        success: false,
+        error: "Data kebun tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+      };
+    }
+
+    if (existingCode) {
+      return {
+        success: false,
+        error: `Kode kebun "${parsed.code}" sudah dipakai. Gunakan kode kebun lain.`,
+      };
+    }
+
+    if (parsed.regionId !== undefined && !region) {
+      return {
+        success: false,
+        error: "Wilayah induk tidak ditemukan. Muat ulang halaman lalu pilih ulang wilayah.",
+      };
+    }
+
+    if (parsed.companyId !== undefined && !company) {
+      return {
+        success: false,
+        error: "Perusahaan (PT) induk tidak ditemukan. Muat ulang halaman lalu pilih ulang perusahaan.",
+      };
     }
 
     const updated = await db.estateLocation.update({
@@ -461,9 +508,18 @@ export async function addMasterDataBlockAction(rawInput: unknown) {
     const admin = await requireRole(["ADMIN"]);
     const parsed = CreateEstateBlockSchema.parse(rawInput);
 
-    const existing = await db.estateBlock.findFirst({
-      where: { estateId: parsed.estateId, code: parsed.code },
-    });
+    const [estate, existing] = await Promise.all([
+      db.estateLocation.findUnique({ where: { id: parsed.estateId }, select: { id: true } }),
+      db.estateBlock.findFirst({
+        where: { estateId: parsed.estateId, code: parsed.code },
+      }),
+    ]);
+    if (!estate) {
+      return {
+        success: false,
+        error: "Kebun induk tidak ditemukan. Muat ulang halaman lalu pilih ulang kebun.",
+      };
+    }
     if (existing) {
       return {
         success: false,
@@ -508,19 +564,41 @@ export async function updateMasterDataBlockAction(id: string, rawInput: unknown)
     const admin = await requireRole(["ADMIN"]);
     const parsed = UpdateEstateBlockSchema.parse(rawInput);
 
-    if (parsed.code) {
-      const current = await db.estateBlock.findUnique({ where: { id } });
-      const targetEstateId = parsed.estateId || current?.estateId;
-      if (targetEstateId) {
-        const existing = await db.estateBlock.findFirst({
-          where: { estateId: targetEstateId, code: parsed.code, NOT: { id } },
-        });
-        if (existing) {
-          return {
-            success: false,
-            error: `Kode blok "${parsed.code}" sudah dipakai pada kebun ini. Gunakan kode blok lain.`,
-          };
-        }
+    const [current, targetEstate] = await Promise.all([
+      db.estateBlock.findUnique({
+        where: { id },
+        select: { id: true, estateId: true, code: true },
+      }),
+      parsed.estateId !== undefined
+        ? db.estateLocation.findUnique({ where: { id: parsed.estateId }, select: { id: true } })
+        : Promise.resolve({ id: "" }),
+    ]);
+
+    if (!current) {
+      return {
+        success: false,
+        error: "Data blok tidak ditemukan. Muat ulang halaman lalu coba lagi.",
+      };
+    }
+
+    if (parsed.estateId !== undefined && !targetEstate) {
+      return {
+        success: false,
+        error: "Kebun induk tidak ditemukan. Muat ulang halaman lalu pilih ulang kebun.",
+      };
+    }
+
+    if (parsed.code !== undefined || parsed.estateId !== undefined) {
+      const targetEstateId = parsed.estateId ?? current.estateId;
+      const targetCode = parsed.code ?? current.code;
+      const existing = await db.estateBlock.findFirst({
+        where: { estateId: targetEstateId, code: targetCode, NOT: { id } },
+      });
+      if (existing) {
+        return {
+          success: false,
+          error: `Kode blok "${targetCode}" sudah dipakai pada kebun ini. Gunakan kode blok lain.`,
+        };
       }
     }
 

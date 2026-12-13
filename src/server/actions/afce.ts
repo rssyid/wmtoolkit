@@ -11,7 +11,6 @@ import { UserFacingError, formatActionError } from "@/server/errors";
 import { toPlainObject } from "@/server/serialize";
 import { APPROVAL_LEVEL_LABELS, ApprovalLevel } from "@/types";
 import { findMatchingApprovalTier } from "@/lib/approval-matrix-utils";
-import { canAccessCompany } from "@/lib/access-control";
 import {
   CreateAfceSchema,
   ProcessAfceActionSchema,
@@ -21,60 +20,10 @@ import {
 } from "@/server/schemas";
 import { syncDocumentAttachmentTx } from "@/server/document-attachments";
 import {
-  createTargetedNotificationsTx,
-  type TargetedNotificationParams,
-} from "@/server/notifications";
+  resolveProjectApproverUserIdsTx,
+  safeSendTargetedNotificationTx,
+} from "@/server/actions/shared-notifications";
 import { isProjectClosedOrCancelled } from "@/server/actions/projects/shared";
-
-type AfceTxClient = Parameters<Parameters<typeof db.$transaction>[0]>[0];
-
-async function resolveProjectApproverUserIdsTx(
-  tx: AfceTxClient,
-  project: { companyId?: string | null; locationId?: string | null },
-  excludeUserId?: string
-): Promise<string[]> {
-  if (!tx.user || typeof tx.user.findMany !== "function") {
-    return [];
-  }
-
-  let companyId = project.companyId ?? null;
-  if (!companyId && project.locationId && tx.estateLocation && typeof tx.estateLocation.findUnique === "function") {
-    const loc = await tx.estateLocation.findUnique({
-      where: { id: project.locationId },
-      select: { companyId: true },
-    });
-    companyId = loc?.companyId ?? null;
-  }
-
-  if (!companyId) return [];
-
-  const approvers = await tx.user.findMany({
-    where: { role: "APPROVER", isActive: true },
-    select: { id: true, role: true, assignedCompanyIds: true },
-  });
-
-  return approvers
-    .filter((approver) => canAccessCompany(approver, companyId))
-    .map((approver) => approver.id)
-    .filter((id) => !excludeUserId || id !== excludeUserId);
-}
-
-async function safeSendTargetedNotificationTx(
-  tx: AfceTxClient,
-  params: TargetedNotificationParams
-): Promise<void> {
-  if (
-    !tx.user ||
-    typeof tx.user.findMany !== "function" ||
-    !tx.notification ||
-    typeof tx.notification.createMany !== "function" ||
-    !tx.notificationSetting ||
-    typeof tx.notificationSetting.findMany !== "function"
-  ) {
-    return;
-  }
-  await createTargetedNotificationsTx(tx, params);
-}
 
 export async function createAfceAction(rawInput: unknown) {
   try {

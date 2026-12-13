@@ -12,6 +12,7 @@ import {
   isR2Configured,
 } from "@/server/cloudflare-r2";
 import type { SessionUser } from "@/server/auth-guard";
+import { defaultGetCurrentUser } from "@/server/api-handlers/shared";
 import { authorizeStorageFileAccess } from "@/server/document-attachments";
 import { checkRateLimit } from "@/server/rate-limit";
 import { measureServerTiming } from "@/server/perf-logger";
@@ -25,11 +26,6 @@ export interface FileDownloadHandlerDeps {
   isR2Configured?: typeof isR2Configured;
   createR2PresignedDownloadUrl?: typeof createR2PresignedDownloadUrl;
   downloadFileFromStorage?: typeof downloadFileFromStorage;
-}
-
-async function defaultGetCurrentUser(): Promise<SessionUser | null> {
-  const { getCurrentUser } = await import("@/server/auth-guard");
-  return getCurrentUser();
 }
 
 function resolveR2KeyBasename(fileId: string): string | undefined {

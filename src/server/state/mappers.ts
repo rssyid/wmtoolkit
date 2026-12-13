@@ -1088,6 +1088,14 @@ export function mapMasterDataPayload(raw: MasterDataRawInput): {
     })
     .map((u) => {
       const uid = str(u.id);
+      const rawAvatarUrl = optStr(u.avatarUrl);
+      const avatarUrl =
+        uid !== raw.activeUserId &&
+        rawAvatarUrl &&
+        rawAvatarUrl.toLowerCase().startsWith("data:") &&
+        rawAvatarUrl.length > 8192
+          ? undefined
+          : rawAvatarUrl;
       return {
         id: uid,
         name: str(u.name),
@@ -1101,7 +1109,7 @@ export function mapMasterDataPayload(raw: MasterDataRawInput): {
           : undefined,
         bio: raw.isAdminUser || uid === raw.activeUserId ? optStr(u.bio) : undefined,
         timeZone: (optStr(u.timeZone) as "WIB" | "WITA" | "WIT") || "WIB",
-        avatarUrl: optStr(u.avatarUrl),
+        avatarUrl,
         status: u.isActive ? "Active" : "Inactive",
         updatedAt: toDateStr(dateVal(u.updatedAt)),
       };

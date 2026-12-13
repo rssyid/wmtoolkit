@@ -436,6 +436,46 @@ export async function createR2PresignedDownloadUrl(params: {
   }
 }
 
+export interface R2ObjectHeadInfo {
+  contentLength?: number;
+  contentType?: string;
+  etag?: string;
+  size?: number;
+}
+
+export async function headR2Object(fileId: string): Promise<R2ObjectHeadInfo | null> {
+  if (!isR2Configured()) return null;
+  const objectKey = decodeR2FileId(fileId);
+  if (!objectKey) return null;
+
+  try {
+    const { client, bucketName } = createR2Client();
+    const res = await client.send(
+      new HeadObjectCommand({
+        Bucket: bucketName,
+        Key: objectKey,
+      })
+    );
+    const size = typeof res.ContentLength === "number" ? res.ContentLength : undefined;
+    return {
+      contentLength: size,
+      size,
+      contentType: res.ContentType || undefined,
+      etag: res.ETag || undefined,
+    };
+  } catch (error: unknown) {
+    const details = extractR2ErrorDetails(error);
+    if (details.statusCode === 404 || details.code === "NoSuchKey" || details.name === "NoSuchKey") {
+      return null;
+    }
+    throw new CloudflareR2Error(
+      formatR2Error(error, "memeriksa metadata berkas Cloudflare R2"),
+      classifyR2Status(error),
+      details.code
+    );
+  }
+}
+
 export async function getR2ObjectHead(fileId: string): Promise<{
   name: string;
   mimeType: string;
