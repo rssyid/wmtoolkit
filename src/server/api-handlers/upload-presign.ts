@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import type { ProjectAccessRecord, SessionUser } from "@/server/auth-guard";
+import { defaultGetCurrentUser } from "@/server/api-handlers/shared";
 import {
   resolveCanonicalUploadMimeType,
   validateUploadFileMeta,
@@ -20,11 +21,6 @@ export interface UploadPresignHandlerDeps {
   getActiveStorageProvider?: typeof getActiveStorageProvider;
   createR2PresignedUpload?: typeof createR2PresignedUpload;
   registerStorageObject?: typeof registerStorageObject;
-}
-
-async function defaultGetCurrentUser(): Promise<SessionUser | null> {
-  const { getCurrentUser } = await import("@/server/auth-guard");
-  return getCurrentUser();
 }
 
 async function defaultRequireProjectApproveAccess(

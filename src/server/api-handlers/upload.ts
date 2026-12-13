@@ -6,13 +6,17 @@ import {
   isStorageConfigured,
 } from "@/server/storage";
 import type { ProjectAccessRecord, SessionUser } from "@/server/auth-guard";
+import { defaultGetCurrentUser } from "@/server/api-handlers/shared";
 import { registerStorageObject } from "@/server/document-attachments";
 import { checkRateLimit } from "@/server/rate-limit";
 import {
+  MAX_UPLOAD_BYTES,
   resolveCanonicalUploadMimeType,
   validateUploadFileMeta,
   validateUploadMagicBytes,
 } from "@/lib/upload-validation";
+
+const MAX_UPLOAD_MULTIPART_OVERHEAD_BYTES = 64 * 1024;
 
 export interface UploadHandlerDeps {
   getCurrentUser?: () => Promise<SessionUser | null>;
@@ -26,11 +30,6 @@ export interface UploadHandlerDeps {
   uploadBufferToR2?: typeof uploadBufferToR2;
   registerStorageObject?: typeof registerStorageObject;
   deleteFileFromStorage?: typeof deleteFileFromStorage;
-}
-
-async function defaultGetCurrentUser(): Promise<SessionUser | null> {
-  const { getCurrentUser } = await import("@/server/auth-guard");
-  return getCurrentUser();
 }
 
 async function defaultRequireProjectApproveAccess(
@@ -103,6 +102,23 @@ export async function handleUploadPost(
         },
         { status: 503 }
       );
+    }
+
+    const rawContentLength = req.headers.get("content-length");
+    if (rawContentLength !== null) {
+      const parsedContentLength = Number(rawContentLength.trim());
+      if (
+        Number.isFinite(parsedContentLength) &&
+        parsedContentLength > MAX_UPLOAD_BYTES + MAX_UPLOAD_MULTIPART_OVERHEAD_BYTES
+      ) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: "Ukuran berkas atau payload unggahan melebihi batas maksimum 15 MB.",
+          },
+          { status: 413 }
+        );
+      }
     }
 
     const formData = await req.formData();

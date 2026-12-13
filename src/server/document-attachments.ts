@@ -1,5 +1,9 @@
 import { extractStorageFileId, isGoogleDriveUrl, isR2FileId } from "@/lib/storage-utils";
-import { extractFileExtension, validateUploadMagicBytes } from "@/lib/upload-validation";
+import {
+  MAX_UPLOAD_BYTES,
+  extractFileExtension,
+  validateUploadMagicBytes,
+} from "@/lib/upload-validation";
 import { isSafeHttpOrInternalUrl } from "@/server/schemas";
 import { canViewProject, isProjectOwner } from "@/lib/access-control";
 import type { SessionUser } from "@/server/auth-guard";
@@ -9,6 +13,7 @@ import { deleteFileFromStorage } from "@/server/storage";
 import {
   decodeR2FileId,
   deleteFileFromR2,
+  headR2Object,
   isR2Configured,
   readR2ObjectHeadBytes,
 } from "@/server/cloudflare-r2";
@@ -499,6 +504,9 @@ export async function verifyR2UploadMagicBytesWithDeps(
   },
   deps: {
     isR2Configured: () => boolean;
+    headR2Object?: (
+      fileId: string
+    ) => Promise<{ size?: number; contentLength?: number } | null>;
     readHeadBytes: (fileId: string, maxBytes?: number) => Promise<Buffer | Uint8Array | null>;
     deleteR2Object: (fileId: string) => Promise<void>;
     deleteStorageRecord: (fileId: string) => Promise<void>;
@@ -512,6 +520,61 @@ export async function verifyR2UploadMagicBytesWithDeps(
   }
   if (!deps.isR2Configured()) {
     return { ok: true, skipped: true };
+  }
+
+  if (deps.headR2Object) {
+    let headInfo: { size?: number; contentLength?: number } | null;
+    try {
+      headInfo = await deps.headR2Object(params.fileId);
+    } catch (err: unknown) {
+      console.warn(
+        `Gagal memeriksa metadata R2 sebelum validasi magic bytes [${params.fileId}]:`,
+        err
+      );
+      return {
+        ok: false,
+        error:
+          "Gagal memverifikasi ukuran berkas di penyimpanan. Coba unggah ulang beberapa saat lagi.",
+      };
+    }
+
+    if (headInfo === null) {
+      await Promise.allSettled([deps.deleteStorageRecord(params.fileId)]);
+      return {
+        ok: false,
+        error: "Berkas belum selesai diunggah ke penyimpanan. Unggah ulang berkas lalu coba lagi.",
+      };
+    }
+
+    const actualSize =
+      typeof headInfo.contentLength === "number"
+        ? headInfo.contentLength
+        : typeof headInfo.size === "number"
+          ? headInfo.size
+          : undefined;
+
+    if (typeof actualSize === "number" && actualSize <= 0) {
+      await Promise.allSettled([
+        deps.deleteR2Object(params.fileId),
+        deps.deleteStorageRecord(params.fileId),
+      ]);
+      return {
+        ok: false,
+        error: "Berkas kosong tidak dapat diunggah. Unggah ulang berkas dengan konten yang valid.",
+      };
+    }
+
+    if (typeof actualSize === "number" && actualSize > MAX_UPLOAD_BYTES) {
+      await Promise.allSettled([
+        deps.deleteR2Object(params.fileId),
+        deps.deleteStorageRecord(params.fileId),
+      ]);
+      return {
+        ok: false,
+        error:
+          "Ukuran berkas di penyimpanan melebihi batas maksimum 15 MB. Berkas dibatalkan dan dihapus demi keamanan.",
+      };
+    }
   }
 
   const candidateNames: string[] = [];
@@ -579,6 +642,7 @@ export async function verifyR2UploadedFileMagicBytes(params: {
 }): Promise<void> {
   const result = await verifyR2UploadMagicBytesWithDeps(params, {
     isR2Configured,
+    headR2Object,
     readHeadBytes: readR2ObjectHeadBytes,
     deleteR2Object: deleteFileFromR2,
     deleteStorageRecord: async (fileId: string) => {

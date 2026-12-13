@@ -173,7 +173,13 @@ export async function loadInitialAppStateForUser(
             SELECT json_build_object(
               'users', coalesce((
                 SELECT json_agg(us ORDER BY us.name ASC) FROM (
-                  SELECT id, name, email, role, jabatan, "estateName", "assignedCompanyIds", bio, "timeZone", "avatarUrl", "isActive", "updatedAt"
+                  SELECT id, name, email, role, jabatan, "estateName", "assignedCompanyIds", bio, "timeZone",
+                    CASE
+                      WHEN id = ${userId} THEN "avatarUrl"
+                      WHEN "avatarUrl" ILIKE 'data:%' AND char_length("avatarUrl") > 8192 THEN NULL
+                      ELSE "avatarUrl"
+                    END AS "avatarUrl",
+                    "isActive", "updatedAt"
                   FROM users
                 ) us
               ), '[]'::json),

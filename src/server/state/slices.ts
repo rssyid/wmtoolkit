@@ -453,7 +453,13 @@ async function loadMasterDataWithScoping(
         'suppliers', coalesce((SELECT json_agg(sp ORDER BY sp.code ASC) FROM suppliers sp), '[]'::json),
         'users', coalesce((
           SELECT json_agg(us ORDER BY us.name ASC) FROM (
-            SELECT id, name, email, role, jabatan, "estateName", "assignedCompanyIds", bio, "timeZone", "avatarUrl", "isActive", "updatedAt"
+            SELECT id, name, email, role, jabatan, "estateName", "assignedCompanyIds", bio, "timeZone",
+              CASE
+                WHEN id = ${scoping.userId} THEN "avatarUrl"
+                WHEN "avatarUrl" ILIKE 'data:%' AND char_length("avatarUrl") > 8192 THEN NULL
+                ELSE "avatarUrl"
+              END AS "avatarUrl",
+              "isActive", "updatedAt"
             FROM users
           ) us
         ), '[]'::json),
@@ -692,25 +698,61 @@ function getJakartaStartOfTodayUtc(): Date {
 }
 
 async function countDistinctAuditEntities(filters: AuditLogQueryFilters): Promise<number> {
+  const conditions: Prisma.Sql[] = [];
+
   if (filters.projectId) {
-    const rows = filters.includeEntityIdsInProject
-      ? await db.$queryRaw<Array<{ cnt: number }>>`
-          SELECT COUNT(DISTINCT ("entityType", "entityId"))::int AS cnt
-          FROM audit_logs
-          WHERE "projectId" = ${filters.projectId} OR "entityId" = ${filters.projectId}
-        `
-      : await db.$queryRaw<Array<{ cnt: number }>>`
-          SELECT COUNT(DISTINCT ("entityType", "entityId"))::int AS cnt
-          FROM audit_logs
-          WHERE "projectId" = ${filters.projectId}
-        `;
-    return Number(rows[0]?.cnt ?? 0);
+    if (filters.includeEntityIdsInProject) {
+      conditions.push(
+        Prisma.sql`("projectId" = ${filters.projectId} OR "entityId" = ${filters.projectId})`
+      );
+    } else {
+      conditions.push(Prisma.sql`"projectId" = ${filters.projectId}`);
+    }
   }
 
-  const rows = await db.$queryRaw<Array<{ cnt: number }>>`
-    SELECT COUNT(DISTINCT ("entityType", "entityId"))::int AS cnt
-    FROM audit_logs
-  `;
+  if (filters.entityTypes && filters.entityTypes.length > 0) {
+    conditions.push(Prisma.sql`"entityType"::text IN (${Prisma.join(filters.entityTypes)})`);
+  } else if (filters.entityType && filters.entityType !== "ALL") {
+    conditions.push(Prisma.sql`"entityType"::text = ${filters.entityType}`);
+  } else if (filters.category && filters.category !== "ALL") {
+    const types = resolveAuditCategoryEntityTypes(filters.category);
+    if (types && types.length > 0) {
+      conditions.push(Prisma.sql`"entityType"::text IN (${Prisma.join(types)})`);
+    }
+  }
+
+  if (filters.action && filters.action !== "ALL") {
+    conditions.push(Prisma.sql`"action"::text = ${filters.action}`);
+  }
+
+  const q = filters.search?.trim();
+  if (q) {
+    const escaped = q.replace(/[\\%_]/g, "\\$&");
+    const pattern = `%${escaped}%`;
+    conditions.push(
+      Prisma.sql`(
+        "userName" ILIKE ${pattern} ESCAPE '\\'
+        OR "entityTitle" ILIKE ${pattern} ESCAPE '\\'
+        OR "projectName" ILIKE ${pattern} ESCAPE '\\'
+        OR notes ILIKE ${pattern} ESCAPE '\\'
+        OR "ipAddress" ILIKE ${pattern} ESCAPE '\\'
+        OR "entityId" ILIKE ${pattern} ESCAPE '\\'
+      )`
+    );
+  }
+
+  const whereClause =
+    conditions.length > 0
+      ? Prisma.sql`WHERE ${Prisma.join(conditions, " AND ")}`
+      : Prisma.empty;
+
+  const rows = await db.$queryRaw<Array<{ cnt: number }>>(
+    Prisma.sql`
+      SELECT COUNT(DISTINCT ("entityType", "entityId"))::int AS cnt
+      FROM audit_logs
+      ${whereClause}
+    `
+  );
   return Number(rows[0]?.cnt ?? 0);
 }
 

@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import type { SessionUser } from "@/server/auth-guard";
+import { defaultGetCurrentUser } from "@/server/api-handlers/shared";
 import {
   canAccessCompany,
   resolveProjectCompanyId,
@@ -34,11 +35,6 @@ export interface CronCheckDeadlinesDeps {
 async function defaultGetDb(): Promise<DbClient> {
   const { db } = await import("@/server/db");
   return db;
-}
-
-async function defaultGetCurrentUser(): Promise<SessionUser | null> {
-  const { getCurrentUser } = await import("@/server/auth-guard");
-  return getCurrentUser();
 }
 
 function isProjectClosedOrCancelled(status?: string | null): boolean {
