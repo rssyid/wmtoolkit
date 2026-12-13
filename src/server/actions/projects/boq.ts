@@ -3,18 +3,18 @@
 import { db } from "@/server/db";
 import { requireProjectManageAccess, requireRole } from "@/server/auth-guard";
 import { recordServerAuditLog } from "@/server/audit";
-import { formatActionError } from "@/server/errors";
+import { UserFacingError, formatActionError } from "@/server/errors";
 import { toPlainObject } from "@/server/serialize";
 import { BoqItemInputSchema, UpdateBoqItemSchema } from "@/server/schemas";
-import { roundCurrency } from "@/server/actions/projects/shared";
+import { isProjectClosedOrCancelled, roundCurrency } from "@/server/actions/projects/shared";
 
 export async function addBoqItemAction(projectId: string, data: unknown) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = BoqItemInputSchema.parse(data);
 
-    const project = await requireProjectManageAccess(user, projectId);
-    if (!project || project.deletedAt) {
+    const projectAccess = await requireProjectManageAccess(user, projectId);
+    if (!projectAccess || projectAccess.deletedAt) {
       return {
         success: false,
         error: "Proyek tidak ditemukan atau sudah berada di Recycle Bin. Pulihkan proyek terlebih dahulu.",
@@ -25,33 +25,58 @@ export async function addBoqItemAction(projectId: string, data: unknown) {
     const unitPrice = Number(parsed.unitPrice);
     const totalPrice = roundCurrency(volume * unitPrice);
 
-    const boq = await db.boqItem.create({
-      data: {
-        id: parsed.id || undefined,
-        projectId,
-        itemCode: parsed.itemCode,
-        name: parsed.name,
-        volume,
-        unit: parsed.unit,
-        unitPrice,
-        totalPrice,
-        weight: Number(parsed.weight),
-        status: parsed.status,
-      },
+    const txResult = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${projectId} FOR UPDATE`;
+
+      const project = await tx.project.findUnique({
+        where: { id: projectId },
+        select: { id: true, name: true, status: true, deletedAt: true },
+      });
+      if (!project || project.deletedAt) {
+        throw new UserFacingError(
+          "Proyek tidak ditemukan atau sudah berada di Recycle Bin. Pulihkan proyek terlebih dahulu."
+        );
+      }
+      if (isProjectClosedOrCancelled(project.status)) {
+        throw new UserFacingError(
+          "Item BOQ belum bisa ditambahkan karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
+      }
+
+      const boq = await tx.boqItem.create({
+        data: {
+          id: parsed.id || undefined,
+          projectId,
+          itemCode: parsed.itemCode,
+          name: parsed.name,
+          volume,
+          unit: parsed.unit,
+          unitPrice,
+          totalPrice,
+          weight: Number(parsed.weight),
+          status: parsed.status,
+        },
+      });
+
+      return { project, boq };
     });
 
     await recordServerAuditLog({
       action: "CREATE",
       entityType: "BOQ_ITEM",
-      entityId: boq.id,
-      entityTitle: `${boq.itemCode} - ${boq.name}`,
-      projectId: project.id,
-      projectName: project.name,
-      afterData: { itemCode: boq.itemCode, name: boq.name, totalPrice: Number(boq.totalPrice) },
-      notes: `Item BOQ "${boq.name}" ditambahkan oleh ${user.name}`,
+      entityId: txResult.boq.id,
+      entityTitle: `${txResult.boq.itemCode} - ${txResult.boq.name}`,
+      projectId: txResult.project.id,
+      projectName: txResult.project.name,
+      afterData: {
+        itemCode: txResult.boq.itemCode,
+        name: txResult.boq.name,
+        totalPrice: Number(txResult.boq.totalPrice),
+      },
+      notes: `Item BOQ "${txResult.boq.name}" ditambahkan oleh ${user.name}`,
     });
 
-    return { success: true, boqItem: toPlainObject(boq) };
+    return { success: true, boqItem: toPlainObject(txResult.boq) };
   } catch (err: unknown) {
     console.error("Gagal menambah item BOQ:", err);
     return {
@@ -66,61 +91,82 @@ export async function updateBoqItemAction(boqItemId: string, rawData: unknown) {
     const user = await requireRole(["ADMIN", "PIC"]);
     const parsed = UpdateBoqItemSchema.parse(rawData);
 
-    const existing = await db.boqItem.findUnique({
+    const existingLookup = await db.boqItem.findUnique({
       where: { id: boqItemId },
-      include: { project: { select: { id: true, name: true, deletedAt: true } } },
+      select: { id: true, projectId: true },
     });
-    if (!existing || existing.project.deletedAt) {
+    if (!existingLookup) {
       return {
         success: false,
         error:
           "Item BOQ atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
       };
     }
-    await requireProjectManageAccess(user, existing.projectId);
+    await requireProjectManageAccess(user, existingLookup.projectId);
 
-    const nextVolume = parsed.volume !== undefined ? Number(parsed.volume) : Number(existing.volume);
-    const nextUnitPrice =
-      parsed.unitPrice !== undefined ? Number(parsed.unitPrice) : Number(existing.unitPrice);
-    const nextTotalPrice = roundCurrency(nextVolume * nextUnitPrice);
+    const txResult = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${existingLookup.projectId} FOR UPDATE`;
 
-    const updated = await db.boqItem.update({
-      where: { id: boqItemId },
-      data: {
-        ...(parsed.itemCode !== undefined ? { itemCode: parsed.itemCode } : {}),
-        ...(parsed.name !== undefined ? { name: parsed.name } : {}),
-        ...(parsed.volume !== undefined ? { volume: nextVolume } : {}),
-        ...(parsed.unit !== undefined ? { unit: parsed.unit } : {}),
-        ...(parsed.unitPrice !== undefined ? { unitPrice: nextUnitPrice } : {}),
-        totalPrice: nextTotalPrice,
-        ...(parsed.weight !== undefined ? { weight: Number(parsed.weight) } : {}),
-        ...(parsed.status !== undefined ? { status: parsed.status } : {}),
-      },
+      const existing = await tx.boqItem.findUnique({
+        where: { id: boqItemId },
+        include: { project: { select: { id: true, name: true, status: true, deletedAt: true } } },
+      });
+      if (!existing || existing.project.deletedAt) {
+        throw new UserFacingError(
+          "Item BOQ atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+      if (isProjectClosedOrCancelled(existing.project.status)) {
+        throw new UserFacingError(
+          "Item BOQ tidak dapat diubah karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
+      }
+
+      const nextVolume = parsed.volume !== undefined ? Number(parsed.volume) : Number(existing.volume);
+      const nextUnitPrice =
+        parsed.unitPrice !== undefined ? Number(parsed.unitPrice) : Number(existing.unitPrice);
+      const nextTotalPrice = roundCurrency(nextVolume * nextUnitPrice);
+
+      const updated = await tx.boqItem.update({
+        where: { id: boqItemId },
+        data: {
+          ...(parsed.itemCode !== undefined ? { itemCode: parsed.itemCode } : {}),
+          ...(parsed.name !== undefined ? { name: parsed.name } : {}),
+          ...(parsed.volume !== undefined ? { volume: nextVolume } : {}),
+          ...(parsed.unit !== undefined ? { unit: parsed.unit } : {}),
+          ...(parsed.unitPrice !== undefined ? { unitPrice: nextUnitPrice } : {}),
+          totalPrice: nextTotalPrice,
+          ...(parsed.weight !== undefined ? { weight: Number(parsed.weight) } : {}),
+          ...(parsed.status !== undefined ? { status: parsed.status } : {}),
+        },
+      });
+
+      return { existing, updated };
     });
 
     await recordServerAuditLog({
       action: "UPDATE",
       entityType: "BOQ_ITEM",
-      entityId: updated.id,
-      entityTitle: `${updated.itemCode} - ${updated.name}`,
-      projectId: existing.projectId,
-      projectName: existing.project.name,
+      entityId: txResult.updated.id,
+      entityTitle: `${txResult.updated.itemCode} - ${txResult.updated.name}`,
+      projectId: txResult.existing.projectId,
+      projectName: txResult.existing.project.name,
       beforeData: {
-        itemCode: existing.itemCode,
-        name: existing.name,
-        volume: Number(existing.volume),
-        totalPrice: Number(existing.totalPrice),
+        itemCode: txResult.existing.itemCode,
+        name: txResult.existing.name,
+        volume: Number(txResult.existing.volume),
+        totalPrice: Number(txResult.existing.totalPrice),
       },
       afterData: {
-        itemCode: updated.itemCode,
-        name: updated.name,
-        volume: Number(updated.volume),
-        totalPrice: Number(updated.totalPrice),
+        itemCode: txResult.updated.itemCode,
+        name: txResult.updated.name,
+        volume: Number(txResult.updated.volume),
+        totalPrice: Number(txResult.updated.totalPrice),
       },
-      notes: `Item BOQ "${updated.name}" diperbarui oleh ${user.name}`,
+      notes: `Item BOQ "${txResult.updated.name}" diperbarui oleh ${user.name}`,
     });
 
-    return { success: true, boqItem: toPlainObject(updated) };
+    return { success: true, boqItem: toPlainObject(txResult.updated) };
   } catch (err: unknown) {
     console.error("Gagal memperbarui item BOQ:", err);
     return {
@@ -133,20 +179,40 @@ export async function updateBoqItemAction(boqItemId: string, rawData: unknown) {
 export async function deleteBoqItemAction(boqItemId: string) {
   try {
     const user = await requireRole(["ADMIN", "PIC"]);
-    const existing = await db.boqItem.findUnique({
+    const existingLookup = await db.boqItem.findUnique({
       where: { id: boqItemId },
-      include: { project: { select: { id: true, name: true, deletedAt: true } } },
+      select: { id: true, projectId: true },
     });
-    if (!existing || existing.project.deletedAt) {
+    if (!existingLookup) {
       return {
         success: false,
         error:
           "Item BOQ atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi.",
       };
     }
-    await requireProjectManageAccess(user, existing.projectId);
+    await requireProjectManageAccess(user, existingLookup.projectId);
 
-    await db.boqItem.delete({ where: { id: boqItemId } });
+    const existing = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${existingLookup.projectId} FOR UPDATE`;
+
+      const row = await tx.boqItem.findUnique({
+        where: { id: boqItemId },
+        include: { project: { select: { id: true, name: true, status: true, deletedAt: true } } },
+      });
+      if (!row || row.project.deletedAt) {
+        throw new UserFacingError(
+          "Item BOQ atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+      if (isProjectClosedOrCancelled(row.project.status)) {
+        throw new UserFacingError(
+          "Item BOQ tidak dapat dihapus karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
+      }
+
+      await tx.boqItem.delete({ where: { id: boqItemId } });
+      return row;
+    });
 
     await recordServerAuditLog({
       action: "DELETE",

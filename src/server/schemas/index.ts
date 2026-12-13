@@ -846,6 +846,11 @@ export const ResetAllOnboardingSchema = z.object({
   showWelcomeModal: z.boolean().optional().default(false),
 });
 
+const WmSummaryPrPoStatusSchema = z.preprocess(
+  (val) => (typeof val === "string" ? val.trim().toUpperCase() : val),
+  z.enum(["DRAFT", "RELEASED", "CLOSED", "CANCELLED"])
+);
+
 export const SaveWmSummaryRowSchema = z.object({
   projectId: z.string().min(1),
   workItemId: z.string().min(1),
@@ -872,7 +877,7 @@ export const SaveWmSummaryRowSchema = z.object({
       prNumber: z.string().min(3, "Nomor PR minimal 3 karakter.").optional(),
       releaseDate: z.string().optional(),
       poDeadlineDate: z.string().nullable().optional(),
-      status: z.string().optional(),
+      status: WmSummaryPrPoStatusSchema.optional(),
       attachmentName: z.string().nullable().optional(),
     })
     .optional(),
@@ -885,7 +890,7 @@ export const SaveWmSummaryRowSchema = z.object({
       materialDeadlineDate: z.string().nullable().optional(),
       poValue: z.number().nonnegative().optional(),
       supplierName: z.string().min(2).optional(),
-      status: z.string().optional(),
+      status: WmSummaryPrPoStatusSchema.optional(),
       attachmentName: z.string().nullable().optional(),
     })
     .optional(),

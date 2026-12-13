@@ -1,8 +1,10 @@
+import { canAccessCompany, type AccessControlUser } from "@/lib/access-control";
 import { db } from "@/server/db";
 import {
   cleanupProjectStorageObjectsTx,
   type StorageCleanupHandle,
 } from "@/server/document-attachments";
+import { UserFacingError } from "@/server/errors";
 
 export type PrismaTx = Parameters<Parameters<typeof db.$transaction>[0]>[0];
 
@@ -213,4 +215,48 @@ export async function cascadeDeleteSingleProject(
   projectId: string
 ): Promise<StorageCleanupHandle> {
   return cascadeDeleteProjectsTx(tx, [projectId]);
+}
+
+/**
+ * Memvalidasi bahwa `locationId` pada item WBS terdaftar di `estate_locations`,
+ * berada pada perusahaan (PT) yang sama dengan proyek, dan dapat diakses oleh pengguna.
+ */
+export async function validateWorkItemLocationTx(params: {
+  tx: PrismaTx;
+  user: AccessControlUser;
+  locationId: string | null | undefined;
+  projectCompanyId: string | null | undefined;
+}): Promise<void> {
+  const trimmedLocationId = params.locationId?.trim();
+  if (!trimmedLocationId) {
+    return;
+  }
+
+  const loc = await params.tx.estateLocation.findUnique({
+    where: { id: trimmedLocationId },
+    select: { id: true, companyId: true },
+  });
+  if (!loc) {
+    throw new UserFacingError(
+      "Lokasi kebun (UO) yang dipilih tidak ditemukan. Muat ulang halaman lalu pilih ulang."
+    );
+  }
+
+  const normalizedProjectCompanyId = params.projectCompanyId?.trim() || null;
+  const normalizedLocationCompanyId = loc.companyId?.trim() || null;
+  if (
+    !normalizedProjectCompanyId ||
+    !normalizedLocationCompanyId ||
+    normalizedLocationCompanyId !== normalizedProjectCompanyId
+  ) {
+    throw new UserFacingError(
+      "Lokasi kebun (UO) yang dipilih tidak sesuai dengan perusahaan (PT) proyek. Pilih lokasi kebun dalam perusahaan (PT) yang sama."
+    );
+  }
+
+  if (!canAccessCompany(params.user, normalizedLocationCompanyId)) {
+    throw new UserFacingError(
+      "Akun Anda belum memiliki akses ke perusahaan (PT) dari lokasi kebun yang dipilih. Hubungi Admin untuk meminta penambahan akses."
+    );
+  }
 }

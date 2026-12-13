@@ -6,6 +6,7 @@ import { recordServerAuditLog } from "@/server/audit";
 import { UserFacingError, formatActionError } from "@/server/errors";
 import { toPlainObject } from "@/server/serialize";
 import { SaveWeeklyOutlookRowSchema } from "@/server/schemas";
+import { isProjectClosedOrCancelled } from "@/server/actions/projects/shared";
 
 export async function saveWeeklyOutlookRowAction(rawInput: unknown) {
   try {
@@ -22,12 +23,15 @@ export async function saveWeeklyOutlookRowAction(rawInput: unknown) {
     }
 
     const txResult = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${parsed.projectId} FOR UPDATE`;
+
       const existing = await tx.project.findFirst({
         where: { id: parsed.projectId, deletedAt: null },
         select: {
           id: true,
           name: true,
           projectCode: true,
+          status: true,
           weeklyOutlook: true,
           reportUom: true,
           reportVolume: true,
@@ -41,6 +45,12 @@ export async function saveWeeklyOutlookRowAction(rawInput: unknown) {
       if (!existing) {
         throw new UserFacingError(
           "Proyek tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+
+      if (isProjectClosedOrCancelled(existing.status)) {
+        throw new UserFacingError(
+          "Laporan mingguan proyek tidak dapat diubah karena proyek sudah berstatus Selesai atau Dibatalkan."
         );
       }
 
