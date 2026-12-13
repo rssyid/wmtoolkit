@@ -6,7 +6,13 @@ import { useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
   Camera,
+  Check,
+  Copy,
+  Eye,
+  EyeOff,
+  KeyRound,
   Plus,
+  RefreshCw,
   Search,
   Shield,
   Users2,
@@ -15,6 +21,15 @@ import {
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -34,7 +49,9 @@ import {
   MasterDataRowActions,
   MasterDataToolbar,
 } from "@/components/master-data";
-import { useAppState } from "@/context/app-state-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import {
   buildUserUsageCounts,
   compareTextId,
@@ -81,6 +98,86 @@ function getInitials(name?: string) {
     .toUpperCase();
 }
 
+const UPPERCASE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+const LOWERCASE_CHARS = "abcdefghijkmnopqrstuvwxyz";
+const DIGIT_CHARS = "23456789";
+const SYMBOL_CHARS = "!@#$%&*-_";
+const ALL_PASSWORD_CHARS = `${UPPERCASE_CHARS}${LOWERCASE_CHARS}${DIGIT_CHARS}${SYMBOL_CHARS}`;
+
+function pickRandomChar(charset: string): string {
+  if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
+    const arr = new Uint32Array(1);
+    window.crypto.getRandomValues(arr);
+    return charset[arr[0] % charset.length] ?? charset[0];
+  }
+  return charset[Math.floor(Math.random() * charset.length)] ?? charset[0];
+}
+
+function generateSecurePassword(length = 14): string {
+  const chars = [
+    pickRandomChar(UPPERCASE_CHARS),
+    pickRandomChar(UPPERCASE_CHARS),
+    pickRandomChar(LOWERCASE_CHARS),
+    pickRandomChar(LOWERCASE_CHARS),
+    pickRandomChar(DIGIT_CHARS),
+    pickRandomChar(DIGIT_CHARS),
+    pickRandomChar(SYMBOL_CHARS),
+  ];
+
+  while (chars.length < length) {
+    chars.push(pickRandomChar(ALL_PASSWORD_CHARS));
+  }
+
+  for (let i = chars.length - 1; i > 0; i -= 1) {
+    let j = 0;
+    if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
+      const arr = new Uint32Array(1);
+      window.crypto.getRandomValues(arr);
+      j = arr[0] % (i + 1);
+    } else {
+      j = Math.floor(Math.random() * (i + 1));
+    }
+    const tmp = chars[i];
+    chars[i] = chars[j];
+    chars[j] = tmp;
+  }
+
+  return chars.join("");
+}
+
+interface ResetPasswordValidation {
+  minLength: boolean;
+  maxLength: boolean;
+  hasUpper: boolean;
+  hasLower: boolean;
+  hasDigit: boolean;
+  isValid: boolean;
+}
+
+function evaluateAdminResetPassword(password: string): ResetPasswordValidation {
+  const minLength = password.length >= 8;
+  const maxLength = password.length <= 72;
+  const hasUpper = /[A-Z]/.test(password);
+  const hasLower = /[a-z]/.test(password);
+  const hasDigit = /[0-9]/.test(password);
+
+  return {
+    minLength,
+    maxLength,
+    hasUpper,
+    hasLower,
+    hasDigit,
+    isValid: minLength && maxLength && hasUpper && hasLower && hasDigit,
+  };
+}
+
+interface OneTimeCredentialState {
+  mode: "create" | "reset";
+  userName: string;
+  userEmail: string;
+  temporaryPassword: string;
+}
+
 function MasterDataUsersContent() {
   const searchParams = useSearchParams();
   const scopeParam = searchParams?.get("scope") ?? null;
@@ -89,17 +186,26 @@ function MasterDataUsersContent() {
     users,
     companies,
     locations,
-    projects,
+    refreshMasterDataSlice,
+    addMasterDataUserWithResult,
+    updateMasterDataUser,
+    deleteMasterDataUser,
+  } = useMasterDataState();
+  const { projects, refreshProjectsSlice } = useProjectsWorkflowState();
+  const {
     activeUserId,
     isLoading,
     loadError,
-    refreshFromDatabase,
     tableDensity,
     canManageSystem,
-    addMasterDataUser,
-    updateMasterDataUser,
-    deleteMasterDataUser,
-  } = useAppState();
+  } = useUserUiState();
+
+  const handleRetryLoad = () => {
+    void Promise.all([
+      refreshMasterDataSlice({ broadcast: false }),
+      refreshProjectsSlice({ broadcast: false }),
+    ]);
+  };
 
   const formId = useId();
   const nameId = useId();
@@ -109,6 +215,11 @@ function MasterDataUsersContent() {
   const estateId = useId();
   const estateListId = useId();
   const companySearchId = useId();
+  const resetFormId = useId();
+  const resetAutoInputId = useId();
+  const resetManualInputId = useId();
+  const oneTimeEmailId = useId();
+  const oneTimePasswordId = useId();
 
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<RoleFilterValue>("ALL");
@@ -151,6 +262,22 @@ function MasterDataUsersContent() {
     email?: string;
     role?: string;
   }>({});
+
+  const [resetTarget, setResetTarget] = useState<AppUser | null>(null);
+  const [resetMode, setResetMode] = useState<"auto" | "manual">("auto");
+  const [resetPasswordValue, setResetPasswordValue] = useState("");
+  const [showResetPassword, setShowResetPassword] = useState(true);
+  const [resetError, setResetError] = useState<string | null>(null);
+  const [isResettingPassword, setIsResettingPassword] = useState(false);
+
+  const [credentialDialog, setCredentialDialog] =
+    useState<OneTimeCredentialState | null>(null);
+  const [copiedField, setCopiedField] = useState<"password" | "all" | null>(null);
+
+  const resetPasswordValidation = useMemo(
+    () => evaluateAdminResetPassword(resetPasswordValue),
+    [resetPasswordValue]
+  );
 
   const userProjectCounts = useMemo(
     () => buildUserUsageCounts(projects),
@@ -377,6 +504,101 @@ function MasterDataUsersContent() {
     await handleToggleStatus(target);
   };
 
+  const handleOpenResetPassword = (user: AppUser) => {
+    if (activeUserId && user.id === activeUserId) {
+      toast.error(
+        "Gunakan menu Pengaturan untuk mengganti kata sandi akun Anda sendiri."
+      );
+      return;
+    }
+    setResetTarget(user);
+    setResetMode("auto");
+    setResetPasswordValue(generateSecurePassword());
+    setShowResetPassword(true);
+    setResetError(null);
+  };
+
+  const handleSelectResetMode = (nextMode: "auto" | "manual") => {
+    setResetMode(nextMode);
+    setResetError(null);
+    if (nextMode === "auto") {
+      setResetPasswordValue(generateSecurePassword());
+      setShowResetPassword(true);
+    } else {
+      setResetPasswordValue("");
+      setShowResetPassword(false);
+    }
+  };
+
+  const handleSubmitResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!resetTarget) return;
+
+    if (activeUserId && resetTarget.id === activeUserId) {
+      toast.error(
+        "Gunakan menu Pengaturan untuk mengganti kata sandi akun Anda sendiri."
+      );
+      return;
+    }
+
+    if (!resetPasswordValidation.minLength) {
+      setResetError("Kata sandi baru minimal 8 karakter.");
+      return;
+    }
+    if (!resetPasswordValidation.maxLength) {
+      setResetError("Kata sandi baru maksimal 72 karakter.");
+      return;
+    }
+    if (!resetPasswordValidation.isValid) {
+      setResetError(
+        "Kata sandi harus memuat minimal 1 huruf besar, 1 huruf kecil, dan 1 angka."
+      );
+      return;
+    }
+
+    const target = resetTarget;
+    const nextPassword = resetPasswordValue;
+    setIsResettingPassword(true);
+    setResetError(null);
+    try {
+      const ok = await updateMasterDataUser(target.id, {
+        password: nextPassword,
+      });
+      if (ok) {
+        setResetTarget(null);
+        setResetPasswordValue("");
+        setCopiedField(null);
+        setCredentialDialog({
+          mode: "reset",
+          userName: target.name,
+          userEmail: target.email,
+          temporaryPassword: nextPassword,
+        });
+      }
+    } finally {
+      setIsResettingPassword(false);
+    }
+  };
+
+  const handleCopyCredential = async (
+    text: string,
+    field: "password" | "all",
+    successMsg: string
+  ) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedField(field);
+      toast.success(successMsg);
+      window.setTimeout(() => {
+        setCopiedField((curr) => (curr === field ? null : curr));
+      }, 2000);
+    } catch {
+      toast.error(
+        "Gagal menyalin ke papan klip. Silakan blok teks kata sandi lalu salin secara manual."
+      );
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const nextErrors: typeof errors = {};
@@ -432,7 +654,7 @@ function MasterDataUsersContent() {
           setDrawerOpen(false);
         }
       } else {
-        const ok = await addMasterDataUser({
+        const res = await addMasterDataUserWithResult({
           name: trimmedName,
           email: trimmedEmail,
           role,
@@ -443,9 +665,18 @@ function MasterDataUsersContent() {
           status: "Active",
           avatarUrl: avatarUrl || undefined,
         });
-        if (ok) {
+        if (res.success) {
           toast.success("Pengguna baru berhasil ditambahkan.");
           setDrawerOpen(false);
+          if (res.generatedTemporaryPassword) {
+            setCopiedField(null);
+            setCredentialDialog({
+              mode: "create",
+              userName: trimmedName,
+              userEmail: trimmedEmail,
+              temporaryPassword: res.generatedTemporaryPassword,
+            });
+          }
         }
       }
     } finally {
@@ -632,23 +863,48 @@ function MasterDataUsersContent() {
       key: "actions",
       header: "Aksi",
       align: "right",
-      width: "190px",
+      width: "290px",
       accessor: (u) => {
         const isSelf = Boolean(activeUserId) && u.id === activeUserId;
         return (
-          <MasterDataRowActions
-            canManageSystem={canManageSystem}
-            isActive={u.status === "Active"}
-            entityName={`pengguna ${u.name}`}
-            onEdit={() => handleOpenEdit(u)}
-            onToggleStatus={() => void handleToggleStatus(u)}
-            onDelete={() => setDeleteTarget(u)}
-            isToggling={togglingId === u.id}
-            disableToggle={isSelf}
-            disableToggleReason="Tidak dapat menonaktifkan akun sendiri"
-            disableDelete={isSelf}
-            disableDeleteReason="Tidak dapat menghapus akun sendiri"
-          />
+          <div className="flex items-center justify-end gap-1">
+            {canManageSystem && (
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                disabled={isSelf}
+                title={
+                  isSelf
+                    ? "Gunakan menu Pengaturan untuk mengganti kata sandi akun sendiri"
+                    : `Reset kata sandi ${u.name}`
+                }
+                aria-label={
+                  isSelf
+                    ? "Reset kata sandi tidak tersedia untuk akun sendiri"
+                    : `Reset kata sandi ${u.name}`
+                }
+                onClick={() => handleOpenResetPassword(u)}
+                className="min-h-[44px] sm:min-h-0 sm:h-7 text-xs px-2 gap-1 text-ink-secondary hover:text-ink-primary"
+              >
+                <KeyRound className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                <span>Reset sandi</span>
+              </Button>
+            )}
+            <MasterDataRowActions
+              canManageSystem={canManageSystem}
+              isActive={u.status === "Active"}
+              entityName={`pengguna ${u.name}`}
+              onEdit={() => handleOpenEdit(u)}
+              onToggleStatus={() => void handleToggleStatus(u)}
+              onDelete={() => setDeleteTarget(u)}
+              isToggling={togglingId === u.id}
+              disableToggle={isSelf}
+              disableToggleReason="Tidak dapat menonaktifkan akun sendiri"
+              disableDelete={isSelf}
+              disableDeleteReason="Tidak dapat menghapus akun sendiri"
+            />
+          </div>
         );
       },
     },
@@ -812,7 +1068,7 @@ function MasterDataUsersContent() {
         density={tableDensity}
         isLoading={isLoading}
         error={loadError}
-        onRetry={() => void refreshFromDatabase()}
+        onRetry={handleRetryLoad}
         onRowClick={canManageSystem ? handleOpenEdit : undefined}
         selectedRowKey={drawerOpen && editingItem ? editingItem.id : null}
         emptyState={{
@@ -882,7 +1138,7 @@ function MasterDataUsersContent() {
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-8 sm:h-7 text-[11px] gap-1 border-brand-border text-brand-subtle-text hover:bg-brand-subtle"
+                    className="min-h-[44px] sm:min-h-0 sm:h-7 text-[11px] gap-1 border-brand-border text-brand-subtle-text hover:bg-brand-subtle"
                     onClick={() => setIsAvatarPickerOpen(true)}
                   >
                     <Camera className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
@@ -893,7 +1149,7 @@ function MasterDataUsersContent() {
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-8 sm:h-7 text-[11px] text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg gap-1 px-2"
+                      className="min-h-[44px] sm:min-h-0 sm:h-7 text-[11px] text-ink-muted hover:text-status-danger-text hover:bg-status-danger-bg gap-1 px-2"
                       onClick={() => setAvatarUrl("")}
                     >
                       <X className="w-3 h-3" strokeWidth={1.75} aria-hidden="true" />
@@ -921,7 +1177,7 @@ function MasterDataUsersContent() {
                   placeholder="Contoh: Ir. Budi Santoso, M.M."
                   error={Boolean(errors.name)}
                   aria-describedby={errors.name ? `${nameId}-error` : undefined}
-                  className="h-9 text-xs"
+                  className="h-11 sm:h-9 text-xs"
                 />
               </MasterDataFormField>
 
@@ -942,14 +1198,14 @@ function MasterDataUsersContent() {
                   placeholder="Contoh: nama@perusahaan.co.id"
                   error={Boolean(errors.email)}
                   aria-describedby={errors.email ? `${emailId}-error` : undefined}
-                  className="h-9 text-xs font-mono"
+                  className="h-11 sm:h-9 text-xs font-mono"
                 />
               </MasterDataFormField>
             </div>
 
             {!editingItem && (
-              <p className="text-[11px] text-ink-muted">
-                Akun baru memakai kata sandi bawaan sistem untuk masuk pertama kali sebelum diganti pengguna.
+              <p className="text-[11px] text-ink-muted leading-relaxed">
+                Jika server tidak menetapkan kata sandi bawaan, sistem akan membuat kata sandi sementara acak yang ditampilkan satu kali setelah akun disimpan.
               </p>
             )}
           </div>
@@ -978,7 +1234,7 @@ function MasterDataUsersContent() {
                   if (errors.role) setErrors((prev) => ({ ...prev, role: undefined }));
                 }}
               >
-                <SelectTrigger id={roleId} className="w-full h-9 text-xs">
+                <SelectTrigger id={roleId} className="w-full h-11 sm:h-9 text-xs">
                   <SelectValue placeholder="Pilih peran sistem" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1005,7 +1261,7 @@ function MasterDataUsersContent() {
                   value={jabatan}
                   onChange={(e) => setJabatan(e.target.value)}
                   placeholder="Contoh: Manager Estate"
-                  className="h-9 text-xs"
+                  className="h-11 sm:h-9 text-xs"
                 />
               </MasterDataFormField>
 
@@ -1016,7 +1272,7 @@ function MasterDataUsersContent() {
                   value={estateName}
                   onChange={(e) => setEstateName(e.target.value)}
                   placeholder="Contoh: Kebun Sei Silau"
-                  className="h-9 text-xs"
+                  className="h-11 sm:h-9 text-xs"
                 />
                 <datalist id={estateListId}>
                   {locations.map((loc) => (
@@ -1038,7 +1294,7 @@ function MasterDataUsersContent() {
                   <button
                     type="button"
                     onClick={() => setAssignedCompanyIds(companies.map((c) => c.id))}
-                    className="text-brand-subtle-text hover:underline cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                    className="min-h-[44px] sm:min-h-0 inline-flex items-center px-1 text-brand-subtle-text hover:underline cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                   >
                     Pilih semua
                   </button>
@@ -1046,7 +1302,7 @@ function MasterDataUsersContent() {
                   <button
                     type="button"
                     onClick={() => setAssignedCompanyIds([])}
-                    className="text-ink-muted hover:text-ink-primary hover:underline cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                    className="min-h-[44px] sm:min-h-0 inline-flex items-center px-1 text-ink-muted hover:text-ink-primary hover:underline cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
                   >
                     Kosongkan
                   </button>
@@ -1152,6 +1408,416 @@ function MasterDataUsersContent() {
         onSelectAvatar={(newUrl) => setAvatarUrl(newUrl)}
         userFullName={name}
       />
+
+      {/* Dialog Reset Kata Sandi Pengguna */}
+      <Dialog
+        open={Boolean(resetTarget)}
+        onOpenChange={(open) => {
+          if (!open && !isResettingPassword) {
+            setResetTarget(null);
+            setResetError(null);
+          }
+        }}
+      >
+        <DialogContent scrollable className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base flex items-center gap-2 text-ink-primary">
+              <KeyRound className="w-4 h-4 text-brand shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span>Reset kata sandi pengguna</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs leading-relaxed">
+              Tetapkan kata sandi baru untuk{" "}
+              <span className="font-semibold text-ink-primary">{resetTarget?.name}</span>{" "}
+              (<span className="font-mono">{resetTarget?.email}</span>).
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogBody>
+            <form
+              id={resetFormId}
+              noValidate
+              onSubmit={handleSubmitResetPassword}
+              className="space-y-4"
+            >
+              <div
+                role="note"
+                className="rounded-md border border-status-warning-border bg-status-warning-bg px-3 py-2.5 text-xs text-status-warning-text flex items-start gap-2"
+              >
+                <AlertTriangle
+                  className="w-4 h-4 shrink-0 mt-0.5"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <p className="leading-relaxed">
+                  Menyetel ulang kata sandi akan mengakhiri sesi aktif akun ini. Sampaikan kata sandi baru ke pengguna dan anjurkan segera menggantinya setelah masuk.
+                </p>
+              </div>
+
+              <div className="space-y-1.5">
+                <span className="text-xs font-semibold text-ink-primary block">
+                  Metode pembuatan kata sandi
+                </span>
+                <div
+                  role="group"
+                  aria-label="Pilih metode pembuatan kata sandi"
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-2"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={resetMode === "auto"}
+                    onClick={() => handleSelectResetMode("auto")}
+                    className={cn(
+                      "min-h-[44px] sm:min-h-0 rounded-md border px-3 py-2 text-left text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+                      resetMode === "auto"
+                        ? "border-brand-border bg-brand-subtle text-brand-subtle-text font-semibold"
+                        : "border-line bg-surface text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+                    )}
+                  >
+                    Buat kata sandi acak aman
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={resetMode === "manual"}
+                    onClick={() => handleSelectResetMode("manual")}
+                    className={cn(
+                      "min-h-[44px] sm:min-h-0 rounded-md border px-3 py-2 text-left text-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]",
+                      resetMode === "manual"
+                        ? "border-brand-border bg-brand-subtle text-brand-subtle-text font-semibold"
+                        : "border-line bg-surface text-ink-secondary hover:bg-surface-hover hover:text-ink-primary"
+                    )}
+                  >
+                    Input manual
+                  </button>
+                </div>
+              </div>
+
+              {resetMode === "auto" ? (
+                <div className="space-y-2">
+                  <label
+                    htmlFor={resetAutoInputId}
+                    className="text-xs font-semibold text-ink-primary block"
+                  >
+                    Pratinjau kata sandi acak aman
+                  </label>
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <div className="relative flex-1 min-w-0">
+                      <Input
+                        id={resetAutoInputId}
+                        type={showResetPassword ? "text" : "password"}
+                        readOnly
+                        value={resetPasswordValue}
+                        className="h-11 sm:h-9 pr-12 sm:pr-10 font-mono tabular-nums text-xs bg-sidebar"
+                      />
+                      <button
+                        type="button"
+                        aria-label={
+                          showResetPassword
+                            ? "Sembunyikan pratinjau kata sandi"
+                            : "Tampilkan pratinjau kata sandi"
+                        }
+                        onClick={() => setShowResetPassword((prev) => !prev)}
+                        className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 sm:h-7 sm:w-7 items-center justify-center rounded-md text-ink-muted hover:text-ink-primary hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
+                      >
+                        {showResetPassword ? (
+                          <EyeOff className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                        ) : (
+                          <Eye className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setResetPasswordValue(generateSecurePassword());
+                        setResetError(null);
+                      }}
+                      className="min-h-[44px] sm:min-h-0 sm:h-9 gap-1.5 shrink-0"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                      <span>Buat ulang</span>
+                    </Button>
+                  </div>
+                  <p className="text-[11px] text-ink-muted leading-relaxed">
+                    Kata sandi 14 karakter dengan kombinasi huruf besar, huruf kecil, angka, dan simbol. Anda dapat menyalinnya setelah disimpan.
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  <div>
+                    <label
+                      htmlFor={resetManualInputId}
+                      className="text-xs font-semibold text-ink-primary block mb-1.5"
+                    >
+                      Kata sandi baru{" "}
+                      <span className="text-status-danger-text" aria-hidden="true">
+                        *
+                      </span>
+                    </label>
+                    <div className="relative">
+                      <Input
+                        id={resetManualInputId}
+                        type={showResetPassword ? "text" : "password"}
+                        autoComplete="new-password"
+                        value={resetPasswordValue}
+                        onChange={(e) => {
+                          setResetPasswordValue(e.target.value);
+                          if (resetError) setResetError(null);
+                        }}
+                        placeholder="Minimal 8 karakter (huruf besar, kecil, angka)"
+                        error={Boolean(resetError)}
+                        aria-describedby={
+                          resetError ? `${resetManualInputId}-error` : undefined
+                        }
+                        className="h-11 sm:h-9 pr-12 sm:pr-10 font-mono text-xs"
+                      />
+                      <button
+                        type="button"
+                        aria-label={
+                          showResetPassword
+                            ? "Sembunyikan kata sandi baru"
+                            : "Tampilkan kata sandi baru"
+                        }
+                        onClick={() => setShowResetPassword((prev) => !prev)}
+                        className="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 sm:h-7 sm:w-7 items-center justify-center rounded-md text-ink-muted hover:text-ink-primary hover:bg-surface-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] cursor-pointer"
+                      >
+                        {showResetPassword ? (
+                          <EyeOff className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                        ) : (
+                          <Eye className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                    {resetError && (
+                      <p
+                        id={`${resetManualInputId}-error`}
+                        role="alert"
+                        className="text-[11px] font-medium text-status-danger-text mt-1"
+                      >
+                        {resetError}
+                      </p>
+                    )}
+                  </div>
+
+                  <ul
+                    aria-label="Kriteria kekuatan kata sandi"
+                    className="rounded-md border border-line bg-sidebar px-3 py-2 space-y-1 text-[11px]"
+                  >
+                    {[
+                      {
+                        ok: resetPasswordValidation.minLength && resetPasswordValidation.maxLength,
+                        text: "Panjang 8 sampai 72 karakter",
+                      },
+                      {
+                        ok: resetPasswordValidation.hasUpper,
+                        text: "Memuat minimal 1 huruf besar (A-Z)",
+                      },
+                      {
+                        ok: resetPasswordValidation.hasLower,
+                        text: "Memuat minimal 1 huruf kecil (a-z)",
+                      },
+                      {
+                        ok: resetPasswordValidation.hasDigit,
+                        text: "Memuat minimal 1 angka (0-9)",
+                      },
+                    ].map((rule) => (
+                      <li
+                        key={rule.text}
+                        className={cn(
+                          "flex items-center gap-1.5",
+                          rule.ok ? "text-status-success-text font-medium" : "text-ink-muted"
+                        )}
+                      >
+                        <Check
+                          className={cn(
+                            "w-3.5 h-3.5 shrink-0",
+                            rule.ok ? "opacity-100" : "opacity-35"
+                          )}
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                        <span>{rule.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </form>
+          </DialogBody>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setResetTarget(null)}
+              disabled={isResettingPassword}
+              className="min-h-[44px] sm:min-h-0"
+            >
+              Batal
+            </Button>
+            <Button
+              type="submit"
+              form={resetFormId}
+              size="sm"
+              isLoading={isResettingPassword}
+              className="min-h-[44px] sm:min-h-0 gap-1.5"
+            >
+              <KeyRound className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+              <span>Simpan dan reset sandi</span>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Dialog Salin Kata Sandi Satu Kali */}
+      <Dialog
+        open={Boolean(credentialDialog)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setCredentialDialog(null);
+            setCopiedField(null);
+          }
+        }}
+      >
+        <DialogContent scrollable className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base flex items-center gap-2 text-ink-primary">
+              <KeyRound className="w-4 h-4 text-brand shrink-0" strokeWidth={1.75} aria-hidden="true" />
+              <span>
+                {credentialDialog?.mode === "create"
+                  ? "Kata sandi sementara akun baru"
+                  : "Kata sandi baru siap dibagikan"}
+              </span>
+            </DialogTitle>
+            <DialogDescription className="text-xs leading-relaxed">
+              Simpan dan serahkan kredensial berikut kepada{" "}
+              <span className="font-semibold text-ink-primary">
+                {credentialDialog?.userName}
+              </span>
+              .
+            </DialogDescription>
+          </DialogHeader>
+
+          <DialogBody className="space-y-3.5">
+            <div
+              role="note"
+              className="rounded-md border border-status-warning-border bg-status-warning-bg px-3 py-2.5 text-xs text-status-warning-text flex items-start gap-2"
+            >
+              <AlertTriangle
+                className="w-4 h-4 shrink-0 mt-0.5"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+              <p className="leading-relaxed">
+                Kata sandi ini hanya ditampilkan satu kali. Segera salin sekarang dan ingatkan pengguna agar mengganti kata sandi di menu Pengaturan setelah masuk.
+              </p>
+            </div>
+
+            <div className="rounded-lg border border-line bg-sidebar p-3 space-y-3">
+              <div className="space-y-1">
+                <label
+                  htmlFor={oneTimeEmailId}
+                  className="text-[11px] font-semibold text-ink-secondary block"
+                >
+                  Email akun ({credentialDialog?.userName})
+                </label>
+                <Input
+                  id={oneTimeEmailId}
+                  readOnly
+                  value={credentialDialog?.userEmail ?? ""}
+                  className="h-11 sm:h-8 font-mono text-xs bg-surface select-all"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label
+                  htmlFor={oneTimePasswordId}
+                  className="text-[11px] font-semibold text-ink-secondary block"
+                >
+                  Kata sandi sementara
+                </label>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                  <Input
+                    id={oneTimePasswordId}
+                    readOnly
+                    value={credentialDialog?.temporaryPassword ?? ""}
+                    className="h-11 sm:h-9 font-mono tabular-nums text-xs font-semibold bg-surface select-all flex-1"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      if (!credentialDialog) return;
+                      void handleCopyCredential(
+                        credentialDialog.temporaryPassword,
+                        "password",
+                        "Kata sandi sementara berhasil disalin."
+                      );
+                    }}
+                    className="min-h-[44px] sm:min-h-0 sm:h-9 gap-1.5 shrink-0 border-brand-border text-brand-subtle-text hover:bg-brand-subtle"
+                  >
+                    {copiedField === "password" ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                        <span>Tersalin</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                        <span>Salin</span>
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </DialogBody>
+
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (!credentialDialog) return;
+                const combined = `Nama: ${credentialDialog.userName}\nEmail: ${credentialDialog.userEmail}\nKata sandi sementara: ${credentialDialog.temporaryPassword}`;
+                void handleCopyCredential(
+                  combined,
+                  "all",
+                  "Detail akun dan kata sandi berhasil disalin."
+                );
+              }}
+              className="min-h-[44px] sm:min-h-0 gap-1.5"
+            >
+              {copiedField === "all" ? (
+                <>
+                  <Check className="w-3.5 h-3.5" strokeWidth={2} aria-hidden="true" />
+                  <span>Detail tersalin</span>
+                </>
+              ) : (
+                <>
+                  <Copy className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />
+                  <span>Salin detail akun</span>
+                </>
+              )}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setCredentialDialog(null);
+                setCopiedField(null);
+              }}
+              className="min-h-[44px] sm:min-h-0"
+            >
+              Tutup
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
