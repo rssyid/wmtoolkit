@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { useAppState } from "@/context/app-state-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
 import { filterWorkItemsForPr } from "@/lib/work-item-progress-utils";
 import { Project, PRType } from "@/types";
 import { toast } from "sonner";
@@ -30,7 +30,7 @@ interface PRRecordDialogProps {
 }
 
 export function PRRecordDialog({ open, onOpenChange, project }: PRRecordDialogProps) {
-  const { createPr, prs } = useAppState();
+  const { createPr, prs } = useProjectsWorkflowState();
 
   const formId = useId();
   const prevOpenRef = useRef(false);

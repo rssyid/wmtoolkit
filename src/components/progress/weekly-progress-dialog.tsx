@@ -22,7 +22,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { useAppState } from "@/context/app-state-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import {
   calculateLinearPlannedProgress,
   calculateVolumeProgressPercent,
@@ -92,8 +93,9 @@ export function WeeklyProgressDialog({
   project,
   preselectedWorkItemId,
 }: WeeklyProgressDialogProps) {
-  const { addWeeklyProgress, spkContracts, uspks, dailyProgress, weeklyProgress, userProfile } =
-    useAppState();
+  const { addWeeklyProgress, spkContracts, uspks, dailyProgress, weeklyProgress } =
+    useProjectsWorkflowState();
+  const { userProfile } = useUserUiState();
 
   const physicalWorkItems = useMemo(
     () => filterPhysicalWorkItems(project.workItems),

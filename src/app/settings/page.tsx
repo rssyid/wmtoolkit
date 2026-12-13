@@ -18,7 +18,10 @@ import { SecurityAccessTab } from "@/components/settings/security-access-tab";
 import { AppearanceScheduleTab } from "@/components/settings/appearance-schedule-tab";
 import { NotificationsTab } from "@/components/settings/notifications-tab";
 import { MaintenanceDangerTab } from "@/components/settings/maintenance-danger-tab";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useNotificationsState } from "@/context/domains/notifications-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
 import {
   getIncompleteProfileTarget,
   resolveSettingsTab,
@@ -142,11 +145,20 @@ function SettingsPageContent() {
     activeRole,
     canManageSystem,
     userProfile,
-    notificationSettings,
     isLoading,
     loadError,
-    refreshFromDatabase,
-  } = useAppState();
+  } = useUserUiState();
+  const { notificationSettings, refreshNotificationsSlice } = useNotificationsState();
+  const { refreshMasterDataSlice } = useMasterDataState();
+  const { refreshProjectsSlice } = useProjectsWorkflowState();
+
+  const handleRetryLoad = async () => {
+    await Promise.all([
+      refreshMasterDataSlice({ broadcast: false }),
+      refreshProjectsSlice({ broadcast: false }),
+      refreshNotificationsSlice({ broadcast: false }),
+    ]);
+  };
 
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [isDesktopViewport, setIsDesktopViewport] = useState(true);
@@ -476,7 +488,7 @@ function SettingsPageContent() {
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => void refreshFromDatabase()}
+                onClick={() => void handleRetryLoad()}
                 className="h-11 sm:h-8 text-xs shrink-0"
               >
                 Coba lagi

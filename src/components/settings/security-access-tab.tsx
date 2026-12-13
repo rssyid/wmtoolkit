@@ -19,7 +19,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { StatusPill } from "@/components/shared/status-pill";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
 import { normalizeAssignedCompanyIds } from "@/lib/access-control";
 import { evaluatePasswordCriteria } from "@/lib/settings-utils";
 import { changeCurrentUserPasswordAction } from "@/server/actions/users";
@@ -61,8 +62,8 @@ export function SecurityAccessTab() {
     canApproveAfce,
     canManageSystem,
     userProfile,
-    companies,
-  } = useAppState();
+  } = useUserUiState();
+  const { companies } = useMasterDataState();
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");

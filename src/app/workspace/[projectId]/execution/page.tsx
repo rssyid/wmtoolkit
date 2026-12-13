@@ -75,11 +75,9 @@ import {
 import { ScheduleGanttMatrix } from "@/components/workspace/schedule-gantt-matrix";
 import { ScheduleRevisionDialog } from "@/components/workspace/schedule-revision-dialog";
 
-import {
-  useMasterDataState,
-  useProjectsWorkflowState,
-  useUserUiState,
-} from "@/context/app-state-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { formatIDDate, formatIDR, calculateDaysBetween, cn } from "@/lib/utils";
 import { getTodayWibDateKey } from "@/lib/wib-date";

@@ -22,7 +22,9 @@ import {
   MasterDataRowActions,
   MasterDataToolbar,
 } from "@/components/master-data";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
 import {
   buildSupplierUsageCounts,
   compareTextId,
@@ -46,19 +48,22 @@ type SupplierSortKey =
 type RatingFilterValue = "ALL" | "TOP" | "GOOD" | "REVIEW";
 
 export default function MasterDataSuppliersPage() {
+  const { isLoading, loadError, tableDensity, canManageSystem } = useUserUiState();
   const {
     suppliers,
-    pos,
-    vendorEvaluations,
-    isLoading,
-    loadError,
-    refreshFromDatabase,
-    tableDensity,
-    canManageSystem,
+    refreshMasterDataSlice,
     addMasterDataSupplier,
     updateMasterDataSupplier,
     deleteMasterDataSupplier,
-  } = useAppState();
+  } = useMasterDataState();
+  const { pos, vendorEvaluations, refreshProjectsSlice } = useProjectsWorkflowState();
+
+  const handleRetryLoad = async () => {
+    await Promise.all([
+      refreshMasterDataSlice({ broadcast: false }),
+      refreshProjectsSlice({ broadcast: false }),
+    ]);
+  };
 
   const formId = useId();
   const codeId = useId();
@@ -576,7 +581,7 @@ export default function MasterDataSuppliersPage() {
         density={tableDensity}
         isLoading={isLoading}
         error={loadError}
-        onRetry={() => void refreshFromDatabase()}
+        onRetry={() => void handleRetryLoad()}
         onRowClick={canManageSystem ? handleOpenEdit : undefined}
         selectedRowKey={drawerOpen && editingItem ? editingItem.id : null}
         emptyState={{

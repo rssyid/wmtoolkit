@@ -12,10 +12,8 @@ import {
   AuditLogDetailDialog,
   getAuditActionTone,
 } from "@/components/dashboard/audit-log-detail-dialog";
-import {
-  useProjectsWorkflowState,
-  useUserUiState,
-} from "@/context/app-state-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { getAuditLogsPageAction } from "@/server/actions/state-slices";
 import type { AuditEntityType, AuditLog } from "@/types";
 

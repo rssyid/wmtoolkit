@@ -37,11 +37,9 @@ import { StatusPill } from "@/components/shared/status-pill";
 import { AttachmentPreview } from "@/components/shared/attachment-preview";
 import { GDriveLinkDialog } from "@/components/documents/gdrive-link-dialog";
 import { GDriveUploadDialog } from "@/components/documents/gdrive-upload-dialog";
-import {
-  useProjectCollaborationState,
-  useProjectsWorkflowState,
-  useUserUiState,
-} from "@/context/app-state-context";
+import { useProjectCollaborationState } from "@/context/domains/project-collaboration-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { ProjectAttachment } from "@/types";
 import { formatIDDate } from "@/lib/utils";
 import { getProjectDriveFolderAction } from "@/server/actions/projects";

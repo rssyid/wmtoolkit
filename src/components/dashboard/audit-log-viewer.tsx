@@ -29,7 +29,7 @@ import {
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { StatusPill } from "@/components/shared/status-pill";
 import { CompactTable, type CompactColumn } from "@/components/shared/compact-table";
-import { useUserUiState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import {
   exportAuditLogsCsvDataAction,
   getAuditLogsPageAction,

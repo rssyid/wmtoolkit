@@ -23,7 +23,9 @@ import {
   MasterDataRowActions,
   MasterDataToolbar,
 } from "@/components/master-data";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
 import {
   buildMaterialUsageCounts,
   compareTextId,
@@ -47,18 +49,22 @@ type MaterialSortKey =
   | "updatedAt";
 
 export default function MasterDataMaterialsPage() {
+  const { isLoading, loadError, tableDensity, canManageSystem } = useUserUiState();
   const {
     materials,
-    pos,
-    isLoading,
-    loadError,
-    refreshFromDatabase,
-    tableDensity,
-    canManageSystem,
+    refreshMasterDataSlice,
     addMasterDataMaterial,
     updateMasterDataMaterial,
     deleteMasterDataMaterial,
-  } = useAppState();
+  } = useMasterDataState();
+  const { pos, refreshProjectsSlice } = useProjectsWorkflowState();
+
+  const handleRetryLoad = async () => {
+    await Promise.all([
+      refreshMasterDataSlice({ broadcast: false }),
+      refreshProjectsSlice({ broadcast: false }),
+    ]);
+  };
 
   const formId = useId();
   const sapCodeId = useId();
@@ -532,7 +538,7 @@ export default function MasterDataMaterialsPage() {
         density={tableDensity}
         isLoading={isLoading}
         error={loadError}
-        onRetry={() => void refreshFromDatabase()}
+        onRetry={() => void handleRetryLoad()}
         onRowClick={canManageSystem ? handleOpenEdit : undefined}
         selectedRowKey={drawerOpen && editingItem ? editingItem.id : null}
         emptyState={{

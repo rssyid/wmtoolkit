@@ -34,11 +34,9 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { StatusPill } from "@/components/shared/status-pill";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { GlobalSearch } from "./global-search";
-import {
-  useNotificationsState,
-  useProjectsWorkflowState,
-  useUserUiState,
-} from "@/context/app-state-context";
+import { useNotificationsState } from "@/context/domains/notifications-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { toast } from "sonner";
 import { cn, type StatusTone } from "@/lib/utils";
 import {

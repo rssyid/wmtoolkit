@@ -19,7 +19,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAppState } from "@/context/app-state-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
 import { findMatchingApprovalTier } from "@/lib/approval-matrix-utils";
 import { formatIDR } from "@/lib/utils";
 import { getTodayWibDateKey } from "@/lib/wib-date";
@@ -38,7 +39,8 @@ export function AFCECreateDialog({
   onOpenChange,
   project,
 }: AFCECreateDialogProps) {
-  const { createAfce, afces, approvalMatrix } = useAppState();
+  const { createAfce, afces } = useProjectsWorkflowState();
+  const { approvalMatrix } = useMasterDataState();
 
   const formId = useId();
   const prevOpenRef = useRef(false);

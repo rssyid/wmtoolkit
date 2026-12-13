@@ -30,10 +30,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  useNotificationsState,
-  useUserUiState,
-} from "@/context/app-state-context";
+import { useNotificationsState } from "@/context/domains/notifications-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { NotificationItem, NotificationType } from "@/types";
 import { formatIDDate, cn, type StatusTone } from "@/lib/utils";
 

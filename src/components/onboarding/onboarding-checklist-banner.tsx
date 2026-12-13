@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { StatusPill } from "@/components/shared/status-pill";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { useOnboarding } from "@/context/onboarding-context";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,7 @@ export function OnboardingChecklistBanner({
   open,
   onOpenChange,
 }: OnboardingChecklistBannerProps = {}) {
-  const { isLoading } = useAppState();
+  const { isLoading } = useUserUiState();
   const {
     hydrated,
     steps,

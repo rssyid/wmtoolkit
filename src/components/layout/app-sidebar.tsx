@@ -35,11 +35,9 @@ import {
   Calendar,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  useNotificationsState,
-  useProjectsWorkflowState,
-  useUserUiState,
-} from "@/context/app-state-context";
+import { useNotificationsState } from "@/context/domains/notifications-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { useOnboarding } from "@/context/onboarding-context";
 import {
   Tooltip,

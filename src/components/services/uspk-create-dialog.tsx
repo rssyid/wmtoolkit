@@ -21,11 +21,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import {
-  useMasterDataState,
-  useProjectsWorkflowState,
-  useUserUiState,
-} from "@/context/app-state-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { selectPrimaryAfceForProject } from "@/lib/afce-selection";
 import { filterWorkItemsForUspk } from "@/lib/work-item-progress-utils";
 import { Project, USPKStatus } from "@/types";

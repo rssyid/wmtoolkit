@@ -13,7 +13,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { useAppState } from "@/context/app-state-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
 import { getTodayWibDateKey } from "@/lib/wib-date";
 import { GoodsHandover, Project, PurchaseOrder, ServiceHandover, SPKContract } from "@/types";
 import { toast } from "sonner";
@@ -30,7 +30,8 @@ export function ProjectClosingDialog({
   onOpenChange,
   project,
 }: ProjectClosingDialogProps) {
-  const { pos, goodsHandovers, spkContracts, serviceHandovers, closeProject } = useAppState();
+  const { pos, goodsHandovers, spkContracts, serviceHandovers, closeProject } =
+    useProjectsWorkflowState();
 
   const formId = useId();
   const prevOpenRef = useRef(false);

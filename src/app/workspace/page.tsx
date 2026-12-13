@@ -81,11 +81,9 @@ const UnifiedGantt = dynamic(
     ),
   }
 );
-import {
-  useMasterDataState,
-  useProjectsWorkflowState,
-  useUserUiState,
-} from "@/context/app-state-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { formatIDDate, isProjectDelayed, cn } from "@/lib/utils";
 import { Project, ProjectStatus } from "@/types";
 

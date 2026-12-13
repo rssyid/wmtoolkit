@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { useOnboarding } from "@/context/onboarding-context";
 
 const RINGKASAN_FASE = [
@@ -52,7 +52,7 @@ const RINGKASAN_FASE = [
 
 export function OnboardingWelcomeDialog() {
   const router = useRouter();
-  const { userProfile, activeRole, canEditProjects } = useAppState();
+  const { userProfile, activeRole, canEditProjects } = useUserUiState();
   const { welcomeModalOpen, dismissWelcomeModal } = useOnboarding();
 
   const handleOpenChange = (open: boolean) => {

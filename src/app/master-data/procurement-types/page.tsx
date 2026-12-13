@@ -3,25 +3,31 @@
 import React, { useMemo } from "react";
 import { FolderGit2 } from "lucide-react";
 import { ClassificationMasterView } from "@/components/master-data";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
 import {
   buildClassificationUsageCounts,
   normalizeLookupKey,
 } from "@/lib/master-data-utils";
 
 export default function MasterDataProcurementTypesPage() {
+  const { isLoading, loadError, tableDensity, canManageSystem } = useUserUiState();
   const {
     procurementTypes,
-    projects,
-    isLoading,
-    loadError,
-    refreshFromDatabase,
-    tableDensity,
-    canManageSystem,
+    refreshMasterDataSlice,
     addMasterDataProcurementType,
     updateMasterDataProcurementType,
     deleteMasterDataProcurementType,
-  } = useAppState();
+  } = useMasterDataState();
+  const { projects, refreshProjectsSlice } = useProjectsWorkflowState();
+
+  const handleRetryLoad = async () => {
+    await Promise.all([
+      refreshMasterDataSlice({ broadcast: false }),
+      refreshProjectsSlice({ broadcast: false }),
+    ]);
+  };
 
   const usage = useMemo(() => buildClassificationUsageCounts(projects), [projects]);
 
@@ -49,7 +55,7 @@ export default function MasterDataProcurementTypesPage() {
       loadError={loadError}
       tableDensity={tableDensity}
       canManageSystem={canManageSystem}
-      onRetry={() => void refreshFromDatabase()}
+      onRetry={() => void handleRetryLoad()}
       onAdd={addMasterDataProcurementType}
       onUpdate={updateMasterDataProcurementType}
       onDelete={deleteMasterDataProcurementType}

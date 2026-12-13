@@ -20,7 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAppState } from "@/context/app-state-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { Project, USPKItem, TechnicalEvaluationResult } from "@/types";
 import { getTodayWibDateKey } from "@/lib/wib-date";
 import { uploadFileToApi } from "@/lib/upload-client";
@@ -51,7 +52,8 @@ export function TechnicalEvaluationDialog({
   project,
   uspk,
 }: TechnicalEvaluationDialogProps) {
-  const { recordTechnicalEvaluation, userProfile } = useAppState();
+  const { recordTechnicalEvaluation } = useProjectsWorkflowState();
+  const { userProfile } = useUserUiState();
 
   const formId = useId();
   const prevOpenRef = useRef(false);

@@ -21,7 +21,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useProjectCollaborationState } from "@/context/domains/project-collaboration-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
 import { ProjectAttachment } from "@/types";
 import { uploadFileToApi } from "@/lib/upload-client";
 import { validateUploadFileMeta } from "@/lib/upload-validation";
@@ -53,7 +55,9 @@ export function GDriveUploadDialog({
   projectId,
   onSaveAttachment,
 }: GDriveUploadDialogProps) {
-  const { userProfile, addAttachment, projects } = useAppState();
+  const { userProfile } = useUserUiState();
+  const { addAttachment } = useProjectCollaborationState();
+  const { projects } = useProjectsWorkflowState();
   const project = projects.find((p) => p.id === projectId);
 
   const [fileName, setFileName] = useState("");

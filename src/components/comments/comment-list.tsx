@@ -33,12 +33,10 @@ import {
 import { AttachmentPreview } from "@/components/shared/attachment-preview";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CommentContent } from "@/components/comments/comment-content";
-import {
-  useMasterDataState,
-  useProjectCollaborationState,
-  useProjectsWorkflowState,
-  useUserUiState,
-} from "@/context/app-state-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectCollaborationState } from "@/context/domains/project-collaboration-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { ProjectAttachment } from "@/types";
 import {
   buildProjectDocumentReferences,

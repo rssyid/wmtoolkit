@@ -3,22 +3,28 @@
 import React, { useMemo } from "react";
 import { Tags } from "lucide-react";
 import { ClassificationMasterView } from "@/components/master-data";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
 import { buildClassificationUsageCounts } from "@/lib/master-data-utils";
 
 export default function MasterDataProjectCategoriesPage() {
+  const { isLoading, loadError, tableDensity, canManageSystem } = useUserUiState();
   const {
     projectCategories,
-    projects,
-    isLoading,
-    loadError,
-    refreshFromDatabase,
-    tableDensity,
-    canManageSystem,
+    refreshMasterDataSlice,
     addMasterDataProjectCategory,
     updateMasterDataProjectCategory,
     deleteMasterDataProjectCategory,
-  } = useAppState();
+  } = useMasterDataState();
+  const { projects, refreshProjectsSlice } = useProjectsWorkflowState();
+
+  const handleRetryLoad = async () => {
+    await Promise.all([
+      refreshMasterDataSlice({ broadcast: false }),
+      refreshProjectsSlice({ broadcast: false }),
+    ]);
+  };
 
   const usage = useMemo(() => buildClassificationUsageCounts(projects), [projects]);
 
@@ -46,7 +52,7 @@ export default function MasterDataProjectCategoriesPage() {
       loadError={loadError}
       tableDensity={tableDensity}
       canManageSystem={canManageSystem}
-      onRetry={() => void refreshFromDatabase()}
+      onRetry={() => void handleRetryLoad()}
       onAdd={addMasterDataProjectCategory}
       onUpdate={updateMasterDataProjectCategory}
       onDelete={deleteMasterDataProjectCategory}

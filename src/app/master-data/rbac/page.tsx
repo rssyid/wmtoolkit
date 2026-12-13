@@ -34,7 +34,9 @@ import {
   MasterDataPageHeader,
   MasterDataToolbar,
 } from "@/components/master-data";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
 import {
   matchesStatusFilter,
   type StatusFilterValue,
@@ -418,17 +420,21 @@ function MasterDataRbacContent() {
   const searchParams = useSearchParams();
   const rawTab = searchParams?.get("tab") ?? null;
 
+  const { activeUserId, isLoading, loadError, tableDensity, canManageSystem } = useUserUiState();
   const {
     users,
     companies,
-    activeUserId,
-    isLoading,
-    loadError,
-    refreshFromDatabase,
-    tableDensity,
-    canManageSystem,
+    refreshMasterDataSlice,
     updateMasterDataUser,
-  } = useAppState();
+  } = useMasterDataState();
+  const { refreshProjectsSlice } = useProjectsWorkflowState();
+
+  const handleRetryLoad = async () => {
+    await Promise.all([
+      refreshMasterDataSlice({ broadcast: false }),
+      refreshProjectsSlice({ broadcast: false }),
+    ]);
+  };
 
   const matrixSearchId = useId();
 
@@ -1113,7 +1119,7 @@ function MasterDataRbacContent() {
             density={tableDensity}
             isLoading={isLoading}
             error={loadError}
-            onRetry={() => void refreshFromDatabase()}
+            onRetry={() => void handleRetryLoad()}
             emptyState={{
               title: "Tidak ada pengguna yang cocok",
               description: hasUserFilters

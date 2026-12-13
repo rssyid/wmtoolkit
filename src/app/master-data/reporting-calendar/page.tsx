@@ -5,22 +5,29 @@ import { AlertTriangle, CalendarRange, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MasterDataPageHeader } from "@/components/master-data/master-data-page-header";
 import { ReportingCalendarManager } from "@/components/master-data/reporting-calendar-manager";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
 import {
   REPORTING_CYCLE_PRESETS,
   WEEKDAY_OPTIONS,
 } from "@/lib/reporting-week-utils";
 
 export default function MasterDataReportingCalendarPage() {
+  const { isLoading, loadError, canManageSystem, activeRole } = useUserUiState();
   const {
-    isLoading,
-    loadError,
-    refreshFromDatabase,
-    canManageSystem,
-    activeRole,
     reportingCalendarSetting,
     reportingWeekDefinitions,
-  } = useAppState();
+    refreshMasterDataSlice,
+  } = useMasterDataState();
+  const { refreshProjectsSlice } = useProjectsWorkflowState();
+
+  const handleRetryLoad = async () => {
+    await Promise.all([
+      refreshMasterDataSlice({ broadcast: false }),
+      refreshProjectsSlice({ broadcast: false }),
+    ]);
+  };
 
   const isAdmin = canManageSystem && activeRole === "ADMIN";
 
@@ -145,7 +152,7 @@ export default function MasterDataReportingCalendarPage() {
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => void refreshFromDatabase()}
+              onClick={() => void handleRetryLoad()}
               className="min-h-[44px] sm:min-h-0 sm:h-9 gap-1.5 text-xs"
             >
               <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />

@@ -13,7 +13,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { useAppState } from "@/context/app-state-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { AFCEApprovalLevelItem, AFCEDocument } from "@/types";
 import { formatIDDate } from "@/lib/utils";
 import { getTodayWibDateKey } from "@/lib/wib-date";
@@ -36,7 +37,8 @@ export function AFCEActionDialog({
   targetLevelItem,
   initialAction = "Approve",
 }: AFCEActionDialogProps) {
-  const { processAfceAction, userProfile } = useAppState();
+  const { processAfceAction } = useProjectsWorkflowState();
+  const { userProfile } = useUserUiState();
 
   // Find active level
   const activeLevelItem =

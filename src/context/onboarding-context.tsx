@@ -11,7 +11,9 @@ import React, {
 } from "react";
 import { usePathname } from "next/navigation";
 import { toast } from "sonner";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
 import { Project } from "@/types";
 import {
   DEFAULT_ONBOARDING_STORAGE,
@@ -91,6 +93,9 @@ export function OnboardingProvider({
     isLoading,
     activeUserId,
     userProfile,
+    syncOnboardingStateLocal,
+  } = useUserUiState();
+  const {
     projects,
     afces,
     prs,
@@ -102,9 +107,8 @@ export function OnboardingProvider({
     spkContracts,
     dailyProgress,
     weeklyProgress,
-    syncOnboardingStateLocal,
-    refreshFromDatabase,
-  } = useAppState();
+  } = useProjectsWorkflowState();
+  const { refreshMasterDataSlice } = useMasterDataState();
 
   const [storage, setStorage] = useState<OnboardingStoragePayload>({
     ...DEFAULT_ONBOARDING_STORAGE,
@@ -370,7 +374,7 @@ export function OnboardingProvider({
           setWelcomeModalOpen(true);
         }
 
-        await refreshFromDatabase();
+        await refreshMasterDataSlice({ broadcast: true });
         return {
           success: true,
           affectedUsers: res.affectedUsers,
@@ -382,7 +386,7 @@ export function OnboardingProvider({
         };
       }
     },
-    [activeUserId, syncOnboardingStateLocal, refreshFromDatabase]
+    [activeUserId, syncOnboardingStateLocal, refreshMasterDataSlice]
   );
 
   const value = useMemo<OnboardingContextType>(

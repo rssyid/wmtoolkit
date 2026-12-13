@@ -14,7 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { AFCEDocument } from "@/types";
-import { useAppState } from "@/context/app-state-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
 import { formatIDR } from "@/lib/utils";
 import { findMatchingApprovalTier } from "@/lib/approval-matrix-utils";
 import { toast } from "sonner";
@@ -31,7 +32,8 @@ export function AFCEEditDialog({
   onOpenChange,
   afce,
 }: AFCEEditDialogProps) {
-  const { updateAfceDocument, submitAfceApproval, approvalMatrix } = useAppState();
+  const { updateAfceDocument, submitAfceApproval } = useProjectsWorkflowState();
+  const { approvalMatrix } = useMasterDataState();
 
   const formId = useId();
   const prevOpenRef = useRef(false);

@@ -30,7 +30,9 @@ import { Input } from "@/components/ui/input";
 import { CompactTable, type CompactColumn } from "@/components/shared/compact-table";
 import { StatusPill } from "@/components/shared/status-pill";
 import { EmptyState } from "@/components/shared/empty-state";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
 import { buildMasterDataAlerts } from "@/lib/master-data-utils";
 import { WEEKDAY_OPTIONS } from "@/lib/reporting-week-utils";
 import { cn, formatIDDate, formatIDR, formatWibTime } from "@/lib/utils";
@@ -104,10 +106,8 @@ function formatInactiveSuffix(active: number, total: number): string {
 }
 
 export default function MasterDataHubPage() {
+  const { isLoading, loadError, canManageSystem } = useUserUiState();
   const {
-    isLoading,
-    loadError,
-    canManageSystem,
     regions,
     companies,
     locations,
@@ -121,8 +121,8 @@ export default function MasterDataHubPage() {
     procurementTypes,
     reportingCalendarSetting,
     reportingWeekDefinitions,
-    auditLogs,
-  } = useAppState();
+  } = useMasterDataState();
+  const { auditLogs } = useProjectsWorkflowState();
 
   const [search, setSearch] = useState("");
   const [selectedDomain, setSelectedDomain] = useState<DomainFilter>("ALL");

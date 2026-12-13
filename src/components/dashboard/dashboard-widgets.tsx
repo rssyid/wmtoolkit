@@ -24,7 +24,8 @@ import { PriorityFlag } from "@/components/shared/priority-flag";
 import { CompactTable, type CompactColumn } from "@/components/shared/compact-table";
 import { CurrencyText } from "@/components/shared/currency-text";
 import { EmptyState } from "@/components/shared/empty-state";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
 import { formatIDDate, formatWibTime, isProjectDelayed } from "@/lib/utils";
 import { AFCEDocument, AuditLog, Project } from "@/types";
 import {
@@ -41,9 +42,8 @@ export function DashboardWidgets({
   onViewAuditLog,
   filteredProjectIds,
 }: DashboardWidgetsProps = {}) {
+  const { isLoading, loadError } = useUserUiState();
   const {
-    isLoading,
-    loadError,
     afces,
     prs,
     pos,
@@ -52,7 +52,7 @@ export function DashboardWidgets({
     uspks,
     spkContracts,
     auditLogs,
-  } = useAppState();
+  } = useProjectsWorkflowState();
 
   const [selectedAuditLog, setSelectedAuditLog] = useState<AuditLog | null>(null);
   const [auditDialogOpen, setAuditDialogOpen] = useState(false);
