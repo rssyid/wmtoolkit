@@ -29,6 +29,7 @@ export const MASTER_DATA_LABELS: Record<string, string> = {
   users: "Pengguna dan peran",
   rbac: "Hak akses dan RBAC",
   "approval-matrix": "Matriks persetujuan",
+  "reporting-calendar": "Kalender pelaporan",
 };
 
 function normalizePath(pathname: string): string {

@@ -2,6 +2,7 @@
 
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   AlertTriangle,
@@ -1514,6 +1515,14 @@ function ReportsPageContent() {
                       <span className="inline-flex items-center rounded-xs border border-line bg-sidebar px-2 py-0.5 text-[11px] font-medium text-ink-secondary">
                         Siklus minggu: {matrixCycleLabel}
                       </span>
+                      {activeRole === "ADMIN" && (
+                        <Link
+                          href="/master-data/reporting-calendar"
+                          className="text-xs font-medium text-brand hover:underline rounded-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)]"
+                        >
+                          Atur siklus minggu
+                        </Link>
+                      )}
                     </div>
                     <p className="text-xs text-ink-secondary tabular-nums">
                       Periode aktif{" "}
