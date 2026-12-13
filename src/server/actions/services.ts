@@ -34,6 +34,7 @@ import {
   validateUspkCreateStatus,
   validateUspkStatusTransition,
 } from "@/server/workflow-state-guards";
+import { isProjectClosedOrCancelled } from "@/server/actions/projects/shared";
 
 type ServicesTxClient = Parameters<Parameters<typeof db.$transaction>[0]>[0];
 
@@ -143,9 +144,49 @@ export async function createUspkAction(rawInput: unknown) {
     }
 
     const uspk = await db.$transaction(async (tx) => {
+      // Kunci baris proyek dan AFCE agar status proyek & persetujuan AFCE tidak berubah secara konkuren (anti-TOCTOU).
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${parsed.projectId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM afce WHERE "projectId" = ${parsed.projectId} AND "deletedAt" IS NULL FOR UPDATE`;
+
+      const lockedProject = await tx.project.findUnique({
+        where: { id: parsed.projectId },
+        select: { id: true, status: true, deletedAt: true },
+      });
+      if (!lockedProject || lockedProject.deletedAt) {
+        throw new UserFacingError(
+          "Proyek rujukan tidak ditemukan atau sudah berada di Recycle Bin. Pulihkan proyek terlebih dahulu."
+        );
+      }
+      if (isProjectClosedOrCancelled(lockedProject.status)) {
+        throw new UserFacingError(
+          "Usulan SPK (USPK) belum bisa dibuat karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
+      }
+
+      const lockedAfce = parsed.afceId
+        ? await tx.afce.findFirst({
+            where: {
+              id: parsed.afceId,
+              projectId: parsed.projectId,
+              deletedAt: null,
+              status: "APPROVED",
+            },
+            select: { id: true, status: true },
+          })
+        : await tx.afce.findFirst({
+            where: { projectId: parsed.projectId, deletedAt: null, status: "APPROVED" },
+            select: { id: true, status: true },
+          });
+
+      if (!lockedAfce || (lockedAfce.status !== undefined && lockedAfce.status !== "APPROVED")) {
+        throw new UserFacingError(
+          "Usulan SPK (USPK) belum bisa dibuat sebelum dokumen AFCE proyek berstatus Disetujui."
+        );
+      }
+
       const created = await tx.uspk.create({
         data: {
-          afceId: afce?.id,
+          afceId: lockedAfce.id,
           projectId: parsed.projectId,
           workItemId: normalizedWorkItemId,
           uspkNumber: parsed.uspkNumber,
@@ -252,11 +293,16 @@ export async function updateUspkAction(uspkId: string, rawInput: unknown) {
 
       const existing = await tx.uspk.findUnique({
         where: { id: uspkId },
-        include: { project: { select: { id: true, name: true, deletedAt: true } } },
+        include: { project: { select: { id: true, name: true, status: true, deletedAt: true } } },
       });
       if (!existing || existing.deletedAt || existing.project.deletedAt) {
         throw new UserFacingError(
           "Dokumen USPK atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+      if (isProjectClosedOrCancelled(existing.project.status)) {
+        throw new UserFacingError(
+          "Usulan SPK (USPK) tidak dapat diubah karena proyek sudah berstatus Selesai atau Dibatalkan."
         );
       }
 
@@ -391,6 +437,11 @@ export async function updateUspkStatusAction(uspkId: string, status: string, dec
           "Dokumen USPK atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
         );
       }
+      if (isProjectClosedOrCancelled(existing.project.status)) {
+        throw new UserFacingError(
+          "Status USPK tidak dapat diperbarui karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
+      }
 
       const activeSpk = await tx.spk.findFirst({
         where: { uspkId: parsed.uspkId, deletedAt: null },
@@ -463,10 +514,15 @@ export async function softDeleteUspkAction(uspkId: string) {
 
       const row = await tx.uspk.findUnique({
         where: { id: uspkId },
-        include: { project: { select: { id: true, name: true } } },
+        include: { project: { select: { id: true, name: true, status: true, deletedAt: true } } },
       });
-      if (!row) {
+      if (!row || row.project.deletedAt) {
         throw new UserFacingError("Dokumen USPK tidak ditemukan. Muat ulang halaman lalu coba lagi.");
+      }
+      if (isProjectClosedOrCancelled(row.project.status)) {
+        throw new UserFacingError(
+          "Usulan SPK (USPK) tidak dapat diarsipkan karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
       }
 
       const activeSpkCount = await tx.spk.count({
@@ -524,7 +580,7 @@ export async function restoreUspkAction(uspkId: string) {
       const row = await tx.uspk.findUnique({
         where: { id: uspkId },
         include: {
-          project: { select: { id: true, name: true, deletedAt: true } },
+          project: { select: { id: true, name: true, status: true, deletedAt: true } },
           afce: { select: { id: true, afceNumber: true, deletedAt: true } },
         },
       });
@@ -534,6 +590,11 @@ export async function restoreUspkAction(uspkId: string) {
       if (row.project.deletedAt) {
         throw new UserFacingError(
           "Proyek induk berada di arsip terhapus. Pulihkan proyek terlebih dahulu sebelum memulihkan USPK."
+        );
+      }
+      if (isProjectClosedOrCancelled(row.project.status)) {
+        throw new UserFacingError(
+          "Usulan SPK (USPK) tidak dapat dipulihkan karena proyek sudah berstatus Selesai atau Dibatalkan."
         );
       }
       if (row.afce?.deletedAt) {
@@ -612,6 +673,7 @@ export async function recordTechnicalEvaluationAction(rawInput: unknown) {
               picId: true,
               companyId: true,
               locationId: true,
+              status: true,
               deletedAt: true,
             },
           },
@@ -621,6 +683,11 @@ export async function recordTechnicalEvaluationAction(rawInput: unknown) {
       if (!uspk || uspk.deletedAt || uspk.project.deletedAt) {
         throw new UserFacingError(
           "USPK rujukan tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+      if (isProjectClosedOrCancelled(uspk.project.status)) {
+        throw new UserFacingError(
+          "Evaluasi teknis tidak dapat dicatat karena proyek sudah berstatus Selesai atau Dibatalkan."
         );
       }
 
@@ -789,8 +856,24 @@ export async function createSpkAction(rawInput: unknown) {
     }
 
     const spk = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${parsed.projectId} FOR UPDATE`;
       // Kunci baris USPK induk agar aturan 1 USPK untuk 1 SPK tetap terjaga saat ada permintaan paralel.
       await tx.$queryRaw`SELECT id FROM uspk WHERE id = ${parsed.uspkId} FOR UPDATE`;
+
+      const lockedProject = await tx.project.findUnique({
+        where: { id: parsed.projectId },
+        select: { id: true, status: true, deletedAt: true },
+      });
+      if (!lockedProject || lockedProject.deletedAt) {
+        throw new UserFacingError(
+          "Proyek tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu pilih proyek aktif."
+        );
+      }
+      if (isProjectClosedOrCancelled(lockedProject.status)) {
+        throw new UserFacingError(
+          "Surat Perintah Kerja (SPK) belum bisa diterbitkan karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
+      }
 
       const lockedUspk = await tx.uspk.findUnique({
         where: { id: parsed.uspkId },
@@ -911,11 +994,16 @@ export async function updateSpkAction(spkId: string, rawInput: unknown) {
 
       const existing = await tx.spk.findUnique({
         where: { id: spkId },
-        include: { project: { select: { id: true, name: true, deletedAt: true } } },
+        include: { project: { select: { id: true, name: true, status: true, deletedAt: true } } },
       });
       if (!existing || existing.deletedAt || existing.project.deletedAt) {
         throw new UserFacingError(
           "Dokumen SPK atau proyek induk tidak ditemukan atau sudah diarsipkan. Pulihkan proyek dari Recycle Bin bila perlu, lalu coba lagi."
+        );
+      }
+      if (isProjectClosedOrCancelled(existing.project.status)) {
+        throw new UserFacingError(
+          "Surat Perintah Kerja (SPK) tidak dapat diubah karena proyek sudah berstatus Selesai atau Dibatalkan."
         );
       }
 
@@ -1040,11 +1128,16 @@ export async function updateSpkStatusAction(spkId: string, status: string) {
 
       const existing = await tx.spk.findUnique({
         where: { id: parsed.spkId },
-        include: { project: { select: { id: true, name: true, deletedAt: true } } },
+        include: { project: { select: { id: true, name: true, status: true, deletedAt: true } } },
       });
       if (!existing || existing.deletedAt || existing.project.deletedAt) {
         throw new UserFacingError(
           "Dokumen SPK atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+      if (isProjectClosedOrCancelled(existing.project.status)) {
+        throw new UserFacingError(
+          "Status SPK tidak dapat diperbarui karena proyek sudah berstatus Selesai atau Dibatalkan."
         );
       }
 
@@ -1130,10 +1223,15 @@ export async function softDeleteSpkAction(spkId: string) {
 
       const row = await tx.spk.findUnique({
         where: { id: spkId },
-        include: { project: { select: { id: true, name: true } } },
+        include: { project: { select: { id: true, name: true, status: true, deletedAt: true } } },
       });
-      if (!row) {
+      if (!row || row.project.deletedAt) {
         throw new UserFacingError("Dokumen SPK tidak ditemukan. Muat ulang halaman lalu coba lagi.");
+      }
+      if (isProjectClosedOrCancelled(row.project.status)) {
+        throw new UserFacingError(
+          "Surat Perintah Kerja (SPK) tidak dapat diarsipkan karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
       }
 
       const [logCount, handoverCount] = await Promise.all([
@@ -1195,7 +1293,7 @@ export async function restoreSpkAction(spkId: string) {
       const spkRow = await tx.spk.findUnique({
         where: { id: spkId },
         include: {
-          project: { select: { id: true, name: true, deletedAt: true } },
+          project: { select: { id: true, name: true, status: true, deletedAt: true } },
           uspk: { select: { id: true, uspkNumber: true, deletedAt: true } },
         },
       });
@@ -1205,6 +1303,11 @@ export async function restoreSpkAction(spkId: string) {
       if (spkRow.project.deletedAt) {
         throw new UserFacingError(
           "Proyek induk berada di arsip terhapus. Pulihkan proyek terlebih dahulu sebelum memulihkan SPK."
+        );
+      }
+      if (isProjectClosedOrCancelled(spkRow.project.status)) {
+        throw new UserFacingError(
+          "Surat Perintah Kerja (SPK) tidak dapat dipulihkan karena proyek sudah berstatus Selesai atau Dibatalkan."
         );
       }
       if (spkRow.uspk?.deletedAt) {
@@ -1277,11 +1380,16 @@ export async function recordServiceHandoverAction(rawInput: unknown) {
 
       const spk = await tx.spk.findFirst({
         where: { id: parsed.spkId, projectId: parsed.projectId, deletedAt: null },
-        include: { project: { select: { id: true, name: true, deletedAt: true } } },
+        include: { project: { select: { id: true, name: true, status: true, deletedAt: true } } },
       });
       if (!spk || spk.project.deletedAt) {
         throw new UserFacingError(
           "Kontrak SPK rujukan tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+      if (isProjectClosedOrCancelled(spk.project.status)) {
+        throw new UserFacingError(
+          "BAST Jasa (PHO atau FHO) tidak dapat dicatat karena proyek sudah berstatus Selesai atau Dibatalkan."
         );
       }
       if (spk.status === "DRAFT") {
@@ -1417,13 +1525,18 @@ export async function updateServiceHandoverAction(handoverId: string, rawInput: 
       const existing = await tx.serviceHandover.findUnique({
         where: { id: handoverId },
         include: {
-          project: { select: { id: true, name: true, deletedAt: true } },
+          project: { select: { id: true, name: true, status: true, deletedAt: true } },
           spk: { select: { id: true, spkNumber: true, workItemId: true, deletedAt: true } },
         },
       });
       if (!existing || existing.project.deletedAt || existing.spk.deletedAt) {
         throw new UserFacingError(
           "Dokumen BAST Jasa, SPK, atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+      if (isProjectClosedOrCancelled(existing.project.status)) {
+        throw new UserFacingError(
+          "BAST Jasa (PHO atau FHO) tidak dapat diubah karena proyek sudah berstatus Selesai atau Dibatalkan."
         );
       }
 

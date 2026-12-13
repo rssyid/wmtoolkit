@@ -30,6 +30,7 @@ import {
   validatePrCreateStatus,
   validatePrStatusTransition,
 } from "@/server/workflow-state-guards";
+import { isProjectClosedOrCancelled } from "@/server/actions/projects/shared";
 
 function toPrStatusEnum(status?: string): "DRAFT" | "RELEASED" | "CLOSED" | "CANCELLED" {
   switch (status?.toUpperCase()) {
@@ -109,9 +110,38 @@ export async function createPrAction(rawInput: unknown) {
     }
 
     const pr = await db.$transaction(async (tx) => {
+      // Kunci baris proyek dan AFCE agar status proyek & persetujuan AFCE tidak berubah secara konkuren (anti-TOCTOU).
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${parsed.projectId} FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM afce WHERE "projectId" = ${parsed.projectId} AND "deletedAt" IS NULL FOR UPDATE`;
+
+      const lockedProject = await tx.project.findUnique({
+        where: { id: parsed.projectId },
+        select: { id: true, status: true, deletedAt: true },
+      });
+      if (!lockedProject || lockedProject.deletedAt) {
+        throw new UserFacingError(
+          "Proyek rujukan tidak ditemukan atau sudah berada di Recycle Bin. Pulihkan proyek terlebih dahulu."
+        );
+      }
+      if (isProjectClosedOrCancelled(lockedProject.status)) {
+        throw new UserFacingError(
+          "Purchase Requisition (PR) belum bisa dibuat karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
+      }
+
+      const lockedAfce = await tx.afce.findFirst({
+        where: { projectId: parsed.projectId, deletedAt: null, status: "APPROVED" },
+        select: { id: true, status: true },
+      });
+      if (!lockedAfce || (lockedAfce.status !== undefined && lockedAfce.status !== "APPROVED")) {
+        throw new UserFacingError(
+          "Purchase Requisition (PR) belum bisa dicatat sebelum dokumen AFCE proyek berstatus Disetujui."
+        );
+      }
+
       const created = await tx.purchaseRequisition.create({
         data: {
-          afceId: afce.id,
+          afceId: lockedAfce.id,
           projectId: parsed.projectId,
           workItemId: parsed.workItemId || undefined,
           prNumber: parsed.prNumber,
@@ -197,7 +227,7 @@ export async function updatePrAction(prId: string, rawInput: unknown) {
       const existing = await tx.purchaseRequisition.findUnique({
         where: { id: prId },
         include: {
-          project: { select: { id: true, name: true, deletedAt: true } },
+          project: { select: { id: true, name: true, status: true, deletedAt: true } },
           purchaseOrders: {
             where: { deletedAt: null, status: { not: "CANCELLED" } },
             select: { id: true, status: true },
@@ -207,6 +237,11 @@ export async function updatePrAction(prId: string, rawInput: unknown) {
       if (!existing || existing.deletedAt || existing.project.deletedAt) {
         throw new UserFacingError(
           "Dokumen PR atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+      if (isProjectClosedOrCancelled(existing.project.status)) {
+        throw new UserFacingError(
+          "Purchase Requisition tidak dapat diubah karena proyek sudah berstatus Selesai atau Dibatalkan."
         );
       }
 
@@ -308,10 +343,15 @@ export async function softDeletePrAction(prId: string) {
 
       const row = await tx.purchaseRequisition.findUnique({
         where: { id: prId },
-        include: { project: { select: { id: true, name: true } } },
+        include: { project: { select: { id: true, name: true, status: true, deletedAt: true } } },
       });
-      if (!row) {
+      if (!row || row.project.deletedAt) {
         throw new UserFacingError("Dokumen PR tidak ditemukan. Muat ulang halaman lalu coba lagi.");
+      }
+      if (isProjectClosedOrCancelled(row.project.status)) {
+        throw new UserFacingError(
+          "Purchase Requisition tidak dapat diarsipkan karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
       }
 
       const activePoCount = await tx.purchaseOrder.count({
@@ -369,7 +409,7 @@ export async function restorePrAction(prId: string) {
       const row = await tx.purchaseRequisition.findUnique({
         where: { id: prId },
         include: {
-          project: { select: { id: true, name: true, deletedAt: true } },
+          project: { select: { id: true, name: true, status: true, deletedAt: true } },
           afce: { select: { id: true, afceNumber: true, deletedAt: true } },
         },
       });
@@ -379,6 +419,11 @@ export async function restorePrAction(prId: string) {
       if (row.project.deletedAt) {
         throw new UserFacingError(
           "Proyek induk berada di arsip terhapus. Pulihkan proyek terlebih dahulu sebelum memulihkan PR."
+        );
+      }
+      if (isProjectClosedOrCancelled(row.project.status)) {
+        throw new UserFacingError(
+          "Purchase Requisition tidak dapat dipulihkan karena proyek sudah berstatus Selesai atau Dibatalkan."
         );
       }
       if (row.afce?.deletedAt) {
@@ -417,7 +462,7 @@ export async function restorePrAction(prId: string) {
 
 export async function recordVendorEvaluationAction(rawInput: unknown) {
   try {
-    const user = await requireRole(["ADMIN", "PIC"]);
+    const user = await requireRole(["ADMIN", "PIC", "APPROVER"]);
     const parsed = CreateVendorEvaluationSchema.parse(rawInput);
 
     const pr = await db.purchaseRequisition.findUnique({
@@ -439,6 +484,29 @@ export async function recordVendorEvaluationAction(rawInput: unknown) {
     await requireProjectApproveAccess(user, pr.projectId);
 
     const evaluation = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM purchase_requisitions WHERE id = ${parsed.prId} FOR UPDATE`;
+
+      const lockedPr = await tx.purchaseRequisition.findUnique({
+        where: { id: parsed.prId },
+        select: {
+          id: true,
+          projectId: true,
+          prNumber: true,
+          deletedAt: true,
+          project: { select: { status: true, deletedAt: true } },
+        },
+      });
+      if (!lockedPr || lockedPr.deletedAt || lockedPr.project.deletedAt) {
+        throw new UserFacingError(
+          "PR rujukan tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+      if (isProjectClosedOrCancelled(lockedPr.project.status)) {
+        throw new UserFacingError(
+          "Evaluasi rekanan tidak dapat dicatat karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
+      }
+
       const created = await tx.vendorEvaluation.create({
         data: {
           prId: parsed.prId,
@@ -579,7 +647,23 @@ export async function createPoAction(rawInput: unknown) {
         : Number(parsed.poValue);
 
     const po = await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM projects WHERE id = ${parsed.projectId} FOR UPDATE`;
       await tx.$queryRaw`SELECT id FROM purchase_requisitions WHERE id = ${parsed.relatedPrId} FOR UPDATE`;
+
+      const lockedProject = await tx.project.findUnique({
+        where: { id: parsed.projectId },
+        select: { id: true, status: true, deletedAt: true },
+      });
+      if (!lockedProject || lockedProject.deletedAt) {
+        throw new UserFacingError(
+          "Proyek rujukan tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu pilih proyek aktif."
+        );
+      }
+      if (isProjectClosedOrCancelled(lockedProject.status)) {
+        throw new UserFacingError(
+          "Purchase Order (PO) belum bisa diterbitkan karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
+      }
 
       const lockedPr = await tx.purchaseRequisition.findFirst({
         where: { id: parsed.relatedPrId, projectId: parsed.projectId, deletedAt: null },
@@ -703,7 +787,7 @@ export async function updatePoAction(poId: string, rawInput: unknown) {
       const existing = await tx.purchaseOrder.findUnique({
         where: { id: poId },
         include: {
-          project: { select: { id: true, name: true, deletedAt: true } },
+          project: { select: { id: true, name: true, status: true, deletedAt: true } },
           goodsHandovers: { select: { status: true } },
           _count: { select: { goodsReceipts: true } },
         },
@@ -711,6 +795,11 @@ export async function updatePoAction(poId: string, rawInput: unknown) {
       if (!existing || existing.deletedAt || existing.project.deletedAt) {
         throw new UserFacingError(
           "Dokumen PO atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+      if (isProjectClosedOrCancelled(existing.project.status)) {
+        throw new UserFacingError(
+          "Purchase Order tidak dapat diubah karena proyek sudah berstatus Selesai atau Dibatalkan."
         );
       }
 
@@ -821,6 +910,19 @@ export async function softDeletePoAction(poId: string) {
       // Kunci baris PO agar GR atau BAST baru tidak masuk saat PO sedang diarsipkan.
       await tx.$queryRaw`SELECT id FROM purchase_orders WHERE id = ${poId} FOR UPDATE`;
 
+      const lockedProject = await tx.project.findUnique({
+        where: { id: existing.projectId },
+        select: { id: true, status: true, deletedAt: true },
+      });
+      if (!lockedProject || lockedProject.deletedAt) {
+        throw new UserFacingError("Proyek induk tidak ditemukan atau sudah diarsipkan.");
+      }
+      if (isProjectClosedOrCancelled(lockedProject.status)) {
+        throw new UserFacingError(
+          "Purchase Order tidak dapat diarsipkan karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
+      }
+
       const [grCount, handoverCount] = await Promise.all([
         tx.goodsReceipt.count({ where: { poId } }),
         tx.goodsHandover.count({ where: { poId } }),
@@ -893,6 +995,23 @@ export async function restorePoAction(poId: string) {
     }
 
     await db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM purchase_orders WHERE id = ${poId} FOR UPDATE`;
+
+      const lockedProject = await tx.project.findUnique({
+        where: { id: existing.projectId },
+        select: { id: true, status: true, deletedAt: true },
+      });
+      if (!lockedProject || lockedProject.deletedAt) {
+        throw new UserFacingError(
+          "Proyek induk berada di arsip terhapus. Pulihkan proyek terlebih dahulu sebelum memulihkan PO."
+        );
+      }
+      if (isProjectClosedOrCancelled(lockedProject.status)) {
+        throw new UserFacingError(
+          "Purchase Order tidak dapat dipulihkan karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
+      }
+
       await tx.purchaseOrder.update({
         where: { id: poId },
         data: { deletedAt: null },
@@ -954,12 +1073,17 @@ export async function recordGoodsReceiptAction(rawInput: unknown) {
         where: { id: parsed.poId },
         include: {
           items: true,
-          project: { select: { deletedAt: true } },
+          project: { select: { status: true, deletedAt: true } },
         },
       });
       if (!po || po.deletedAt || po.project.deletedAt) {
         throw new UserFacingError(
           "Purchase Order atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+      if (isProjectClosedOrCancelled(po.project.status)) {
+        throw new UserFacingError(
+          "Penerimaan barang (GR) tidak dapat dicatat karena proyek sudah berstatus Selesai atau Dibatalkan."
         );
       }
       if (po.status !== "RELEASED") {
@@ -1124,7 +1248,7 @@ export async function deleteGoodsReceiptAction(grId: string) {
         include: {
           po: {
             include: {
-              project: { select: { id: true, name: true, deletedAt: true } },
+              project: { select: { id: true, name: true, status: true, deletedAt: true } },
               goodsHandovers: true,
               items: true,
             },
@@ -1134,6 +1258,11 @@ export async function deleteGoodsReceiptAction(grId: string) {
       if (!existing || existing.po.deletedAt || existing.po.project.deletedAt) {
         throw new UserFacingError(
           "Catatan penerimaan barang (GR) atau PO tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+      if (isProjectClosedOrCancelled(existing.po.project.status)) {
+        throw new UserFacingError(
+          "Catatan penerimaan barang (GR) tidak dapat dihapus karena proyek sudah berstatus Selesai atau Dibatalkan."
         );
       }
 
@@ -1237,6 +1366,21 @@ export async function recordGoodsHandoverAction(rawInput: unknown) {
     const handover = await db.$transaction(async (tx) => {
       // Kunci baris PO induk agar aturan 1 PO untuk 1 BAST Barang tetap terjaga saat ada permintaan paralel.
       await tx.$queryRaw`SELECT id FROM purchase_orders WHERE id = ${parsed.poId} FOR UPDATE`;
+
+      const lockedProject = await tx.project.findUnique({
+        where: { id: parsed.projectId },
+        select: { id: true, status: true, deletedAt: true },
+      });
+      if (!lockedProject || lockedProject.deletedAt) {
+        throw new UserFacingError(
+          "Proyek tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu pilih proyek aktif."
+        );
+      }
+      if (isProjectClosedOrCancelled(lockedProject.status)) {
+        throw new UserFacingError(
+          "BAST Barang tidak dapat dicatat karena proyek sudah berstatus Selesai atau Dibatalkan."
+        );
+      }
 
       const po = await tx.purchaseOrder.findFirst({
         where: { id: parsed.poId, projectId: parsed.projectId, deletedAt: null },
@@ -1405,7 +1549,7 @@ export async function updateGoodsHandoverAction(handoverId: string, rawInput: un
               poNumber: true,
               status: true,
               deletedAt: true,
-              project: { select: { id: true, name: true, deletedAt: true } },
+              project: { select: { id: true, name: true, status: true, deletedAt: true } },
             },
           },
         },
@@ -1413,6 +1557,11 @@ export async function updateGoodsHandoverAction(handoverId: string, rawInput: un
       if (!existing || existing.po.deletedAt || existing.po.project.deletedAt) {
         throw new UserFacingError(
           "Dokumen BAST Barang, PO, atau proyek induk tidak ditemukan atau sudah diarsipkan. Muat ulang halaman lalu coba lagi."
+        );
+      }
+      if (isProjectClosedOrCancelled(existing.po.project.status)) {
+        throw new UserFacingError(
+          "BAST Barang tidak dapat diubah karena proyek sudah berstatus Selesai atau Dibatalkan."
         );
       }
 

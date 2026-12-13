@@ -148,8 +148,15 @@ describe("rate-limit", () => {
       },
     });
 
-    // Di non-Vercel dan non-Cloudflare: abaikan header spoofable x-vercel-forwarded-for & cf-connecting-ip
-    assert.equal(extractClientIp(reqAllHeaders, {}), "198.51.100.30");
+    // Di luar Vercel dan Cloudflare tanpa TRUST_PROXY_HEADERS=1: seluruh header proxy diabaikan -> "unknown"
+    assert.equal(extractClientIp(reqAllHeaders, {}), "unknown");
+    assert.equal(extractClientIp(reqAllHeaders, { TRUST_PROXY_HEADERS: "0" }), "unknown");
+
+    // Jika TRUST_PROXY_HEADERS=1 eksplisit di luar Vercel/Cloudflare: percaya x-real-ip / x-forwarded-for, bukan header platform
+    assert.equal(
+      extractClientIp(reqAllHeaders, { TRUST_PROXY_HEADERS: "1" }),
+      "198.51.100.30"
+    );
 
     // Di Vercel: percaya x-vercel-forwarded-for
     assert.equal(extractClientIp(reqAllHeaders, { VERCEL: "1" }), "192.0.2.10");
@@ -166,19 +173,21 @@ describe("rate-limit", () => {
         "x-forwarded-for": "203.0.113.40",
       },
     });
-    assert.equal(extractClientIp(reqReal, {}), "198.51.100.30");
+    assert.equal(extractClientIp(reqReal, {}), "unknown");
+    assert.equal(extractClientIp(reqReal, { TRUST_PROXY_HEADERS: "1" }), "198.51.100.30");
 
     const reqForwarded = new Request("http://localhost/api/auth/callback/credentials", {
       headers: { "x-forwarded-for": "203.0.113.10, 10.0.0.1" },
     });
-    assert.equal(extractClientIp(reqForwarded, {}), "203.0.113.10");
+    assert.equal(extractClientIp(reqForwarded, {}), "unknown");
+    assert.equal(extractClientIp(reqForwarded, { TRUST_PROXY_HEADERS: "1" }), "203.0.113.10");
 
     const reqSpoofedGarbage = new Request("http://localhost/api/auth/callback/credentials", {
       headers: { "x-forwarded-for": "not an ip! <script>" },
     });
-    assert.equal(extractClientIp(reqSpoofedGarbage, {}), "unknown");
+    assert.equal(extractClientIp(reqSpoofedGarbage, { TRUST_PROXY_HEADERS: "1" }), "unknown");
 
     const reqUnknown = new Request("http://localhost/api/auth/callback/credentials");
-    assert.equal(extractClientIp(reqUnknown, {}), "unknown");
+    assert.equal(extractClientIp(reqUnknown, { TRUST_PROXY_HEADERS: "1" }), "unknown");
   });
 });
