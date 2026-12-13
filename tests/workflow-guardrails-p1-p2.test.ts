@@ -298,6 +298,7 @@ function createBaseMockDb(
   }
 ): MockDbShape {
   const emptyFindMany = async () => [];
+  const zeroCount = async () => 0;
   const defaultMock: MockDbShape = {
     $queryRaw: async () => [],
     $transaction: async (fn) => fn(dbProxy),
@@ -330,6 +331,7 @@ function createBaseMockDb(
         const { where, data } = args as { where: { id: string }; data: Record<string, unknown> };
         return { ...(projectsMap[where.id] ?? PROJECT_A), ...data };
       },
+      count: zeroCount,
       deleteMany: async () => ({ count: 0 }),
     },
     auditLog: {
@@ -337,6 +339,7 @@ function createBaseMockDb(
         const { data } = args as { data: Record<string, unknown> };
         return { id: "aud-1", ...data };
       },
+      count: zeroCount,
     },
     notification: {
       createMany: async () => ({ count: 0 }),
@@ -354,32 +357,33 @@ function createBaseMockDb(
     projectAttachment: {
       findFirst: async () => null,
       findMany: emptyFindMany,
+      count: zeroCount,
       create: async (args: unknown) => {
         const { data } = args as { data: Record<string, unknown> };
         return { id: "att-1", ...data };
       },
       deleteMany: async () => ({ count: 0 }),
     },
-    afce: { findMany: emptyFindMany, deleteMany: async () => ({ count: 0 }) },
+    afce: { findMany: emptyFindMany, count: zeroCount, deleteMany: async () => ({ count: 0 }) },
     afceApprovalLevel: { deleteMany: async () => ({ count: 0 }), createMany: async () => ({ count: 0 }) },
-    afceApprovalRecord: { create: async () => ({ id: "rec-1" }), deleteMany: async () => ({ count: 0 }) },
+    afceApprovalRecord: { create: async () => ({ id: "rec-1" }), count: zeroCount, deleteMany: async () => ({ count: 0 }) },
     approvalMatrixRule: { findMany: emptyFindMany },
-    purchaseRequisition: { findMany: emptyFindMany, deleteMany: async () => ({ count: 0 }) },
-    vendorEvaluation: { findMany: emptyFindMany, deleteMany: async () => ({ count: 0 }) },
-    purchaseOrder: { findMany: emptyFindMany, count: async () => 0, deleteMany: async () => ({ count: 0 }) },
+    purchaseRequisition: { findMany: emptyFindMany, count: zeroCount, deleteMany: async () => ({ count: 0 }) },
+    vendorEvaluation: { findMany: emptyFindMany, count: zeroCount, deleteMany: async () => ({ count: 0 }) },
+    purchaseOrder: { findMany: emptyFindMany, count: zeroCount, deleteMany: async () => ({ count: 0 }) },
     poItem: { findMany: emptyFindMany, deleteMany: async () => ({ count: 0 }) },
-    goodsReceipt: { findMany: emptyFindMany, count: async () => 0, deleteMany: async () => ({ count: 0 }) },
-    goodsHandover: { findMany: emptyFindMany, deleteMany: async () => ({ count: 0 }) },
-    uspk: { findMany: emptyFindMany, deleteMany: async () => ({ count: 0 }) },
-    technicalEvaluation: { findMany: emptyFindMany, deleteMany: async () => ({ count: 0 }) },
-    spk: { findMany: emptyFindMany, count: async () => 0, deleteMany: async () => ({ count: 0 }) },
-    serviceHandover: { findMany: emptyFindMany, deleteMany: async () => ({ count: 0 }) },
+    goodsReceipt: { findMany: emptyFindMany, count: zeroCount, deleteMany: async () => ({ count: 0 }) },
+    goodsHandover: { findMany: emptyFindMany, count: zeroCount, deleteMany: async () => ({ count: 0 }) },
+    uspk: { findMany: emptyFindMany, count: zeroCount, deleteMany: async () => ({ count: 0 }) },
+    technicalEvaluation: { findMany: emptyFindMany, count: zeroCount, deleteMany: async () => ({ count: 0 }) },
+    spk: { findMany: emptyFindMany, count: zeroCount, deleteMany: async () => ({ count: 0 }) },
+    serviceHandover: { findMany: emptyFindMany, count: zeroCount, deleteMany: async () => ({ count: 0 }) },
     scheduleRevision: { findMany: emptyFindMany, deleteMany: async () => ({ count: 0 }) },
-    progressLog: { findMany: emptyFindMany, count: async () => 0, deleteMany: async () => ({ count: 0 }) },
+    progressLog: { findMany: emptyFindMany, count: zeroCount, deleteMany: async () => ({ count: 0 }) },
     workItem: { findMany: emptyFindMany, deleteMany: async () => ({ count: 0 }) },
     boqItem: { deleteMany: async () => ({ count: 0 }) },
     scheduleMatrixGroup: { deleteMany: async () => ({ count: 0 }) },
-    projectComment: { deleteMany: async () => ({ count: 0 }) },
+    projectComment: { count: zeroCount, deleteMany: async () => ({ count: 0 }) },
     company: { findMany: emptyFindMany },
   };
 
