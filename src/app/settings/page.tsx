@@ -149,8 +149,26 @@ function SettingsPageContent() {
   } = useAppState();
 
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  const [isDesktopViewport, setIsDesktopViewport] = useState(true);
   const desktopTabRefs = useRef<Partial<Record<SettingsTabId, HTMLButtonElement | null>>>({});
   const mobileTabRefs = useRef<Partial<Record<SettingsTabId, HTMLButtonElement | null>>>({});
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+    const mediaQuery = window.matchMedia("(min-width: 1024px)");
+    setIsDesktopViewport(mediaQuery.matches);
+
+    const handleChange = (event: MediaQueryListEvent) => {
+      setIsDesktopViewport(event.matches);
+    };
+
+    mediaQuery.addEventListener("change", handleChange);
+    return () => {
+      mediaQuery.removeEventListener("change", handleChange);
+    };
+  }, []);
 
   const rawTab = searchParams.get("tab");
   const activeTab = resolveSettingsTab(rawTab, canManageSystem);
@@ -530,7 +548,11 @@ function SettingsPageContent() {
               <div
                 role="tabpanel"
                 id={`settings-panel-${activeTab}`}
-                aria-labelledby={`settings-tab-${activeTab}`}
+                aria-labelledby={
+                  isDesktopViewport
+                    ? `settings-tab-${activeTab}`
+                    : `settings-mobile-tab-${activeTab}`
+                }
                 tabIndex={0}
                 className="focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--focus-ring)] rounded-lg"
               >

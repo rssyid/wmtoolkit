@@ -50,9 +50,10 @@ Endpoint Cron harian (`0 1 * * *`) menyinkronkan `ewsStatus` proyek (`Normal`, `
 - Pemulihan dokumen anak (AFCE, PR, PO, USPK, SPK) mewajibkan proyek induk aktif dan dokumen referensi induk (`PR` untuk `PO`, `USPK` untuk `SPK`) sudah dipulihkan, serta menjaga invarian `1 USPK : 1 SPK` aktif dan maksimal 1 AFCE aktif non-rejected per proyek.
 
 ## Pelaporan Berkala & Dokumen Cetak (`/reports`)
-- **Portofolio & Anggaran:** Rekap multi-PT dengan filter perusahaan, kebun, status, EWS, dan rentang tanggal; mendukung ekspor Excel (`.xlsx`), CSV, dan Cetak.
-- **Summary Project WM:** Rekap item pekerjaan dan rincian nomor PO, tenggat PR/PO, risiko bulanan (`monthlyRiskStatus`), serta catatan laporan (`WmSummaryEditDrawer`), dengan ekspor `.xlsx`, PNG (unduh/salin), dan PDF berbasis PNG capture (`jsPDF`).
-- **Weekly Report (`Weekly Outlook`):** Pemantauan capaian mingguan per proyek, status perhatian khusus (`needsAttention`), kendala (`weeklyIssue`), dan tindakan korektif (`correctiveAction`) melalui `WeeklyOutlookEditDrawer`, dengan ekspor `.xlsx`, PNG, dan PDF berbasis PNG capture (`jsPDF`).
+- **Portofolio dan anggaran (`?tab=portfolio`):** Rekap multi-PT dengan filter perusahaan, kebun, status, EWS, dan rentang tanggal; mendukung ekspor Excel (`.xlsx`), CSV, dan Cetak.
+- **Ringkasan proyek WM (`?tab=wm-summary`):** Rekap item pekerjaan dan rincian nomor PO, tenggat PR/PO, risiko bulanan (`monthlyRiskStatus`), serta catatan laporan (`WmSummaryEditDrawer`), dengan ekspor `.xlsx`, PNG (unduh/salin), dan PDF berbasis PNG capture (`jsPDF`).
+- **Laporan mingguan (`?tab=weekly-outlook`):** Pemantauan capaian mingguan per proyek, status perhatian khusus (`needsAttention`), kendala (`weeklyIssue`), dan tindakan korektif (`correctiveAction`) melalui `WeeklyOutlookEditDrawer`, serta pratinjau slide 16:9 dengan ekspor `.xlsx`, PNG, dan PDF berbasis PNG capture (`jsPDF`).
+- **Matriks progres mingguan (`?tab=weekly-matrix`):** Pemantauan rencana terhadap realisasi volume mingguan (MI) per item pekerjaan mengikuti konfigurasi `/master-data/reporting-calendar`, dilengkapi `WeeklyMatrixEditDrawer` dan ekspor `.xlsx`, CSV, PNG (unduh/salin), serta PDF berbasis PNG capture (`jsPDF`).
 
 ## Otorisasi & Guardrails Workflow Server-Side
 - **Akses PT/Company:** Akun non-Admin (`PIC`, `APPROVER`, `VIEWER`) hanya dapat mengakses proyek dan berkas milik PT/Perusahaan pada `assignedCompanyIds`.

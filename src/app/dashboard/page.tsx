@@ -36,7 +36,48 @@ const UnifiedGantt = dynamic(
     ),
   }
 );
-import { AuditLogViewer } from "@/components/dashboard/audit-log-viewer";
+const AuditLogViewer = dynamic(
+  () =>
+    import("@/components/dashboard/audit-log-viewer").then(
+      (m) => m.AuditLogViewer
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        role="status"
+        aria-label="Memuat log audit"
+        className="space-y-4"
+      >
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, idx) => (
+            <div
+              key={idx}
+              className="h-20 animate-pulse rounded-lg border border-line bg-surface p-3.5 space-y-2"
+            >
+              <div className="h-3 w-24 rounded bg-surface-active" />
+              <div className="h-5 w-16 rounded bg-surface-hover" />
+            </div>
+          ))}
+        </div>
+        <div className="rounded-lg border border-line bg-surface p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="h-8 w-64 max-w-full animate-pulse rounded-md bg-surface-active" />
+            <div className="h-8 w-36 animate-pulse rounded-md bg-surface-hover" />
+          </div>
+          <div className="space-y-2">
+            {Array.from({ length: 5 }).map((_, idx) => (
+              <div
+                key={idx}
+                className="h-9 w-full animate-pulse rounded bg-surface-hover"
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    ),
+  }
+);
 import {
   DashboardFilterBar,
   DashboardFilterState,

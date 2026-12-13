@@ -1,6 +1,6 @@
 # Data Model - Skema Database WM-Toolkit
 
-Skema basis data dikelola menggunakan **Prisma 7** (`prisma/schema.prisma`) pada PostgreSQL (Neon) melalui `@prisma/adapter-pg`, terdiri atas **34 model** (`24` model transaksional/sistem dan `10` model Master Data) serta **11 enum**.
+Skema basis data dikelola menggunakan **Prisma 7** (`prisma/schema.prisma`) pada PostgreSQL (Neon) melalui `@prisma/adapter-pg`, terdiri atas **39 model** (`27` model transaksional/sistem dan `12` model Master Data dan Kalender Pelaporan) serta **11 enum**.
 
 ---
 
@@ -31,6 +31,9 @@ Skema basis data dikelola menggunakan **Prisma 7** (`prisma/schema.prisma`) pada
 ```
 users 1---N projects (picId / createdById)
 projects 1---N work_items
+locations 1---N work_items
+work_items 1---N work_item_weekly_entries
+projects 1---N work_item_weekly_entries
 projects 1---N boq_items
 projects 1---N schedule_revisions
 projects 1---N afce
@@ -53,6 +56,8 @@ projects 1---N progress_logs
 projects 1---N comments
 comments 1---N attachments
 projects 1---N attachments
+projects 1---N storage_objects
+users 1---N storage_objects
 users 1---N notifications
 users 1---N notification_settings
 users 1---N audit_logs
@@ -61,11 +66,12 @@ suppliers 1---N purchase_orders / vendor_evaluations
 
 ---
 
-## 3. Model Transaksional & Sistem (`24 Model`)
+## 3. Model Transaksional & Sistem (`27 Model`)
 
-- **`users` (`User`):** `id`, `name`, `email` (unique), `passwordHash`, `role` (`Role`, default `PIC`), `jabatan`, `estateName`, `assignedCompanyIds` (`Json`, daftar ID PT untuk isolasi akses fail-closed), `bio`, `timeZone` (default `"WIB"`), `avatarUrl`, `isActive`, `onboardingState` (`Json`), `createdAt`, `updatedAt`.
-- **`projects` (`Project`):** `id`, `projectCode` (unique), `name`, `description`, `picId` (FK `users`), `status` (`ProjectStatus`), `projectType`, `procurementType`, multi-lokasi (`locationId`, `locationName`, `locationIds`, `locationNames`, `regionId`, `regionName`, `companyId`, `companyName`, `blockId`, `blockCode`, `blockIds`, `blockCodes`), `projectCategoryId`, `projectCategoryName`, jadwal (`baselineStartDate`, `baselineEndDate`, `targetEndDate`, `actualStartDate`, `actualEndDate`, `durationDays`, `scheduleVarianceDays`), `progressPercent`, `ewsStatus`, `scheduleMatrix` (`Json`), field laporan Summary WM & Weekly Outlook (`unitCount`, `poDeadlineDate`, `materialDeadlineDate`, `monthlyRiskStatus`, `reportNotes`, `weeklyOutlook`, `reportUom`, `reportVolume`, `needsAttention`, `weeklyIssue`, `correctiveAction`), `createdById`, `createdAt`, `updatedAt`, `deletedAt`.
-- **`work_items` (`WorkItem`):** `id`, `projectId` (FK), `name`, `type` (`Physical` / `Material`), `weight`, `startDate`, `endDate`, `procurementType`, `progressMode`, `progress`, `status` (`ProjectStatus`), `phase` (`Physical Execution` / `Supporting Materials`), `notes`, metadata laporan WM (`unitCount`, `unitLabel`, `poDeadlineDate`, `materialDeadlineDate`, `monthlyRiskStatus`, `reportNotes`).
+- **`users` (`User`):** `id`, `name`, `email` (unique), `passwordHash`, `role` (`Role`, default `PIC`), `jabatan`, `estateName`, `assignedCompanyIds` (`Json`, daftar ID PT untuk isolasi akses fail-closed), `bio`, `timeZone` (default `"WIB"`), `avatarUrl`, `isActive`, `sessionVersion` (default `1`, untuk pencabutan sesi JWT), `onboardingState` (`Json`), `createdAt`, `updatedAt`.
+- **`projects` (`Project`):** `id`, `projectCode` (unique), `name`, `description`, `picId` (FK `users`), `status` (`ProjectStatus`), `projectType`, `procurementType`, multi-lokasi (`locationId`, `locationName`, `locationIds`, `locationNames`, `regionId`, `regionName`, `companyId`, `companyName`, `blockId`, `blockCode`, `blockIds`, `blockCodes`), `projectCategoryId`, `projectCategoryName`, jadwal (`baselineStartDate`, `baselineEndDate`, `targetEndDate`, `actualStartDate`, `actualEndDate`, `durationDays`, `scheduleVarianceDays`), `progressPercent`, `ewsStatus`, `scheduleMatrix` (`Json`), field laporan Ringkasan proyek WM & Laporan mingguan (`unitCount`, `poDeadlineDate`, `materialDeadlineDate`, `monthlyRiskStatus`, `reportNotes`, `weeklyOutlook`, `reportUom`, `reportVolume`, `needsAttention`, `weeklyIssue`, `correctiveAction`), `createdById`, `createdAt`, `updatedAt`, `deletedAt`.
+- **`work_items` (`WorkItem`):** `id`, `projectId` (FK), `name`, `type` (`Physical` / `Material`), `weight`, `startDate`, `endDate`, `procurementType`, `progressMode`, `progress`, `status` (`ProjectStatus`), `phase` (`Physical Execution` / `Supporting Materials`), `notes`, metadata laporan WM dan matriks mingguan (`unitCount`, `unitLabel`, `poDeadlineDate`, `materialDeadlineDate`, `monthlyRiskStatus`, `reportNotes`, `locationId` FK nullable `locations`, `plannedVolume`, `unit`).
+- **`work_item_weekly_entries` (`WorkItemWeeklyEntry`):** `id`, `projectId` (FK), `workItemId` (FK), `year`, `month`, `weekOrder`, `plannedVolume` (default `0`), `manualActualVolume`, `notes`, `updatedById`, `createdAt`, `updatedAt` (unique `[workItemId, year, month, weekOrder]`).
 - **`boq_items` (`BoqItem`):** `id`, `projectId` (FK), `itemCode`, `name`, `volume`, `unit`, `unitPrice` (`Decimal(15,2)`), `totalPrice` (`Decimal(15,2)`), `weight`, `status`.
 - **`schedule_revisions` (`ScheduleRevision`):** `id`, `projectId` (FK), `revisionNumber`, `previousEndDate`, `newEndDate`, `extendedWeeks`, `reason`, `revisedAt`, `approvalDate`, `approvedBy`, `revisedBy`, `approvalStatus`, `attachmentName`.
 - **`afce` (`Afce`):** `id`, `projectId` (FK), `afceNumber` (unique), `amount` (`Decimal(15,2)`), `status` (`AfceStatus`), `sapDocNumber`, `sapReference`, `sapScreenshotUrl`, `currentLevel`, `requiredLevels`, `currentApproverRole`, `submittedAt`, `approvedAt`, `createdById`, `deletedAt`.
@@ -87,10 +93,12 @@ suppliers 1---N purchase_orders / vendor_evaluations
 - **`notifications` (`Notification`):** `id`, `userId` (FK), `type`, `title`, `message`, `isRead`, `linkUrl`, `projectId`, `projectCode`, `projectName`, `priority`, `createdAt`.
 - **`notification_settings` (`NotificationSetting`):** `id`, `userId` (FK), `notificationType`, `isEnabled` (unique `[userId, notificationType]`).
 - **`audit_logs` (`AuditLog`):** `id`, `userId` (FK nullable), `userName`, `userRole`, `userJabatan`, `action` (`AuditLogAction`), `entityType` (`AuditEntityType`), `entityId`, `entityTitle`, `projectId`, `projectName`, `beforeData` (`Json`), `afterData` (`Json`), `ipAddress`, `userAgent`, `notes`, `createdAt`.
+- **`storage_objects` (`StorageObject`):** `id`, `fileId` (unique), `provider` (`"r2"` / `"google_drive"`), `objectKey`, `projectId` (FK nullable `projects`), `uploadedById` (FK nullable `users`), `fileName`, `mimeType`, `sizeBytes`, `status` (`"PENDING"` / `"VERIFIED"`), `verifiedAt`, `createdAt`.
+- **`rate_limit_buckets` (`RateLimitBucket`):** `key` (PK), `count` (default `0`), `resetAt`, `updatedAt`.
 
 ---
 
-## 4. Model Master Data (`10 Model`)
+## 4. Model Master Data & Kalender Pelaporan (`12 Model`)
 1. **`regions` (`Region`):** `id`, `code` (unique), `name`, `description`, `status`.
 2. **`companies` (`Company`):** `id`, `code` (unique), `name`, `npwp`, `status`.
 3. **`locations` (`EstateLocation`):** `id`, `code` (unique), `name`, `regionId`, `companyId`, `district`, `hectares`, `status`.
@@ -101,9 +109,11 @@ suppliers 1---N purchase_orders / vendor_evaluations
 8. **`project_categories` (`ProjectCategoryItem`):** `id`, `code` (unique), `name`, `description`, `status`.
 9. **`project_types` (`ProjectTypeItem`):** `id`, `code` (unique), `name`, `description`, `status`.
 10. **`procurement_types` (`ProcurementTypeItem`):** `id`, `code` (unique), `name`, `description`, `status`.
+11. **`reporting_calendar_settings` (`ReportingCalendarSetting`):** `id` (default `"default"`), `weekStartDay` (default `1` / Senin), `defaultWeekPrefix` (default `"W"`), `updatedById`, `updatedAt`.
+12. **`reporting_week_definitions` (`ReportingWeekDefinition`):** `id`, `year`, `month`, `weekOrder`, `weekName`, `startDate`, `endDate`, `updatedById`, `createdAt`, `updatedAt` (unique `[year, month, weekOrder]`).
 
 ---
 
 ## 5. Indeks Performa & Soft Delete
 - **Soft Delete:** Tabel `projects`, `afce`, `purchase_requisitions`, `purchase_orders`, `uspk`, dan `spk` menggunakan kolom `deletedAt` untuk Recycle Bin dan pemulihan aman.
-- **Indeks Non-Destruktif:** Tersedia indeks komposit dan FK untuk query berkinerja tinggi, meliputi `[deletedAt, projectCode]` dan `[companyId, deletedAt]` pada `projects`; `[projectId, deletedAt]` pada dokumen pengadaan; `[googleDriveFileId]` pada `attachments`; `[projectId]` pada `work_items`, `boq_items`, dan `progress_logs`; `[periodType, logDate(sort: Desc)]` serta `[projectId, workItemId, periodType, logDate]` pada `progress_logs`; `[userId, isRead]` dan `[userId, createdAt(sort: Desc)]` pada `notifications`; serta `[createdAt(sort: Desc)]` pada `audit_logs`.
+- **Indeks Non-Destruktif:** Tersedia indeks komposit dan FK untuk query berkinerja tinggi, meliputi `[deletedAt, projectCode]` dan `[companyId, deletedAt]` pada `projects`; `[projectId, deletedAt]` pada dokumen pengadaan; `[googleDriveFileId]` pada `attachments`; `[projectId]` dan `[locationId]` pada `work_items`; `[projectId, year, month]` pada `work_item_weekly_entries`; `[projectId]` pada `boq_items` dan `progress_logs`; `[periodType, logDate(sort: Desc)]` serta `[projectId, workItemId, periodType, logDate]` pada `progress_logs`; `[userId, isRead]` dan `[userId, createdAt(sort: Desc)]` pada `notifications`; `[createdAt(sort: Desc)]` pada `audit_logs`; `[status, createdAt]` pada `storage_objects`; `[resetAt]` pada `rate_limit_buckets`; serta `[year, month]` pada `reporting_week_definitions`.

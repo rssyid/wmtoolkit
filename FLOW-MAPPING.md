@@ -2,7 +2,7 @@
 
 > Dokumen referensi: `AUDIT.md`, `docs/WORKFLOW.md`, `docs/PRD.md`, `docs/DATA-MODEL.md`, `docs/MVP-SCOPE.md`, `CONTEXT.md`
 > Tanggal pembaruan: Desember 2026
-> Status: terimplementasi penuh end-to-end dengan PostgreSQL, Prisma `7.10.1` (`36` model dan `11` enum), Next.js `15.5.29` Server Actions, NextAuth v5, serta penyimpanan hybrid Cloudflare R2 (`StorageObject` dan magic bytes) dan Google Drive API.
+> Status: terimplementasi penuh end-to-end dengan PostgreSQL, Prisma `7.10.1` (`39` model dan `11` enum), Next.js `15.5.29` Server Actions, NextAuth v5, serta penyimpanan hybrid Cloudflare R2 (`StorageObject` dan magic bytes) dan Google Drive API.
 
 ---
 
@@ -101,11 +101,12 @@ Tiga rute kolaborasi berikut tetap berdiri sebagai halaman penuh sekaligus dapat
 
 ## 3. Alur pelaporan (`/reports`) dan pengaturan (`/settings`)
 
-### A. Hub pelaporan (`/reports` - 3 tab dan submenu sidebar)
+### A. Hub pelaporan (`/reports` - 4 tab dan submenu sidebar)
 
 1. Portofolio dan anggaran (`/reports?tab=portfolio`): filter multi-PT, kebun, status, EWS, dan rentang tanggal; kartu KPI, grafik Recharts (`PortfolioCharts`), tabel rincian lokasi serta proyek, dan ekspor Excel (`.xlsx`), CSV, serta Cetak.
 2. Ringkasan proyek WM (`/reports?tab=wm-summary`): rincian per item pekerjaan dan nomor PO, tenggat PR dan PO, drawer edit langsung (`WmSummaryEditDrawer`), serta ekspor `.xlsx`, unduh atau salin PNG, dan PDF berbasis PNG capture (`jsPDF`).
 3. Laporan mingguan (`/reports?tab=weekly-outlook`): capaian mingguan proyek, grafik status outlook (`WeeklyOutlookCharts`), tabel proyek perhatian khusus (`WeeklyAttentionTable`), drawer edit kendala serta tindakan korektif (`WeeklyOutlookEditDrawer`), pratinjau deck slide 16:9 (`WeeklySlidePreview`), ekspor `.xlsx`, unduh atau salin PNG per slide maupun semua slide, dan ekspor PDF 16:9 (`jsPDF`).
+4. Matriks progres mingguan (`/reports?tab=weekly-matrix`): matriks rencana terhadap realisasi volume mingguan (MI) per item pekerjaan dengan pemilih tahun, bulan, dan minggu aktif mengikuti konfigurasi `/master-data/reporting-calendar`, drawer edit langsung (`WeeklyMatrixEditDrawer`), serta ekspor `.xlsx`, CSV, unduh atau salin PNG, dan PDF (`jsPDF`).
 
 ### B. Hub pengaturan (`/settings` - 5 sub-tab terkelompok)
 

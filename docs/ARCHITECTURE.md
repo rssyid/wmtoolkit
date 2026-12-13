@@ -17,7 +17,7 @@
 | Frontend | Next.js `15.5.29` App Router, React 19, TypeScript 5.7, Tailwind CSS 3.4, Radix UI dan Semantic Design Tokens (`docs/DESIGN.md`), Lucide Icons, Recharts 2.15, Tiptap 3 (`@tiptap/react`), Sonner (`ThemedToaster`), `cmdk` |
 | Backend | Server Actions (`src/server/actions/*`), API Routes (`src/app/api/*`), Zod 4.6 |
 | Database | PostgreSQL (Neon) dengan indeks non-destruktif dan batas pool adaptif (`PG_POOL_MAX`) |
-| ORM | Prisma `7.10.1` (`@prisma/adapter-pg`, `36` model dan `11` enum, konfigurasi `prisma7.config.ts`, output client ke `src/generated/prisma`) |
+| ORM | Prisma `7.10.1` (`@prisma/adapter-pg`, `39` model dan `11` enum, konfigurasi `prisma7.config.ts`, output client ke `src/generated/prisma`) |
 | Autentikasi | NextAuth v5 (`5.0.0-beta.32`, Credentials + `bcryptjs`, sesi JWT 8 jam, `trustHost: true`) |
 | Penyimpanan berkas | Hybrid: Cloudflare R2 (`@aws-sdk/client-s3`, presigned URL hingga 15 MB, validasi magic bytes, registri `StorageObject`) sebagai pilihan utama + Google Drive API (`googleapis`) sebagai alternatif |
 | Ekspor klien | `jspdf` + `jspdf-autotable` (PDF dan PDF 16:9 PNG capture), `docx` (Lembar Persetujuan Word), `xlsx-writer.ts` (Excel `.xlsx`), Canvas API (PNG capture dan slide 16:9) |
@@ -26,11 +26,11 @@
 
 ## Pola arsitektur dan optimasi
 
-- Monolith terstruktur: Server Components menghidrasi data awal, sedangkan Server Actions tervalidasi Zod dan RBAC di `src/server/actions/` menangani mutasi. Modul proyek terbagi di `src/server/actions/projects/` (`crud.ts`, `wbs.ts`, `boq.ts`, `schedule.ts`, `wm-summary.ts`, `weekly-outlook.ts`, dan `shared.ts`).
+- Monolith terstruktur: Server Components menghidrasi data awal, sedangkan Server Actions tervalidasi Zod dan RBAC di `src/server/actions/` menangani mutasi. Modul proyek terbagi di `src/server/actions/projects/` (`crud.ts`, `wbs.ts`, `boq.ts`, `schedule.ts`, `wm-summary.ts`, `weekly-outlook.ts`, `weekly-matrix.ts`, dan `shared.ts`) serta `src/server/actions/reporting-calendar.ts` untuk konfigurasi kalender pelaporan mingguan.
 - Scoping dan pemetaan server (`src/server/state/`): kode server dipisah ke `scoping.ts` (isolasi PT dan kepemilikan PIC), `slices.ts` (query batch paralel), `mappers.ts`, dan `pure-helpers.ts`.
 - Konkurensi transaksi: sistem mengunci baris (`SELECT ... FOR UPDATE`) saat mencatat approval AFCE, penerimaan barang (GR), pencatatan progres fisik pada kolam volume terpadu, dan revisi jadwal.
 - Pemecahan state klien (`src/context/domains/`): `AppStateProvider` mengoordinasikan 5 domain context (`master-data-context.tsx`, `user-ui-context.tsx`, `projects-workflow-context.tsx`, `notifications-context.tsx`, dan `project-collaboration-context.tsx`) bersama `onboarding-context.tsx`. Penyegaran state memakai pelindung urutan (`refreshSeqRef`) dan sinkronisasi multi-tab (`sync-channel.ts` lewat `BroadcastChannel` dan `localStorage`).
-- Dynamic import dan skeleton: komponen berat (`PortfolioCharts`, `WeeklyOutlookCharts`, `SCurveChart`, dan `UnifiedGantt`) dimuat dengan `next/dynamic` (`ssr: false`), didukung 5 berkas `loading.tsx` dan 3 error atau 404 boundary.
+- Dynamic import dan skeleton: komponen berat (`PortfolioCharts`, `WeeklyOutlookCharts`, `SCurveChart`, `UnifiedGantt`, dan `AuditLogViewer`) dimuat dengan `next/dynamic` (`ssr: false`), didukung 5 berkas `loading.tsx` dan 3 error atau 404 boundary.
 - Observabilitas performa (`src/server/perf-logger.ts`): `measureServerTiming` menulis header `Server-Timing` dan mencatat peringatan `[PERF-SLOW]` jika durasi melampaui `PERF_WARN_THRESHOLD_MS` (default `500` ms).
 - Kualitas lint dan skrip: konfigurasi ESLint 9 Flat Config di `eslint.config.mjs` menjalankan aturan `next/core-web-vitals` dan `@typescript-eslint/no-explicit-any` lewat ESLint CLI (`pnpm lint`) tanpa `next lint`. Skrip utilitas di `scripts/` diperiksa terpisah melalui `tsconfig.scripts.json` (`pnpm typecheck:scripts`).
 
