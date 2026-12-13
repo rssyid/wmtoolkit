@@ -420,6 +420,7 @@ export function AppSidebar({
     { label: "Pengguna dan peran", href: "/master-data/users", icon: Users2 },
     { label: "Hak akses dan RBAC", href: "/master-data/rbac", icon: Shield },
     { label: "Matriks persetujuan", href: "/master-data/approval-matrix", icon: ShieldCheck },
+    { label: "Kalender pelaporan", href: "/master-data/reporting-calendar", icon: CalendarRange },
   ];
 
   const systemItems: SidebarNavItem[] = [

@@ -36,6 +36,7 @@ import {
   FileSpreadsheet,
   ClipboardList,
   Calendar,
+  CalendarRange,
   ArrowRight,
   FolderOpen,
   BarChart3,
@@ -280,6 +281,15 @@ export function GlobalSearch() {
       icon: ShieldCheck,
       category: "master",
       keywords: ["matriks approval", "matriks persetujuan", "approval afce", "persetujuan", "tier", "limit", "wewenang"],
+    },
+    {
+      id: "menu-master-reporting-calendar",
+      title: "Master data: Kalender pelaporan",
+      subtitle: "Atur siklus minggu laporan (Senin-Minggu, Kamis-Rabu) dan nama minggu per bulan",
+      path: "/master-data/reporting-calendar",
+      icon: CalendarRange,
+      category: "master",
+      keywords: ["kalender", "minggu", "week", "siklus", "kamis", "rabu", "matriks", "pelaporan"],
     },
   ], []);
 
