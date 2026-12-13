@@ -14,7 +14,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { useAppState } from "@/context/app-state-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { PurchaseOrder } from "@/types";
 import { toast } from "sonner";
 import { PackageCheck, UploadCloud, AlertCircle, Loader2 } from "lucide-react";
@@ -35,7 +36,8 @@ export function GRReceiptDialog({
   po,
   preselectedItemId,
 }: GRReceiptDialogProps) {
-  const { recordGoodsReceipt, grs, userProfile } = useAppState();
+  const { recordGoodsReceipt, grs } = useProjectsWorkflowState();
+  const { userProfile } = useUserUiState();
 
   const formId = useId();
   const prevOpenRef = useRef(false);

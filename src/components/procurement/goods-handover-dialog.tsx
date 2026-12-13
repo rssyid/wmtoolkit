@@ -20,7 +20,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAppState } from "@/context/app-state-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
 import { Project, PurchaseOrder, GoodsHandoverStatus } from "@/types";
 import { toast } from "sonner";
 import { FileCheck, UploadCloud, CheckCircle2, Check, Clock } from "lucide-react";
@@ -42,7 +44,9 @@ export function GoodsHandoverDialog({
   project,
   po,
 }: GoodsHandoverDialogProps) {
-  const { recordGoodsHandover, goodsHandovers, userProfile, suppliers } = useAppState();
+  const { recordGoodsHandover, goodsHandovers } = useProjectsWorkflowState();
+  const { userProfile } = useUserUiState();
+  const { suppliers } = useMasterDataState();
 
   const formId = useId();
   const prevOpenRef = useRef(false);

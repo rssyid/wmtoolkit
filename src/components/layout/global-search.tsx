@@ -11,7 +11,9 @@ import {
   CommandItem,
   CommandSeparator,
 } from "@/components/ui/command";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
 import { StatusPill } from "@/components/shared/status-pill";
 import {
   Search,
@@ -68,20 +70,9 @@ export function GlobalSearch() {
   const router = useRouter();
   const pathname = usePathname() || "";
 
-  const {
-    isLoading,
-    loadError,
-    projects,
-    afces,
-    prs,
-    pos,
-    uspks,
-    spkContracts,
-    materials,
-    suppliers,
-    canManageSystem,
-    canEditProjects,
-  } = useAppState();
+  const { isLoading, loadError, canManageSystem, canEditProjects } = useUserUiState();
+  const { projects, afces, prs, pos, uspks, spkContracts } = useProjectsWorkflowState();
+  const { materials, suppliers } = useMasterDataState();
 
   // Keyboard shortcut Ctrl+K / Cmd+K listener
   useEffect(() => {

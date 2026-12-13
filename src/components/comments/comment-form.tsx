@@ -40,7 +40,10 @@ import {
 import { DocumentSuggestionPopover } from "./document-suggestion-popover";
 import { GDriveLinkDialog } from "@/components/documents/gdrive-link-dialog";
 import { GDriveUploadDialog } from "@/components/documents/gdrive-upload-dialog";
-import { useAppState } from "@/context/app-state-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectCollaborationState } from "@/context/domains/project-collaboration-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import {
   buildProjectDocumentReferences,
   filterMentionCandidates,
@@ -198,8 +201,8 @@ function ToolbarActionButton({
 }
 
 export function CommentForm({ projectId }: CommentFormProps) {
+  const { users } = useMasterDataState();
   const {
-    users,
     projects,
     afces,
     prs,
@@ -209,10 +212,9 @@ export function CommentForm({ projectId }: CommentFormProps) {
     uspks,
     spkContracts,
     serviceHandovers,
-    userProfile,
-    addComment,
-    isViewerOnly,
-  } = useAppState();
+  } = useProjectsWorkflowState();
+  const { userProfile, isViewerOnly } = useUserUiState();
+  const { addComment } = useProjectCollaborationState();
   const labelId = useId();
 
   const [stagedAttachments, setStagedAttachments] = useState<ProjectAttachment[]>([]);

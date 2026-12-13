@@ -20,7 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useProjectCollaborationState } from "@/context/domains/project-collaboration-context";
 import { ProjectAttachment } from "@/types";
 import { toast } from "sonner";
 
@@ -67,7 +68,8 @@ export function GDriveLinkDialog({
   projectId,
   onSaveAttachment,
 }: GDriveLinkDialogProps) {
-  const { userProfile, addAttachment } = useAppState();
+  const { userProfile } = useUserUiState();
+  const { addAttachment } = useProjectCollaborationState();
 
   const [fileUrl, setFileUrl] = useState("");
   const [fileName, setFileName] = useState("");

@@ -18,7 +18,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { SearchableSelect } from "@/components/ui/searchable-select";
 import { AvatarPickerDialog } from "@/components/shared/avatar-picker-dialog";
 import { StatusPill } from "@/components/shared/status-pill";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
 import {
   getIncompleteProfileTarget,
   isProfileDirty,
@@ -81,7 +82,8 @@ function getInitials(name: string) {
 }
 
 export function ProfileTab() {
-  const { activeUserId, locations, userProfile, updateUserProfile } = useAppState();
+  const { activeUserId, userProfile, updateUserProfile } = useUserUiState();
+  const { locations } = useMasterDataState();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [fullName, setFullName] = useState(userProfile.fullName);

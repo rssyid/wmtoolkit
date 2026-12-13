@@ -12,7 +12,7 @@ import {
 import { useTheme } from "next-themes";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/shared/status-pill";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 
@@ -123,7 +123,7 @@ function ThemeWireframe({ mode }: { mode: ThemeOptionValue }) {
 
 export function AppearanceScheduleTab() {
   const { theme, setTheme } = useTheme();
-  const { tableDensity, setTableDensity } = useAppState();
+  const { tableDensity, setTableDensity } = useUserUiState();
   const [mounted, setMounted] = useState(false);
   const [draftTheme, setDraftTheme] = useState<ThemeOptionValue>("system");
   const [draftDensity, setDraftDensity] =

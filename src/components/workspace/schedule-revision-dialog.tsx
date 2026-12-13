@@ -14,7 +14,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { useAppState } from "@/context/app-state-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { Project } from "@/types";
 import { toast } from "sonner";
 import { CalendarClock, UploadCloud, AlertTriangle, Calendar, ShieldCheck, Loader2 } from "lucide-react";
@@ -41,7 +43,9 @@ export function ScheduleRevisionDialog({
   onOpenChange,
   project,
 }: ScheduleRevisionDialogProps) {
-  const { reviseProjectSchedule, users, userProfile } = useAppState();
+  const { reviseProjectSchedule } = useProjectsWorkflowState();
+  const { users } = useMasterDataState();
+  const { userProfile } = useUserUiState();
 
   const formId = useId();
   const prevOpenRef = useRef(false);

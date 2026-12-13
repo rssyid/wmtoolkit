@@ -13,7 +13,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { StatusPill } from "@/components/shared/status-pill";
-import { useAppState } from "@/context/app-state-context";
+import { useNotificationsState } from "@/context/domains/notifications-context";
 import { cn } from "@/lib/utils";
 import { NotificationType } from "@/types";
 
@@ -82,7 +82,7 @@ const ALL_CHANNEL_TYPES: NotificationType[] = NOTIFICATION_GROUPS.flatMap((g) =>
 );
 
 export function NotificationsTab() {
-  const { notificationSettings, updateNotificationSetting } = useAppState();
+  const { notificationSettings, updateNotificationSetting } = useNotificationsState();
   const [savingTypes, setSavingTypes] = useState<
     Partial<Record<NotificationType, boolean>>
   >({});

@@ -42,7 +42,9 @@ import { Card, CardHeader, CardTitle, CardContent, CardFooter, CardDescription }
 import { Badge } from "@/components/ui/badge";
 import { CurrencyText } from "@/components/shared/currency-text";
 import { StatusPill } from "@/components/shared/status-pill";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
 import { WorkItem, ProjectType, ProcurementType, ApprovalLevel, APPROVAL_LEVEL_LABELS } from "@/types";
 import { calculateDaysBetween, cn } from "@/lib/utils";
 import { getTodayWibDateKey } from "@/lib/wib-date";
@@ -377,12 +379,9 @@ function CircularProgressRing({ currentStep, totalSteps = 4 }: { currentStep: nu
 
 export default function AddProjectWizard() {
   const router = useRouter();
+  const { isLoading, canEditProjects, hasCompanyAccess, activeUserId } = useUserUiState();
+  const { projects, addProject } = useProjectsWorkflowState();
   const {
-    isLoading,
-    canEditProjects,
-    hasCompanyAccess,
-    activeUserId,
-    projects,
     regions,
     companies,
     locations,
@@ -390,8 +389,7 @@ export default function AddProjectWizard() {
     users,
     projectCategories,
     approvalMatrix,
-    addProject,
-  } = useAppState();
+  } = useMasterDataState();
 
   const [currentStep, setCurrentStep] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);

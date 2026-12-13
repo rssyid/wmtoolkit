@@ -63,10 +63,8 @@ import { TechnicalEvaluationDialog } from "@/components/services/technical-evalu
 import { SPKCreateDialog } from "@/components/services/spk-create-dialog";
 import { ServiceHandoverDialog } from "@/components/services/service-handover-dialog";
 
-import {
-  useProjectsWorkflowState,
-  useUserUiState,
-} from "@/context/app-state-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { formatIDDate, calculateDaysBetween } from "@/lib/utils";
 import {
   GoodsHandover,

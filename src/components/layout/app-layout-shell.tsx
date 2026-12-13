@@ -6,7 +6,7 @@ import { AppSidebar } from "./app-sidebar";
 import { AppTopbar } from "./app-topbar";
 import { OnboardingProvider } from "@/context/onboarding-context";
 import { OnboardingWelcomeDialog } from "@/components/onboarding/onboarding-welcome-dialog";
-import { useAppState } from "@/context/app-state-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
 import { resolvePageTitle } from "@/lib/page-title-utils";
 import {
   Sheet,
@@ -19,7 +19,7 @@ export function AppLayoutShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname() || "";
-  const { projects } = useAppState();
+  const { projects } = useProjectsWorkflowState();
 
   const targetTitle = React.useMemo(
     () => resolvePageTitle(pathname, projects),

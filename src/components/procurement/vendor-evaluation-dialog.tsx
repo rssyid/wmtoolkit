@@ -21,7 +21,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { useAppState } from "@/context/app-state-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { Project, PurchaseRequisition, VendorEvaluationResult } from "@/types";
 import { getTodayWibDateKey } from "@/lib/wib-date";
 import { uploadFileToApi } from "@/lib/upload-client";
@@ -41,7 +43,9 @@ export function VendorEvaluationDialog({
   project,
   pr,
 }: VendorEvaluationDialogProps) {
-  const { recordVendorEvaluation, suppliers, userProfile } = useAppState();
+  const { recordVendorEvaluation } = useProjectsWorkflowState();
+  const { suppliers } = useMasterDataState();
+  const { userProfile } = useUserUiState();
 
   const formId = useId();
   const prevOpenRef = useRef(false);

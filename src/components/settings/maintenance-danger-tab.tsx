@@ -24,9 +24,18 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useNotificationsState } from "@/context/domains/notifications-context";
+import { useProjectCollaborationState } from "@/context/domains/project-collaboration-context";
+import { broadcastStateSync } from "@/context/domains/sync-channel";
 import { useOnboarding } from "@/context/onboarding-context";
-import { clearDemoDataAction } from "@/server/actions/admin";
+import {
+  clearDemoDataAction,
+  resetToEmptyProductionAction,
+  seedDemoProjectsAction,
+} from "@/server/actions/admin";
 import { exportFullBackupSnapshotAction } from "@/server/actions/state-slices";
 import { getTodayWibDateKey } from "@/lib/wib-date";
 import { toast } from "sonner";
@@ -35,6 +44,7 @@ const SEED_DEMO_CONFIRMATION_PHRASE = "MUAT DATA DEMO";
 const CLEAR_DEMO_CONFIRMATION_PHRASE = "HAPUS DATA DEMO";
 
 export function MaintenanceDangerTab() {
+  const { userProfile, canManageSystem, setLoadError } = useUserUiState();
   const {
     projects,
     afces,
@@ -49,10 +59,10 @@ export function MaintenanceDangerTab() {
     dailyProgress,
     weeklyProgress,
     workItemWeeklyEntries,
-    comments,
-    attachments,
     auditLogs,
-    notifications,
+    refreshProjectsSlice,
+  } = useProjectsWorkflowState();
+  const {
     regions,
     companies,
     locations,
@@ -66,13 +76,23 @@ export function MaintenanceDangerTab() {
     procurementTypes,
     reportingCalendarSetting,
     reportingWeekDefinitions,
-    userProfile,
-    canManageSystem,
-    refreshFromDatabase,
-    seedDemoProjects,
-    resetToEmptyProduction,
-  } = useAppState();
+    refreshMasterDataSlice,
+  } = useMasterDataState();
+  const { notifications, refreshNotificationsSlice } = useNotificationsState();
+  const { commentsByProject, attachmentsByProject, clearCollaborationSlice } =
+    useProjectCollaborationState();
   const { resetAllUsersOnboarding } = useOnboarding();
+
+  const refreshAllSlices = async () => {
+    await Promise.all([
+      refreshMasterDataSlice({ broadcast: false }),
+      refreshProjectsSlice({ broadcast: false }),
+      refreshNotificationsSlice({ broadcast: false }),
+    ]);
+    clearCollaborationSlice();
+    setLoadError(null);
+    broadcastStateSync("ALL");
+  };
 
   const [isSeedDemoOpen, setIsSeedDemoOpen] = useState(false);
   const [isClearDemoOpen, setIsClearDemoOpen] = useState(false);
@@ -115,8 +135,8 @@ export function MaintenanceDangerTab() {
           dailyProgress,
           weeklyProgress,
           workItemWeeklyEntries,
-          comments,
-          attachments,
+          comments: Object.values(commentsByProject).flat(),
+          attachments: Object.values(attachmentsByProject).flat(),
           auditLogs,
           notifications,
           regions,
@@ -173,11 +193,26 @@ export function MaintenanceDangerTab() {
     }
     setLoadingAction("seedDemo");
     try {
-      const ok = await seedDemoProjects(seedDemoPhrase);
-      if (ok) {
-        setIsSeedDemoOpen(false);
-        setSeedDemoPhrase("");
+      const res = await seedDemoProjectsAction(seedDemoPhrase);
+      if (!res.success) {
+        toast.error(
+          res.message || "Gagal memuat data proyek demo. Coba beberapa saat lagi."
+        );
+        return;
       }
+      try {
+        localStorage.removeItem("wm_toolkit_prefs_v2");
+        localStorage.removeItem("wm_toolkit_state_v1");
+        localStorage.removeItem("wm_toolkit_state");
+      } catch {
+        // Abaikan error penyimpanan lokal browser
+      }
+      await refreshAllSlices();
+      toast.success(res.message);
+      setIsSeedDemoOpen(false);
+      setSeedDemoPhrase("");
+    } catch {
+      toast.error("Gagal memuat data proyek demo. Coba beberapa saat lagi.");
     } finally {
       setLoadingAction(null);
     }
@@ -206,7 +241,7 @@ export function MaintenanceDangerTab() {
       } catch {
         // Abaikan error penyimpanan lokal browser
       }
-      await refreshFromDatabase();
+      await refreshAllSlices();
       toast.success(res.message);
       setIsClearDemoOpen(false);
       setClearDemoPhrase("");
@@ -224,11 +259,26 @@ export function MaintenanceDangerTab() {
     }
     setLoadingAction("resetEmpty");
     try {
-      const ok = await resetToEmptyProduction(confirmKeyword);
-      if (ok) {
-        setIsResetEmptyOpen(false);
-        setConfirmKeyword("");
+      const res = await resetToEmptyProductionAction(confirmKeyword);
+      if (!res.success) {
+        toast.error(
+          res.message || "Gagal mereset data produksi. Coba beberapa saat lagi."
+        );
+        return;
       }
+      try {
+        localStorage.removeItem("wm_toolkit_prefs_v2");
+        localStorage.removeItem("wm_toolkit_state_v1");
+        localStorage.removeItem("wm_toolkit_state");
+      } catch {
+        // Abaikan error penyimpanan lokal browser
+      }
+      await refreshAllSlices();
+      toast.success(res.message);
+      setIsResetEmptyOpen(false);
+      setConfirmKeyword("");
+    } catch {
+      toast.error("Gagal mereset data produksi. Coba beberapa saat lagi.");
     } finally {
       setLoadingAction(null);
     }

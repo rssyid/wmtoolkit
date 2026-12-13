@@ -30,7 +30,9 @@ import {
   MasterDataRowActions,
   MasterDataToolbar,
 } from "@/components/master-data";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
 import {
   findMatchingApprovalTier,
   getActiveLevelsFromTier,
@@ -124,19 +126,23 @@ const SIMULATOR_PRESETS = [
 ];
 
 export default function MasterDataApprovalMatrixPage() {
+  const { isLoading, loadError, tableDensity, canManageSystem } = useUserUiState();
   const {
     approvalMatrix,
-    afces,
-    isLoading,
-    loadError,
-    refreshFromDatabase,
-    tableDensity,
-    canManageSystem,
+    refreshMasterDataSlice,
     toggleApprovalLevel,
     updateApprovalMatrixRule,
     addApprovalMatrixRule,
     deleteApprovalMatrixRule,
-  } = useAppState();
+  } = useMasterDataState();
+  const { afces, refreshProjectsSlice } = useProjectsWorkflowState();
+
+  const handleRetryLoad = async () => {
+    await Promise.all([
+      refreshMasterDataSlice({ broadcast: false }),
+      refreshProjectsSlice({ broadcast: false }),
+    ]);
+  };
 
   const formId = useId();
   const tierNameId = useId();
@@ -718,7 +724,7 @@ export default function MasterDataApprovalMatrixPage() {
           density={tableDensity}
           isLoading={isLoading}
           error={loadError}
-          onRetry={() => void refreshFromDatabase()}
+          onRetry={() => void handleRetryLoad()}
           selectedRowKey={
             drawerOpen && editingTier
               ? editingTier.id

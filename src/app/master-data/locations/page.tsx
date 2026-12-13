@@ -16,7 +16,9 @@ import { LocationsEstatesTab } from "@/components/master-data/locations-estates-
 import { LocationsCompaniesTab } from "@/components/master-data/locations-companies-tab";
 import { LocationsRegionsTab } from "@/components/master-data/locations-regions-tab";
 import { LocationsBlocksTab } from "@/components/master-data/locations-blocks-tab";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
 import { buildLocationUsageCounts } from "@/lib/master-data-utils";
 
 type LocationTabKey = "estates" | "companies" | "regions" | "blocks";
@@ -38,17 +40,13 @@ function resolveLocationTab(param: string | null): LocationTabKey {
 function MasterDataLocationsContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { isLoading, loadError, tableDensity, canManageSystem } = useUserUiState();
   const {
     regions,
     companies,
     locations,
     blocks,
-    projects,
-    isLoading,
-    loadError,
-    refreshFromDatabase,
-    tableDensity,
-    canManageSystem,
+    refreshMasterDataSlice,
     addMasterDataRegion,
     updateMasterDataRegion,
     deleteMasterDataRegion,
@@ -61,7 +59,15 @@ function MasterDataLocationsContent() {
     addMasterDataBlock,
     updateMasterDataBlock,
     deleteMasterDataBlock,
-  } = useAppState();
+  } = useMasterDataState();
+  const { projects, refreshProjectsSlice } = useProjectsWorkflowState();
+
+  const handleRetryLoad = async () => {
+    await Promise.all([
+      refreshMasterDataSlice({ broadcast: false }),
+      refreshProjectsSlice({ broadcast: false }),
+    ]);
+  };
 
   const rawTab = searchParams?.get("tab") ?? null;
   const [activeTab, setActiveTab] = useState<LocationTabKey>(() =>
@@ -225,7 +231,7 @@ function MasterDataLocationsContent() {
             loadError={loadError}
             tableDensity={tableDensity}
             canManageSystem={canManageSystem}
-            onRetry={() => void refreshFromDatabase()}
+            onRetry={() => void handleRetryLoad()}
             onAdd={addMasterDataLocation}
             onUpdate={updateMasterDataLocation}
             onDelete={deleteMasterDataLocation}
@@ -244,7 +250,7 @@ function MasterDataLocationsContent() {
             loadError={loadError}
             tableDensity={tableDensity}
             canManageSystem={canManageSystem}
-            onRetry={() => void refreshFromDatabase()}
+            onRetry={() => void handleRetryLoad()}
             onAdd={addMasterDataCompany}
             onUpdate={updateMasterDataCompany}
             onDelete={deleteMasterDataCompany}
@@ -262,7 +268,7 @@ function MasterDataLocationsContent() {
             loadError={loadError}
             tableDensity={tableDensity}
             canManageSystem={canManageSystem}
-            onRetry={() => void refreshFromDatabase()}
+            onRetry={() => void handleRetryLoad()}
             onAdd={addMasterDataRegion}
             onUpdate={updateMasterDataRegion}
             onDelete={deleteMasterDataRegion}
@@ -280,7 +286,7 @@ function MasterDataLocationsContent() {
             loadError={loadError}
             tableDensity={tableDensity}
             canManageSystem={canManageSystem}
-            onRetry={() => void refreshFromDatabase()}
+            onRetry={() => void handleRetryLoad()}
             onAdd={addMasterDataBlock}
             onUpdate={updateMasterDataBlock}
             onDelete={deleteMasterDataBlock}

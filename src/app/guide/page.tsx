@@ -38,7 +38,9 @@ import {
 } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/shared/empty-state";
 import { WorkflowBranchMap } from "@/components/onboarding/workflow-branch-map";
-import { useAppState } from "@/context/app-state-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
 import { useOnboarding } from "@/context/onboarding-context";
 import {
   GlossaryItem,
@@ -63,10 +65,18 @@ export default function GuidePage() {
   const {
     isLoading,
     loadError,
-    refreshFromDatabase,
     activeRole,
     canManageSystem,
-  } = useAppState();
+  } = useUserUiState();
+  const { refreshProjectsSlice } = useProjectsWorkflowState();
+  const { refreshMasterDataSlice } = useMasterDataState();
+
+  const handleRetryLoad = async () => {
+    await Promise.all([
+      refreshMasterDataSlice({ broadcast: false }),
+      refreshProjectsSlice({ broadcast: false }),
+    ]);
+  };
   const {
     hydrated,
     steps,
@@ -295,7 +305,7 @@ export default function GuidePage() {
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => void refreshFromDatabase()}
+            onClick={() => void handleRetryLoad()}
             className="min-h-[44px] sm:min-h-0 h-9 text-xs gap-1.5 shrink-0"
           >
             <RefreshCw className="w-3.5 h-3.5" strokeWidth={1.75} aria-hidden="true" />

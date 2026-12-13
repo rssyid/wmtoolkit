@@ -6,6 +6,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { useSession } from "next-auth/react";
@@ -89,6 +90,8 @@ export function UserUiProvider({
   const [userProfile, setUserProfile] = useState<UserProfile>(
     () => initialState?.activeUserProfile ?? DEFAULT_USER_PROFILE
   );
+  const userProfileRef = useRef<UserProfile>(userProfile);
+  userProfileRef.current = userProfile;
 
   useEffect(() => {
     try {
@@ -187,13 +190,15 @@ export function UserUiProvider({
 
   const updateUserProfile = useCallback(
     async (updates: Partial<UserProfile>): Promise<boolean> => {
-      const previous = userProfile;
+      const previous = userProfileRef.current;
       const next = { ...previous, ...updates };
+      userProfileRef.current = next;
       setUserProfile(next);
 
       try {
         const res = await updateCurrentUserProfileAction(updates);
         if (!res.success) {
+          userProfileRef.current = previous;
           setUserProfile(previous);
           toast.error(res.error || "Gagal menyimpan profil pengguna. Periksa isian Anda lalu coba lagi.");
           return false;
@@ -208,6 +213,7 @@ export function UserUiProvider({
         await refreshMasterDataSlice({ broadcast: true });
         return true;
       } catch (err) {
+        userProfileRef.current = previous;
         setUserProfile(previous);
         toast.error(
           formatErrorMessage(err, "Gagal menyimpan profil pengguna. Periksa isian Anda lalu coba lagi.")
@@ -215,29 +221,72 @@ export function UserUiProvider({
         return false;
       }
     },
-    [userProfile, updateSession, refreshMasterDataSlice]
+    [updateSession, refreshMasterDataSlice]
   );
 
   const syncOnboardingStateLocal = useCallback((next: OnboardingState | null) => {
-    setUserProfile((prev) => ({
-      ...prev,
-      onboardingState: next,
-    }));
+    setUserProfile((prev) => {
+      const updated = {
+        ...prev,
+        onboardingState: next,
+      };
+      userProfileRef.current = updated;
+      return updated;
+    });
   }, []);
+
+  const actionsRef = useRef({
+    setIsLoading,
+    setLoadError,
+    setTableDensity,
+    setUserProfile,
+    updateUserProfile,
+    syncOnboardingStateLocal,
+    canManageProject,
+    canApproveProject,
+  });
+  actionsRef.current = {
+    setIsLoading,
+    setLoadError,
+    setTableDensity,
+    setUserProfile,
+    updateUserProfile,
+    syncOnboardingStateLocal,
+    canManageProject,
+    canApproveProject,
+  };
+
+  const stableActions = useMemo(
+    () => ({
+      setIsLoading: ((...a: Parameters<typeof setIsLoading>) =>
+        actionsRef.current.setIsLoading(...a)) as typeof setIsLoading,
+      setLoadError: ((...a: Parameters<typeof setLoadError>) =>
+        actionsRef.current.setLoadError(...a)) as typeof setLoadError,
+      setTableDensity: ((density: "comfortable" | "compact") =>
+        actionsRef.current.setTableDensity(density)) as (
+        density: "comfortable" | "compact"
+      ) => void,
+      setUserProfile: ((...a: Parameters<typeof setUserProfile>) =>
+        actionsRef.current.setUserProfile(...a)) as typeof setUserProfile,
+      updateUserProfile: ((...a: Parameters<typeof updateUserProfile>) =>
+        actionsRef.current.updateUserProfile(...a)) as typeof updateUserProfile,
+      syncOnboardingStateLocal: ((...a: Parameters<typeof syncOnboardingStateLocal>) =>
+        actionsRef.current.syncOnboardingStateLocal(...a)) as typeof syncOnboardingStateLocal,
+      canManageProject: ((...a: Parameters<typeof canManageProject>) =>
+        actionsRef.current.canManageProject(...a)) as typeof canManageProject,
+      canApproveProject: ((...a: Parameters<typeof canApproveProject>) =>
+        actionsRef.current.canApproveProject(...a)) as typeof canApproveProject,
+    }),
+    []
+  );
 
   const value = useMemo<UserUiContextValue>(
     () => ({
       isLoading,
-      setIsLoading,
       loadError,
-      setLoadError,
       activeUserId,
       tableDensity,
-      setTableDensity,
       userProfile,
-      setUserProfile,
-      updateUserProfile,
-      syncOnboardingStateLocal,
       activeRole,
       isAdmin,
       isPic,
@@ -248,8 +297,7 @@ export function UserUiProvider({
       canManageSystem,
       isViewerOnly,
       hasCompanyAccess,
-      canManageProject,
-      canApproveProject,
+      ...stableActions,
     }),
     [
       isLoading,
@@ -257,8 +305,6 @@ export function UserUiProvider({
       activeUserId,
       tableDensity,
       userProfile,
-      updateUserProfile,
-      syncOnboardingStateLocal,
       activeRole,
       isAdmin,
       isPic,
@@ -269,8 +315,7 @@ export function UserUiProvider({
       canManageSystem,
       isViewerOnly,
       hasCompanyAccess,
-      canManageProject,
-      canApproveProject,
+      stableActions,
     ]
   );
 

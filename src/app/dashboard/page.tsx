@@ -87,11 +87,9 @@ import { OnboardingChecklistBanner } from "@/components/onboarding/onboarding-ch
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/shared/empty-state";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import {
-  useMasterDataState,
-  useProjectsWorkflowState,
-  useUserUiState,
-} from "@/context/app-state-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { useOnboarding } from "@/context/onboarding-context";
 import { formatIDR, isProjectDelayed } from "@/lib/utils";
 

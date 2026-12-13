@@ -91,6 +91,14 @@ export function ProjectCollaborationProvider({
   const inFlightPromisesRef = useRef<Map<string, Promise<boolean>>>(new Map());
   const loadedRef = useRef<Record<string, boolean>>({});
   loadedRef.current = loadedCollaborationProjects;
+  const usersRef = useRef(users);
+  usersRef.current = users;
+  const commentsByProjectRef = useRef(commentsByProject);
+  commentsByProjectRef.current = commentsByProject;
+  const attachmentsByProjectRef = useRef(attachmentsByProject);
+  attachmentsByProjectRef.current = attachmentsByProject;
+  const sessionStatusRef = useRef(sessionStatus);
+  sessionStatusRef.current = sessionStatus;
 
   const applyCollaborationCounts = useCallback(
     (counts: {
@@ -123,7 +131,7 @@ export function ProjectCollaborationProvider({
       projectId: string,
       options?: { force?: boolean; broadcast?: boolean }
     ): Promise<boolean> => {
-      if (!projectId || sessionStatus !== "authenticated") return false;
+      if (!projectId || sessionStatusRef.current !== "authenticated") return false;
       if (!options?.force && loadedRef.current[projectId]) {
         return true;
       }
@@ -196,7 +204,7 @@ export function ProjectCollaborationProvider({
       inFlightPromisesRef.current.set(projectId, promise);
       return promise;
     },
-    [sessionStatus]
+    []
   );
 
   const addComment = useCallback(
@@ -231,7 +239,7 @@ export function ProjectCollaborationProvider({
         }
 
         if (mentionedUserIds.length > 0) {
-          const mentionedNames = users
+          const mentionedNames = usersRef.current
             .filter((u) => mentionedUserIds.includes(u.id))
             .map((u) => u.name)
             .join(", ");
@@ -265,21 +273,22 @@ export function ProjectCollaborationProvider({
         return null;
       }
     },
-    [ensureProjectCollaborationLoaded, users]
+    [ensureProjectCollaborationLoaded]
   );
 
   const deleteComment = useCallback(
     async (commentId: string): Promise<boolean> => {
+      const currentComments = commentsByProjectRef.current;
       let targetProjectId: string | null = null;
-      for (const [pid, list] of Object.entries(commentsByProject)) {
+      for (const [pid, list] of Object.entries(currentComments)) {
         if (list.some((c) => c.id === commentId)) {
           targetProjectId = pid;
           break;
         }
       }
 
-      const previousComments = commentsByProject;
-      const previousAttachments = attachmentsByProject;
+      const previousComments = currentComments;
+      const previousAttachments = attachmentsByProjectRef.current;
 
       if (targetProjectId) {
         const pid = targetProjectId;
@@ -315,7 +324,7 @@ export function ProjectCollaborationProvider({
         return false;
       }
     },
-    [attachmentsByProject, commentsByProject, ensureProjectCollaborationLoaded]
+    [ensureProjectCollaborationLoaded]
   );
 
   const addAttachment = useCallback(
@@ -363,15 +372,16 @@ export function ProjectCollaborationProvider({
 
   const deleteAttachment = useCallback(
     async (attachmentId: string): Promise<boolean> => {
+      const currentAttachments = attachmentsByProjectRef.current;
       let targetProjectId: string | null = null;
-      for (const [pid, list] of Object.entries(attachmentsByProject)) {
+      for (const [pid, list] of Object.entries(currentAttachments)) {
         if (list.some((a) => a.id === attachmentId)) {
           targetProjectId = pid;
           break;
         }
       }
 
-      const previousAttachments = attachmentsByProject;
+      const previousAttachments = currentAttachments;
       if (targetProjectId) {
         const pid = targetProjectId;
         setAttachmentsByProject((prev) => ({
@@ -400,7 +410,50 @@ export function ProjectCollaborationProvider({
         return false;
       }
     },
-    [attachmentsByProject, ensureProjectCollaborationLoaded]
+    [ensureProjectCollaborationLoaded]
+  );
+
+  const actionsRef = useRef({
+    applyCollaborationCounts,
+    clearCollaborationSlice,
+    ensureProjectCollaborationLoaded,
+    addComment,
+    deleteComment,
+    addAttachment,
+    deleteAttachment,
+  });
+  actionsRef.current = {
+    applyCollaborationCounts,
+    clearCollaborationSlice,
+    ensureProjectCollaborationLoaded,
+    addComment,
+    deleteComment,
+    addAttachment,
+    deleteAttachment,
+  };
+
+  const stableActions = useMemo(
+    () => ({
+      applyCollaborationCounts: ((...a: Parameters<typeof applyCollaborationCounts>) =>
+        actionsRef.current.applyCollaborationCounts(...a)) as typeof applyCollaborationCounts,
+      clearCollaborationSlice: (() =>
+        actionsRef.current.clearCollaborationSlice()) as typeof clearCollaborationSlice,
+      ensureProjectCollaborationLoaded: ((
+        ...a: Parameters<typeof ensureProjectCollaborationLoaded>
+      ) =>
+        actionsRef.current.ensureProjectCollaborationLoaded(
+          ...a
+        )) as typeof ensureProjectCollaborationLoaded,
+      addComment: ((...a: Parameters<typeof addComment>) =>
+        actionsRef.current.addComment(...a)) as typeof addComment,
+      deleteComment: ((...a: Parameters<typeof deleteComment>) =>
+        actionsRef.current.deleteComment(...a)) as typeof deleteComment,
+      addAttachment: ((...a: Parameters<typeof addAttachment>) =>
+        actionsRef.current.addAttachment(...a)) as typeof addAttachment,
+      deleteAttachment: ((...a: Parameters<typeof deleteAttachment>) =>
+        actionsRef.current.deleteAttachment(...a)) as typeof deleteAttachment,
+    }),
+    []
   );
 
   const value = useMemo<ProjectCollaborationContextValue>(
@@ -412,13 +465,7 @@ export function ProjectCollaborationProvider({
       loadedCollaborationProjects,
       loadingCollaborationProjects,
       collaborationErrorByProject,
-      applyCollaborationCounts,
-      clearCollaborationSlice,
-      ensureProjectCollaborationLoaded,
-      addComment,
-      deleteComment,
-      addAttachment,
-      deleteAttachment,
+      ...stableActions,
     }),
     [
       commentsByProject,
@@ -428,13 +475,7 @@ export function ProjectCollaborationProvider({
       loadedCollaborationProjects,
       loadingCollaborationProjects,
       collaborationErrorByProject,
-      applyCollaborationCounts,
-      clearCollaborationSlice,
-      ensureProjectCollaborationLoaded,
-      addComment,
-      deleteComment,
-      addAttachment,
-      deleteAttachment,
+      stableActions,
     ]
   );
 

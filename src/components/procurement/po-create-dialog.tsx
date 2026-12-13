@@ -13,7 +13,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { useAppState } from "@/context/app-state-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
 import { Project, POMaterialItem } from "@/types";
 import { toast } from "sonner";
 import { ShoppingCart, Plus, Trash2, Check, AlertCircle, AlertTriangle, Loader2, UploadCloud } from "lucide-react";
@@ -36,7 +37,9 @@ export function POCreateDialog({
   project,
   preselectedPrId,
 }: POCreateDialogProps) {
-  const { createPo, pos, prs, afces, spkContracts, suppliers, materials, vendorEvaluations } = useAppState();
+  const { createPo, pos, prs, afces, spkContracts, vendorEvaluations } =
+    useProjectsWorkflowState();
+  const { suppliers, materials } = useMasterDataState();
 
   const recommendedPrs = useMemo(
     () =>

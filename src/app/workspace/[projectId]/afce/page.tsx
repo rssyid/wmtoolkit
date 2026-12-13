@@ -37,11 +37,9 @@ import { AFCEActionDialog } from "@/components/afce/afce-action-dialog";
 import { AFCECreateDialog } from "@/components/afce/afce-create-dialog";
 import { AFCEEditDialog } from "@/components/afce/afce-edit-dialog";
 import { AFCEStepper } from "@/components/afce/afce-stepper";
-import {
-  useMasterDataState,
-  useProjectsWorkflowState,
-  useUserUiState,
-} from "@/context/app-state-context";
+import { useMasterDataState } from "@/context/domains/master-data-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import {
   AFCEApprovalLevelItem,
   AFCEApprovalRecord,

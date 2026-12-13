@@ -20,7 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useAppState } from "@/context/app-state-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { Project, USPKItem, SPKStatus } from "@/types";
 import { toast } from "sonner";
 import { FileCheck2, Calendar, UploadCloud, AlertCircle, AlertTriangle, Loader2 } from "lucide-react";
@@ -43,8 +44,9 @@ export function SPKCreateDialog({
   project,
   preselectedUspk,
 }: SPKCreateDialogProps) {
-  const { createSpkContract, spkContracts, uspks, afces, pos, technicalEvaluations, userProfile } =
-    useAppState();
+  const { createSpkContract, spkContracts, uspks, afces, pos, technicalEvaluations } =
+    useProjectsWorkflowState();
+  const { userProfile } = useUserUiState();
 
   const activeSpkUspkIds = useMemo(
     () =>

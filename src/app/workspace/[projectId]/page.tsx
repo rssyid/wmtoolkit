@@ -25,10 +25,8 @@ import { TechnicalEvaluationDialog } from "@/components/services/technical-evalu
 import { SPKCreateDialog } from "@/components/services/spk-create-dialog";
 import { DailyProgressDialog } from "@/components/progress/daily-progress-dialog";
 
-import {
-  useProjectsWorkflowState,
-  useUserUiState,
-} from "@/context/app-state-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import { formatIDDate } from "@/lib/utils";
 import { selectPrimaryAfceForProject } from "@/lib/afce-selection";
 import { PurchaseRequisition, USPKItem } from "@/types";
