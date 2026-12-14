@@ -3,7 +3,8 @@
 import React from "react";
 import { AlertTriangle, CheckCircle2, ShieldAlert, Wallet } from "lucide-react";
 import { AFCEDocument, PurchaseOrder, SPKContract } from "@/types";
-import { cn, formatIDR } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { CurrencyText } from "@/components/shared/currency-text";
 import { Progress } from "@/components/ui/progress";
 
 export interface ProjectBudgetSummary {
@@ -88,7 +89,7 @@ export function AfceBudgetBar({
         </div>
         {summary.totalCommitted > 0 && (
           <span className="font-mono tabular-nums text-status-warning-text font-semibold">
-            Komitmen tercatat: {formatIDR(summary.totalCommitted)}
+            Komitmen tercatat: <CurrencyText value={summary.totalCommitted} />
           </span>
         )}
       </div>
@@ -138,7 +139,7 @@ export function AfceBudgetBar({
 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono tabular-nums">
           <span className="text-ink-secondary">
-            AFCE: <strong className="text-ink-primary">{formatIDR(summary.approvedAfceValue)}</strong>
+            AFCE: <strong className="text-ink-primary"><CurrencyText value={summary.approvedAfceValue} /></strong>
           </span>
           <span className="text-ink-secondary">
             Komitmen:{" "}
@@ -147,7 +148,7 @@ export function AfceBudgetBar({
                 summary.isOverBudget ? "text-status-danger-text" : "text-ink-primary"
               }
             >
-              {formatIDR(summary.totalCommitted)}
+              <CurrencyText value={summary.totalCommitted} />
             </strong>{" "}
             <span className="text-[11px] text-ink-muted">({summary.utilizationPercent}%)</span>
           </span>
@@ -162,7 +163,7 @@ export function AfceBudgetBar({
                   : "text-status-success-text"
               }
             >
-              {formatIDR(Math.abs(summary.remainingBudget))}
+              <CurrencyText value={Math.abs(summary.remainingBudget)} />
             </strong>
           </span>
         </div>
@@ -184,10 +185,10 @@ export function AfceBudgetBar({
       {!compact && (
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-secondary font-mono tabular-nums">
           <span>
-            PO barang: <strong className="text-ink-primary">{formatIDR(summary.committedPoValue)}</strong>
+            PO barang: <strong className="text-ink-primary"><CurrencyText value={summary.committedPoValue} /></strong>
           </span>
           <span>
-            SPK jasa: <strong className="text-ink-primary">{formatIDR(summary.committedSpkValue)}</strong>
+            SPK jasa: <strong className="text-ink-primary"><CurrencyText value={summary.committedSpkValue} /></strong>
           </span>
         </div>
       )}

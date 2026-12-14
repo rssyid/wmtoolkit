@@ -99,12 +99,12 @@ export const RANDOM_SEEDS_POOL = [
 ];
 
 export const BG_COLORS = [
-  { id: "", label: "Transparan", isTransparent: true },
-  { id: "dcfce7", label: "Mint", isTransparent: false },
-  { id: "b6e3f4", label: "Biru", isTransparent: false },
-  { id: "c0aede", label: "Lavender", isTransparent: false },
-  { id: "ffdfbf", label: "Peach", isTransparent: false },
-  { id: "ffd5dc", label: "Mawar", isTransparent: false },
+  { id: "", label: "Transparan", isTransparent: true, swatchClass: "bg-surface border-dashed" },
+  { id: "dcfce7", label: "Mint", isTransparent: false, swatchClass: "avatar-swatch-mint" },
+  { id: "b6e3f4", label: "Biru", isTransparent: false, swatchClass: "avatar-swatch-blue" },
+  { id: "c0aede", label: "Lavender", isTransparent: false, swatchClass: "avatar-swatch-lavender" },
+  { id: "ffdfbf", label: "Peach", isTransparent: false, swatchClass: "avatar-swatch-peach" },
+  { id: "ffd5dc", label: "Mawar", isTransparent: false, swatchClass: "avatar-swatch-rose" },
 ];
 
 export function buildDiceBearUrl(style: DiceBearStyle, seed: string, bgColor?: string): string {
@@ -344,11 +344,11 @@ export function AvatarPickerDialog({
                         )}
                       >
                         <span
+                          aria-hidden="true"
                           className={cn(
                             "w-3 h-3 rounded-full border border-line",
-                            bg.isTransparent && "bg-surface border-dashed"
+                            bg.swatchClass
                           )}
-                          style={bg.id ? { backgroundColor: `#${bg.id}` } : undefined}
                         />
                         <span>{bg.label}</span>
                         {isSelected && <Check className="w-3 h-3 text-brand ml-0.5" strokeWidth={2} aria-hidden="true" />}

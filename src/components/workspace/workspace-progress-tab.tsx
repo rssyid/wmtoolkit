@@ -35,21 +35,24 @@ import {
   ProgressLogTables,
   ProgressPeriodTab,
 } from "@/components/progress/progress-log-tables";
-import { useAppState } from "@/context/app-state-context";
+import { useProjectsWorkflowState } from "@/context/domains/projects-workflow-context";
+import { useUserUiState } from "@/context/domains/user-ui-context";
 import type { Project } from "@/types";
 import { toast } from "sonner";
 
 export function WorkspaceProgressTab() {
   const {
-    isLoading,
-    loadError,
-    refreshFromDatabase,
     projects,
     dailyProgress,
     weeklyProgress,
+    refreshProjectsSlice,
+  } = useProjectsWorkflowState();
+  const {
+    isLoading,
+    loadError,
     tableDensity,
     canEditProjects,
-  } = useAppState();
+  } = useUserUiState();
 
   const [periodTab, setPeriodTab] = useState<ProgressPeriodTab>("DAILY");
   const [search, setSearch] = useState("");
@@ -461,7 +464,7 @@ export function WorkspaceProgressTab() {
         tableDensity={tableDensity}
         isLoading={isLoading}
         loadError={loadError}
-        onRetryLoad={refreshFromDatabase}
+        onRetryLoad={() => void refreshProjectsSlice({ broadcast: false })}
         hasActiveFilters={hasActiveFilters}
         onResetFilters={resetFilters}
       />

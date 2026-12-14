@@ -33,8 +33,14 @@ export function AppLayoutShell({ children }: { children: React.ReactNode }) {
       }
     };
     syncTitle();
+
+    const titleEl = document.head.querySelector("title");
+    if (!titleEl) {
+      return;
+    }
+
     const observer = new MutationObserver(syncTitle);
-    observer.observe(document.head, {
+    observer.observe(titleEl, {
       childList: true,
       subtree: true,
       characterData: true,

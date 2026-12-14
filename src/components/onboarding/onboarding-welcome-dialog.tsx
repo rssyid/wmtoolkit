@@ -41,12 +41,12 @@ const RINGKASAN_FASE = [
   {
     nomor: "4",
     judul: "Pelaksanaan fisik dan Kurva-S",
-    detail: "Catat progres harian atau mingguan, pantau Kurva-S dan Gantt, lalu simpan berkas Google Drive.",
+    detail: "Catat progres harian atau mingguan, pantau Kurva-S dan Gantt, lalu simpan berkas proyek via Cloudflare R2 atau Google Drive.",
   },
   {
     nomor: "5",
-    judul: "Pemantauan EWS dan laporan portofolio",
-    detail: "Pantau jadwal terlambat di Dasbor, lalu ekspor laporan portofolio ke Excel atau CSV.",
+    judul: "Pemantauan EWS dan laporan 4 tab",
+    detail: "Pantau jadwal terlambat di Dasbor, buka 4 tab di halaman Laporan termasuk Matriks progres mingguan, lalu ekspor ke Excel, CSV, atau PDF.",
   },
 ];
 
@@ -143,7 +143,7 @@ export function OnboardingWelcomeDialog() {
           </div>
 
           <p className="text-[11px] text-ink-secondary rounded-md bg-sidebar px-3 py-2 border border-line">
-            Anda bisa membuka kembali panduan dan daftar langkah ini kapan saja lewat menu Panduan PIC di sidebar kiri.
+            Anda bisa membuka kembali panduan dan daftar langkah ini kapan saja lewat menu Panduan PIC di sidebar kiri. Jika daftar proyek kosong setelah masuk, minta Admin memeriksa penugasan PT pada akun Anda.
           </p>
         </DialogBody>
 

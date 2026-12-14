@@ -17,6 +17,7 @@ import { StatusPill } from "@/components/shared/status-pill";
 import { cn, formatIDDate, type StatusTone } from "@/lib/utils";
 import {
   formatMatrixNumber,
+  formatWeeklyMatrixStatusLabel,
   type WeeklyMatrixReport,
   type WeeklyMatrixRow,
   type WeeklyMatrixStatus,
@@ -364,7 +365,7 @@ export const WeeklyMatrixTable = React.memo(function WeeklyMatrixTable({
           <div className="min-w-0 space-y-1">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
               <h2 className="text-sm font-semibold text-ink-primary">
-                Project Water Management {report.companyCode}
+                Proyek Water Management {report.companyCode}
               </h2>
               <span className="text-xs text-ink-secondary tabular-nums">
                 Pembaruan terakhir: {report.lastUpdateLabel}
@@ -435,19 +436,22 @@ export const WeeklyMatrixTable = React.memo(function WeeklyMatrixTable({
           </div>
         </div>
 
-        {/* Keterangan rumus singkat dan transparan */}
+        {/* Keterangan kolom dan rumus singkat dalam Bahasa Indonesia */}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-line-subtle pt-2 text-[11px] text-ink-secondary">
           <span>
-            <strong className="font-semibold text-ink-primary">MI</strong>: realisasi terhadap
-            rencana minggu aktif
+            <strong className="font-semibold text-ink-primary">UO</strong>: unit operasional / kode kebun
           </span>
           <span>
-            <strong className="font-semibold text-ink-primary">s.d MI</strong>: realisasi kumulatif
-            terhadap rencana sampai minggu aktif
+            <strong className="font-semibold text-ink-primary">Satuan</strong>: satuan volume pekerjaan (UoM)
           </span>
           <span>
-            <strong className="font-semibold text-ink-primary">YTD</strong>: realisasi kumulatif
-            terhadap total Plan Qty
+            <strong className="font-semibold text-ink-primary">MI</strong>: capaian terhadap rencana minggu aktif
+          </span>
+          <span>
+            <strong className="font-semibold text-ink-primary">s.d MI</strong>: capaian kumulatif terhadap rencana sampai minggu aktif
+          </span>
+          <span>
+            <strong className="font-semibold text-ink-primary">YTD</strong>: capaian kumulatif terhadap total volume rencana
           </span>
         </div>
       </div>
@@ -456,7 +460,7 @@ export const WeeklyMatrixTable = React.memo(function WeeklyMatrixTable({
       <div className="relative w-full overflow-x-auto">
         <table className="w-full border-collapse text-left text-xs">
           <caption className="sr-only">
-            Project Water Management {report.companyCode}, {report.monthLabel}, pembaruan terakhir{" "}
+            Proyek Water Management {report.companyCode}, {report.monthLabel}, pembaruan terakhir{" "}
             {report.lastUpdateLabel}
           </caption>
 
@@ -468,17 +472,37 @@ export const WeeklyMatrixTable = React.memo(function WeeklyMatrixTable({
               <th scope="col" rowSpan={2} className="min-w-[220px] border-r border-line-subtle px-3 py-2">
                 Pekerjaan
               </th>
-              <th scope="col" rowSpan={2} className="w-20 border-r border-line-subtle px-2 py-2 text-center">
+              <th
+                scope="col"
+                rowSpan={2}
+                title="Unit Operasional / Kode Kebun"
+                className="w-20 border-r border-line-subtle px-2 py-2 text-center"
+              >
                 UO
               </th>
-              <th scope="col" rowSpan={2} className="w-14 border-r border-line-subtle px-2 py-2 text-center">
-                UoM
+              <th
+                scope="col"
+                rowSpan={2}
+                title="Satuan volume pekerjaan (UoM)"
+                className="w-16 border-r border-line-subtle px-2 py-2 text-center"
+              >
+                Satuan
               </th>
-              <th scope="col" rowSpan={2} className="w-24 border-r border-line-subtle px-2.5 py-2 text-right">
-                Plan Qty
+              <th
+                scope="col"
+                rowSpan={2}
+                title="Total volume rencana item pekerjaan"
+                className="w-24 border-r border-line-subtle px-2.5 py-2 text-right"
+              >
+                Volume rencana
               </th>
-              <th scope="col" rowSpan={2} className="w-20 border-r border-line px-2 py-2 text-center">
-                Plan/Real
+              <th
+                scope="col"
+                rowSpan={2}
+                title="Baris perbandingan volume Rencana dan Realisasi mingguan"
+                className="w-24 border-r border-line px-2 py-2 text-center"
+              >
+                Rencana / Realisasi
               </th>
               <th
                 scope="colgroup"
@@ -490,32 +514,39 @@ export const WeeklyMatrixTable = React.memo(function WeeklyMatrixTable({
               <th
                 scope="col"
                 rowSpan={2}
+                title="Total rencana dan realisasi pada bulan berjalan"
                 className="w-20 border-r border-line-subtle px-2.5 py-2 text-right"
               >
-                {shortMonthLabel}
+                Total {shortMonthLabel}
               </th>
               <th
                 scope="col"
                 rowSpan={2}
+                title="Akumulasi volume rencana dan realisasi sampai minggu aktif"
                 className="w-24 border-r border-line px-2.5 py-2 text-right"
               >
-                To Date
+                Kumulatif
               </th>
               <th
                 scope="colgroup"
                 colSpan={3}
                 className="border-b border-r border-line px-2 py-1.5 text-center"
               >
-                Achiev. (%)
+                Capaian (%)
               </th>
-              <th scope="col" rowSpan={2} className="w-24 border-r border-line-subtle px-2.5 py-2 text-center">
+              <th scope="col" rowSpan={2} className="w-28 border-r border-line-subtle px-2.5 py-2 text-center">
                 Status
               </th>
               <th scope="col" rowSpan={2} className="w-24 border-r border-line-subtle px-2 py-2 text-center">
                 Target selesai
               </th>
-              <th scope="col" rowSpan={2} className="min-w-[200px] border-r border-line-subtle px-3 py-2">
-                Remarks
+              <th
+                scope="col"
+                rowSpan={2}
+                title="Catatan atau keterangan progres pekerjaan"
+                className="min-w-[200px] border-r border-line-subtle px-3 py-2"
+              >
+                Keterangan
               </th>
               {canEdit && (
                 <th scope="col" rowSpan={2} className="w-16 px-2 py-2 text-center print:hidden">
@@ -572,7 +603,7 @@ export const WeeklyMatrixTable = React.memo(function WeeklyMatrixTable({
               </th>
               <th
                 scope="col"
-                title="Persentase realisasi kumulatif terhadap total Plan Qty"
+                title="Persentase realisasi kumulatif terhadap total volume rencana"
                 className="w-16 border-r border-line px-2 py-1.5 text-right tabular-nums"
               >
                 YTD
@@ -663,7 +694,7 @@ export const WeeklyMatrixTable = React.memo(function WeeklyMatrixTable({
                             </td>
 
                             <td className="border-r border-line px-2 py-1.5 text-center text-[11px] font-medium text-ink-secondary">
-                              Plan
+                              Rencana
                             </td>
 
                             {row.weeks.length > 0 ? (
@@ -718,7 +749,7 @@ export const WeeklyMatrixTable = React.memo(function WeeklyMatrixTable({
                             >
                               <StatusPill
                                 tone={MATRIX_STATUS_TONE[row.status]}
-                                label={row.status}
+                                label={formatWeeklyMatrixStatusLabel(row.status)}
                                 size="sm"
                               />
                             </td>
@@ -774,7 +805,7 @@ export const WeeklyMatrixTable = React.memo(function WeeklyMatrixTable({
                           {/* Sub-baris Real */}
                           <tr className="border-b border-line bg-sidebar/30 transition-colors hover:bg-surface-hover">
                             <td className="border-r border-line px-2 py-1.5 text-center text-[11px] font-semibold text-ink-primary">
-                              Real
+                              Realisasi
                             </td>
 
                             {row.weeks.length > 0 ? (
