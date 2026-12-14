@@ -1,5 +1,9 @@
 import "dotenv/config";
 import { db } from "../src/server/db";
+import {
+  cascadeDeleteProjectsTx,
+  cascadeDeleteSingleProject,
+} from "../src/server/actions/projects/shared";
 
 async function runTest() {
   console.log("=== MEMULAI TEST PENGUJIAN SIKLUS HAPUS PROYEK & WORKSPACE ===");
@@ -147,15 +151,11 @@ async function runTest() {
     data: { deletedAt: new Date() },
   });
 
-  // Execute hard delete logic
-  await db.$transaction(async (tx) => {
-    await tx.progressLog.deleteMany({ where: { projectId: created.id } });
-    await tx.projectAttachment.deleteMany({ where: { projectId: created.id } });
-    await tx.afce.deleteMany({ where: { projectId: created.id } });
-    await tx.boqItem.deleteMany({ where: { projectId: created.id } });
-    await tx.workItem.deleteMany({ where: { projectId: created.id } });
-    await tx.project.delete({ where: { id: created.id } });
+  // Execute hard delete logic via shared cascade helper
+  const storageCleanupSingle = await db.$transaction(async (tx) => {
+    return cascadeDeleteSingleProject(tx, created.id);
   });
+  await storageCleanupSingle.deletePhysicalFiles();
 
   const checkProject = await db.project.findUnique({ where: { id: created.id } });
   const checkWorkItems = await db.workItem.findMany({ where: { projectId: created.id } });
@@ -226,17 +226,13 @@ async function runTest() {
     select: { id: true },
   });
 
-  await db.$transaction(async (tx) => {
-    for (const p of deletedProjects) {
-      await tx.progressLog.deleteMany({ where: { projectId: p.id } });
-      await tx.projectAttachment.deleteMany({ where: { projectId: p.id } });
-      await tx.projectComment.deleteMany({ where: { projectId: p.id } });
-      await tx.scheduleRevision.deleteMany({ where: { projectId: p.id } });
-      await tx.boqItem.deleteMany({ where: { projectId: p.id } });
-      await tx.workItem.deleteMany({ where: { projectId: p.id } });
-      await tx.project.delete({ where: { id: p.id } });
-    }
+  const storageCleanupTrash = await db.$transaction(async (tx) => {
+    return cascadeDeleteProjectsTx(
+      tx,
+      deletedProjects.map((p) => p.id)
+    );
   });
+  await storageCleanupTrash.deletePhysicalFiles();
 
   const trashCountAfter = await db.project.count({ where: { deletedAt: { not: null } } });
   console.log(`  -> Jumlah proyek di Recycle Bin setelah dikosongkan: ${trashCountAfter}`);

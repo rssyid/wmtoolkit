@@ -1,3 +1,10 @@
+/**
+ * Skrip diagnostik manual untuk memverifikasi integrasi metadata dan streaming
+ * download Google Drive API (getGoogleDriveFileMetadata dan downloadFileFromGoogleDrive).
+ *
+ * Catatan: skrip ini tidak menguji Next.js HTTP API routes secara langsung;
+ * pengujian integrasi handler route API berada di tests/api-routes-integration.test.ts.
+ */
 import "dotenv/config";
 import { downloadFileFromGoogleDrive, getGoogleDriveFileMetadata } from "../src/server/google-drive";
 

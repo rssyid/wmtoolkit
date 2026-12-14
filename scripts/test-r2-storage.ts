@@ -6,7 +6,7 @@ import {
   downloadFileFromR2,
   isR2Configured,
 } from "../src/server/cloudflare-r2";
-import { cleanEnvValue } from "../src/server/google-drive";
+import { cleanEnvValue } from "../src/server/env-utils";
 
 async function main() {
   console.log("[CHECK] Memeriksa konfigurasi Cloudflare R2...");
