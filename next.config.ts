@@ -2,6 +2,29 @@ import type { NextConfig } from "next";
 
 const IS_PROD = process.env.NODE_ENV === "production";
 
+function resolveR2ConnectSrcOrigin(): string | null {
+  const raw = process.env.R2_ENDPOINT?.trim();
+  if (!raw) return null;
+  try {
+    const parsed = new URL(raw);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.origin;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+const r2ConnectSrcOrigin = resolveR2ConnectSrcOrigin();
+const connectSrcValues = Array.from(
+  new Set([
+    "'self'",
+    "https://*.r2.cloudflarestorage.com",
+    ...(r2ConnectSrcOrigin ? [r2ConnectSrcOrigin] : []),
+  ])
+);
+
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   IS_PROD
@@ -10,7 +33,7 @@ const CONTENT_SECURITY_POLICY = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://api.dicebear.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.r2.cloudflarestorage.com",
+  `connect-src ${connectSrcValues.join(" ")}`,
   "frame-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

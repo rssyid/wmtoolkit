@@ -802,21 +802,6 @@ export const DEFAULT_USER_PROFILE: UserProfile = {
   bio: "",
 };
 
-export const DEFAULT_SYSTEM_SETTINGS: SystemSettings = {
-  dateFormat: "id-formal",
-  currencyFormat: "compact",
-  workingDays: "6",
-  defaultDurationUnit: "Hari",
-  budgetAlertThreshold: 95,
-  notifAfce: true,
-  notifPr: true,
-  notifPo: true,
-  notifGr: true,
-  notifDelayed: true,
-  deviationThreshold: "7",
-  emailDigest: "weekly",
-};
-
 export type NotificationType =
   | "LATE_PROJECT"
   | "PENDING_APPROVAL"

@@ -30,7 +30,56 @@ import {
   validatePrCreateStatus,
   validatePrStatusTransition,
 } from "@/server/workflow-state-guards";
-import { isProjectClosedOrCancelled, toNullableDate } from "@/server/actions/projects/shared";
+import {
+  type PrismaTx,
+  isProjectClosedOrCancelled,
+  toNullableDate,
+} from "@/server/actions/projects/shared";
+
+async function finalizeCompletedGoodsHandoverPoTx(
+  tx: PrismaTx,
+  poId: string,
+  poItems: Array<{
+    id: string;
+    volume: number;
+    receivedVolume: number;
+    remainingVolume: number;
+    status: string;
+  }>
+) {
+  const itemsToUpdate = poItems.filter((item) => {
+    const targetReceived = roundVolume4(item.volume);
+    return (
+      item.receivedVolume !== targetReceived ||
+      item.remainingVolume !== 0 ||
+      item.status !== "Received"
+    );
+  });
+
+  if (itemsToUpdate.length > 0) {
+    await Promise.all(
+      itemsToUpdate.map((item) =>
+        tx.poItem.update({
+          where: { id: item.id },
+          data: {
+            receivedVolume: roundVolume4(item.volume),
+            remainingVolume: 0,
+            status: "Received",
+          },
+        })
+      )
+    );
+  }
+
+  const updatedPo = await tx.purchaseOrder.update({
+    where: { id: poId },
+    data: { status: "CLOSED", receiptProgressPercent: 100 },
+    select: { projectId: true, workItemId: true },
+  });
+  if (updatedPo.workItemId) {
+    await syncMaterialWorkItemFromPosTx(tx, updatedPo.projectId, updatedPo.workItemId);
+  }
+}
 
 function toPrStatusEnum(status?: string): "DRAFT" | "RELEASED" | "CLOSED" | "CANCELLED" {
   switch (status?.toUpperCase()) {
@@ -1456,24 +1505,7 @@ export async function recordGoodsHandoverAction(rawInput: unknown) {
       });
 
       if (parsed.status === "COMPLETED") {
-        for (const item of poItems) {
-          await tx.poItem.update({
-            where: { id: item.id },
-            data: {
-              receivedVolume: roundVolume4(item.volume),
-              remainingVolume: 0,
-              status: "Received",
-            },
-          });
-        }
-        const updatedPo = await tx.purchaseOrder.update({
-          where: { id: parsed.poId },
-          data: { status: "CLOSED", receiptProgressPercent: 100 },
-          select: { projectId: true, workItemId: true },
-        });
-        if (updatedPo.workItemId) {
-          await syncMaterialWorkItemFromPosTx(tx, updatedPo.projectId, updatedPo.workItemId);
-        }
+        await finalizeCompletedGoodsHandoverPoTx(tx, parsed.poId, poItems);
       }
 
       return created;
@@ -1629,24 +1661,7 @@ export async function updateGoodsHandoverAction(handoverId: string, rawInput: un
       }
 
       if (next.status === "COMPLETED") {
-        for (const item of poItems) {
-          await tx.poItem.update({
-            where: { id: item.id },
-            data: {
-              receivedVolume: roundVolume4(item.volume),
-              remainingVolume: 0,
-              status: "Received",
-            },
-          });
-        }
-        const updatedPo = await tx.purchaseOrder.update({
-          where: { id: next.poId },
-          data: { status: "CLOSED", receiptProgressPercent: 100 },
-          select: { projectId: true, workItemId: true },
-        });
-        if (updatedPo.workItemId) {
-          await syncMaterialWorkItemFromPosTx(tx, updatedPo.projectId, updatedPo.workItemId);
-        }
+        await finalizeCompletedGoodsHandoverPoTx(tx, next.poId, poItems);
       }
 
       return { existing, updated: next };

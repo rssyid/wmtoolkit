@@ -715,22 +715,50 @@ export async function updateProjectAction(projectId: string, rawInput: unknown) 
         const existingWorkItemIds = currentWorkItems.map((ew) => ew.id);
         const boundWorkItemIds = await getBoundWorkItemIdsTx(tx, existingWorkItemIds);
 
+        const candidateDeletions = currentWorkItems.filter((ew) => !incomingIds.has(ew.id));
         const blockedDeletionNames: string[] = [];
         const deletableWorkItemIds: string[] = [];
 
-        for (const ew of currentWorkItems) {
-          if (!incomingIds.has(ew.id)) {
-            const [hasPr, hasPo, hasUspk, hasSpk, hasLogs] = await Promise.all([
-              tx.purchaseRequisition.count({ where: { workItemId: ew.id } }),
-              tx.purchaseOrder.count({ where: { workItemId: ew.id } }),
-              tx.uspk.count({ where: { workItemId: ew.id } }),
-              tx.spk.count({ where: { workItemId: ew.id } }),
-              tx.progressLog.count({ where: { workItemId: ew.id } }),
-            ]);
-            if (hasPr === 0 && hasPo === 0 && hasUspk === 0 && hasSpk === 0 && hasLogs === 0) {
-              deletableWorkItemIds.push(ew.id);
-            } else {
+        if (candidateDeletions.length > 0) {
+          const candidateDeleteIds = candidateDeletions.map((ew) => ew.id);
+          const [prRows, poRows, uspkRows, spkRows, logRows] = await Promise.all([
+            tx.purchaseRequisition.findMany({
+              where: { workItemId: { in: candidateDeleteIds } },
+              select: { workItemId: true },
+              distinct: ["workItemId"],
+            }),
+            tx.purchaseOrder.findMany({
+              where: { workItemId: { in: candidateDeleteIds } },
+              select: { workItemId: true },
+              distinct: ["workItemId"],
+            }),
+            tx.uspk.findMany({
+              where: { workItemId: { in: candidateDeleteIds } },
+              select: { workItemId: true },
+              distinct: ["workItemId"],
+            }),
+            tx.spk.findMany({
+              where: { workItemId: { in: candidateDeleteIds } },
+              select: { workItemId: true },
+              distinct: ["workItemId"],
+            }),
+            tx.progressLog.findMany({
+              where: { workItemId: { in: candidateDeleteIds } },
+              select: { workItemId: true },
+              distinct: ["workItemId"],
+            }),
+          ]);
+
+          const linkedWorkItemIds = new Set<string>();
+          for (const row of [...prRows, ...poRows, ...uspkRows, ...spkRows, ...logRows]) {
+            if (row.workItemId) linkedWorkItemIds.add(row.workItemId);
+          }
+
+          for (const ew of candidateDeletions) {
+            if (linkedWorkItemIds.has(ew.id)) {
               blockedDeletionNames.push(ew.name);
+            } else {
+              deletableWorkItemIds.push(ew.id);
             }
           }
         }

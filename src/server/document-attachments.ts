@@ -634,7 +634,7 @@ export async function verifyR2UploadMagicBytesWithDeps(
   return { ok: true, skipped: false };
 }
 
-export async function verifyR2UploadedFileMagicBytes(params: {
+async function verifyR2UploadedFileMagicBytes(params: {
   fileId: string;
   fileNames: Array<string | null | undefined>;
   provider?: string | null;
@@ -1018,14 +1018,6 @@ export async function findStorageFileReferences(fileId: string): Promise<{
 }
 
 /**
- * Memverifikasi apakah ID berkas terdaftar di basis data proyek WM-Toolkit.
- */
-export async function isRegisteredDriveFile(fileId: string): Promise<boolean> {
-  const refs = await findStorageFileReferences(fileId);
-  return refs.projectIds.length > 0;
-}
-
-/**
  * Memastikan lampiran yang akan ditautkan ke `projectId` tidak dimiliki proyek atau PT lain.
  */
 export async function assertStorageAttachmentOwnershipForProject(params: {
@@ -1282,7 +1274,7 @@ export interface StorageCleanupHandle {
  * Menghapus daftar objek fisik pada penyimpanan cloud (R2/Google Drive) secara best-effort
  * setelah transaksi database selesai commit.
  */
-export async function deletePhysicalStorageFilesBestEffort(
+async function deletePhysicalStorageFilesBestEffort(
   fileIds: string[]
 ): Promise<{ deletedCount: number; failedFileIds: string[] }> {
   const uniqueIds = Array.from(

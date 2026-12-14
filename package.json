@@ -8,9 +8,9 @@
   "scripts": {
     "dev": "next dev",
     "postinstall": "prisma generate",
-    "build": "prisma generate && next build",
+    "build": "next build",
     "start": "next start",
-    "lint": "eslint src tests scripts --max-warnings 0",
+    "lint": "eslint src tests scripts next.config.ts prisma7.config.ts prisma/seed.ts --max-warnings 0",
     "typecheck": "tsc --noEmit",
     "typecheck:scripts": "tsc --noEmit -p tsconfig.scripts.json",
     "test": "tsx --test tests/*.test.ts",

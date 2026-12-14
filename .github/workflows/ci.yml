@@ -13,8 +13,70 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  quality:
-    name: Typecheck, Lint, Test & Build
+  lint_and_types:
+    name: Typecheck & Lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: "12"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      - name: Install dependencies & Generate Prisma Client
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Typecheck Scripts
+        run: pnpm run typecheck:scripts
+
+      - name: Lint
+        run: pnpm run lint
+
+  unit_tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: "postgresql://ci:ci@localhost:5432/wm_toolkit"
+      NEXTAUTH_SECRET: "ci-placeholder-secret-at-least-32-chars"
+      NEXTAUTH_URL: "http://localhost:3000"
+      AUTH_SECRET: "ci-placeholder-secret-at-least-32-chars"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: "12"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+          cache: "pnpm"
+
+      - name: Install dependencies & Generate Prisma Client
+        run: pnpm install --frozen-lockfile
+
+      - name: Unit Tests
+        run: pnpm test
+
+  build:
+    name: Production Build
+    needs: [lint_and_types, unit_tests]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -40,17 +102,13 @@ jobs:
       - name: Install dependencies & Generate Prisma Client
         run: pnpm install --frozen-lockfile
 
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Typecheck Scripts
-        run: pnpm typecheck:scripts
-
-      - name: Lint
-        run: pnpm lint
-
-      - name: Unit Tests
-        run: pnpm test
+      - name: Cache Next.js build
+        uses: actions/cache@v4
+        with:
+          path: .next/cache
+          key: ${{ runner.os }}-nextjs-${{ hashFiles('**/pnpm-lock.yaml') }}-${{ hashFiles('src/**', 'next.config.ts', 'tsconfig.json') }}
+          restore-keys: |
+            ${{ runner.os }}-nextjs-${{ hashFiles('**/pnpm-lock.yaml') }}-
 
       - name: Production Build
-        run: pnpm exec next build
+        run: pnpm run build

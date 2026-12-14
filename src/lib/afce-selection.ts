@@ -19,12 +19,12 @@ export interface AfceSelectable {
   createdAt?: string | Date | null;
 }
 
-export interface SelectPrimaryAfceOptions {
+interface SelectPrimaryAfceOptions {
   /** Izinkan fallback ke AFCE arsip terbaru bila tidak ada AFCE yang belum diarsipkan. */
   allowArchivedFallback?: boolean;
 }
 
-export function isRejectedAfceStatus(status?: string | null): boolean {
+function isRejectedAfceStatus(status?: string | null): boolean {
   return status === "Rejected" || status === "REJECTED";
 }
 
@@ -38,7 +38,7 @@ function toTimeMs(value?: string | Date | null): number | null {
  * Pembanding urutan terbaru lebih dulu. Mengembalikan angka negatif bila `a`
  * lebih baru daripada `b`.
  */
-export function compareAfceRecencyDesc(a: AfceSelectable, b: AfceSelectable): number {
+function compareAfceRecencyDesc(a: AfceSelectable, b: AfceSelectable): number {
   const aMs = toTimeMs(a.createdAt);
   const bMs = toTimeMs(b.createdAt);
   if (aMs !== null && bMs !== null && aMs !== bMs) {

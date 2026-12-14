@@ -184,6 +184,7 @@ export async function handleFileDownloadGet(
         ...(driveFile.size ? { "Content-Length": String(driveFile.size) } : {}),
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store",
+        Vary: "Cookie",
         "Server-Timing": headerValue,
       },
     });

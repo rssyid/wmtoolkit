@@ -96,6 +96,26 @@ export async function saveWeeklyMatrixRowAction(rawInput: unknown) {
           })
         : existingWi;
 
+      const weekOrders = Array.from(new Set(parsed.entries.map((entry) => entry.weekOrder)));
+      const previousEntries =
+        weekOrders.length > 0 && typeof tx.workItemWeeklyEntry.findMany === "function"
+          ? await tx.workItemWeeklyEntry.findMany({
+              where: {
+                workItemId: parsed.workItemId,
+                year: parsed.year,
+                month: parsed.month,
+                weekOrder: { in: weekOrders },
+              },
+              orderBy: { weekOrder: "asc" },
+              select: {
+                weekOrder: true,
+                plannedVolume: true,
+                manualActualVolume: true,
+                notes: true,
+              },
+            })
+          : [];
+
       const upsertedEntries = [];
       for (const entry of parsed.entries) {
         const saved = await tx.workItemWeeklyEntry.upsert({
@@ -141,7 +161,7 @@ export async function saveWeeklyMatrixRowAction(rawInput: unknown) {
         });
       }
 
-      return { existingWi, updatedWi, upsertedEntries };
+      return { existingWi, updatedWi, previousEntries, upsertedEntries };
     });
 
     await recordServerAuditLog({
@@ -156,6 +176,9 @@ export async function saveWeeklyMatrixRowAction(rawInput: unknown) {
         plannedVolume: txResult.existingWi.plannedVolume,
         unit: txResult.existingWi.unit,
         status: txResult.existingWi.status,
+        year: parsed.year,
+        month: parsed.month,
+        weeklyEntries: txResult.previousEntries,
       },
       afterData: {
         locationId: txResult.updatedWi.locationId,
@@ -165,6 +188,12 @@ export async function saveWeeklyMatrixRowAction(rawInput: unknown) {
         year: parsed.year,
         month: parsed.month,
         entriesCount: txResult.upsertedEntries.length,
+        weeklyEntries: txResult.upsertedEntries.map((entry) => ({
+          weekOrder: entry.weekOrder,
+          plannedVolume: entry.plannedVolume,
+          manualActualVolume: entry.manualActualVolume,
+          notes: entry.notes,
+        })),
       },
       notes: `Matriks mingguan WBS "${txResult.updatedWi.name}" (${parsed.month}/${parsed.year}) diperbarui oleh ${user.name}`,
     });
