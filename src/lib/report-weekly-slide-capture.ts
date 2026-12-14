@@ -1490,34 +1490,6 @@ export async function renderWeeklySlideToCanvas(
 }
 
 /**
- * Merender seluruh slide 16:9 (1920x1080 logis, 3840x2160 pixel fisik) ke Canvas 2D.
- */
-export async function renderWeeklySlidesToCanvases(
-  report: WeeklyOutlookReport,
-  meta: WeeklyCapturePngMeta,
-  options?: { includeDataUrl?: boolean }
-): Promise<RenderedWeeklySlide[]> {
-  const { measureCanvas, measureCtx } = await prepareSlideMeasureContext();
-  try {
-    const plan = buildWeeklySlideDeckPlan(report);
-    return plan.map((spec) => {
-      const canvas = renderSingleSlideCanvas(report, spec, meta, measureCtx);
-      return {
-        spec,
-        canvas,
-        ...(options?.includeDataUrl
-          ? { dataUrl: canvas.toDataURL("image/png") }
-          : {}),
-        width: SLIDE_WIDTH,
-        height: SLIDE_HEIGHT,
-      };
-    });
-  } finally {
-    releaseSlideCanvas(measureCanvas);
-  }
-}
-
-/**
  * Mengunduh satu slide 16:9 sebagai berkas PNG beresolusi tinggi (3840x2160).
  * @param slideIndex Indeks slide berbasis 0 (default 0).
  */

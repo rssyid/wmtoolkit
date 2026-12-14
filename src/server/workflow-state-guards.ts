@@ -3,7 +3,7 @@ export const GR_VOLUME_EPSILON = 1e-6;
 export type PrWorkflowStatus = "DRAFT" | "RELEASED" | "CLOSED" | "CANCELLED";
 export type PoWorkflowStatus = "DRAFT" | "RELEASED" | "CLOSED" | "CANCELLED";
 export type UspkWorkflowStatus = "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED";
-export type SpkWorkflowStatus = "DRAFT" | "ACTIVE" | "CLOSED" | "CANCELLED";
+export type SpkWorkflowStatus = "DRAFT" | "ACTIVE" | "CLOSED";
 export type HandoverWorkflowStatus = "PENDING" | "COMPLETED";
 export type ServiceHandoverWorkflowType = "PHO" | "FHO";
 
@@ -232,9 +232,8 @@ export function validateUspkStatusTransition(params: {
 /**
  * Validator status awal SPK saat diterbitkan.
  */
-export function validateSpkCreateStatus(status: string): StateGuardResult {
-  const normalized = status.toUpperCase();
-  if (normalized === "CLOSED" || normalized === "CANCELLED") {
+export function validateSpkCreateStatus(status: SpkWorkflowStatus): StateGuardResult {
+  if (status === "CLOSED") {
     return {
       allowed: false,
       message:
@@ -249,8 +248,8 @@ export function validateSpkCreateStatus(status: string): StateGuardResult {
  */
 export function validateSpkStatusTransition(params: {
   spkNumber: string;
-  currentStatus: string;
-  nextStatus: string;
+  currentStatus: SpkWorkflowStatus;
+  nextStatus: SpkWorkflowStatus;
   progressLogCount: number;
   serviceHandoverCount: number;
   hasCompletedFho: boolean;
@@ -264,36 +263,33 @@ export function validateSpkStatusTransition(params: {
     hasCompletedFho,
   } = params;
 
-  const curr = currentStatus.toUpperCase();
-  const next = nextStatus.toUpperCase();
-
-  if (next === curr) {
+  if (nextStatus === currentStatus) {
     return { allowed: true };
   }
 
-  if (next === "DRAFT" || next === "CANCELLED") {
-    if (curr === "CLOSED") {
+  if (nextStatus === "DRAFT") {
+    if (currentStatus === "CLOSED") {
       return {
         allowed: false,
-        message: `Status SPK ${spkNumber} yang sudah Selesai tidak dapat diturunkan kembali ke ${next}.`,
+        message: `Status SPK ${spkNumber} yang sudah Selesai tidak dapat diturunkan kembali ke ${nextStatus}.`,
       };
     }
     if (progressLogCount > 0 || serviceHandoverCount > 0) {
       return {
         allowed: false,
-        message: `Status SPK ${spkNumber} tidak dapat diturunkan ke ${next} karena sudah memiliki ${progressLogCount} log progres dan ${serviceHandoverCount} BAST Jasa (PHO atau FHO).`,
+        message: `Status SPK ${spkNumber} tidak dapat diturunkan ke ${nextStatus} karena sudah memiliki ${progressLogCount} log progres dan ${serviceHandoverCount} BAST Jasa (PHO atau FHO).`,
       };
     }
   }
 
-  if (curr === "CLOSED" && hasCompletedFho) {
+  if (currentStatus === "CLOSED" && hasCompletedFho) {
     return {
       allowed: false,
       message: `Status SPK ${spkNumber} tidak dapat dibuka kembali karena FHO sudah berstatus Selesai.`,
     };
   }
 
-  if (next === "CLOSED" && curr === "DRAFT") {
+  if (nextStatus === "CLOSED" && currentStatus === "DRAFT") {
     return {
       allowed: false,
       message: `SPK ${spkNumber} masih berstatus Draft. Aktifkan SPK terlebih dahulu sebelum menutupnya menjadi Selesai.`,

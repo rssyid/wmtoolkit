@@ -2,7 +2,6 @@ import { auth } from "@/auth";
 import { db } from "@/server/db";
 import { Role } from "@/generated/prisma/enums";
 import {
-  canAccessCompany,
   canApproveProject,
   canManageProject,
   canViewProject,
@@ -133,14 +132,6 @@ export async function requireRole(allowedRoles: Role[]): Promise<SessionUser> {
     );
   }
   return user;
-}
-
-export function requireCompanyAccess(user: SessionUser, companyId: string | null | undefined): void {
-  if (!canAccessCompany(user, companyId)) {
-    throw new Error(
-      "FORBIDDEN: Akun Anda belum memiliki akses ke perusahaan (PT) proyek ini. Hubungi Admin untuk meminta penambahan akses."
-    );
-  }
 }
 
 async function fetchProjectAccessRecord(projectId: string): Promise<ProjectAccessRecord | null> {

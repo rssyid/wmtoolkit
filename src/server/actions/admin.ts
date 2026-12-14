@@ -13,37 +13,8 @@ import {
   evaluateClearDemoDataGuard,
   evaluateResetToEmptyProductionGuard,
   evaluateSeedDemoProjectsGuard,
-  syncStandardMasterData,
 } from "@/server/admin-maintenance";
 import { seedDemoProjectsWithClient } from "@/server/demo-projects-seed";
-
-export async function seedMasterDataAction() {
-  try {
-    const user = await requireRole(["ADMIN"]);
-    await syncStandardMasterData(db, user.id);
-
-    await recordServerAuditLog({
-      action: "UPDATE",
-      entityType: "SYSTEM",
-      entityId: "master-data-seed",
-      entityTitle: "Sinkronisasi master data",
-      notes: `Admin ${user.name} menyinkronkan master data standar ke basis data.`,
-    });
-
-    revalidatePath("/dashboard");
-    revalidatePath("/workspace");
-    revalidatePath("/settings");
-    revalidatePath("/notifications");
-    revalidatePath("/master-data/locations");
-    return { success: true, message: "Master data berhasil disinkronkan ke basis data." };
-  } catch (error: unknown) {
-    console.error("Gagal sinkronisasi master data:", error);
-    return {
-      success: false,
-      message: formatActionError(error, "Gagal menyinkronkan master data. Coba beberapa saat lagi."),
-    };
-  }
-}
 
 export async function seedDemoProjectsAction(confirmationPhrase?: string) {
   try {
