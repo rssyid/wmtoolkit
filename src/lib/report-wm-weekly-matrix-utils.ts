@@ -23,6 +23,20 @@ import { getTodayWibDateKey, getWibDateParts, toWibDateKey } from "@/lib/wib-dat
 
 export type WeeklyMatrixStatus = "Done" | "WIP" | "Not yet" | "Hold";
 
+export const WEEKLY_MATRIX_STATUS_LABELS: Record<WeeklyMatrixStatus, string> = {
+  Done: "Selesai",
+  WIP: "Berjalan",
+  "Not yet": "Belum mulai",
+  Hold: "Tertahan",
+};
+
+/**
+ * Mengubah status matriks internal menjadi label Bahasa Indonesia yang ramah operator kebun.
+ */
+export function formatWeeklyMatrixStatusLabel(status: WeeklyMatrixStatus): string {
+  return WEEKLY_MATRIX_STATUS_LABELS[status] ?? status;
+}
+
 export interface WeeklyMatrixWeekCell {
   weekOrder: number;
   weekName: string;

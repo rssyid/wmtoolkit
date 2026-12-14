@@ -513,6 +513,27 @@
   .wm-comment-editor .ProseMirror .wm-doc-chip.ProseMirror-selectednode {
     box-shadow: 0 0 0 2px var(--focus-ring);
   }
+
+  /* Swatch warna latar belakang avatar DiceBear */
+  .avatar-swatch-mint {
+    background-color: #dcfce7;
+  }
+
+  .avatar-swatch-blue {
+    background-color: #b6e3f4;
+  }
+
+  .avatar-swatch-lavender {
+    background-color: #c0aede;
+  }
+
+  .avatar-swatch-peach {
+    background-color: #ffdfbf;
+  }
+
+  .avatar-swatch-rose {
+    background-color: #ffd5dc;
+  }
 }
 
 @layer utilities {

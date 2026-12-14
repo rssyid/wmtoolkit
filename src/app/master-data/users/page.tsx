@@ -1310,6 +1310,22 @@ function MasterDataUsersContent() {
               )}
             </div>
 
+            {role !== "ADMIN" && assignedCompanyIds.length === 0 && (
+              <div
+                role="status"
+                className="rounded-md border border-status-warning-border bg-status-warning-bg px-3 py-2 text-[11px] text-status-warning-text flex items-start gap-2"
+              >
+                <AlertTriangle
+                  className="w-4 h-4 shrink-0 mt-0.5"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <p className="leading-relaxed">
+                  Peringatan isolasi fail-closed PT: peran {role} tanpa penugasan PT belum bisa melihat proyek, dokumen, atau membuat proyek baru. Anda tetap dapat menyimpan akun ini dan menetapkan PT nanti.
+                </p>
+              </div>
+            )}
+
             {role === "ADMIN" ? (
               <div className="rounded-md border border-brand-border bg-brand-subtle px-3 py-2 text-[11px] text-brand-subtle-text">
                 Peran Admin otomatis memiliki akses penuh ke seluruh PT tanpa batasan.

@@ -219,12 +219,14 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
     ],
     guardrails: [
       "Unit kebun pada profil menjadi penanda wilayah kerja Anda di bar atas dan catatan aktivitas.",
+      "Akun non-Admin memakai isolasi akses per PT secara fail-closed. Jika Anda tidak melihat proyek apa pun setelah masuk, minta Admin memeriksa penugasan PT (Akses PT) pada akun Anda di menu Master data > Pengguna.",
     ],
     actions: [
       "Buka menu Pengaturan di sidebar kiri, atau klik avatar Anda di kanan atas lalu pilih Pengaturan akun dan profil.",
       "Periksa nama lengkap, jabatan operasional, lalu pilih lokasi kebun utama Anda.",
       "Buka bagian Preferensi notifikasi, lalu aktifkan pengingat proyek terlambat, persetujuan AFCE, tugas baru, dan pengingat tenggat.",
       "Simpan perubahan profil dan pastikan unit kebun di bar atas ikut berubah.",
+      "Jika daftar proyek masih kosong setelah masuk, hubungi Admin untuk mengecek penugasan PT pada akun Anda di Master data > Pengguna.",
     ],
     actionLabel: () => "Buka pengaturan profil",
     resolveHref: () => "/settings",
@@ -382,7 +384,7 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
     branch: "jasa",
     title: "Catat progres fisik terpadu dan pantau Kurva-S",
     shortSummary:
-      "Isi realisasi volume harian atau mingguan, pantau Kurva-S dan Gantt, lalu simpan berkas Google Drive.",
+      "Isi realisasi volume harian atau mingguan, pantau Kurva-S dan Gantt, lalu simpan berkas via Cloudflare R2 atau Google Drive.",
     objective:
       "Memantau realisasi fisik di kebun terhadap target USPK atau SPK dan jadwal baseline lewat Kurva-S, Gantt, BOQ, dan dokumentasi.",
     estimatedMinutes: 5,
@@ -401,7 +403,7 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
       "Di sub-tab Kurva-S dan log fisik, pilih item pekerjaan fisik lalu periksa target, realisasi, dan sisa volume.",
       "Masukkan volume hasil kerja sesuai satuan yang ditarik otomatis dari USPK atau SPK.",
       "Pada dialog mingguan, nilai rencana baseline terisi otomatis dari jadwal WBS dan bisa Anda sesuaikan. Realisasi aktual dihitung otomatis dari gabungan volume harian dan mingguan.",
-      "Pantau grafik Kurva-S, kelola jadwal Gantt dan BOQ, lalu buka Berkas dan diskusi untuk menyimpan dokumen Google Drive serta menyebut rekan tim.",
+      "Pantau grafik Kurva-S, kelola jadwal Gantt dan BOQ, lalu buka Berkas dan diskusi untuk mengunggah berkas ke Cloudflare R2 atau menautkan Google Drive serta menyebut rekan tim.",
     ],
     actionLabel: (ctx) =>
       pickReferenceProject(ctx.projects, ctx.activeUserId)
@@ -422,7 +424,7 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
     branch: "closing",
     title: "Pantau dasbor, notifikasi, dan laporan portofolio",
     shortSummary:
-      "Gunakan filter Dasbor, pantau status EWS dan notifikasi, lalu ekspor laporan ke Excel atau CSV.",
+      "Gunakan filter Dasbor, pantau 4 tab di halaman Laporan termasuk Matriks progres mingguan, lalu ekspor laporan.",
     objective:
       "Menjaga jadwal proyek tetap terkendali dan menyiapkan laporan manajemen serta jejak audit dengan cepat.",
     estimatedMinutes: 3,
@@ -435,7 +437,7 @@ export const ONBOARDING_STEPS: OnboardingStepDef[] = [
     actions: [
       "Buka menu Dasbor untuk memantau KPI ringkas, jalur barang dan jasa, jadwal Gantt, serta status EWS.",
       "Periksa menu Notifikasi dan EWS secara rutin untuk menindaklanjuti proyek terlambat, persetujuan AFCE tertunda, dan pengingat tenggat.",
-      "Buka menu Laporan, atur filter kebun, status, atau periode, lalu unduh laporan dalam format Excel (.xlsx), CSV, atau PDF A4 lanskap.",
+      "Buka menu Laporan (/reports) yang memiliki 4 tab (Portofolio dan anggaran, Ringkasan proyek WM, Laporan mingguan, dan Matriks progres mingguan), atur filter PT, kebun, status, atau periode, lalu unduh laporan dalam format Excel (.xlsx), CSV, atau PDF.",
     ],
     actionLabel: () => "Buka halaman laporan",
     resolveHref: () => "/reports",
@@ -610,9 +612,9 @@ export const ONBOARDING_FAQ: GuideFaqItem[] = [
   {
     id: "faq-gdrive-mention",
     question:
-      "Bagaimana cara melampirkan berkas Google Drive dan menyebut rekan tim di proyek?",
+      "Bagaimana cara melampirkan berkas (Cloudflare R2 / Google Drive) dan menyebut rekan tim di proyek?",
     answer:
-      "Buka detail proyek lalu klik tombol Berkas dan diskusi di bagian atas. Gunakan tab Berkas digital untuk mengunggah berkas ke Google Drive, atau tab Komentar untuk menyebut rekan tim dengan @mention.",
+      "Buka detail proyek lalu klik tombol Berkas dan diskusi di bagian atas. Gunakan penyimpanan hybrid pada tab Berkas digital untuk mengunggah berkas langsung ke Cloudflare R2 atau menautkan berkas Google Drive, lalu gunakan tab Komentar untuk menyebut rekan tim dengan @mention.",
     relatedStepId: "execution-progress",
   },
   {
