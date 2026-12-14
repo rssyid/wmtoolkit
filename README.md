@@ -307,10 +307,10 @@ pnpm run typecheck
 pnpm run typecheck:scripts
 pnpm run lint
 
-# Jalankan seluruh berkas pengujian di tests/*.test.ts (38 berkas pengujian, 67 suite, 253 test case)
+# Jalankan seluruh berkas pengujian di tests/*.test.ts (44 berkas pengujian, 87 suite, 310 test case)
 pnpm run test
 
-# Build produksi Next.js (prisma generate && next build)
+# Build produksi Next.js (next build; prisma generate berjalan saat postinstall)
 pnpm run build
 ```
 
@@ -367,7 +367,7 @@ Skema lengkap didefinisikan pada `prisma/schema.prisma` dan dijelaskan rinci di 
 <details>
 <summary><strong>Struktur folder, 5 domain context, dan indeks dokumentasi (14 berkas)</strong></summary>
 
-- Struktur kode: `src/app/` (`37` halaman, `3` error/404 boundary, `5` loading skeleton, dan `7` API routes), `src/components/`, `src/context/domains/` (`master-data`, `user-ui`, `projects-workflow`, `notifications`, `project-collaboration`, dan `sync-channel.ts`), `src/lib/`, `src/server/` (`actions/projects/*`, `api-handlers/*`, `state/*`, `document-attachments.ts`, `rate-limit.ts`, dan `perf-logger.ts`), `prisma/`, `prisma7.config.ts`, `eslint.config.mjs`, `tsconfig.scripts.json`, `scripts/`, `tests/` (`38` berkas pengujian, `67` suite, `253` test case), dan `.github/workflows/ci.yml`.
+- Struktur kode: `src/app/` (`37` halaman, `3` error/404 boundary, `5` loading skeleton, dan `7` API routes), `src/components/`, `src/context/domains/` (`master-data`, `user-ui`, `projects-workflow`, `notifications`, `project-collaboration`, dan `sync-channel.ts`), `src/lib/`, `src/server/` (`actions/projects/*`, `api-handlers/*`, `state/*`, `document-attachments.ts`, `rate-limit.ts`, dan `perf-logger.ts`), `prisma/`, `prisma7.config.ts`, `eslint.config.mjs`, `tsconfig.scripts.json`, `scripts/`, `tests/` (`44` berkas pengujian, `87` suite, `310` test case), dan `.github/workflows/ci.yml`.
 - Indeks dokumentasi proyek:
   - Root: [README.md](README.md), [CONTEXT.md](CONTEXT.md), [AGENTS.md](AGENTS.md), [FLOW-MAPPING.md](FLOW-MAPPING.md), [AUDIT.md](AUDIT.md)
   - `docs/`: [docs/PRD.md](docs/PRD.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DATA-MODEL.md](docs/DATA-MODEL.md), [docs/WORKFLOW.md](docs/WORKFLOW.md), [docs/MVP-SCOPE.md](docs/MVP-SCOPE.md), [docs/DESIGN.md](docs/DESIGN.md), [docs/DEPLOYMENT-VERCEL.md](docs/DEPLOYMENT-VERCEL.md), [docs/CLOUDFLARE-R2-SETUP.md](docs/CLOUDFLARE-R2-SETUP.md), [docs/GOOGLE-DRIVE-SETUP.md](docs/GOOGLE-DRIVE-SETUP.md)

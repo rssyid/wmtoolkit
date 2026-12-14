@@ -28,7 +28,7 @@ Satu proyek dapat menjalankan Jalur barang dan Jalur jasa secara bersamaan.
 - Panduan operasional PIC (`/guide`): onboarding interaktif 7 tahap lengkap dengan peta cabang alur kerja.
 - Pengaturan 5 sub-tab (`/settings`): profil, keamanan dan akses, tampilan dan antarmuka, notifikasi, serta pemeliharaan sistem khusus Admin (ekspor snapshot JSON, seed 8 proyek demo, hapus data demo dengan konfirmasi frasa `"HAPUS DATA DEMO"` dan pengaman produksi `ALLOW_PROD_DEMO_RESET`, serta reset onboarding).
 - Master data 10 sub-modul (`/master-data/*`): mencakup pengelolaan lokasi 4 tab (Wilayah, Perusahaan PT, Kebun, dan Blok), RBAC (`/master-data/rbac`), serta Kalender pelaporan mingguan (`/master-data/reporting-calendar`) untuk mengatur siklus hari awal minggu dan kustomisasi minggu per bulan.
-- Pengamanan produksi dan CI: `RateLimitBucket` PostgreSQL untuk pembatasan login dan unggah, registri `StorageObject`, Security Headers dan CSP di `next.config.ts`, `Server-Timing`, pengujian otomatis (`38` berkas pengujian, `67` suite, `253` test case), ESLint CLI (`eslint.config.mjs`), typecheck skrip (`typecheck:scripts`), dan GitHub Actions CI (Node `24.x` dan `pnpm` 12).
+- Pengamanan produksi dan CI: `RateLimitBucket` PostgreSQL untuk pembatasan login dan unggah, registri `StorageObject`, Security Headers dan CSP di `next.config.ts`, `Server-Timing`, pengujian otomatis (`44` berkas pengujian, `87` suite, `310` test case), ESLint CLI (`eslint.config.mjs`), typecheck skrip (`typecheck:scripts`), dan GitHub Actions CI (Node `24.x` dan `pnpm` 12).
 
 ---
 
